@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quest Global SDE Interview: Saare Answers (Hinglish mein)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; line-height: 1.6; max-width: 960px; margin: 0 auto; padding: 24px; color: #1f2328; background: #fff; }
+  h1 { border-bottom: 2px solid #d0d7de; padding-bottom: 8px; }
+  h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 6px; margin-top: 40px; color: #0b5394; }
+  h3 { margin-top: 28px; }
+  code { font-family: SFMono-Regular, Menlo, Consolas, monospace; background: #f3f4f6; padding: 2px 5px; border-radius: 4px; font-size: 0.92em; }
+  pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; padding: 14px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 0.9em; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #d0d7de; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f6f8fa; }
+  hr { border: none; border-top: 1px solid #d0d7de; margin: 32px 0; }
+</style>
+</head>
+<body>
+
+<h1>Quest Global SDE Interview: Saare Answers (Hinglish mein)</h1>
+
+<hr>
+
+<h2>Core Java aur OOP</h2>
+
+<h3>1. OOP ke 4 pillars</h3>
+<p>OOP ke chaar pillars hain:</p>
+<ul>
+  <li><strong>Encapsulation</strong>: Data aur us data pe kaam karne wale methods ko ek class mein band kar do. Fields <code>private</code> rakho aur bahar se sirf getter/setter se access do. Jaise bank account ka balance koi direct change na kar sake.</li>
+  <li><strong>Abstraction</strong>: User ko sirf "kya karna hai" dikhao, "kaise hota hai" chhupa do. Jaise car chalate waqt aap brake dabate ho, engine ke andar kya hota hai woh pata nahi hona chahiye. Java mein yeh <code>abstract class</code> aur <code>interface</code> se hota hai.</li>
+  <li><strong>Inheritance</strong>: Ek class doosri class ki properties aur methods le leti hai (<code>extends</code>). Isse code reuse hota hai. Jaise <code>Dog extends Animal</code>.</li>
+  <li><strong>Polymorphism</strong>: Ek naam, kai roop. Ek hi method alag objects pe alag behave karta hai. Yeh do type ka hota hai: compile-time (overloading) aur runtime (overriding).</li>
+</ul>
+<pre><code>abstract class Shape {                 // Abstraction
+    private String name;               // Encapsulation
+    Shape(String name) { this.name = name; }
+    public String getName() { return name; }
+    abstract double area();
+}
+
+class Circle extends Shape {           // Inheritance
+    private double r;
+    Circle(double r) { super("Circle"); this.r = r; }
+    @Override double area() { return Math.PI * r * r; }  // Polymorphism
+}
+
+class Square extends Shape {
+    private double s;
+    Square(double s) { super("Square"); this.s = s; }
+    @Override double area() { return s * s; }
+}
+
+Shape sh = new Circle(2);   // reference Shape ka hai, object Circle ka
+sh.area();                  // Circle wala area() chalega</code></pre>
+
+<h3>2. Runtime polymorphism aur dynamic binding</h3>
+<p><strong>Runtime polymorphism</strong> ka matlab hai ki kaunsa method chalega, yeh <strong>runtime pe</strong> decide hota hai, compile time pe nahi. Yeh <strong>method overriding</strong> se hota hai.</p>
+<pre><code>Animal a = new Dog();
+a.sound();   // Dog ka sound() chalega, Animal ka nahi</code></pre>
+<p>Compiler sirf itna check karta hai ki <code>Animal</code> class mein <code>sound()</code> method hai ya nahi. Runtime pe JVM dekhta hai ki actual object kis type ka hai (yahan <code>Dog</code>) aur uska method call karta hai. Isi ko <strong>dynamic binding</strong> (ya late binding) kehte hain.</p>
+<p>Andar kya hota hai: har class ki ek <strong>vtable</strong> (virtual method table) hoti hai, jisme us class ke methods ke addresses hote hain. <code>Dog</code> ki vtable mein <code>sound()</code> ka entry Dog ke version ko point karta hai. JVM object se uski class nikalta hai, vtable mein dekhta hai, aur sahi method call karta hai.</p>
+<p>Dhyan rakho: <code>static</code>, <code>private</code> aur <code>final</code> methods override nahi hote, isliye unki binding compile time pe hi ho jaati hai (static binding).</p>
+
+<h3>3. Dynamic method dispatch</h3>
+<p>Yeh same concept ka doosra naam hai. Jab parent class ka reference child class ke object ko point karta hai aur aap overridden method call karte ho, to JVM runtime pe sahi method "dispatch" karta hai. Q2 wala answer yahan bhi chalega.</p>
+<p>Interview mein yeh line bolo: "Dynamic method dispatch is the mechanism by which a call to an overridden method is resolved at runtime rather than compile time."</p>
+
+<h3>4. Deep copy vs Shallow copy</h3>
+<ul>
+  <li><strong>Shallow copy</strong>: Naya object banta hai, lekin uske andar ke objects (references) same hi rehte hain. Copy mein list change karoge to original mein bhi change dikhega.</li>
+  <li><strong>Deep copy</strong>: Naya object aur uske andar ke saare objects bhi naye bante hain. Dono poori tarah independent hote hain.</li>
+</ul>
+<pre><code>class Address {
+    String city;
+    Address(String city) { this.city = city; }
+    Address(Address other) { this.city = other.city; }   // copy constructor
+}
+
+class Person {
+    String name;
+    Address address;
+    Person(String name, Address address) { this.name = name; this.address = address; }
+
+    Person shallowCopy() {
+        return new Person(this.name, this.address);        // same Address object
+    }
+
+    Person deepCopy() {
+        return new Person(this.name, new Address(this.address));  // naya Address
+    }
+}
+
+Person p1 = new Person("Rahul", new Address("Pune"));
+Person p2 = p1.shallowCopy();
+p2.address.city = "Delhi";   // p1 ka city bhi "Delhi" ho gaya
+
+Person p3 = p1.deepCopy();
+p3.address.city = "Mumbai";  // p1 pe koi asar nahi</code></pre>
+<p><code>String</code> immutable hai, isliye usko copy karne ki zaroorat nahi padti. Library use kiye bina deep copy karne ka sabse clean tareeka <strong>copy constructor</strong> hai, jo har nested object ke liye recursively naya object banata hai.</p>
+
+<h3>5. HashMap internally kaise kaam karta hai</h3>
+<p>Yeh bahut common question hai, isliye step by step samjho:</p>
+<ol>
+  <li>HashMap andar se ek <strong>array of buckets</strong> hai (<code>Node[] table</code>). Default size 16 hota hai.</li>
+  <li><code>put(key, value)</code> call karne pe:
+    <ul>
+      <li><code>key.hashCode()</code> nikalta hai.</li>
+      <li>Hash ko spread karta hai: <code>hash = h ^ (h &gt;&gt;&gt; 16)</code>.</li>
+      <li>Bucket ka index nikalta hai: <code>index = (n - 1) &amp; hash</code>, jahan n array ka size hai.</li>
+    </ul>
+  </li>
+  <li>Agar woh bucket khaali hai, to node wahan daal deta hai.</li>
+  <li>Agar bucket mein pehle se node hai, to yeh <strong>collision</strong> hai:
+    <ul>
+      <li>Har node ki key ko <code>equals()</code> se compare karta hai. Same key mili to value replace kar deta hai.</li>
+      <li>Same key nahi mili to naya node <strong>linked list</strong> ke end mein jod deta hai.</li>
+    </ul>
+  </li>
+  <li><strong>Java 8 ka improvement</strong>: Agar ek bucket mein 8 se zyada nodes ho jaayein (aur table ka size kam se kam 64 ho), to linked list ko <strong>Red-Black Tree</strong> mein badal deta hai. Isse worst case lookup O(n) se O(log n) ho jaata hai.</li>
+  <li><strong>Resize</strong>: Jab size &gt; capacity × load factor (0.75) ho jaata hai, matlab 16 × 0.75 = 12 entries ke baad, to array double ho jaata hai aur saare entries rehash hote hain.</li>
+</ol>
+<p><code>get(key)</code> mein bhi same process hota hai: hash nikalo, bucket pe jao, <code>equals()</code> se sahi key dhundho.</p>
+<p>Isi wajah se <strong>hashCode/equals contract</strong> zaroori hai: agar do objects <code>equals()</code> mein equal hain, to unka <code>hashCode()</code> bhi same hona chahiye. Warna HashMap object ko galat bucket mein dhundega.</p>
+<p>Time complexity average case mein O(1) hai, aur worst case mein O(log n) (Java 8+).</p>
+
+<h3>6. Runnable vs Callable</h3>
+<table>
+  <tr><th></th><th>Runnable</th><th>Callable</th></tr>
+  <tr><td>Method</td><td><code>run()</code></td><td><code>call()</code></td></tr>
+  <tr><td>Return</td><td><code>void</code>, kuch return nahi karta</td><td><code>V</code> (generic value) return karta hai</td></tr>
+  <tr><td>Exception</td><td>Checked exception throw nahi kar sakta</td><td><code>throws Exception</code> hai</td></tr>
+  <tr><td>Kahan use hota hai</td><td><code>Thread</code> ya <code>ExecutorService</code></td><td>Sirf <code>ExecutorService.submit()</code></td></tr>
+</table>
+<pre><code>ExecutorService ex = Executors.newFixedThreadPool(2);
+
+Callable&lt;Integer&gt; task = () -&gt; 10 + 20;
+Future&lt;Integer&gt; future = ex.submit(task);
+Integer result = future.get();   // 30, jab tak result na aaye tab tak block karta hai</code></pre>
+<p>"<code>call()</code> kya return karta hai?" iska answer hai: generic type <code>V</code> ka value. <code>submit()</code> aapko ek <code>Future&lt;V&gt;</code> deta hai, aur <code>future.get()</code> se result milta hai.</p>
+
+<h3>7. Deserialization aur serialVersionUID</h3>
+<ul>
+  <li><strong>Serialization</strong>: Object ko byte stream mein badalna, taaki usse file mein save kar sako ya network pe bhej sako. Iske liye class ko <code>Serializable</code> implement karna padta hai.</li>
+  <li><strong>Deserialization</strong>: Byte stream se wapas object banana (<code>ObjectInputStream.readObject()</code>). Isme JVM constructor call nahi karta, seedha bytes se fields bhar deta hai. Sirf pehli non-serializable parent class ka no-arg constructor chalta hai.</li>
+  <li><code>transient</code> fields serialize nahi hote. Deserialize hone pe unki default value aati hai.</li>
+</ul>
+<p><strong>serialVersionUID kyun chahiye</strong>: Yeh class ka version number hai. Deserialize karte waqt JVM check karta hai ki stream mein jo UID hai aur current class mein jo UID hai, woh match karte hain ya nahi. Match nahi kiya to <code>InvalidClassException</code> aata hai.</p>
+<p>Agar aap khud declare nahi karte, to JVM class ke structure (fields, methods) se ek UID khud calculate karta hai. Phir class mein chhota sa change, jaise ek naya method, bhi UID badal deta hai aur purana saved data deserialize nahi hoga. Isliye hamesha khud declare karo:</p>
+<pre><code>private static final long serialVersionUID = 1L;</code></pre>
+
+<h3>8. "Aapko kaunse Java concepts aate hain?"</h3>
+<p>Yeh screening question hai. Honestly aur structured tareeke se jawab do, sirf woh topics bolo jinpe aage questions handle kar sako:</p>
+<p>"Core Java mein OOP, Collections (HashMap, ArrayList, ConcurrentHashMap), exception handling, multithreading aur ExecutorService, Java 8 features jaise Streams, Lambdas aur Optional. Framework mein Spring Boot, REST APIs, JPA/Hibernate aur microservices."</p>
+
+<hr>
+
+<h2>Spring Boot aur Microservices</h2>
+
+<h3>9. Spring AOP</h3>
+<p><strong>AOP (Aspect Oriented Programming)</strong> ka use <strong>cross-cutting concerns</strong> ke liye hota hai. Yeh woh kaam hain jo har jagah chahiye, jaise logging, security, transaction aur performance timing. Har method mein yeh code likhne ke bajaye aap ek jagah likhte ho aur Spring usse automatically apply kar deta hai.</p>
+<p>Kuch terms samajh lo:</p>
+<ul>
+  <li><strong>Aspect</strong>: Woh class jisme cross-cutting logic hai (<code>@Aspect</code>).</li>
+  <li><strong>Advice</strong>: Kab chalana hai: <code>@Before</code>, <code>@After</code>, <code>@AfterReturning</code>, <code>@AfterThrowing</code>, <code>@Around</code>.</li>
+  <li><strong>Pointcut</strong>: Kin methods pe apply karna hai (expression).</li>
+  <li><strong>JoinPoint</strong>: Woh actual method call jahan advice lagti hai.</li>
+</ul>
+<pre><code>@Aspect
+@Component
+public class LoggingAspect {
+    @Around("execution(* com.app.service.*.*(..))")
+    public Object logTime(ProceedingJoinPoint jp) throws Throwable {
+        long start = System.currentTimeMillis();
+        Object result = jp.proceed();   // actual method call
+        System.out.println(jp.getSignature() + " took " + (System.currentTimeMillis() - start) + "ms");
+        return result;
+    }
+}</code></pre>
+<p>Andar kaise kaam karta hai: Spring aapke bean ke around ek <strong>proxy</strong> banata hai (interface ho to JDK dynamic proxy, warna CGLIB). Call pehle proxy pe aati hai, proxy advice chalata hai, phir actual method call karta hai.</p>
+<p>Ek gotcha yaad rakho: same class ke andar ek method doosre method ko call kare (self-invocation), to AOP kaam nahi karta, kyunki call proxy se hokar nahi jaati. <code>@Transactional</code> ke saath bhi yahi problem aati hai.</p>
+
+<h3>10. Dependency Injection: by type vs by name</h3>
+<ul>
+  <li><strong>By type</strong> (<code>@Autowired</code>): Spring us type ka bean dhundta hai. Agar ek hi bean hai to woh inject ho jaata hai.</li>
+  <li>Problem tab aati hai jab ek interface ke do implementations hon, jaise <code>PaymentService</code> ke <code>UpiPayment</code> aur <code>CardPayment</code>. Spring confuse ho jaata hai aur <code>NoUniqueBeanDefinitionException</code> deta hai.</li>
+  <li><strong>By name</strong>: Bean ke naam se inject karo:
+    <ul>
+      <li><code>@Autowired @Qualifier("upiPayment")</code></li>
+      <li>ya <code>@Resource(name = "upiPayment")</code>. <code>@Resource</code> default mein pehle name se dhundta hai.</li>
+    </ul>
+  </li>
+  <li><code>@Primary</code> lagane se woh bean default ban jaata hai.</li>
+</ul>
+<pre><code>@Autowired
+@Qualifier("upiPayment")
+private PaymentService paymentService;</code></pre>
+<p>Best practice yeh hai ki field injection ke bajaye <strong>constructor injection</strong> use karo. Isse dependencies immutable rehti hain aur testing easy hoti hai.</p>
+
+<h3>11. N+1 problem</h3>
+<p>Yeh JPA/Hibernate ki performance problem hai. Example: aapke paas 100 <code>Department</code> hain aur har department ke <code>Employee</code> lazy load hote hain.</p>
+<pre><code>List&lt;Department&gt; depts = repo.findAll();          // 1 query
+for (Department d : depts) d.getEmployees().size(); // har dept ke liye 1 query = 100 queries</code></pre>
+<p>Total 1 + N = 101 queries chalti hain, jabki kaam ek query mein ho sakta tha.</p>
+<p>Fix karne ke tareeke:</p>
+<ul>
+  <li><strong>JOIN FETCH</strong>: <code>@Query("SELECT d FROM Department d JOIN FETCH d.employees")</code></li>
+  <li><strong>@EntityGraph</strong>: <code>@EntityGraph(attributePaths = "employees")</code></li>
+  <li><strong>Batch fetching</strong>: <code>@BatchSize(size = 50)</code> ya <code>hibernate.default_batch_fetch_size</code>, jisse 100 queries ki jagah 2-3 queries chalti hain.</li>
+  <li>DTO projection: sirf zaroori columns select karo.</li>
+</ul>
+<p>Detect kaise karoge: <code>spring.jpa.show-sql=true</code> on karke logs mein repeated queries dekho.</p>
+
+<h3>12. Spring Boot: auto-configuration, DI aur REST controllers</h3>
+<ul>
+  <li><strong>Auto-configuration</strong>: <code>@SpringBootApplication</code> ke andar teen annotations hain: <code>@Configuration</code>, <code>@ComponentScan</code> aur <code>@EnableAutoConfiguration</code>. Spring Boot classpath dekhta hai. Agar <code>spring-boot-starter-web</code> hai, to woh khud Tomcat, DispatcherServlet aur Jackson configure kar deta hai. Yeh <code>@ConditionalOnClass</code> aur <code>@ConditionalOnMissingBean</code> jaise conditions se hota hai. Matlab aapne khud bean define nahi kiya to Boot default bean de deta hai. Saari auto-config classes <code>META-INF/spring/...AutoConfiguration.imports</code> file mein listed hoti hain.</li>
+  <li><strong>Dependency Injection</strong>: Spring ka IoC container objects (beans) banata hai aur unki dependencies inject karta hai. Aapko <code>new</code> likhne ki zaroorat nahi padti. <code>@Component</code>, <code>@Service</code> aur <code>@Repository</code> classes ko beans bana dete hain.</li>
+  <li><strong>REST controller</strong>: <code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code>. Request ka flow aisa hai: Request → DispatcherServlet → HandlerMapping (sahi method dhundta hai) → Controller method → return object Jackson se JSON mein convert hota hai → response.</li>
+</ul>
+<pre><code>@RestController
+@RequestMapping("/users")
+public class UserController {
+    private final UserService service;
+    public UserController(UserService service) { this.service = service; }
+
+    @GetMapping("/{id}")
+    public User get(@PathVariable Long id) { return service.find(id); }
+
+    @PostMapping
+    public User create(@RequestBody User u) { return service.save(u); }
+}</code></pre>
+
+<h3>13. Microservices ke components aur latency kaise kam karein</h3>
+<p>Main components:</p>
+<ul>
+  <li><strong>API Gateway</strong> (Spring Cloud Gateway, AWS API Gateway): single entry point. Routing, auth aur rate limiting yahin hote hain.</li>
+  <li><strong>Service Discovery</strong> (Eureka, Consul): services ek doosre ko naam se dhundti hain, hardcoded IP nahi chahiye.</li>
+  <li><strong>Config Server</strong>: saari services ki config ek central jagah pe.</li>
+  <li><strong>Load Balancer</strong>: traffic ko multiple instances mein baantna.</li>
+  <li><strong>Circuit Breaker</strong> (Resilience4j): koi service down ho to baaki system crash na ho, fallback chale.</li>
+  <li><strong>Message Broker</strong> (Kafka, RabbitMQ, SQS): services ke beech async communication.</li>
+  <li><strong>Database per service</strong>: har service ka apna DB.</li>
+  <li><strong>Observability</strong>: centralized logging (ELK, CloudWatch), distributed tracing (Zipkin, X-Ray) aur metrics.</li>
+</ul>
+<p>Latency kam karne ke tareeke:</p>
+<ul>
+  <li><strong>Caching</strong>: Redis ya local cache se baar-baar ki calls bachao.</li>
+  <li><strong>Async communication</strong>: jahan turant response nahi chahiye, wahan Kafka/SQS use karo.</li>
+  <li><strong>Parallel calls</strong>: 3 services ko ek ke baad ek call karne ke bajaye <code>CompletableFuture</code> se parallel call karo.</li>
+  <li><strong>Connection pooling</strong> aur keep-alive rakho, taaki har baar naya TCP connection na bane.</li>
+  <li><strong>gRPC/Protobuf</strong>: JSON se fast hai.</li>
+  <li><strong>Batching</strong>: 100 calls ki jagah ek bulk call.</li>
+  <li>Chatty communication kam karo, matlab service boundaries sahi design karo.</li>
+  <li>Services ko same region/AZ mein deploy karo.</li>
+</ul>
+
+<h3>14. Java, Kafka aur AWS experience batao</h3>
+<p>Yeh aapke resume pe based hai. Seedha structure mein bolo:</p>
+<p>"Mere last project mein Java 17 aur Spring Boot pe microservices the. Kafka ka use order events publish karne ke liye kiya. Producer, consumer group, partitions aur offsets handle kiye. AWS mein Lambda, S3, DynamoDB, SQS aur CloudWatch use kiya."</p>
+<p>Kafka basics bhi ready rakho:</p>
+<ul>
+  <li><strong>Topic</strong>: messages ki category.</li>
+  <li><strong>Partition</strong>: topic ka hissa. Isse parallelism milta hai, aur ek partition ke andar order guarantee hota hai.</li>
+  <li><strong>Consumer group</strong>: ek partition ko group ka sirf ek consumer padhta hai.</li>
+  <li><strong>Offset</strong>: consumer ne kahan tak padha hai, uska number.</li>
+  <li><strong>Delivery semantics</strong>: at-least-once vs exactly-once.</li>
+</ul>
+
+<hr>
+
+<h2>Coding aur DSA</h2>
+
+<h3>15. String reverse karo, punctuation apni jagah pe rahe</h3>
+<p>Example: <code>"a,b$c"</code> ka answer <code>"c,b$a"</code> hai.</p>
+<p>Approach two pointers ka hai. Left aur right se chalo. Agar character letter nahi hai to skip karo, aur dono letters hon to swap karo.</p>
+<pre><code>static String reverseKeepPunct(String s) {
+    char[] arr = s.toCharArray();
+    int l = 0, r = arr.length - 1;
+    while (l &lt; r) {
+        if (!Character.isLetterOrDigit(arr[l])) l++;
+        else if (!Character.isLetterOrDigit(arr[r])) r--;
+        else {
+            char tmp = arr[l]; arr[l] = arr[r]; arr[r] = tmp;
+            l++; r--;
+        }
+    }
+    return new String(arr);
+}</code></pre>
+<p>Time O(n), Space O(n) (char array ke liye).</p>
+
+<h3>16. Second largest aur second smallest (unsorted array)</h3>
+<p>Sort karoge to O(n log n) lagega. Ek hi loop mein O(n) mein ho sakta hai.</p>
+<pre><code>static void secondLargestSmallest(int[] a) {
+    int first = Integer.MIN_VALUE, second = Integer.MIN_VALUE;
+    int min1 = Integer.MAX_VALUE, min2 = Integer.MAX_VALUE;
+    for (int x : a) {
+        if (x &gt; first) { second = first; first = x; }
+        else if (x &gt; second &amp;&amp; x != first) second = x;
+
+        if (x &lt; min1) { min2 = min1; min1 = x; }
+        else if (x &lt; min2 &amp;&amp; x != min1) min2 = x;
+    }
+    System.out.println("Second largest: " + second + ", Second smallest: " + min2);
+}</code></pre>
+<p><code>x != first</code> wala check duplicates handle karta hai. Jaise <code>[5,5,3]</code> mein second largest 3 aana chahiye. Interviewer ko edge cases bhi batao: array mein 2 se kam elements, ya saare elements same.</p>
+
+<h3>17. Saare zeros left mein shift karo, baaki elements ka order same rahe</h3>
+<p>Example: <code>[1,0,2,0,3]</code> ka answer <code>[0,0,1,2,3]</code> hai.</p>
+<p>Approach: right se traverse karo, non-zero elements ko end se bharte jao, aur bachi hui jagah mein zeros daal do.</p>
+<pre><code>static void zerosToLeft(int[] a) {
+    int write = a.length - 1;
+    for (int i = a.length - 1; i &gt;= 0; i--) {
+        if (a[i] != 0) a[write--] = a[i];
+    }
+    while (write &gt;= 0) a[write--] = 0;
+}</code></pre>
+<p>Time O(n), Space O(1). Zeros ko <strong>right</strong> mein bhejna ho to yahi logic ulta chalao: left se chalo aur non-zero elements aage likhte jao.</p>
+
+<h3>18. String manipulation: duplicate words, word count, character count</h3>
+<pre><code>// Word count + duplicate words
+static void wordStats(String s) {
+    Map&lt;String, Integer&gt; count = new LinkedHashMap&lt;&gt;();
+    for (String word : s.toLowerCase().split("\\s+")) {
+        count.put(word, count.getOrDefault(word, 0) + 1);
+    }
+    System.out.println("Total words: " + s.trim().split("\\s+").length);
+    count.forEach((word, c) -&gt; { if (c &gt; 1) System.out.println("Duplicate: " + word); });
+}
+
+// Character occurrences
+static void charCount(String s) {
+    Map&lt;Character, Integer&gt; map = new HashMap&lt;&gt;();
+    for (char ch : s.toCharArray()) {
+        if (ch != ' ') map.merge(ch, 1, Integer::sum);
+    }
+    System.out.println(map);
+}</code></pre>
+<p>Java 8 Streams wala version bhi aana chahiye, kyunki interviewer aksar poochte hain:</p>
+<pre><code>Map&lt;String, Long&gt; freq = Arrays.stream(s.split("\\s+"))
+    .collect(Collectors.groupingBy(w -&gt; w, Collectors.counting()));</code></pre>
+
+<h3>19. Sliding window, matrix traversal aur linked list</h3>
+<p><strong>Sliding window</strong>: size k ke subarray ka maximum sum. Har baar poora sum dobara calculate mat karo. Naya element add karo aur purana element hatao.</p>
+<pre><code>static int maxSumK(int[] a, int k) {
+    int sum = 0;
+    for (int i = 0; i &lt; k; i++) sum += a[i];
+    int max = sum;
+    for (int i = k; i &lt; a.length; i++) {
+        sum += a[i] - a[i - k];   // window slide
+        max = Math.max(max, sum);
+    }
+    return max;
+}</code></pre>
+<p><strong>Matrix traversal</strong>: spiral order.</p>
+<pre><code>static List&lt;Integer&gt; spiral(int[][] m) {
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    int top = 0, bottom = m.length - 1, left = 0, right = m[0].length - 1;
+    while (top &lt;= bottom &amp;&amp; left &lt;= right) {
+        for (int j = left; j &lt;= right; j++) res.add(m[top][j]);
+        top++;
+        for (int i = top; i &lt;= bottom; i++) res.add(m[i][right]);
+        right--;
+        if (top &lt;= bottom) { for (int j = right; j &gt;= left; j--) res.add(m[bottom][j]); bottom--; }
+        if (left &lt;= right) { for (int i = bottom; i &gt;= top; i--) res.add(m[i][left]); left++; }
+    }
+    return res;
+}</code></pre>
+<p><strong>Linked list</strong>: reverse karo. Yeh sabse zyada poocha jaata hai.</p>
+<pre><code>static Node reverse(Node head) {
+    Node prev = null, curr = head;
+    while (curr != null) {
+        Node next = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = next;
+    }
+    return prev;
+}</code></pre>
+<p>Linked list ke saath yeh bhi ready rakho: middle node (slow/fast pointer), cycle detection (Floyd's algorithm) aur do sorted lists ko merge karna.</p>
+
+<h3>20. Pattern printing</h3>
+<p>Pyramid pattern:</p>
+<pre><code>    *
+   ***
+  *****</code></pre>
+<pre><code>static void pyramid(int n) {
+    for (int i = 1; i &lt;= n; i++) {
+        for (int s = 0; s &lt; n - i; s++) System.out.print(" ");
+        for (int j = 0; j &lt; 2 * i - 1; j++) System.out.print("*");
+        System.out.println();
+    }
+}</code></pre>
+<p>Trick yeh hai ki har pattern mein bas yeh socho: row i mein kitne spaces aur kitne stars hain. Formula nikal lo to code apne aap ban jaata hai. Right triangle, inverted pyramid, number triangle aur Floyd's triangle bhi practice kar lo.</p>
+
+<h3>21. Bubble sort</h3>
+<p>Har pass mein adjacent elements compare karo aur bade ko aage bhejo. Har pass ke baad sabse bada element end mein pahunch jaata hai, jaise paani mein bubble upar aata hai.</p>
+<pre><code>static void bubbleSort(int[] a) {
+    for (int i = 0; i &lt; a.length - 1; i++) {
+        boolean swapped = false;
+        for (int j = 0; j &lt; a.length - 1 - i; j++) {
+            if (a[j] &gt; a[j + 1]) {
+                int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;
+                swapped = true;
+            }
+        }
+        if (!swapped) break;   // already sorted hai, aage mat chalo
+    }
+}</code></pre>
+<ul>
+  <li>Worst/average case: O(n²)</li>
+  <li>Best case (already sorted, <code>swapped</code> flag ki wajah se): O(n)</li>
+  <li>Space: O(1), aur yeh stable sort hai.</li>
+</ul>
+
+<h3>22. Dynamic Programming</h3>
+<p><strong>DP</strong> ka matlab hai ki bade problem ko chhote overlapping subproblems mein todo aur har subproblem ka answer save kar lo, taaki dobara calculate na karna pade.</p>
+<p>Classic example "Climbing Stairs" hai: aap ek baar mein 1 ya 2 steps chadh sakte ho, to n steps chadhne ke kitne tareeke hain?</p>
+<p>Logic: n-th step pe ya to (n-1) se aaye ho ya (n-2) se. Isliye <code>ways(n) = ways(n-1) + ways(n-2)</code>.</p>
+<pre><code>static int climbStairs(int n) {
+    if (n &lt;= 2) return n;
+    int a = 1, b = 2;
+    for (int i = 3; i &lt;= n; i++) {
+        int c = a + b;
+        a = b; b = c;
+    }
+    return b;
+}</code></pre>
+<p>Simple recursion O(2ⁿ) leta hai, jabki DP O(n) leta hai.</p>
+<p>DP ke do style hain:</p>
+<ul>
+  <li><strong>Memoization</strong> (top-down): recursion + cache.</li>
+  <li><strong>Tabulation</strong> (bottom-up): loop + array.</li>
+</ul>
+<p>Yeh problems bhi practice karo: Fibonacci, 0/1 Knapsack, Longest Common Subsequence, Coin Change aur House Robber.</p>
+
+<h3>23. DFS vs BFS</h3>
+<table>
+  <tr><th></th><th>DFS (Depth First Search)</th><th>BFS (Breadth First Search)</th></tr>
+  <tr><td>Tareeka</td><td>Ek raste pe jitna gehra ja sako jao, phir wapas aao</td><td>Level by level, pehle saare padosi</td></tr>
+  <tr><td>Data structure</td><td>Stack (ya recursion)</td><td>Queue</td></tr>
+  <tr><td>Shortest path (unweighted graph)</td><td>Guarantee nahi</td><td>Guarantee hai</td></tr>
+  <tr><td>Memory</td><td>Kam (tree ki depth jitni)</td><td>Zyada (ek poore level ki width jitni)</td></tr>
+  <tr><td>Use cases</td><td>Cycle detection, topological sort, maze, path exists ya nahi</td><td>Shortest path, level order traversal, nearest node</td></tr>
+</table>
+<p>Dono ki time complexity O(V + E) hai.</p>
+<pre><code>// BFS
+void bfs(int start, List&lt;List&lt;Integer&gt;&gt; g) {
+    boolean[] vis = new boolean[g.size()];
+    Queue&lt;Integer&gt; q = new LinkedList&lt;&gt;();
+    q.add(start); vis[start] = true;
+    while (!q.isEmpty()) {
+        int node = q.poll();
+        System.out.print(node + " ");
+        for (int nb : g.get(node)) if (!vis[nb]) { vis[nb] = true; q.add(nb); }
+    }
+}
+
+// DFS
+void dfs(int node, List&lt;List&lt;Integer&gt;&gt; g, boolean[] vis) {
+    vis[node] = true;
+    System.out.print(node + " ");
+    for (int nb : g.get(node)) if (!vis[nb]) dfs(nb, g, vis);
+}</code></pre>
+
+<hr>
+
+<h2>CS Fundamentals, SQL aur Python</h2>
+
+<h3>24. TCP vs UDP</h3>
+<table>
+  <tr><th></th><th>TCP</th><th>UDP</th></tr>
+  <tr><td>Connection</td><td>Connection-oriented (3-way handshake: SYN, SYN-ACK, ACK)</td><td>Connectionless, seedha data bhej do</td></tr>
+  <tr><td>Reliability</td><td>Guaranteed delivery, lost packet dobara bhejta hai</td><td>Koi guarantee nahi</td></tr>
+  <tr><td>Order</td><td>Packets sahi order mein milte hain</td><td>Order ki guarantee nahi</td></tr>
+  <tr><td>Speed</td><td>Thoda slow (overhead zyada)</td><td>Fast</td></tr>
+  <tr><td>Header</td><td>20 bytes</td><td>8 bytes</td></tr>
+  <tr><td>Use</td><td>HTTP/HTTPS, email, file transfer, database</td><td>Video call, live streaming, online gaming, DNS</td></tr>
+</table>
+<p>Example se samjhao: TCP registered post jaisa hai, jisme delivery confirm hoti hai. UDP normal post jaisa hai, bhej diya, pahunche ya na pahunche. Video call mein ek frame miss ho jaaye to chalta hai, lekin delay nahi chalega, isliye wahan UDP use hota hai.</p>
+
+<h3>25. C pointers, pointer arithmetic aur bitwise operations</h3>
+<p><strong>Pointer</strong> ek variable hai jo kisi doosre variable ka address store karta hai.</p>
+<pre><code>int x = 10;
+int *p = &amp;x;    // p mein x ka address hai
+printf("%d", *p);  // 10 (dereference)</code></pre>
+<p><strong>Pointer arithmetic</strong>: <code>p + 1</code> address mein 1 byte nahi badhata, balki <code>sizeof(type)</code> bytes badhata hai. <code>int*</code> (4 bytes) ke liye <code>p + 1</code> address ko 4 aage le jaata hai.</p>
+<pre><code>int arr[] = {10, 20, 30};
+int *p = arr;
+printf("%d", *(p + 2));   // 30, kyunki arr[2] aur *(arr + 2) same hain</code></pre>
+<p><strong>Bitwise operations</strong> (embedded aur register manipulation mein bahut use hote hain):</p>
+<table>
+  <tr><th>Kaam</th><th>Code</th></tr>
+  <tr><td>n-th bit set karna</td><td><code>x |= (1 &lt;&lt; n)</code></td></tr>
+  <tr><td>n-th bit clear karna</td><td><code>x &amp;= ~(1 &lt;&lt; n)</code></td></tr>
+  <tr><td>n-th bit toggle karna</td><td><code>x ^= (1 &lt;&lt; n)</code></td></tr>
+  <tr><td>n-th bit check karna</td><td><code>(x &gt;&gt; n) &amp; 1</code></td></tr>
+  <tr><td>2 se multiply/divide</td><td><code>x &lt;&lt; 1</code>, <code>x &gt;&gt; 1</code></td></tr>
+  <tr><td>Power of 2 hai ya nahi</td><td><code>x &gt; 0 &amp;&amp; (x &amp; (x - 1)) == 0</code></td></tr>
+  <tr><td>Odd/even</td><td><code>x &amp; 1</code> (1 matlab odd)</td></tr>
+</table>
+<p><strong>Register manipulation</strong>: hardware registers ko <code>volatile</code> pointer se access karte hain, taaki compiler unhe optimize karke hata na de:</p>
+<pre><code>#define GPIO_REG (*(volatile unsigned int*)0x40020000)
+GPIO_REG |= (1 &lt;&lt; 5);   // pin 5 ON</code></pre>
+
+<h3>26. C++ smart pointers, virtual destructor aur memory leak</h3>
+<p><strong>Smart pointers</strong> memory ko automatically free kar dete hain (RAII), isliye <code>delete</code> bhoolne ka darr nahi rehta.</p>
+<ul>
+  <li><code>unique_ptr</code>: ek hi owner. Copy nahi ho sakta, sirf move ho sakta hai. Scope khatam hote hi memory free ho jaati hai.</li>
+  <li><code>shared_ptr</code>: multiple owners. Andar ek reference count rehta hai. Jab count 0 hota hai tab memory free hoti hai.</li>
+  <li><code>weak_ptr</code>: <code>shared_ptr</code> ko observe karta hai lekin count nahi badhata. Yeh <strong>circular reference</strong> todne ke kaam aata hai. Jaise A aur B ek doosre ko <code>shared_ptr</code> se point karein, to dono kabhi free nahi honge.</li>
+</ul>
+<pre><code>auto p = std::make_unique&lt;Car&gt;();
+auto s = std::make_shared&lt;Car&gt;();</code></pre>
+<p><strong>Virtual destructor</strong>: Agar base class pointer se derived object delete karte ho aur base ka destructor virtual nahi hai, to sirf base ka destructor chalega. Derived ka destructor nahi chalega, aur memory leak ho jaayega.</p>
+<pre><code>class Base { public: virtual ~Base() {} };   // virtual zaroori hai
+class Derived : public Base { int* data = new int[100]; public: ~Derived() { delete[] data; } };
+
+Base* b = new Derived();
+delete b;   // virtual hone ki wajah se ~Derived() bhi chalega</code></pre>
+<p>Rule yaad rakho: class mein koi bhi virtual function hai, to destructor bhi virtual rakho.</p>
+<p><strong>Memory leak detection</strong>: Valgrind (<code>valgrind --leak-check=full ./app</code>), AddressSanitizer (<code>-fsanitize=address</code>), Visual Studio ka CRT debug heap, aur code review mein har <code>new</code> ke saath matching <code>delete</code> check karna. Sabse accha prevention yeh hai ki raw <code>new</code>/<code>delete</code> ke bajaye smart pointers use karo.</p>
+
+<h3>27. Primary key vs Foreign key vs Unique key</h3>
+<table>
+  <tr><th></th><th>Primary Key</th><th>Unique Key</th><th>Foreign Key</th></tr>
+  <tr><td>Kaam</td><td>Har row ko uniquely identify karna</td><td>Column mein duplicate value na aaye</td><td>Doosri table ki primary key ko refer karna (relationship)</td></tr>
+  <tr><td>NULL</td><td>Allowed nahi</td><td>Allowed hai (ek ya zyada, DB pe depend karta hai)</td><td>Allowed hai</td></tr>
+  <tr><td>Ek table mein kitni</td><td>Sirf 1</td><td>Kai ho sakti hain</td><td>Kai ho sakti hain</td></tr>
+  <tr><td>Index</td><td>Clustered index (default, zyada tar DBs mein)</td><td>Non-clustered index</td><td>Automatically index nahi hota (DB pe depend)</td></tr>
+</table>
+<pre><code>CREATE TABLE department (
+    dept_id INT PRIMARY KEY,
+    name VARCHAR(50) UNIQUE
+);
+CREATE TABLE employee (
+    emp_id INT PRIMARY KEY,
+    email VARCHAR(100) UNIQUE,
+    dept_id INT,
+    FOREIGN KEY (dept_id) REFERENCES department(dept_id)
+);</code></pre>
+
+<h3>28. Fact table vs Dimension table aur ETL</h3>
+<p>Yeh data warehouse ka concept hai (star schema).</p>
+<ul>
+  <li><strong>Fact table</strong>: measurable numbers aur events store karti hai, jaise sales amount, quantity, order count. Isme bahut saari rows hoti hain aur dimensions ki foreign keys hoti hain.</li>
+  <li><strong>Dimension table</strong>: descriptive information, matlab "kaun, kya, kahan, kab". Jaise Customer (naam, city), Product (naam, category), Date (din, mahina). Isme rows kam hoti hain aur columns zyada.</li>
+</ul>
+<p>Example: <code>fact_sales(date_id, product_id, customer_id, amount, qty)</code> ke saath <code>dim_product</code>, <code>dim_customer</code> aur <code>dim_date</code>.</p>
+<p><strong>ETL</strong> = Extract, Transform, Load:</p>
+<ul>
+  <li><strong>Extract</strong>: source systems (DB, APIs, files) se data nikalna.</li>
+  <li><strong>Transform</strong>: data saaf karna, duplicates hatana, format badalna, joins aur aggregations.</li>
+  <li><strong>Load</strong>: data warehouse mein daalna (Redshift, Snowflake).</li>
+</ul>
+<p>Modern systems mein <strong>ELT</strong> bhi chalta hai: pehle load karo, phir warehouse ke andar hi transform karo.</p>
+
+<h3>29. Python mein <code>__name__</code> kya hai</h3>
+<p>Har Python file (module) ka ek built-in variable <code>__name__</code> hota hai.</p>
+<ul>
+  <li>File ko <strong>directly run</strong> karo (<code>python app.py</code>), to <code>__name__ == "__main__"</code> hota hai.</li>
+  <li>File ko kisi doosri file mein <strong>import</strong> karo, to <code>__name__</code> us module ka naam hota hai (<code>"app"</code>).</li>
+</ul>
+<pre><code>def main():
+    print("Running directly")
+
+if __name__ == "__main__":
+    main()</code></pre>
+<p>Iska fayda yeh hai ki file ko import karne pe <code>main()</code> apne aap nahi chalega. Wahi code reusable module bhi ban jaata hai aur standalone script bhi.</p>
+
+<h3>30. SQL basics: common interview queries</h3>
+<pre><code>-- Second highest salary
+SELECT MAX(salary) FROM employee
+WHERE salary &lt; (SELECT MAX(salary) FROM employee);
+
+-- N-th highest salary (window function)
+SELECT salary FROM (
+    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk FROM employee
+) t WHERE rnk = 3;
+
+-- Department-wise employee count, sirf jahan 5 se zyada employees hain
+SELECT dept_id, COUNT(*) FROM employee
+GROUP BY dept_id HAVING COUNT(*) &gt; 5;
+
+-- Duplicate emails dhundo
+SELECT email, COUNT(*) FROM employee GROUP BY email HAVING COUNT(*) &gt; 1;
+
+-- Employee ke saath department ka naam (INNER JOIN)
+SELECT e.name, d.name FROM employee e
+JOIN department d ON e.dept_id = d.dept_id;</code></pre>
+<p>Theory ke ye points ready rakho:</p>
+<ul>
+  <li><strong>WHERE vs HAVING</strong>: WHERE grouping se pehle rows filter karta hai, HAVING grouping ke baad groups filter karta hai.</li>
+  <li><strong>Joins</strong>: INNER (sirf match wali rows), LEFT (left table ki saari rows), RIGHT, FULL.</li>
+  <li><strong>DELETE vs TRUNCATE vs DROP</strong>: DELETE rows hatata hai (WHERE laga sakte ho, rollback ho sakta hai). TRUNCATE saari rows ek saath hatata hai (fast hai). DROP poori table hi hata deta hai.</li>
+  <li><strong>RANK vs DENSE_RANK</strong>: RANK ties ke baad numbers skip karta hai (1,1,3), DENSE_RANK skip nahi karta (1,1,2).</li>
+  <li><strong>Index</strong>: search fast karta hai, lekin insert/update thoda slow ho jaata hai.</li>
+</ul>
+
+<hr>
+
+<h2>Resume aur Project Questions</h2>
+
+<h3>31. Apne projects explain karo</h3>
+<p>Interviewers ka sabse zyada time isi pe jaata hai. Har project ke liye yeh 5 cheezein ready rakho:</p>
+<ol>
+  <li><strong>Problem</strong>: project kya solve karta hai (1-2 lines mein).</li>
+  <li><strong>Architecture</strong>: components kya the aur data flow kaise hota tha. Whiteboard pe diagram bana sako itna clear hona chahiye.</li>
+  <li><strong>Tech stack aur kyun</strong>: "Maine DynamoDB isliye choose kiya kyunki access pattern key-based tha aur scale chahiye tha."</li>
+  <li><strong>Aapka exact contribution</strong>: "Hamne" nahi, <strong>"Maine"</strong> bolo. "Maine payment retry module likha", "Maine API latency 800ms se 200ms tak kam ki."</li>
+  <li><strong>Challenge aur solution</strong>: ek real problem jo aayi aur aapne kaise solve ki.</li>
+</ol>
+<p>Interviewer follow-up zaroor poochega: "Agar traffic 10x ho jaaye to kya karoge?" ya "Isme kya better kar sakte the?" Iske liye bhi socha hua jawab rakho.</p>
+
+<h3>32. Resume pe likhe tools ke questions</h3>
+<p>Rule simple hai: <strong>jo resume pe likha hai, woh poocha jaayega.</strong> Jo tool aapne sirf ek baar chhua hai, usko ya to resume se hata do ya basics achhe se padh lo.</p>
+<ul>
+  <li><strong>AWS</strong>: EC2 vs Lambda, S3 storage classes, IAM roles vs users, SQS vs SNS, VPC basics.</li>
+  <li><strong>Docker</strong>: image vs container, Dockerfile ke instructions (FROM, COPY, RUN, CMD), CMD vs ENTRYPOINT, volumes.</li>
+  <li><strong>Java/Python</strong>: upar ke Q1–Q8 aur Q29.</li>
+</ul>
+
+<h3>33. "Kya aap on-screen coding assignment karoge?"</h3>
+<p>Hamesha <strong>haan</strong> bolo, confidently: "Haan bilkul. Main Java mein comfortable hoon aur code karte waqt apna approach bhi explain karunga."</p>
+<p>Live coding mein ye tips follow karo:</p>
+<ul>
+  <li>Code likhne se pehle problem apne shabdon mein repeat karo aur edge cases poochho.</li>
+  <li>Pehle brute force batao, phir optimize karo.</li>
+  <li>Bolte hue code karo, chup mat raho.</li>
+  <li>End mein ek example se dry run karo aur time/space complexity batao.</li>
+</ul>
+
+<hr>
+
+<h2>Client aur Behavioral Round</h2>
+
+<h3>34. Cross-functional aur client teams ke saath collaboration kaise karte ho?</h3>
+<p>STAR format mein example do:</p>
+<ul>
+  <li><strong>Situation</strong>: "Mere project mein backend (meri team), frontend team aur client ki US-based product team thi. Timezone ka gap 10 ghante ka tha."</li>
+  <li><strong>Task</strong>: "Ek naye feature ka API contract finalize karna tha, lekin requirements baar-baar badal rahi thi."</li>
+  <li><strong>Action</strong>: "Maine ek shared API spec doc (OpenAPI) banaya, overlap wale time mein har hafte 30 minute ki sync call rakhi, aur har decision Confluence pe likhwaya taaki koi confusion na rahe."</li>
+  <li><strong>Result</strong>: "Rework kaafi kam hua aur feature 1 hafte pehle deliver ho gaya. Client ne yahi process doosre modules mein bhi apnaya."</li>
+</ul>
+<p>Key points: communication proactive rakho, har decision documented ho, aur blockers jaldi escalate karo.</p>
+
+<h3>35. Past project mein problem kaise solve ki?</h3>
+<p>Iska bhi STAR format mein jawab do. Example:</p>
+<ul>
+  <li><strong>Situation</strong>: "Production mein ek API kabhi-kabhi timeout ho rahi thi."</li>
+  <li><strong>Task</strong>: "Root cause dhundh ke fix karna tha, bina downtime ke."</li>
+  <li><strong>Action</strong>: "Maine CloudWatch logs aur X-Ray traces dekhe. Pata chala ki ek DB query mein N+1 problem thi. Maine JOIN FETCH lagaya aur ek missing index add kiya."</li>
+  <li><strong>Result</strong>: "p99 latency 3 second se 300ms aa gayi aur timeouts zero ho gaye."</li>
+</ul>
+<p>Result mein hamesha <strong>number</strong> dena (%, ms, din). Isse answer strong lagta hai.</p>
+
+<h3>Bonus: Amazon client ke liye Leadership Principles</h3>
+<p>Client Amazon hai, to client round mein Leadership Principles (LP) based questions aa sakte hain. Yeh tip general Amazon interview guides se hai, Quest Global ke reports se nahi. Har LP ke liye ek STAR story ready rakho:</p>
+<table>
+  <tr><th>LP</th><th>Example question</th></tr>
+  <tr><td><strong>Customer Obsession</strong></td><td>Customer ke liye kab extra effort kiya?</td></tr>
+  <tr><td><strong>Ownership</strong></td><td>Kab aisa kaam kiya jo aapki responsibility nahi thi?</td></tr>
+  <tr><td><strong>Dive Deep</strong></td><td>Kab kisi problem ka root cause gehraai se dhundha?</td></tr>
+  <tr><td><strong>Bias for Action</strong></td><td>Kab kam information mein jaldi decision liya?</td></tr>
+  <tr><td><strong>Deliver Results</strong></td><td>Tight deadline mein kab deliver kiya?</td></tr>
+  <tr><td><strong>Disagree and Commit</strong></td><td>Kab manager/team se disagree kiya, aur phir kya hua?</td></tr>
+  <tr><td><strong>Learn and Be Curious</strong></td><td>Kab koi nayi technology jaldi seekhi?</td></tr>
+</table>
+<p>Inme se Q34 aur Q35 wali stories hi thoda modify karke kai LPs mein reuse ho sakti hain.</p>
+<p><strong>Aapke apne projects se bane saare 16 LPs ke poore STAR answers Part 3 (file ke end) mein hain.</strong></p>
+
+<hr>
+
+<h1>Part 2: Java, Spring Boot aur SQL ke aur Questions</h1>
+<p>Yeh questions Quest Global candidates ke reports se liye gaye hain. Sources:</p>
+<ul>
+  <li><a href="https://prachub.com/interview-experiences/quest-global-senior-software-engineer-interview-covering-java-and-spring-2449">PracHub: Senior SE interview (Java aur Spring)</a>: Spring vs Spring Boot aur AWS questions.</li>
+  <li><a href="https://trendsmask.com/what-are-the-rounds-in-quest-lobal-3-5-years-java-aws-engineer-9100780.html">TrendsMask: 3-5 saal ke Java AWS Engineer ke rounds</a>: multithreading, collections, Streams, JPA/Hibernate, LRU cache, Saga, JWT/OAuth, Docker/K8s. Yeh ek aggregator site hai, isliye ise individual candidate report se kam reliable samjho.</li>
+  <li><a href="https://dataford.io/interview-guides/quest-global/backend-engineer">Dataford: Backend Engineer guide</a>: Java memory management aur garbage collection.</li>
+  <li><a href="https://www.ambitionbox.com/interviews/quest-global-interview-questions/senior-software-engineer">AmbitionBox: Senior SE</a>: interface, diamond problem, Singleton aur difficult decision wala question.</li>
+  <li><a href="https://www.ambitionbox.com/interviews/quest-global-interview-questions/software-developer">AmbitionBox: Software Developer</a>: abstraction vs encapsulation aur Web API vs MVC controller.</li>
+  <li><a href="https://www.ambitionbox.com/interviews/quest-global-interview-questions/java-developer">AmbitionBox: Java Developer</a>: written test aur technical round ke coding questions (Q59 se Q67) aur HR questions.</li>
+</ul>
+<p><strong>SQL ke baare mein note</strong>: Reports mein sirf itna likha hai ki online test mein SQL aata hai (HackerRank pe Java + SQL). Specific SQL questions kisi report mein nahi mile. Isliye Q53 se Q58 general SQL interview prep hai, jo is level ke tests mein aksar aata hai.</p>
+
+<hr>
+
+<h2>Core Java (Part 2)</h2>
+
+<h3>36. Interface kya hai? Interface vs Abstract class</h3>
+<p><strong>Interface</strong> ek contract hai. Woh batata hai ki class ko "kya" karna hai, "kaise" karna hai woh class khud decide karti hai. Jo class interface implement karti hai, use uske saare abstract methods likhne padte hain.</p>
+<ul>
+  <li>Java 8 se interface mein <code>default</code> aur <code>static</code> methods bhi ho sakte hain (body ke saath).</li>
+  <li>Java 9 se <code>private</code> methods bhi allowed hain.</li>
+  <li>Saare variables by default <code>public static final</code> hote hain (constants).</li>
+</ul>
+<pre><code>interface Payment {
+    void pay(double amount);                       // abstract
+    default void printReceipt() { System.out.println("Receipt printed"); }
+}
+
+class UpiPayment implements Payment {
+    public void pay(double amount) { System.out.println("Paid " + amount + " via UPI"); }
+}</code></pre>
+<table>
+  <tr><th></th><th>Interface</th><th>Abstract class</th></tr>
+  <tr><td>Multiple inheritance</td><td>Ek class kai interfaces implement kar sakti hai</td><td>Sirf ek abstract class extend kar sakte ho</td></tr>
+  <tr><td>Variables</td><td>Sirf constants (<code>public static final</code>)</td><td>Normal instance variables bhi ho sakte hain (state)</td></tr>
+  <tr><td>Constructor</td><td>Nahi hota</td><td>Hota hai</td></tr>
+  <tr><td>Access modifiers</td><td>Methods by default <code>public</code></td><td>Koi bhi (private, protected, public)</td></tr>
+  <tr><td>Kab use karein</td><td>Jab alag-alag classes ko ek capability deni ho (jaise <code>Comparable</code>, <code>Runnable</code>)</td><td>Jab related classes ka common code aur state share karna ho</td></tr>
+</table>
+
+<h3>37. Diamond problem kya hai aur Java mein kaise solve hota hai?</h3>
+<p>Diamond problem tab aata hai jab ek class do raaston se same method inherit kare. Jaise B aur C dono A se inherit karte hain, aur D dono B aur C se. Ab D mein method call ho to confusion hai ki B wala chale ya C wala.</p>
+<ul>
+  <li><strong>Classes mein</strong>: Java multiple class inheritance allow hi nahi karta (<code>class D extends B, C</code> compile nahi hoga). Isliye classes mein yeh problem aati hi nahi.</li>
+  <li><strong>Interfaces mein</strong>: Java 8 ke default methods ki wajah se yeh problem aa sakti hai. Agar do interfaces mein same signature ka default method ho, to compiler error deta hai aur class ko woh method override karna padta hai.</li>
+</ul>
+<pre><code>interface A { default void hello() { System.out.println("A"); } }
+interface B { default void hello() { System.out.println("B"); } }
+
+class C implements A, B {
+    @Override
+    public void hello() {
+        A.super.hello();   // explicitly batao kis interface ka method chahiye
+    }
+}</code></pre>
+<p>Ek rule aur yaad rakho: agar class aur interface dono mein same method ho, to <strong>class wala method jeetta hai</strong>.</p>
+
+<h3>38. Singleton design pattern (thread-safe), DB connection ke liye</h3>
+<p><strong>Singleton</strong> ka matlab hai ki poori application mein class ka sirf <strong>ek hi object</strong> bane, aur sab log usi ko use karein. DB connection pool, logger aur config manager jaise shared resources ke liye yeh use hota hai, kyunki inke multiple objects banana mehenga hai ya galat hai.</p>
+<p>Teen cheezein chahiye: private constructor, private static instance, aur public static <code>getInstance()</code>.</p>
+<p><strong>Double-checked locking</strong> (interview mein yahi expect karte hain):</p>
+<pre><code>public class DBConnectionManager {
+    private static volatile DBConnectionManager instance;
+
+    private DBConnectionManager() { }   // bahar se new nahi kar sakte
+
+    public static DBConnectionManager getInstance() {
+        if (instance == null) {                          // 1st check, lock ke bina (fast)
+            synchronized (DBConnectionManager.class) {
+                if (instance == null) {                  // 2nd check, lock ke andar
+                    instance = new DBConnectionManager();
+                }
+            }
+        }
+        return instance;
+    }
+}</code></pre>
+<p><code>volatile</code> kyun: iske bina ek thread ko aadha bana hua (partially constructed) object dikh sakta hai, kyunki JVM instructions reorder kar sakta hai.</p>
+<p><strong>Bill Pugh (static holder) tareeka</strong>: yeh simple hai aur thread-safe bhi, kyunki class loading JVM khud thread-safe tareeke se karta hai.</p>
+<pre><code>public class Config {
+    private Config() { }
+    private static class Holder { static final Config INSTANCE = new Config(); }
+    public static Config getInstance() { return Holder.INSTANCE; }
+}</code></pre>
+<p><strong>Enum Singleton</strong> (<code>enum Config { INSTANCE; }</code>) sabse safe hai, kyunki yeh reflection aur serialization se bhi nahi tootta.</p>
+<p>Real project mein: DB connections ke liye khud singleton nahi likhte, connection pool (HikariCP) use karte hain. Spring mein saare beans by default singleton scope mein hote hain.</p>
+
+<h3>39. Abstraction vs Encapsulation</h3>
+<table>
+  <tr><th></th><th>Abstraction</th><th>Encapsulation</th></tr>
+  <tr><td>Matlab</td><td>Complexity chhupana, sirf zaroori cheez dikhana</td><td>Data ko chhupana aur protect karna</td></tr>
+  <tr><td>Focus</td><td>"Kya karta hai" (design level)</td><td>"Data kaise safe rahe" (implementation level)</td></tr>
+  <tr><td>Kaise hota hai</td><td>Abstract class aur interface</td><td><code>private</code> fields + getters/setters</td></tr>
+  <tr><td>Example</td><td>Car ka steering aur brake: aapko engine ka logic nahi pata</td><td>Bank account ka <code>balance</code> private hai, sirf <code>deposit()</code>/<code>withdraw()</code> se change hota hai, aur wahan validation lagi hai</td></tr>
+</table>
+<p>Ek line mein: abstraction "kya dikhana hai" decide karta hai, encapsulation "kisko kitna access dena hai" decide karta hai.</p>
+
+<h3>40. Java memory management aur Garbage Collection</h3>
+<p>JVM memory ke main hisse:</p>
+<ul>
+  <li><strong>Heap</strong>: saare objects yahan bante hain. Sab threads isse share karte hain. Iske do hisse hain:
+    <ul>
+      <li><strong>Young Generation</strong>: Eden + do Survivor spaces (S0, S1). Naye objects Eden mein bante hain.</li>
+      <li><strong>Old Generation</strong>: jo objects kai GC cycles survive kar lete hain, woh yahan shift ho jaate hain.</li>
+    </ul>
+  </li>
+  <li><strong>Stack</strong>: har thread ka apna hota hai. Method calls, local variables aur object references yahan rehte hain. Method khatam hote hi uska frame hat jaata hai.</li>
+  <li><strong>Metaspace</strong> (Java 8+, pehle PermGen tha): class ki metadata yahan rehti hai.</li>
+</ul>
+<p><strong>Garbage Collection</strong>: jis object ka koi reference nahi bacha, woh GC ke liye eligible ho jaata hai, aur JVM khud uski memory free kar deta hai.</p>
+<ul>
+  <li><strong>Minor GC</strong>: Young Generation saaf hoti hai. Fast hota hai aur baar-baar chalta hai.</li>
+  <li><strong>Major/Full GC</strong>: Old Generation saaf hoti hai. Slow hota hai.</li>
+  <li>Basic algorithm <strong>Mark → Sweep → Compact</strong> hai: zinda objects mark karo, baaki hatao, aur memory ko ek saath compact karo.</li>
+  <li>Java 9 se default collector <strong>G1 GC</strong> hai. Low-latency ke liye ZGC aur Shenandoah bhi hain.</li>
+  <li><code>System.gc()</code> sirf ek request hai, guarantee nahi.</li>
+</ul>
+<p>Java mein bhi memory leak ho sakta hai: static collections mein objects bharte jaana, resources (stream, connection) close na karna, ya listeners remove na karna. Isse bachne ke liye try-with-resources use karo.</p>
+<p><code>OutOfMemoryError</code> heap bhar jaane pe aata hai. <code>StackOverflowError</code> bahut deep recursion pe aata hai.</p>
+
+<h3>41. Multithreading aur thread safety</h3>
+<p><strong>Thread banane ke tareeke</strong>: <code>Thread</code> class extend karo, <code>Runnable</code> implement karo, <code>Callable</code> + <code>ExecutorService</code> use karo (best practice), ya <code>CompletableFuture</code> use karo.</p>
+<p><strong>Race condition</strong>: Jab do threads ek hi data ko saath mein change karein aur result galat aaye. <code>count++</code> atomic nahi hai, yeh teen steps hain: read, add, write.</p>
+<pre><code>class Counter {
+    private int count = 0;
+    public synchronized void increment() { count++; }   // ek time pe ek hi thread
+    public int get() { return count; }
+}
+
+// Ya lock ke bina:
+AtomicInteger counter = new AtomicInteger();
+counter.incrementAndGet();</code></pre>
+<p>Thread safety ke tools:</p>
+<ul>
+  <li><code>synchronized</code>: method ya block pe lock lagata hai.</li>
+  <li><code>volatile</code>: <strong>visibility</strong> guarantee karta hai, matlab ek thread ka change doosre ko turant dikhe. Lekin yeh <strong>atomicity nahi</strong> deta, isliye <code>count++</code> phir bhi unsafe rahega.</li>
+  <li><code>AtomicInteger</code>, <code>AtomicLong</code>: lock-free atomic operations (CAS).</li>
+  <li><code>ReentrantLock</code>: <code>synchronized</code> se zyada control deta hai (<code>tryLock()</code>, timeout, fairness).</li>
+  <li>Thread-safe collections: <code>ConcurrentHashMap</code>, <code>CopyOnWriteArrayList</code>, <code>BlockingQueue</code>.</li>
+  <li>Immutable objects by design thread-safe hote hain.</li>
+</ul>
+<p><strong>Deadlock</strong>: Thread 1 ke paas lock A hai aur woh B chahta hai, jabki Thread 2 ke paas B hai aur woh A chahta hai. Dono hamesha wait karte rahenge. Isse bachne ke liye locks hamesha <strong>same order</strong> mein lo, ya timeout ke saath <code>tryLock()</code> use karo.</p>
+<p><strong>sleep() vs wait()</strong>: <code>sleep()</code> lock nahi chhodta aur <code>Thread</code> class ka method hai. <code>wait()</code> lock chhod deta hai, <code>Object</code> class ka method hai, aur synchronized block ke andar hi call hota hai (<code>notify()</code> se jaagta hai).</p>
+
+<h3>42. Collections internals</h3>
+<table>
+  <tr><th>Comparison</th><th>Farak</th></tr>
+  <tr><td><strong>ArrayList vs LinkedList</strong></td><td>ArrayList dynamic array hai: index se get O(1), beech mein insert/delete O(n). LinkedList doubly linked list hai: get O(n), lekin node mil jaaye to insert/delete O(1). Zyada tar cases mein ArrayList better hai.</td></tr>
+  <tr><td><strong>HashMap vs Hashtable vs ConcurrentHashMap</strong></td><td>HashMap thread-safe nahi hai aur ek null key allow karta hai. Hashtable legacy hai aur poore map pe lock lagata hai (slow). ConcurrentHashMap thread-safe hai: Java 8 mein bucket level pe CAS + synchronized use karta hai, isliye fast hai. Null key/value allow nahi karta.</td></tr>
+  <tr><td><strong>HashSet</strong></td><td>Andar se HashMap hi hai. Element key ban jaata hai aur value ek dummy object hota hai. Isiliye duplicates nahi aate.</td></tr>
+  <tr><td><strong>TreeMap / TreeSet</strong></td><td>Red-Black Tree. Elements sorted rehte hain, operations O(log n).</td></tr>
+  <tr><td><strong>LinkedHashMap</strong></td><td>Insertion order (ya access order) yaad rakhta hai. LRU cache banane mein kaam aata hai (Q44).</td></tr>
+  <tr><td><strong>Fail-fast vs Fail-safe iterator</strong></td><td>Fail-fast (ArrayList, HashMap): iterate karte waqt collection modify karo to <code>ConcurrentModificationException</code> aata hai. Fail-safe (ConcurrentHashMap, CopyOnWriteArrayList): exception nahi aata, kyunki yeh copy ya weakly consistent view pe chalte hain.</td></tr>
+  <tr><td><strong>Comparable vs Comparator</strong></td><td>Comparable class ke andar ek natural order deta hai (<code>compareTo()</code>). Comparator bahar se alag-alag sorting logic deta hai (<code>compare()</code>), jaise salary se ya naam se.</td></tr>
+</table>
+
+<h3>43. Java 8 Stream API</h3>
+<p>Stream data pe functional tareeke se operations chalane deta hai, bina loop likhe.</p>
+<ul>
+  <li><strong>Intermediate operations</strong> (lazy, naya stream return karte hain): <code>filter</code>, <code>map</code>, <code>flatMap</code>, <code>sorted</code>, <code>distinct</code>, <code>limit</code>, <code>skip</code>.</li>
+  <li><strong>Terminal operations</strong> (inke chalne pe hi poora pipeline execute hota hai): <code>collect</code>, <code>forEach</code>, <code>reduce</code>, <code>count</code>, <code>findFirst</code>, <code>anyMatch</code>.</li>
+  <li>Stream ko ek baar hi use kar sakte ho. Terminal operation ke baad dobara use karoge to <code>IllegalStateException</code> aayega.</li>
+  <li><strong>map vs flatMap</strong>: <code>map</code> har element ko ek element mein badalta hai. <code>flatMap</code> har element ko ek stream mein badal ke sabko ek flat stream bana deta hai (jaise <code>List&lt;List&lt;Integer&gt;&gt;</code> se <code>List&lt;Integer&gt;</code>).</li>
+</ul>
+<p>Interview mein aksar poochhe jaane wale stream coding questions:</p>
+<pre><code>List&lt;Integer&gt; nums = List.of(5, 3, 8, 3, 1, 8);
+
+// Even numbers
+nums.stream().filter(n -&gt; n % 2 == 0).collect(Collectors.toList());          // [8, 8]
+
+// Second highest number
+nums.stream().distinct().sorted(Comparator.reverseOrder()).skip(1).findFirst(); // Optional[5]
+
+// Duplicates dhundo
+Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+nums.stream().filter(n -&gt; !seen.add(n)).collect(Collectors.toSet());          // [3, 8]
+
+// Sum
+nums.stream().mapToInt(Integer::intValue).sum();                              // 28
+
+// Department-wise average salary
+employees.stream().collect(
+    Collectors.groupingBy(Employee::getDept, Collectors.averagingDouble(Employee::getSalary)));
+
+// Employees ko salary ke hisaab se descending sort karo
+employees.stream().sorted(Comparator.comparing(Employee::getSalary).reversed()).toList();
+
+// Pehla non-repeated character
+String s = "swiss";
+s.chars().mapToObj(c -&gt; (char) c)
+ .collect(Collectors.groupingBy(c -&gt; c, LinkedHashMap::new, Collectors.counting()))
+ .entrySet().stream().filter(e -&gt; e.getValue() == 1)
+ .map(Map.Entry::getKey).findFirst();                                        // Optional[w]</code></pre>
+
+<h3>44. Thread-safe LRU cache implement karo</h3>
+<p><strong>LRU (Least Recently Used) cache</strong> ka matlab hai ki cache bhar jaaye to woh item hatao jo sabse lambe time se use nahi hua.</p>
+<p>Sabse chhota solution <code>LinkedHashMap</code> se banta hai. Constructor mein <code>accessOrder = true</code> do aur <code>removeEldestEntry</code> override karo. Thread-safety ke liye methods <code>synchronized</code> kar do.</p>
+<pre><code>class LRUCache&lt;K, V&gt; {
+    private final int capacity;
+    private final LinkedHashMap&lt;K, V&gt; map;
+
+    LRUCache(int capacity) {
+        this.capacity = capacity;
+        // true = access order: get() karne pe item "recent" ban jaata hai
+        this.map = new LinkedHashMap&lt;&gt;(capacity, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry&lt;K, V&gt; eldest) {
+                return size() &gt; LRUCache.this.capacity;   // capacity se zyada hua to sabse purana hatao
+            }
+        };
+    }
+
+    public synchronized V get(K key) { return map.get(key); }
+    public synchronized void put(K key, V value) { map.put(key, value); }
+}</code></pre>
+<p><code>get()</code> ko bhi synchronized rakhna zaroori hai, kyunki access order mein <code>get()</code> bhi list ka order badalta hai.</p>
+<p>Agar interviewer bole "LinkedHashMap use mat karo", to <strong>HashMap + Doubly Linked List</strong> banao:</p>
+<ul>
+  <li>HashMap: key se node O(1) mein milta hai.</li>
+  <li>Doubly linked list: head pe sabse recent aur tail pe sabse purana item.</li>
+  <li><code>get</code>: node dhundo aur use head pe move karo.</li>
+  <li><code>put</code>: naya node head pe daalo. Capacity cross ho to tail wala node hatao aur map se bhi remove karo.</li>
+  <li>Dono operations O(1) hote hain. Thread safety ke liye <code>ReentrantLock</code> ya synchronized use karo.</li>
+</ul>
+
+<hr>
+
+<h2>Spring Boot aur Microservices (Part 2)</h2>
+
+<h3>45. Spring vs Spring Boot</h3>
+<table>
+  <tr><th></th><th>Spring Framework</th><th>Spring Boot</th></tr>
+  <tr><td>Configuration</td><td>Bahut saari manual configuration (XML ya Java config)</td><td>Auto-configuration, sensible defaults</td></tr>
+  <tr><td>Server</td><td>WAR banake bahar ke Tomcat pe deploy karna padta hai</td><td>Embedded Tomcat/Jetty. <code>java -jar app.jar</code> se chal jaata hai</td></tr>
+  <tr><td>Dependencies</td><td>Har library aur uska version khud manage karo</td><td>Starters (<code>spring-boot-starter-web</code>, <code>-data-jpa</code>) ek saath compatible versions laate hain</td></tr>
+  <tr><td>Production features</td><td>Khud banao</td><td>Actuator: health check, metrics, info endpoints ready milte hain</td></tr>
+  <tr><td>Setup time</td><td>Zyada</td><td>Kam (Spring Initializr se minutes mein)</td></tr>
+</table>
+<p>Ek line mein: Spring Boot, Spring ke upar bana hai. Yeh Spring ko replace nahi karta, bas setup aur configuration ka kaam khatam kar deta hai.</p>
+
+<h3>46. Spring Data JPA aur Hibernate</h3>
+<ul>
+  <li><strong>JPA</strong> ek specification hai (rules). <strong>Hibernate</strong> uska implementation hai. <strong>Spring Data JPA</strong> unke upar ek layer hai jo repository ka boilerplate code khatam kar deti hai.</li>
+  <li><code>JpaRepository&lt;Entity, ID&gt;</code> extend karne se <code>save</code>, <code>findById</code>, <code>findAll</code>, <code>deleteById</code> aur paging free mein mil jaate hain.</li>
+  <li><strong>Derived queries</strong>: method ke naam se query ban jaati hai, jaise <code>findByEmail(String email)</code> ya <code>findByAgeGreaterThan(int age)</code>.</li>
+  <li>Custom query ke liye <code>@Query("SELECT u FROM User u WHERE u.city = :city")</code>, aur native SQL ke liye <code>nativeQuery = true</code>.</li>
+</ul>
+<pre><code>@Entity
+public class Employee {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    private String name;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dept_id")
+    private Department department;
+}
+
+public interface EmployeeRepository extends JpaRepository&lt;Employee, Long&gt; {
+    List&lt;Employee&gt; findByName(String name);
+}</code></pre>
+<p>Important concepts:</p>
+<ul>
+  <li><strong>Lazy vs Eager loading</strong>: Lazy mein related data tab load hota hai jab access karo. Eager mein turant load hota hai. Defaults: <code>@OneToMany</code>/<code>@ManyToMany</code> LAZY hote hain, aur <code>@ManyToOne</code>/<code>@OneToOne</code> EAGER. Best practice yeh hai ki sab jagah LAZY rakho aur zaroorat pe JOIN FETCH karo.</li>
+  <li><strong>LazyInitializationException</strong>: Session/transaction band hone ke baad lazy field access karo to yeh aata hai. Fix: transaction ke andar access karo, JOIN FETCH use karo, ya DTO mein convert karo.</li>
+  <li><strong>Entity states</strong>: Transient (naya object, DB se koi lena-dena nahi), Managed/Persistent (Hibernate track kar raha hai, changes apne aap save honge), Detached (session band ho gaya), Removed.</li>
+  <li><strong>First-level cache</strong>: ek session/transaction mein same entity dobara fetch karo to DB query nahi jaati. Yeh by default on rehta hai.</li>
+  <li><strong>save vs saveAndFlush</strong>: <code>save</code> changes ko transaction commit pe DB mein bhejta hai, jabki <code>saveAndFlush</code> turant bhejta hai.</li>
+  <li><strong>@Transactional</strong>: by default sirf <strong>RuntimeException</strong> (unchecked) pe rollback hota hai, checked exception pe nahi. Checked pe bhi rollback chahiye to <code>@Transactional(rollbackFor = Exception.class)</code> likho. Default propagation <code>REQUIRED</code> hai, matlab chal rahi transaction join karo, warna nayi shuru karo. <code>REQUIRES_NEW</code> hamesha nayi transaction banata hai.</li>
+</ul>
+
+<h3>47. REST APIs: @Controller vs @RestController, HTTP methods aur status codes</h3>
+<p><strong>@Controller vs @RestController</strong> (yahi "Web API vs MVC controller" wala question hai):</p>
+<ul>
+  <li><code>@Controller</code>: traditional MVC ke liye hai. Method view ka naam return karta hai (HTML page, jaise Thymeleaf template).</li>
+  <li><code>@RestController</code> = <code>@Controller</code> + <code>@ResponseBody</code>. Method ka return value seedha JSON/XML ban ke response body mein jaata hai. Yeh machine-to-machine communication (APIs) ke liye hai.</li>
+</ul>
+<table>
+  <tr><th>HTTP Method</th><th>Kaam</th><th>Idempotent?</th></tr>
+  <tr><td>GET</td><td>Data padhna</td><td>Haan</td></tr>
+  <tr><td>POST</td><td>Naya resource banana</td><td>Nahi (do baar call karo to do resource ban jaayenge)</td></tr>
+  <tr><td>PUT</td><td>Poora resource replace karna</td><td>Haan</td></tr>
+  <tr><td>PATCH</td><td>Resource ka kuch hissa update karna</td><td>Zaroori nahi</td></tr>
+  <tr><td>DELETE</td><td>Resource delete karna</td><td>Haan</td></tr>
+</table>
+<p><strong>Idempotent</strong> ka matlab: ek baar call karo ya 10 baar, server pe result same rahega.</p>
+<p><strong>Common status codes</strong>: 200 OK, 201 Created, 204 No Content, 400 Bad Request, 401 Unauthorized (login nahi hai), 403 Forbidden (login hai par permission nahi), 404 Not Found, 409 Conflict, 500 Internal Server Error, 503 Service Unavailable.</p>
+<p><strong>@PathVariable vs @RequestParam</strong>: <code>/users/5</code> mein 5 path variable hai. <code>/users?city=Pune</code> mein city request param hai.</p>
+<p><strong>Global exception handling</strong> (yeh bhi aksar poochte hain):</p>
+<pre><code>@RestControllerAdvice
+public class GlobalExceptionHandler {
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity&lt;String&gt; handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+}</code></pre>
+
+<h3>48. Saga pattern aur inter-service communication</h3>
+<p><strong>Problem</strong>: Microservices mein har service ka apna DB hota hai. Ek order mein Order Service, Payment Service aur Inventory Service teeno ka data change hota hai. Ek normal DB transaction teen alag databases pe kaam nahi karta.</p>
+<p><strong>Saga pattern</strong>: Badi transaction ko chhoti local transactions ki chain mein tod do. Agar beech mein koi step fail ho jaaye, to pichhle steps ko <strong>compensating transactions</strong> se undo karo.</p>
+<p>Example: Order create hua → Payment hua → Inventory mein stock nahi hai, to fail. Ab compensation chalega: Payment refund karo → Order cancel karo.</p>
+<p>Saga ke do tareeke hain:</p>
+<ul>
+  <li><strong>Choreography</strong>: Koi central controller nahi hota. Har service event publish karti hai (Kafka pe) aur doosri service us event pe react karti hai. Yeh simple hai, lekin zyada services hon to flow samajhna mushkil ho jaata hai.</li>
+  <li><strong>Orchestration</strong>: Ek central orchestrator service har step ko batati hai ki ab kya karna hai. Flow clear rehta hai, lekin orchestrator ek extra component hai.</li>
+</ul>
+<p>Two-Phase Commit (2PC) microservices mein prefer nahi kiya jaata, kyunki woh slow hai aur services ko lock karke rakhta hai.</p>
+<p><strong>Inter-service communication</strong>:</p>
+<ul>
+  <li><strong>Synchronous</strong>: REST (<code>RestTemplate</code>, <code>WebClient</code>, <code>OpenFeign</code>) ya gRPC. Caller response ka wait karta hai. Isme timeouts, retries aur circuit breaker zaroor lagao.</li>
+  <li><strong>Asynchronous</strong>: Kafka, RabbitMQ ya SQS. Message bhej do aur aage badh jao. Services loosely coupled rehti hain aur ek service down ho to message queue mein wait karta hai.</li>
+</ul>
+
+<h3>49. JWT aur OAuth security</h3>
+<p><strong>JWT (JSON Web Token)</strong> ke teen hisse hote hain: <code>header.payload.signature</code>.</p>
+<ul>
+  <li><strong>Header</strong>: algorithm (jaise HS256, RS256).</li>
+  <li><strong>Payload</strong>: claims, jaise user id, roles aur expiry (<code>exp</code>).</li>
+  <li><strong>Signature</strong>: header + payload ko secret key se sign kiya jaata hai, taaki koi token change kare to pata chal jaaye.</li>
+</ul>
+<p><strong>Flow</strong>: User login karta hai → server credentials verify karke JWT deta hai → client har request mein <code>Authorization: Bearer &lt;token&gt;</code> header bhejta hai → server signature aur expiry verify karta hai. Server pe session store nahi hota, isliye ise <strong>stateless</strong> kehte hain aur yeh microservices mein scale karna easy hai.</p>
+<p>Spring Boot mein: Spring Security ke filter chain mein ek JWT filter lagta hai (<code>OncePerRequestFilter</code>). Woh token validate karke user ko <code>SecurityContext</code> mein set karta hai. Ya phir <code>spring-boot-starter-oauth2-resource-server</code> use karo, jo JWT validation khud kar deta hai.</p>
+<p><strong>Security points</strong> (yeh zaroor bolna):</p>
+<ul>
+  <li>Payload sirf Base64 encoded hai, encrypted nahi. Isme password ya sensitive data mat daalo.</li>
+  <li>Access token ki expiry chhoti rakho (15-30 min) aur naya token lene ke liye refresh token use karo.</li>
+  <li>Hamesha HTTPS pe bhejo.</li>
+  <li>Secret key code mein mat likho. Use vault ya secrets manager mein rakho.</li>
+</ul>
+<p><strong>OAuth 2.0</strong> ek authorization framework hai. Jaise "Login with Google" mein app ko aapka password nahi milta, sirf ek access token milta hai. Iske roles hain: Resource Owner (user), Client (app), Authorization Server (Google, jo token deta hai) aur Resource Server (API, jo token check karta hai). <strong>OpenID Connect</strong> OAuth ke upar authentication (user kaun hai) ki layer jodta hai.</p>
+<p><strong>Authentication vs Authorization</strong>: Authentication batata hai "aap kaun ho" (login). Authorization batata hai "aap kya kar sakte ho" (roles/permissions).</p>
+
+<h3>50. Database optimization</h3>
+<ul>
+  <li><strong>Indexes</strong>: WHERE, JOIN aur ORDER BY wale columns pe index lagao (Q54 dekho).</li>
+  <li><strong>Query plan dekho</strong>: <code>EXPLAIN</code> / <code>EXPLAIN ANALYZE</code> chala ke check karo ki full table scan to nahi ho raha.</li>
+  <li><code>SELECT *</code> mat karo, sirf zaroori columns lo.</li>
+  <li><strong>Pagination</strong>: lakhon rows ek saath mat lao. <code>LIMIT/OFFSET</code> use karo, ya bade data pe keyset pagination.</li>
+  <li><strong>N+1 problem</strong> fix karo (Q11).</li>
+  <li><strong>Connection pooling</strong> (HikariCP): har request pe naya DB connection mat banao.</li>
+  <li><strong>Caching</strong> (Redis): baar-baar padhe jaane wale data ke liye DB tak jaane ki zaroorat nahi.</li>
+  <li><strong>Batch inserts/updates</strong>: 1000 alag queries ke bajaye batch mein bhejo (<code>hibernate.jdbc.batch_size</code>).</li>
+  <li><strong>Scaling</strong>: read replicas (reads alag DB pe), partitioning/sharding, aur zaroorat ho to thoda denormalization.</li>
+  <li>WHERE mein indexed column pe function mat lagao (jaise <code>WHERE YEAR(created_at) = 2024</code>), warna index use nahi hoga. Range condition likho.</li>
+</ul>
+
+<h3>51. Docker, Kubernetes aur CI/CD</h3>
+<p><strong>Docker</strong>: Application ko uski saari dependencies ke saath ek container mein pack kar deta hai, taaki "mere machine pe chal raha tha" wali problem na aaye.</p>
+<ul>
+  <li><strong>Image</strong>: blueprint, read-only template. <strong>Container</strong>: image ka running instance.</li>
+  <li>VM poora OS chalata hai, jabki container host ka kernel share karta hai. Isliye container halka aur fast hai.</li>
+</ul>
+<p>Spring Boot app ka Dockerfile:</p>
+<pre><code>FROM eclipse-temurin:17-jre
+COPY target/app.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
+<p><strong>Kubernetes (K8s)</strong>: bahut saare containers ko manage karta hai.</p>
+<ul>
+  <li><strong>Pod</strong>: sabse chhoti unit, jisme ek ya zyada containers hote hain.</li>
+  <li><strong>Deployment</strong>: kitne pods chalne chahiye (replicas), aur rolling update kaise hoga.</li>
+  <li><strong>Service</strong>: pods ko ek stable network address deta hai aur load balance karta hai.</li>
+  <li><strong>ConfigMap / Secret</strong>: configuration aur passwords alag se rakhne ke liye.</li>
+  <li><strong>HPA</strong> (Horizontal Pod Autoscaler): load badhe to pods apne aap badhte hain.</li>
+  <li>Self-healing: pod crash ho to K8s naya pod bana deta hai.</li>
+</ul>
+<p><strong>CI/CD pipeline</strong>: Code push → Build (Maven/Gradle) → Unit tests → Code quality scan (SonarQube) → Docker image build → Registry mein push (ECR) → Dev/Staging pe deploy → Integration tests → Production deploy (blue-green ya canary). Tools: Jenkins, GitHub Actions, GitLab CI, AWS CodePipeline.</p>
+
+<h3>52. AWS basics (Java developer ke liye)</h3>
+<table>
+  <tr><th>Question</th><th>Short answer</th></tr>
+  <tr><td>EC2 vs Lambda vs ECS</td><td>EC2 virtual server hai, jiska poora control aapke paas hai. Lambda serverless hai: code event pe chalta hai aur pay-per-use hai (15 min max). ECS/EKS containers chalane ke liye hain.</td></tr>
+  <tr><td>S3</td><td>Object storage (files, images, backups). Bucket private by default hota hai. Versioning aur lifecycle rules laga sakte ho.</td></tr>
+  <tr><td>RDS vs DynamoDB</td><td>RDS managed relational DB hai (MySQL, PostgreSQL): SQL aur joins chahiye to yeh lo. DynamoDB NoSQL key-value DB hai, jo bahut scale karta hai aur access pattern pehle se pata hone chahiye.</td></tr>
+  <tr><td>SQS vs SNS</td><td>SQS queue hai: ek message ek consumer padhta hai (pull). SNS pub/sub hai: ek message bahut subscribers ko jaata hai (push). Dono saath mein fan-out pattern ke liye use hote hain.</td></tr>
+  <tr><td>IAM role vs user</td><td>User ek insaan ya app ka permanent identity hai. Role temporary credentials deta hai aur EC2/Lambda jaise services ise "assume" karti hain. Code mein access keys mat daalo, role use karo.</td></tr>
+  <tr><td>CloudWatch</td><td>Logs, metrics aur alarms.</td></tr>
+  <tr><td>Spring Boot app AWS pe kaise deploy karoge?</td><td>JAR ko Docker image mein daalo, ECR mein push karo, aur ECS Fargate pe Application Load Balancer ke peeche chalao. Ya Elastic Beanstalk / EC2 use karo. DB ke liye RDS aur secrets ke liye Secrets Manager.</td></tr>
+</table>
+
+<hr>
+
+<h2>SQL (Part 2: General prep)</h2>
+
+<h3>53. Joins ke types (example ke saath)</h3>
+<p>Maan lo <code>employee</code> table mein (Amit, dept 1), (Neha, dept 2), (Ravi, NULL) hain, aur <code>department</code> table mein (1, IT), (2, HR), (3, Finance) hain.</p>
+<table>
+  <tr><th>Join</th><th>Kya deta hai</th><th>Result</th></tr>
+  <tr><td>INNER JOIN</td><td>Sirf dono tables mein match wali rows</td><td>Amit-IT, Neha-HR</td></tr>
+  <tr><td>LEFT JOIN</td><td>Left table ki saari rows, aur match na ho to NULL</td><td>Amit-IT, Neha-HR, Ravi-NULL</td></tr>
+  <tr><td>RIGHT JOIN</td><td>Right table ki saari rows</td><td>Amit-IT, Neha-HR, NULL-Finance</td></tr>
+  <tr><td>FULL OUTER JOIN</td><td>Dono tables ki saari rows</td><td>Upar ke saare 4 combinations</td></tr>
+  <tr><td>CROSS JOIN</td><td>Har row ka har row se combination</td><td>3 × 3 = 9 rows</td></tr>
+  <tr><td>SELF JOIN</td><td>Table ko khud se join karna (jaise employee aur uska manager)</td><td>Q57 dekho</td></tr>
+</table>
+<p>MySQL mein FULL OUTER JOIN nahi hota. Wahan LEFT JOIN <code>UNION</code> RIGHT JOIN karke banate hain.</p>
+
+<h3>54. Index: clustered vs non-clustered</h3>
+<p><strong>Index</strong> kitaab ke index jaisa hai: poori kitaab padhe bina seedha sahi page pe pahunch jaate ho. Andar se yeh zyada tar B-Tree hota hai, isliye search O(n) se O(log n) ho jaata hai.</p>
+<ul>
+  <li><strong>Clustered index</strong>: table ka data khud usi order mein physically store hota hai. Ek table mein sirf ek ho sakta hai, aur yeh aam taur pe primary key pe hota hai.</li>
+  <li><strong>Non-clustered index</strong>: ek alag structure hai jisme column ki value aur actual row ka pointer hota hai. Ek table mein kai ho sakte hain.</li>
+  <li><strong>Composite index</strong> <code>(city, age)</code>: <code>WHERE city = ?</code> aur <code>WHERE city = ? AND age = ?</code> pe kaam karega, lekin sirf <code>WHERE age = ?</code> pe nahi. Ise <strong>leftmost prefix rule</strong> kehte hain.</li>
+</ul>
+<p>Index ka nuksaan: INSERT, UPDATE aur DELETE slow ho jaate hain (index bhi update karna padta hai), aur extra storage lagta hai. Chhoti tables pe ya bahut kam unique values wale column (jaise gender) pe index ka khaas fayda nahi.</p>
+
+<h3>55. Normalization (1NF, 2NF, 3NF)</h3>
+<p>Normalization ka maqsad data ka duplication hatana aur update anomalies se bachna hai.</p>
+<ul>
+  <li><strong>1NF</strong>: Har column mein ek hi (atomic) value ho. Ek cell mein "Java, Python" jaisi comma-separated list nahi honi chahiye, aur repeating groups nahi hone chahiye.</li>
+  <li><strong>2NF</strong>: 1NF + koi bhi non-key column composite primary key ke sirf ek hisse pe depend na kare (partial dependency nahi). Jaise <code>(student_id, course_id)</code> key hai aur <code>student_name</code> sirf <code>student_id</code> pe depend karta hai, to <code>student_name</code> ko alag table mein le jao.</li>
+  <li><strong>3NF</strong>: 2NF + non-key column doosre non-key column pe depend na kare (transitive dependency nahi). Jaise <code>emp_id → dept_id → dept_name</code> hai, to <code>dept_name</code> ko department table mein le jao.</li>
+  <li><strong>BCNF</strong>: 3NF ka thoda strict version. Har determinant ek candidate key hona chahiye.</li>
+</ul>
+<p><strong>Denormalization</strong>: kabhi-kabhi read performance ke liye jaan-boojh ke thoda duplicate data rakhte hain, jaise reporting aur data warehouse mein.</p>
+
+<h3>56. ACID, transactions aur isolation levels</h3>
+<p><strong>ACID</strong>:</p>
+<ul>
+  <li><strong>Atomicity</strong>: ya to poori transaction hogi ya bilkul nahi. Jaise bank transfer mein ek account se paise kat gaye to doosre mein judne hi chahiye, warna dono rollback.</li>
+  <li><strong>Consistency</strong>: transaction ke baad bhi saare rules aur constraints sahi rahein.</li>
+  <li><strong>Isolation</strong>: saath chal rahi transactions ek doosre ke beech ke data ko na dekhein.</li>
+  <li><strong>Durability</strong>: commit ho gaya to system crash hone pe bhi data nahi jaayega.</li>
+</ul>
+<p><strong>Concurrency problems</strong>:</p>
+<ul>
+  <li><strong>Dirty read</strong>: doosri transaction ka uncommitted data padh liya.</li>
+  <li><strong>Non-repeatable read</strong>: ek hi row do baar padhi aur value badal gayi.</li>
+  <li><strong>Phantom read</strong>: same query do baar chalayi aur nayi rows aa gayi.</li>
+</ul>
+<table>
+  <tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable read</th><th>Phantom read</th></tr>
+  <tr><td>READ UNCOMMITTED</td><td>Ho sakta hai</td><td>Ho sakta hai</td><td>Ho sakta hai</td></tr>
+  <tr><td>READ COMMITTED (PostgreSQL, Oracle ka default)</td><td>Nahi</td><td>Ho sakta hai</td><td>Ho sakta hai</td></tr>
+  <tr><td>REPEATABLE READ (MySQL InnoDB ka default)</td><td>Nahi</td><td>Nahi</td><td>Ho sakta hai</td></tr>
+  <tr><td>SERIALIZABLE</td><td>Nahi</td><td>Nahi</td><td>Nahi</td></tr>
+</table>
+<p>Isolation level jitna upar jaata hai, safety utni badhti hai aur performance utni kam hoti hai.</p>
+
+<h3>57. Online test mein aane wali aur SQL queries</h3>
+<pre><code>-- Har department ka sabse zyada salary wala employee
+SELECT dept_id, name, salary FROM (
+    SELECT dept_id, name, salary,
+           RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk
+    FROM employee
+) t WHERE rnk = 1;
+
+-- Woh employees jinki salary unke manager se zyada hai (SELF JOIN)
+SELECT e.name FROM employee e
+JOIN employee m ON e.manager_id = m.emp_id
+WHERE e.salary &gt; m.salary;
+
+-- Duplicate rows delete karo, har email ki ek row rakho
+DELETE FROM employee
+WHERE emp_id NOT IN (
+    SELECT keep_id FROM (SELECT MIN(emp_id) AS keep_id FROM employee GROUP BY email) t
+);
+
+-- Woh departments jinme koi employee nahi hai
+SELECT d.name FROM department d
+LEFT JOIN employee e ON d.dept_id = e.dept_id
+WHERE e.emp_id IS NULL;
+
+-- Average se zyada salary wale employees
+SELECT name, salary FROM employee
+WHERE salary &gt; (SELECT AVG(salary) FROM employee);
+
+-- Pichhle 30 din mein join karne wale employees (MySQL)
+SELECT * FROM employee WHERE join_date &gt;= CURDATE() - INTERVAL 30 DAY;
+
+-- Har department ki total salary, sabse zyada se kam ki taraf
+SELECT dept_id, SUM(salary) AS total FROM employee
+GROUP BY dept_id ORDER BY total DESC;</code></pre>
+<p>Duplicate delete wali query mein extra subquery (<code>t</code>) isliye hai kyunki MySQL same table ko delete karte waqt usi table ki direct subquery allow nahi karta.</p>
+
+<h3>58. Stored procedure vs Function, View, UNION vs UNION ALL</h3>
+<table>
+  <tr><th></th><th>Stored Procedure</th><th>Function</th></tr>
+  <tr><td>Return</td><td>Zero ya zyada values (OUT parameters se), return karna zaroori nahi</td><td>Hamesha ek value (ya table) return karta hai</td></tr>
+  <tr><td>SELECT mein use</td><td>Nahi kar sakte</td><td>Kar sakte ho (<code>SELECT my_func(salary)</code>)</td></tr>
+  <tr><td>DML (INSERT/UPDATE)</td><td>Kar sakta hai</td><td>Zyada tar DBs mein restricted</td></tr>
+  <tr><td>Transactions</td><td>Handle kar sakta hai</td><td>Nahi</td></tr>
+  <tr><td>Call kaise</td><td><code>CALL proc_name()</code> / <code>EXEC</code></td><td>Query ke andar</td></tr>
+</table>
+<ul>
+  <li><strong>View</strong>: ek saved query hai jo virtual table ki tarah dikhti hai. Complex query chhupane aur security ke liye kaam aata hai (user ko sirf kuch columns dikhao). Normal view data store nahi karta. <strong>Materialized view</strong> result store karta hai aur use refresh karna padta hai.</li>
+  <li><strong>UNION vs UNION ALL</strong>: <code>UNION</code> duplicates hata deta hai (isliye slow hai). <code>UNION ALL</code> saari rows rakhta hai (fast hai). Duplicates ki chinta nahi ho to UNION ALL use karo.</li>
+  <li><strong>Subquery vs JOIN</strong>: dono se same result aa sakta hai. JOIN aam taur pe fast hota hai aur padhne mein clear hota hai. Correlated subquery (jo har row ke liye chalti hai) slow ho sakti hai.</li>
+  <li><strong>CHAR vs VARCHAR</strong>: CHAR fixed length hai (padding ke saath). VARCHAR variable length hai.</li>
+</ul>
+
+<hr>
+
+<h2>Coding Questions (AmbitionBox Java Developer report se)</h2>
+
+<h3>59. Boolean expression evaluate karo</h3>
+<p>Input: <code>( ( TRUE OR FALSE ) AND ( FALSE OR TRUE ) ) OR FALSE</code>. Output: <code>TRUE</code>.</p>
+<p>Approach: Yeh calculator jaisa problem hai. <strong>Do stacks</strong> lo: ek values ke liye, ek operators ke liye. AND ki precedence OR se zyada hai (jaise × ki + se). <code>)</code> aane pe <code>(</code> tak saare operators apply kar do.</p>
+<pre><code>static boolean evaluate(String expr) {
+    Deque&lt;Boolean&gt; vals = new ArrayDeque&lt;&gt;();
+    Deque&lt;String&gt; ops = new ArrayDeque&lt;&gt;();
+    String[] tokens = expr.replace("(", " ( ").replace(")", " ) ").trim().split("\\s+");
+    for (String tok : tokens) {
+        switch (tok) {
+            case "(" -&gt; ops.push(tok);
+            case ")" -&gt; {
+                while (!ops.peek().equals("(")) apply(vals, ops.pop());
+                ops.pop();   // "(" hatao
+            }
+            case "AND", "OR" -&gt; {
+                while (!ops.isEmpty() &amp;&amp; !ops.peek().equals("(") &amp;&amp; prec(ops.peek()) &gt;= prec(tok))
+                    apply(vals, ops.pop());
+                ops.push(tok);
+            }
+            default -&gt; vals.push(tok.equals("TRUE"));
+        }
+    }
+    while (!ops.isEmpty()) apply(vals, ops.pop());
+    return vals.pop();
+}
+
+static int prec(String op) { return op.equals("AND") ? 2 : 1; }
+
+static void apply(Deque&lt;Boolean&gt; vals, String op) {
+    boolean b = vals.pop(), a = vals.pop();
+    vals.push(op.equals("AND") ? a &amp;&amp; b : a || b);
+}</code></pre>
+<p>Yeh code Java 14+ ka arrow-style <code>switch</code> use karta hai. Purane Java mein if-else likh do. Time O(n).</p>
+
+<h3>60. 2 unique characters wale maximum length ke saare substrings</h3>
+<p>Input: <code>"hellomorning"</code>. Output: <code>"ell", "llo", "omo", "nin"</code>.</p>
+<p>Approach: Pehle <strong>sliding window</strong> se maximum length nikalo jisme 2 se zyada distinct characters na hon. Phir us length ki saari windows check karo aur jinme ≤ 2 distinct characters hain unhe print karo.</p>
+<pre><code>static List&lt;String&gt; longestTwoUnique(String s) {
+    int maxLen = 0, left = 0;
+    Map&lt;Character, Integer&gt; freq = new HashMap&lt;&gt;();
+    for (int right = 0; right &lt; s.length(); right++) {
+        freq.merge(s.charAt(right), 1, Integer::sum);
+        while (freq.size() &gt; 2) {                       // 3rd character aaya, window chhoti karo
+            char c = s.charAt(left++);
+            if (freq.merge(c, -1, Integer::sum) == 0) freq.remove(c);
+        }
+        maxLen = Math.max(maxLen, right - left + 1);
+    }
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    for (int i = 0; i + maxLen &lt;= s.length(); i++) {
+        String sub = s.substring(i, i + maxLen);
+        if (sub.chars().distinct().count() &lt;= 2) res.add(sub);
+    }
+    return res;
+}</code></pre>
+
+<h3>61. Zero sum wala sabse lamba subarray</h3>
+<p>Input: <code>{3,2,1,1,0,-2,1,3,-5,1,2,1,4}</code>.</p>
+<p>Approach: <strong>Prefix sum + HashMap</strong>. Agar index i aur index j pe prefix sum same hai, to i+1 se j tak ka sum zero hai. Har prefix sum ka <strong>pehla</strong> index map mein rakho, taaki length maximum mile.</p>
+<pre><code>static int maxLenZeroSum(int[] a) {
+    Map&lt;Integer, Integer&gt; firstIndex = new HashMap&lt;&gt;();
+    firstIndex.put(0, -1);      // shuru se hi sum 0 wala subarray handle karne ke liye
+    int sum = 0, max = 0;
+    for (int i = 0; i &lt; a.length; i++) {
+        sum += a[i];
+        if (firstIndex.containsKey(sum)) max = Math.max(max, i - firstIndex.get(sum));
+        else firstIndex.put(sum, i);
+    }
+    return max;
+}</code></pre>
+<p>Time O(n), Space O(n).</p>
+<p><strong>Dhyan do</strong>: report mein output 7 likha hai, lekin is input ka sahi answer <strong>8</strong> hai. Index 2 se 9 tak ka subarray <code>1, 1, 0, -2, 1, 3, -5, 1</code> hai, jiska sum 0 hai aur length 8 hai. Interview mein aisa ho to politely dry run karke dikha do.</p>
+
+<h3>62. 2N size ke array mein N baar repeat hone wala element (O(N) time, O(1) space)</h3>
+<p>Input: <code>{1,2,3,1}</code>. Output: <code>1</code>. Ek element N baar aata hai aur baaki N elements sab alag hain.</p>
+<p>Approach: Agar 2N jagah mein N copies hain, to kahin na kahin do copies ke beech ka gap 3 ya usse kam hoga (pigeonhole principle). Isliye har element ko uske agle 1, 2 aur 3 position wale elements se compare karo. HashMap ki zaroorat nahi, isliye space O(1) hai.</p>
+<pre><code>static int repeatedNTimes(int[] a) {
+    for (int gap = 1; gap &lt;= 3; gap++)
+        for (int i = 0; i + gap &lt; a.length; i++)
+            if (a[i] == a[i + gap]) return a[i];
+    return -1;
+}</code></pre>
+<p><code>{1,2,3,1}</code> mein dono 1 ke beech gap 3 hai, isliye gap 3 tak check karna zaroori hai.</p>
+
+<h3>63. Do sentences ke common words (punctuation ke saath)</h3>
+<p>Sentence 1: <code>"HI ALL,RAMESH is mt brother,he has topped in the exam AND MY NAME IS NOT IN THE LIST"</code><br>
+Sentence 2: <code>"all students are advised to READ THE LIST and say hi to RAMESH"</code><br>
+Output: <code>HI, ALL, RAMESH, THE, AND, LIST</code></p>
+<p>Approach: Dono sentences ko uppercase karo, aur letters ke alawa har cheez (space, comma, colon, hyphen, semicolon) pe split karo. Doosre sentence ke words Set mein daalo, phir pehle sentence ke words check karo. <code>LinkedHashSet</code> order bhi rakhta hai aur duplicates bhi hatata hai.</p>
+<pre><code>static List&lt;String&gt; commonWords(String s1, String s2) {
+    Set&lt;String&gt; second = new HashSet&lt;&gt;(Arrays.asList(s2.toUpperCase().split("[^A-Z]+")));
+    Set&lt;String&gt; result = new LinkedHashSet&lt;&gt;();
+    for (String word : s1.toUpperCase().split("[^A-Z]+"))
+        if (!word.isEmpty() &amp;&amp; second.contains(word)) result.add(word);
+    return new ArrayList&lt;&gt;(result);
+}</code></pre>
+
+<h3>64. dd-MM-yyyy format ki dates ko ascending order mein sort karo</h3>
+<p>Input: <code>10-04-2013, 10-05-2005, 29-02-2000</code>. Output: <code>29-02-2000, 10-05-2005, 10-04-2013</code>.</p>
+<p>String ki tarah seedha sort karoge to galat result aayega, kyunki woh pehle din compare karega. Date mein badal ke compare karo:</p>
+<pre><code>DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+List&lt;String&gt; dates = new ArrayList&lt;&gt;(List.of("10-04-2013", "10-05-2005", "29-02-2000"));
+dates.sort(Comparator.comparing(d -&gt; LocalDate.parse(d, fmt)));</code></pre>
+<p>Library ke bina: string ko <code>yyyyMMdd</code> mein rearrange karke compare karo.</p>
+<pre><code>dates.sort(Comparator.comparing(d -&gt; d.substring(6) + d.substring(3, 5) + d.substring(0, 2)));</code></pre>
+
+<h3>65. Sentence ke words ulte order mein (punctuation hata ke)</h3>
+<p>Input: <code>"HI MY NAME IS : ANIRUDDHA , CALL ME MAYBE :)"</code>. Output: <code>"MAYBE ME CALL ANIRUDDHA IS NAME MY HI"</code>.</p>
+<pre><code>static String reverseWords(String s) {
+    String[] words = s.trim().split("[^A-Za-z]+");
+    StringBuilder sb = new StringBuilder();
+    for (int i = words.length - 1; i &gt;= 0; i--) {
+        if (words[i].isEmpty()) continue;
+        if (sb.length() &gt; 0) sb.append(' ');
+        sb.append(words[i]);
+    }
+    return sb.toString();
+}</code></pre>
+<p>Regex <code>[^A-Za-z]+</code> ka matlab hai "letters ke alawa kuch bhi, ek ya zyada baar". Isse <code>:</code>, <code>,</code> aur <code>:)</code> sab separators ban jaate hain.</p>
+
+<h3>66. Linked list reverse karo (iterative aur recursive dono)</h3>
+<p>Iterative version Q19 mein hai. Recursive version:</p>
+<pre><code>static Node reverseRecursive(Node head) {
+    if (head == null || head.next == null) return head;   // base case: last node naya head hai
+    Node newHead = reverseRecursive(head.next);           // baaki list reverse karo
+    head.next.next = head;                                // agla node ab mujhe point kare
+    head.next = null;
+    return newHead;
+}</code></pre>
+<p>Samjhne ka tareeka: maan lo <code>1 → 2 → 3</code> hai. Recursion 3 tak jaata hai, phir wapas aate hue 3 ko 2 point karwata hai, phir 2 ko 1. Iterative version ka space O(1) hai, jabki recursive version ka space O(n) hai (call stack).</p>
+
+<h3>67. Random pointer wali linked list clone karo</h3>
+<p>Har node mein <code>next</code> ke saath ek <code>random</code> pointer bhi hai, jo list ke kisi bhi node ya null ko point kar sakta hai. Poori list ki deep copy banani hai.</p>
+<p><strong>Approach 1 (HashMap, samajhne mein easy)</strong>: Pehle loop mein har original node ke liye naya node banao aur map mein rakho (original → copy). Doosre loop mein <code>next</code> aur <code>random</code> map se jodo.</p>
+<pre><code>static Node cloneList(Node head) {
+    Map&lt;Node, Node&gt; copy = new HashMap&lt;&gt;();
+    for (Node cur = head; cur != null; cur = cur.next) copy.put(cur, new Node(cur.val));
+    for (Node cur = head; cur != null; cur = cur.next) {
+        copy.get(cur).next = copy.get(cur.next);       // map.get(null) null deta hai
+        copy.get(cur).random = copy.get(cur.random);
+    }
+    return copy.get(head);
+}</code></pre>
+<p>Time O(n), Space O(n).</p>
+<p><strong>Approach 2 (O(1) extra space)</strong>, agar interviewer follow-up kare:</p>
+<ol>
+  <li>Har node ke turant baad uski copy daal do: <code>A → A' → B → B' → C → C'</code>.</li>
+  <li>Random set karo: <code>cur.next.random = cur.random.next</code> (agar <code>cur.random</code> null nahi hai).</li>
+  <li>Dono lists ko alag kar do: original ko wapas jodo aur copies ki alag list banao.</li>
+</ol>
+
+<hr>
+
+<h2>HR Round (reports se)</h2>
+
+<h3>68. Common HR questions</h3>
+<ul>
+  <li><strong>Tell me about yourself</strong>: 1-2 minute mein bolo. Present (abhi kya kar rahe ho, kitna experience hai, kaunsa tech stack), Past (1-2 strong projects aur achievements numbers ke saath), Future (yeh role kyun chahiye).</li>
+  <li><strong>Strengths aur weakness</strong>: Strength ke saath ek example do. Weakness asli honi chahiye lekin role ke liye fatal nahi, aur saath mein batao ki use sudhaarne ke liye kya kar rahe ho. Jaise: "Pehle main kaam delegate karne mein hichkichata tha. Ab main tasks clearly break karke team ke saath share karta hoon."</li>
+  <li><strong>Why should we hire you?</strong>: JD ki 2-3 requirements uthao aur har ek ko apne experience se match karo.</li>
+  <li><strong>Tell me about a difficult decision</strong>: STAR format use karo. Example: release date aur ek critical bug ke beech choose karna. Batao ki aapne kaunse trade-offs dekhe, kya decide kiya (jaise ek hafte ki delay aur staged rollout), stakeholders ko kaise samjhaya, aur result kya nikla.</li>
+  <li><strong>Kitne projects handle kiye / kya challenges aaye?</strong> Q31 aur Q35 wali preparation yahan kaam aayegi.</li>
+  <li>Notice period, current CTC, expected CTC aur location flexibility ke jawab pehle se clear rakho.</li>
+</ul>
+<p><strong>Aapke resume aur projects pe based poore HR answers Part 3 mein hain.</strong></p>
+
+<hr>
+
+<h1>Part 3: HR Round aur Amazon Leadership Principles (Prateek ke apne answers)</h1>
+<p>Yeh answers aapke resume, <em>Experience Deep Dive</em> aur <em>Interview Q&amp;A Bank</em> se banaye gaye hain. Stories zyada tar ✅ REAL sections se li gayi hain (TAFY, SIS FE, INPay ZAZ, GREF flows, Slack button bug, contractor bug). Aptiv, ATC aur alarm tuning ki details 🟡 illustrative thi, isliye unhe LP stories mein use nahi kiya.</p>
+
+<div style="border-left:5px solid #d97706;background:#fff7ea;padding:10px 14px;margin:12px 0;border-radius:0 6px 6px 0;">
+<strong>Bolne se pehle yeh 6 cheezein fix kar lo</strong> (HR round mein background verification aur client round mein cross-questioning dono hote hain):
+<ol>
+  <li><strong>Employer ka naam</strong>: Resume pe "Amazon | SDE I" likha hai, aur saath mein "FinAuto - GREF Tech (Varite)" bhi. Agar aap Varite ke through Amazon pe deployed ho, to HR round mein yahi bolo: "Main Varite ka employee hoon aur Amazon ke project pe deployed hoon." Background check payroll employer hi dikhayega, isliye mismatch nahi hona chahiye.</li>
+  <li><strong>Gap (Mar 2024 se Nov 2025)</strong>: Iska sach aur short reason ready rakho (Q&amp;A bank A7).</li>
+  <li><strong>"Accuracy 70% se 90%"</strong>: Asal mein evaluation ka pass-bar (<code>REQUIRED_PASS_RATE</code>) 0.70 se 0.90 hua tha. Isliye "pass-bar uthaya aur system ko uske layak banaya" bolo.</li>
+  <li><strong>"8,000+ queries/day", "latency 30–40%", "alerts 60–70%"</strong>: Yeh numbers aapke notes mein verified nahi hain. Inhe tabhi bolo jab dashboard se defend kar sako. Warna verified numbers bolo: SIS FE 450 se 180 ms, aur TAFY 3 ghante se 5 minute ke andar.</li>
+  <li><strong>Aptiv ka Kinesis project vs Amazon TAFY</strong>: Decide kar lo ki yeh kahani kis company ki hai. Ek hi pattern ko do companies mein claim karna red flag lagta hai.</li>
+  <li><strong>Amazon pe duration</strong>: Phase 1 (Java) aur Phase 2 (Python GenAI) kitne mahine ke the, apni real timeline se confirm karo. Neeche jahan <code>[X]</code> likha hai, wahan apni real value daalo.</li>
+</ol>
+</div>
+
+<hr>
+
+<h2>HR Round: Personalized Answers</h2>
+
+<h3>HR1. Tell me about yourself</h3>
+<p>Isse 90 second mein bolo, aur end mein Quest Global se link karo.</p>
+<p>"Main Prateek Singh hoon, Hyderabad se. Mere paas 3+ saal ka backend experience hai, aur mera core Java, Spring Boot aur AWS hai.</p>
+<p>Maine career ATC mein internship se shuru kiya, jahan Spring Boot REST APIs pe kaam kiya: JWT security, query optimization aur Swagger documentation. Phir Aptiv mein Software Engineer tha, jahan Jenkins/Maven CI/CD pipelines aur OpenAPI-based REST APIs banaye.</p>
+<p>Abhi main Amazon ke project pe hoon [agar Varite ke through ho to yahan bolo]. Wahan pehle Java backend pe kaam kiya: ek real-time metrics pipeline (Kinesis + Lambda) jisse metrics ka delay 3 ghante se 5 minute ke andar aaya, Far East region support jisse Australia/Singapore customers ki latency 450 se 180 ms hui, aur ek service ko Dublin se Zaragoza region mein multi-region banaya. Pichhle [X] mahine se main Python mein Amazon ke internal employee assistant pe hoon: ek orchestrator 22+ specialist agents mein route karta hai. Maine ~10 conversational flows ship kiye, AppConfig feature flags lagaye, aur ek canary banaya jo har 3 ghante LLM-as-judge evaluation chalata hai.</p>
+<p>Quest Global mein Amazon client wala role mujhe isliye fit lagta hai kyunki Amazon ke tools, deployment pipelines aur operational standards (CDK, CloudWatch, on-call, code reviews) mein main pehle se comfortable hoon. Isliye pehle din se contribute kar sakta hoon."</p>
+
+<h3>HR2. Why Quest Global?</h3>
+<p>"Teen reasons hain:</p>
+<ol>
+  <li>Quest Global engineering services company hai jo kai domains mein kaam karti hai. Isse mujhe alag-alag clients aur problems pe kaam karne ka mauka milega.</li>
+  <li>Yeh role Amazon client ke liye hai, jahan mera Java + AWS + Amazon ecosystem ka experience seedha kaam aayega.</li>
+  <li>Mujhe ek long-term, stable role chahiye jahan main SDE-2 level ki ownership tak grow kar sakoon: design, production aur mentoring."</li>
+</ol>
+<p>Interview se pehle Quest Global ka ek fact padh lo (domains, Hyderabad presence, ya koi recent news) aur ek line mein jod do. Isse answer generic nahi lagta.</p>
+
+<h3>HR3. Current job kyun chhod rahe ho?</h3>
+<p>Kabhi negative mat bolo (manager, salary, workload). Sach ke saath "pulled towards" format use karo:</p>
+<p>"Current role mein maine Amazon ke scale pe production systems chalana seekha. [Sach wala reason: jaise contract/engagement ki duration, ya long-term role chahiye, ya growth.] Main ab aisi jagah chahta hoon jahan longer term ke liye ek bade hissa ka ownership le sakoon, aur Quest Global ka yeh role wahi deta hai."</p>
+
+<h3>HR4. Why should we hire you?</h3>
+<p>"Teen cheezein main pehle din se laata hoon:</p>
+<ol>
+  <li><strong>Java aur AWS ki depth</strong>: Spring Boot, multithreading, Kinesis, Lambda, DynamoDB, CDK, sab production mein use kiye hain.</li>
+  <li><strong>Amazon ecosystem ka experience</strong>: Amazon ke internal tools, code review culture aur deployment process mujhe pata hai. Isliye mera ramp-up time bahut kam hoga.</li>
+  <li><strong>Production ownership</strong>: Main sirf feature nahi likhta. Use feature flag ke peeche rollout karta hoon, metrics aur alarms lagata hoon, aur rollback plan rakhta hoon. Jaise GREF ke har flow ke saath flag, dashboard aur eval cases ship kiye.</li>
+</ol>
+<p>Saath mein GenAI (Bedrock, RAG, MCP, agents) ka hands-on experience bhi hai, jiski demand ab har client mein badh rahi hai."</p>
+
+<h3>HR5. Aapki strengths kya hain?</h3>
+<p>"Meri sabse badi strength yeh hai ki main kaam ko real data pe verify karta hoon, sirf green build pe bharosa nahi karta. Ek example: maine contractor detection wala feature fix kiya, aur use real contractor account pe test kiya. Poori requirement matrix 29/29 pass hui.</p>
+<p>Doosri strength data se decision lena hai. TAFY pipeline ke liye maine 6 approaches ko cost, SLA aur mobile support pe compare kiya. Isliye final choice ($205/month, jabki CloudWatch RUM $2,700 tha) pe koi doubt nahi bacha."</p>
+
+<h3>HR6. Aapki weakness kya hai?</h3>
+<p>"Main kabhi-kabhi ek problem mein zaroorat se zyada gehra chala jaata hoon, jisse speed kam ho jaati hai. Ab main time-box lagata hoon: agar 2 ghante mein root cause nahi mila, to teammate se baat karta hoon ya problem ko chhote hisson mein todta hoon."</p>
+<p>Doosra option (agar sach ho): "Cross-team influence aur formal mentoring ka experience abhi kam hai. Iske liye main code reviews aur onboarding notes likh ke yeh skill build kar raha hoon."</p>
+
+<h3>HR7. Tell me about a difficult decision</h3>
+<ul>
+  <li><strong>Situation</strong>: TAFY widget ke metrics ~3 ghante late aate the. Ek ready-made option tha, CloudWatch RUM, jo lagana sabse aasan tha.</li>
+  <li><strong>Task</strong>: Mujhe decide karna tha ki ready-made tool lein ya khud pipeline banayein.</li>
+  <li><strong>Action</strong>: Maine 6 options compare kiye. Pehle hard constraints se filter kiya: SLA 5 minute ke andar aur native mobile support. RUM mobile support nahi karta tha aur ~$2,700/month tha. SQS + Fargate $588 tha aur uska batch limit sirf 10 messages tha. Maine Kinesis → Lambda → CloudWatch choose kiya, jo $205/month aur worst-case 2.5 minute SLA deta tha.</li>
+  <li><strong>Result</strong>: Metric delay 3 ghante se 5 minute ke andar aa gaya, ~13x kam cost pe.</li>
+  <li><strong>Kyun difficult tha</strong>: Ready-made tool lena safe lagta hai. Custom pipeline ka matlab tha ki uski maintenance bhi hamari zimmedari banti. Isliye maine decision ko numbers ke saath document kiya.</li>
+</ul>
+
+<h3>HR8. Kitne projects handle kiye? Sabse bada challenge kya tha?</h3>
+<p>"Amazon pe 4 bade kaam: TAFY real-time metrics, SIS Far East region expansion, INPay Dublin → Zaragoza multi-region, aur GREF AI assistant (jisme ~10 flows, 23 CRs aur 3 packages the). Uske pehle Aptiv aur ATC mein CI/CD, API design aur API performance pe kaam kiya.</p>
+<p>Sabse bada challenge INPay ka Zaragoza (ZAZ) migration tha. Naye region mein kai dependencies (KeyMaster, PCE, Rewards, Weblab) available hi nahi thi. Maine SuperStar se 12+ dependencies map kiye, aur jo services wahan nahi thi unke liye cross-region fallback aur region-aware feature flag banaye. Weblab validation ke liye override script likhi, aur health check timeout ko isolate karke tune kiya (startPeriod 180s). Total 3 repos aur 39 files badli, aur Dublin ke traffic pe zero impact hua."</p>
+
+<h3>HR9. Apni ek galti ya failure batao</h3>
+<ul>
+  <li><strong>Situation</strong>: Maine Seat &amp; Moves feature ship kiya, jisme contractors ko alag guidance milni thi. Reviewer ne point kiya ki contractor wala path production mein kabhi chalega hi nahi.</li>
+  <li><strong>Root cause</strong>: Code <code>employee_type</code> field mein "green badge" dhundh raha tha, jabki production mein wahan sirf "CORPORATE" aata hai. Mera test khud "green badge" wala fake data bana raha tha, isliye test pass ho raha tha.</li>
+  <li><strong>Action</strong>: Maine sahi signal dhundha (contractor ka job level absent hota hai), use real contractor account pe verify kiya, aur galat code (<code>BadgeType</code> enum aur fake test) delete kiya.</li>
+  <li><strong>Result</strong>: Live system pe 29/29 checks pass hue, aur feature sach mein kaam karne laga.</li>
+  <li><strong>Seekh</strong>: Ab main har test ke liye poochta hoon, "kya yeh input production mein kabhi aata hai?", aur important features real account pe verify karta hoon.</li>
+</ul>
+
+<h3>HR10. Teammate ya reviewer se disagreement kaise handle kiya?</h3>
+<p>"Equipment moves feature mein maine kuch routing rules (IT gear exclude karna, disposal) move-assistant ke prompt mein likhe the. Reviewer ne kaha ki yeh routing decisions hain, aur move-assistant tak pahunchne se pehle orchestrator yeh decide kar chuka hota hai.</p>
+<p>Maine unka point code flow trace karke check kiya, aur woh sahi the. Maine rules ko orchestrator ke <code>routing_hints</code> mein shift kiya, prompt ko sirf intake tak chhota kiya, aur tests likhe jo check karte hain ki routing lines prompt mein nahi hain. Mera approach yeh hai ki design sahi ho, bahas jeetna zaroori nahi."</p>
+
+<h3>HR11. Pressure ya tight deadline kaise handle karte ho?</h3>
+<p>"GREF pe lagbhag 4 mahine mein ~10 flows aur 23 CRs ship karne the. Maine teen cheezein ki:</p>
+<ol>
+  <li>Kaam ko chhote, reviewable CRs mein toda.</li>
+  <li>Har flow feature flag ke peeche ship kiya, taaki koi problem ho to bina redeploy ke band ho sake.</li>
+  <li>Jo cheez core nahi thi use jaan-boojh ke defer kiya aur CR mein likh diya. Jaise door/floor alarm flow mein EHS safety note aur photo invite baad ke liye chhode, aur core classification fix pehle ship kiya.</li>
+</ol>
+<p>Quality bhi bani rahi: test suite 2,800+ cases aur ~90–92% coverage pe raha."</p>
+
+<h3>HR12. Naya technology kitni jaldi seekh lete ho?</h3>
+<p>"Amazon pe main Java se Python GenAI pe shift hua. Maine teen kaam kiye: pehle ek user query ko Lambda handler se response tak poora trace karke har step ke notes banaye, phir chhote CRs (prompt wording, bug fixes) se shuru kiya, aur har change ka test pehle likha. Isse [X] mahine mein 23 CRs aur ~10 flows ship hue. Strands Agents, Bedrock, RAG aur MCP sab isi dauraan seekhe."</p>
+
+<h3>HR13. Team player ho? Example do</h3>
+<p>"GREF codebase seekhte waqt maine request-flow notes aur ek debugging checklist banayi, jaise 'naya tool dikh nahi raha to logs mein <em>Orchestrator filtered tools (N)</em> line dekho'. Teammates bhi isse reference ke liye use karte hain.</p>
+<p>River guard mein knowledge-base articles fix karna content team ka kaam tha. Maine ek per-article log banaya, jisse unhe exact list mil gayi ki kaunse articles fix karne hain."</p>
+
+<h3>HR14. 5 saal mein khud ko kahan dekhte ho?</h3>
+<p>"Agle 1-2 saal mein SDE-2 level pe ek bade system ka technical owner banna chahta hoon, jisme design, rollout aur operations sab meri zimmedari ho. 5 saal mein senior ya lead role mein cross-team design aur juniors ko mentor karna chahta hoon. Domain ke hisaab se distributed systems aur AI systems ki reliability mera focus rahega."</p>
+
+<h3>HR15. Gap ke baare mein (Mar 2024 se Nov 2025)</h3>
+<p>Template: "[Sach wala reason, 1 line]. Is dauraan maine [concrete kaam: jaise 700+ LeetCode problems, AWS aur system design ki padhai, projects]. Phir main Amazon project pe join hua."</p>
+<p>Defensive mat bano. 2 line ka reason, kuch productive kaam, aur aage badho.</p>
+
+<h3>HR16. Client location, shifts, relocation ya work from office theek hai?</h3>
+<p>"Haan. Main Hyderabad mein hoon, aur Amazon client ke saath timezone overlap ke liye flexible hoon. Agar client office se kaam karna ho to bhi theek hai." (Sirf wahi bolo jo aap sach mein kar sakte ho.)</p>
+
+<h3>HR17. Notice period, current CTC aur expected CTC</h3>
+<ul>
+  <li><strong>Notice period</strong>: Sach bolo. Agar serve kar rahe ho to last working day batao. Agar buyout possible hai to mention karo.</li>
+  <li><strong>Current CTC</strong>: "Fixed [X] + variable [Y]." Payslips aur offer letter verify hote hain, isliye number badha ke mat bolo.</li>
+  <li><strong>Expected CTC</strong>: "3+ saal ke Java/AWS experience aur Amazon project ke experience ke hisaab se main [range] expect karta hoon. Sahi role ke liye thoda flexible hoon." Ek range do, jiska lower end bhi aapko acceptable ho.</li>
+</ul>
+
+<h3>HR18. Aapke koi sawaal hain?</h3>
+<ul>
+  <li>"Amazon account mein is role ka day-to-day kaam kya hoga? Kaunsi team ya service?"</li>
+  <li>"Team ka on-call aur deployment process kaisa hai?"</li>
+  <li>"Pehle 6 mahine mein aap is role se kya expect karte hain?"</li>
+  <li>"Quest Global mein growth path kaisa hai, jaise SDE-2 ya lead level tak?"</li>
+</ul>
+
+<hr>
+
+<h2>Amazon Leadership Principles: Prateek ke STAR answers</h2>
+
+<div style="border-left:5px solid #1f6feb;background:#f1f6ff;padding:10px 14px;margin:12px 0;border-radius:0 6px 6px 0;">
+<strong>LP answers ke rules</strong>
+<ul>
+  <li>Har answer 2-3 minute ka, STAR format mein. Situation chhoti rakho, Action pe sabse zyada time do.</li>
+  <li>"Hamne" nahi, <strong>"maine"</strong> bolo. Team ka kaam ho to clearly bolo ki aapka exact hissa kya tha.</li>
+  <li>Result mein number do (ms, %, $, count).</li>
+  <li>Follow-ups zaroor aayenge: "Aapka exact role kya tha?", "Kaise measure kiya?", "Dobara karte to kya alag karte?" Inke jawab bhi ready rakho.</li>
+  <li>Har LP ke liye kam se kam ek story ho, aur important LPs (Ownership, Dive Deep, Customer Obsession, Deliver Results) ke liye do.</li>
+</ul>
+</div>
+
+<h3>Story map: kaunsi story kaunse LPs cover karti hai</h3>
+<table>
+  <tr><th>Story</th><th>Main LP</th><th>Isme bhi use ho sakti hai</th></tr>
+  <tr><td>Seat &amp; Moves: L8+, contractors, L3 ke liye routing</td><td>Customer Obsession</td><td>Invent and Simplify, Earth's Best Employer</td></tr>
+  <tr><td>SIS Singapore mis-routing incident</td><td>Ownership</td><td>Dive Deep, Insist on Highest Standards</td></tr>
+  <tr><td>Deterministic resolver (policy code mein, prompt mein nahi)</td><td>Invent and Simplify</td><td>Think Big, Are Right A Lot</td></tr>
+  <tr><td>TAFY: 6 options ka comparison</td><td>Are Right, A Lot</td><td>Frugality, Customer Obsession</td></tr>
+  <tr><td>Java se Python GenAI tak ramp-up</td><td>Learn and Be Curious</td><td>Deliver Results</td></tr>
+  <tr><td>Eval pass-bar 0.70 → 0.90 + mandatory gate</td><td>Insist on the Highest Standards</td><td>Deliver Results</td></tr>
+  <tr><td>SIS config-driven routing</td><td>Think Big</td><td>Invent and Simplify</td></tr>
+  <tr><td>INPay ZAZ: dependencies missing, cross-region fallback</td><td>Bias for Action</td><td>Ownership, Deliver Results</td></tr>
+  <tr><td>TAFY $205 vs $2,700</td><td>Frugality</td><td>Are Right, A Lot</td></tr>
+  <tr><td>Calendar flow ka known risk CR mein likhna</td><td>Earn Trust</td><td>Insist on Highest Standards</td></tr>
+  <tr><td>Slack Submit button ordering bug</td><td>Dive Deep</td><td>Ownership</td></tr>
+  <tr><td>On-behalf-of lookup pe pushback + equipment refactor</td><td>Have Backbone; Disagree and Commit</td><td>Earn Trust</td></tr>
+  <tr><td>GREF: ~10 flows, 23 CRs, ~4 mahine</td><td>Deliver Results</td><td>Bias for Action</td></tr>
+  <tr><td>Elevator safety-first, contractors ko sahi guidance</td><td>Strive to be Earth's Best Employer</td><td>Customer Obsession</td></tr>
+  <tr><td>Data residency + log safety (MCP server)</td><td>Success and Scale Bring Broad Responsibility</td><td>Earn Trust</td></tr>
+  <tr><td>Contractor detection bug</td><td>Dive Deep / Earn Trust (failure story)</td><td>Learn and Be Curious</td></tr>
+</table>
+
+<h3>LP1. Customer Obsession</h3>
+<p><em>Sample question: "Tell me about a time you went above and beyond for a customer."</em></p>
+<ul>
+  <li><strong>Situation</strong>: GREF assistant Amazon employees ki facilities requests handle karta hai. Seat ya desk move ke liye L4–L7 employees self-service use kar lete the. Lekin teen groups dead-end pe atak jaate the: L8+ executives (unke liye AZA mein koi option hi nahi tha), contractors (unhe ek self-service link milta tha jo unke liye kaam hi nahi karta), aur L3 ya usse neeche wale employees (jinka move manager ya Space POC karta hai).</li>
+  <li><strong>Task</strong>: In teeno groups ko sahi raasta dena, bina galat tickets banaye.</li>
+  <li><strong>Action</strong>: Maine <code>seat_move_rules.py</code> mein ek resolver banaya jo employee profile se 6 mein se ek outcome nikalta hai, "first match wins" order mein: contractor guidance, Seat Admin link, Space POC ka naam, L8+ ke liye ticket, L3 ke liye manager guidance, ya normal flow. Wahi outcome prompt aur ticket gate dono ko jaata hai. Space POC nikalne ke liye <code>get_org_spocs()</code> banaya. Isme ek non-obvious detail thi: query mein <code>supervisorChain</code> select karna zaroori tha, warna <code>spocs</code> null aata.</li>
+  <li><strong>Result</strong>: Teeno groups ko pehli baar sahi answer milne laga. Live system pe poori requirement matrix 29/29 pass hui.</li>
+  <li><strong>Seekh</strong>: User ko kabhi dead-end pe mat chhodo. Har "no" ke saath ek useful raasta do.</li>
+</ul>
+<p><strong>Follow-up</strong>: "Customer ki need kaise samjhi?" → Requirements mein jo groups miss ho rahe the unki list banayi, aur har group ke liye ek row wali decision table banake stakeholders se confirm ki.</p>
+
+<h3>LP2. Ownership</h3>
+<p><em>Sample question: "Tell me about a time you took on something outside your area" ya "a time you owned a problem end-to-end."</em></p>
+<ul>
+  <li><strong>Situation</strong>: Maine SIS notification service mein Far East (FE) client add kiya, taaki Australia aur Singapore ki notifications us-west-2 se jaayein. Deployment ke baad monitoring dekhte waqt maine notice kiya ki Singapore ka traffic abhi bhi NA (us-east-1) pe ja raha tha. Iska koi ticket ya alarm nahi tha.</li>
+  <li><strong>Task</strong>: Problem dhundhna, fix karna, aur yeh ensure karna ki aisa dobara chupke se na ho.</li>
+  <li><strong>Action</strong>: Root cause dhundha: Singapore ke marketplace IDs <code>FE_MARKETPLACE_ID_LIST</code> config mein the hi nahi, isliye factory default NA pe chali gayi. Maine IDs teeno environments (Beta, Gamma, Prod) mein add kiye, kyunki har environment ke IDs alag hain. Phir har FE marketplace ke liye parameterized regression test likha, ek per-region routing dashboard banaya, aur default fallback hit hone pe ek counter metric lagaya.</li>
+  <li><strong>Result</strong>: Singapore traffic FE pe aa gaya, aur uske baad koi routing incident nahi hua. Ab galat fallback turant dashboard pe dikhta hai.</li>
+  <li><strong>Seekh</strong>: Feature deploy karna kaam ka end nahi hai. Production mein uska behaviour verify karna bhi meri zimmedari hai. Default fallback safe hai, lekin uska metric hona chahiye.</li>
+</ul>
+
+<h3>LP3. Invent and Simplify</h3>
+<p><em>Sample question: "Tell me about a time you found a simpler solution to a complex problem."</em></p>
+<ul>
+  <li><strong>Situation</strong>: GREF assistant ke prompts mein har policy branch likhi hoti thi: "AMER hai to yeh, EMEA hai to woh, contractor hai to kuch aur". LLM kabhi galat branch choose karta, kabhi branch skip kar deta. Isse galat tickets bante.</li>
+  <li><strong>Task</strong>: Policy decisions ko reliable banana.</li>
+  <li><strong>Action</strong>: Maine ek simple pattern banaya. Ek plain Python resolver (unit-tested) employee profile se sirf ek outcome nikalta hai. Prompt mein sirf wahi ek branch jaati hai jo us user pe lagu hoti hai, aur ticket gate wahi resolver dobara chalata hai. Jahan ticket allowed nahi, wahan ticket tool agent ko diya hi nahi jaata (<code>withhold_ticket_tool</code>). Isko reusable layers mein banaya (<code>profile_routing</code>, rules file, value object), jo pehle business cards aur phir Seat &amp; Moves mein reuse hua.</li>
+  <li><strong>Result</strong>: Assistant jo bolta hai aur jo karta hai, woh kabhi contradict nahi karte. Prompt mein sirf ek branch jaane se tokens bhi kam lagte hain. Calendar flow mein Non-US/Canada users ke liye galat cross-region tickets banne band ho gaye.</li>
+  <li><strong>Seekh</strong>: LLM ko language ka kaam do, aur jo decision galat hone pe nuksaan kare use code mein rakho.</li>
+</ul>
+
+<h3>LP4. Are Right, A Lot</h3>
+<p><em>Sample question: "Tell me about a time you made a decision with incomplete data" ya "a time your judgment was right when others doubted."</em></p>
+<ul>
+  <li><strong>Situation</strong>: TAFY metrics ke liye real-time pipeline design karni thi. Team ke saamne kai options the, aur simple lagne wale options (SQS, ready-made CloudWatch RUM) ki taraf natural jhukav tha.</li>
+  <li><strong>Task</strong>: Sahi option choose karna jo SLA, cost aur mobile support teeno poore kare.</li>
+  <li><strong>Action</strong>: Maine 6 options ka table banaya: SLA, monthly cost, batch size aur mobile support. Pehle hard constraints se filter kiya, phir cost se. Shard maths (1,000 TPS × 1 KB = ~1 MB/s, isliye 3 shards) aur SLA breakdown (1 + 60 + 30 + 60 = ~151 sec) se design verify kiya. Baad mein ek nuance bhi pakda: Lambda ki 6 MB payload limit ki wajah se asli batch 10,000 se chhota hota hai. Isse SLA pe asar nahi pada.</li>
+  <li><strong>Result</strong>: Kinesis → Lambda → CloudWatch select hua: $205/month, 2.5 min worst-case SLA. Design review mein sawaalon ke jawab pehle se table mein the, isliye review jaldi close hua.</li>
+  <li><strong>Seekh</strong>: Opinion ki jagah data rakho, aur apni assumptions (jaise batch size) ko production behaviour se dobara check karo.</li>
+</ul>
+
+<h3>LP5. Learn and Be Curious</h3>
+<p><em>Sample question: "Tell me about a time you learned something new quickly."</em></p>
+<ul>
+  <li><strong>Situation</strong>: Main Java backend engineer tha. Mujhe GREF AI assistant team pe move kiya gaya, jo Python, Strands Agents, Bedrock, RAG aur MCP pe bana tha. Yeh sab mere liye naya tha.</li>
+  <li><strong>Task</strong>: Jaldi productive banna aur production quality ka kaam ship karna.</li>
+  <li><strong>Action</strong>: Maine ek user query ko Lambda handler se response tak trace kiya aur har hop ke notes likhe: tool registry, feature flags, speculative RAG, idempotency latch. Saath mein "silent failure" points ki list bhi banayi, jaise registry mein key na ho to tool LLM ko dikhta hi nahi. Phir chhote CRs se shuru kiya, aur har change ka test pehle likha.</li>
+  <li><strong>Result</strong>: [X] mahine mein 23 CRs, 3 packages aur ~10 flows ship kiye. Mere notes teammates ke liye bhi reference ban gaye.</li>
+  <li><strong>Seekh</strong>: Backend fundamentals (concurrency, retries, idempotency, observability) language badalne pe bhi kaam aate hain. Sirf syntax naya hota hai.</li>
+</ul>
+
+<h3>LP6. Hire and Develop the Best</h3>
+<p><em>Sample question: "Tell me about a time you helped a teammate grow."</em></p>
+<p>Honest raho: aapne formally hiring ya mentoring nahi ki hai to claim mat karo. Jo kiya hai woh bolo:</p>
+<ul>
+  <li><strong>Situation</strong>: GREF codebase mein bahut saare silent failure points the. Naye log aksar same jagah atakte the, jaise naya tool add kiya aur woh dikh hi nahi raha.</li>
+  <li><strong>Task</strong>: Apni seekhi hui cheezein team ke saath share karna, taaki baaki logon ka time bache.</li>
+  <li><strong>Action</strong>: Maine request-flow notes aur ek debugging checklist likhi (pehle "Orchestrator filtered tools (N)" log line dekho, phir user ka feature flag, phir config). Code reviews mein comments mein sirf "kya badlo" nahi, "kyun" bhi likhta hoon.</li>
+  <li><strong>Result</strong>: Teammates in notes ko reference ke liye use karte hain. [Agar kisi teammate ka specific example hai, jaise unka bug jaldi solve hua, to yahan bolo.]</li>
+  <li><strong>Aage</strong>: "Formal mentoring abhi mera growth area hai, aur SDE-2 role mein main ise build karna chahta hoon."</li>
+</ul>
+
+<h3>LP7. Insist on the Highest Standards</h3>
+<p><em>Sample question: "Tell me about a time you raised the bar on quality."</em></p>
+<ul>
+  <li><strong>Situation</strong>: GREF ke AI evaluation suite mein deploy gate sirf ek pass-rate threshold tha, jo 70% pe set tha. Iska matlab tha ki koi critical flow toot jaaye, phir bhi baaki cases pass hone se suite green dikh sakti thi.</li>
+  <li><strong>Task</strong>: Quality gate ko aisa banana ki critical regressions kabhi chhupein nahi.</li>
+  <li><strong>Action</strong>: Maine do-gate verdict banaya: <code>mandatory</code> cases pehle chalte hain aur ek bhi fail ho to poora suite fail. Baaki optional cases pass-rate se judge hote hain. GRH code-generation flow ko mandatory mark kiya. Phir test ke <code>IssueType</code> labels ko real backend CTI labels se align kiya, taaki suite sahi cheez measure kare. Iske baad <code>REQUIRED_PASS_RATE</code> ko 0.70 se 0.90 kiya, aur system ko us bar tak laane ke liye routing disambiguation, Submit-button regex aur prompts fix kiye. Multi-turn aur RAG citation checks bhi add kiye.</li>
+  <li><strong>Result</strong>: Deploy gate 70% se 90% hua, aur critical flows hard gate ke peeche aa gaye. Window flow ka eval score ~3.4 se 4.3–5.0 tak gaya.</li>
+  <li><strong>Seekh</strong>: Bar tabhi uthao jab measurement sahi ho. Galat labels pe 90% ka koi matlab nahi.</li>
+</ul>
+
+<h3>LP8. Think Big</h3>
+<p><em>Sample question: "Tell me about a time you proposed a long-term solution instead of a quick fix."</em></p>
+<ul>
+  <li><strong>Situation</strong>: SIS mein FE region add karna tha. Quick fix yeh hota ki chaaron aggregators (Email, SMS, Push, WhatsApp) mein ek naya if-else daal do.</li>
+  <li><strong>Task</strong>: Aisa design banana ki aage aur regions ya channels bina code change ke add ho sakein.</li>
+  <li><strong>Action</strong>: Maine routing ko ek jagah rakha: <code>SISClientFactory</code> marketplace ID se client choose karti hai, marketplace lists config se aati hain, aur clients Guice se inject hote hain. <code>SISAdapter</code> chaaron channels ko ek uniform interface deta hai.</li>
+  <li><strong>Result</strong>: Ab naya marketplace add karna sirf config change hai, code change nahi. Naye channel ke liye sirf ek aggregator likhna padega, routing nahi. FE latency 450 se 180 ms hui, aur NA/EU traffic bilkul unchanged raha.</li>
+  <li><strong>Seekh</strong>: Routing decisions data (config) mein hone chahiye, code mein nahi. Lekin abstraction utna hi banao jitna ek real duplication hatane ke liye chahiye.</li>
+</ul>
+
+<h3>LP9. Bias for Action</h3>
+<p><em>Sample question: "Tell me about a time you took a calculated risk" ya "acted without complete information."</em></p>
+<ul>
+  <li><strong>Situation</strong>: INPay Thank You Page service ko Zaragoza (ZAZ) region mein deploy karna tha. Wahan KeyMaster, PCE, Rewards aur Weblab jaisi kai dependencies available nahi thi. Unke ZAZ mein aane ka wait karte to project kai mahine ruk jaata.</li>
+  <li><strong>Task</strong>: Bina wait kiye ZAZ ko safely chalana.</li>
+  <li><strong>Action</strong>: Maine SuperStar service mesh se 12+ dependencies map kiye. Jo services ZAZ mein nahi thi, unke liye Dublin ke endpoints pe cross-region fallback lagaya. Ek region-aware flag <code>SERVICE_INTEGRATION_ENABLED</code> banaya, jisse unavailable integrations gracefully disable ho jaati hain. Weblab validation ke liye ek override script likhi. Risk kam rakhne ke liye ZAZ ko sirf Alpha stage mein parallel deploy kiya, aur rollback simple rakha: ZAZ ko deployment group se hata do.</li>
+  <li><strong>Result</strong>: ZAZ Alpha mein validate ho gaya, aur Dublin ke traffic pe zero impact hua. 3 repos aur 39 files mein change hua.</li>
+  <li><strong>Seekh</strong>: Reversible decisions jaldi lo. Cross-region fallback ko maine temporary bridge maana aur iska risk (Dublin pe dependency) clearly document kiya.</li>
+</ul>
+
+<h3>LP10. Frugality</h3>
+<p><em>Sample question: "Tell me about a time you saved cost or did more with less."</em></p>
+<ul>
+  <li><strong>Situation</strong>: TAFY metrics ke liye ek ready-made solution (CloudWatch RUM) ~$2,700/month ka tha. Yeh ek chhota use-case tha.</li>
+  <li><strong>Task</strong>: SLA aur mobile support poora karte hue cost kam rakhna.</li>
+  <li><strong>Action</strong>: Maine Kinesis → Lambda → CloudWatch pipeline choose ki. Bade batches (60 sec ya 10,000 records) se Lambda invocations kam rakhi. Sabse important: CloudWatch dimensions sirf low-cardinality rakhe (page, widget, use case, marketplace). Customer ID jaisi values logs mein daali, metric dimension mein nahi, kyunki har unique dimension combination alag billable metric hota hai.</li>
+  <li><strong>Result</strong>: Total $204.86/month: Kinesis $87.57, Lambda $12.53, CloudWatch $104.76. Yeh RUM se ~13x aur SQS + Fargate ($588) se ~3x sasta tha.</li>
+  <li><strong>Seekh</strong>: Metrics mein cost data volume se nahi, unique series ki ginti se aati hai.</li>
+</ul>
+<p>GREF ka example bhi de sakte ho: query rewrite jaise simple kaam ke liye chhota model (Nova Micro) use hota hai, aur orchestrator ke liye Haiku.</p>
+
+<h3>LP11. Earn Trust</h3>
+<p><em>Sample question: "Tell me about a time you had to deliver bad news" ya "admitted a mistake."</em></p>
+<ul>
+  <li><strong>Situation</strong>: Calendar Change flow ki hardening CR mein ek confirmation gate hata diya gaya tha. Iske baad confirmation sirf prompt pe depend karti thi. Testing mein ek US booking-error run mein agent ne summary dikhaye bina ticket bana diya (test ticket tha, auto-resolve ho gaya).</li>
+  <li><strong>Task</strong>: Reviewers aur team ko risk clearly batana, chhupana nahi.</li>
+  <li><strong>Action</strong>: Maine CR description mein yeh risk "known risk" ke taur pe likha: kya hua, kitna impact, aur kaise mitigate hoga. Saath hi jo deterministic gates the (NAMER country check, ticket tool withhold karna) woh code mein rakhe, taaki policy ke bahar ticket kabhi na bane.</li>
+  <li><strong>Result</strong>: Reviewers ko risk pehle se pata tha, koi surprise nahi hua, aur review discussion seedha mitigation pe hua.</li>
+  <li><strong>Seekh</strong>: Bura news jaldi aur clearly do. Risk, impact aur mitigation teeno ek saath batao.</li>
+</ul>
+<p>Doosra example: contractor detection bug (HR9). Reviewer ne galti pakdi, maine turant maani, real account pe fix verify kiya, aur galat code delete kiya.</p>
+
+<h3>LP12. Dive Deep</h3>
+<p><em>Sample question: "Tell me about a time you found the root cause of a difficult problem."</em></p>
+<ul>
+  <li><strong>Situation</strong>: Slack pe GREF assistant ka "Submit Ticket" button kabhi dikhta hi nahi tha. Slack reply queue (SQS) ko payload mein <code>action_items: []</code> ja raha tha, jabki AZA (WebSocket) pe button theek aata tha.</li>
+  <li><strong>Task</strong>: Root cause dhundhna aur aisa fix karna jo AZA path ko na tode.</li>
+  <li><strong>Action</strong>: Maine response pipeline ka order trace kiya. Pata chala ki <code>SlackChannel.deliver_response</code> pipeline ke <em>andar</em> chalta hai aur shared <code>session_context</code> state se action items padhta hai. Lekin <code>generate_response</code> action items ko state mein pipeline <em>khatam hone ke baad</em> likhta hai. Yaani delivery ke waqt state mein button tha hi nahi: read-before-write ordering bug. Pipeline ka order badalna risky tha, isliye maine computed action items ko delivery tak ek optional parameter se pass kiya. Agar parameter na mile to purana behaviour chalta hai.</li>
+  <li><strong>Result</strong>: Slack payload mein ab <code>action_id="Submit Ticket"</code> jaata hai, aur AZA path bilkul unchanged raha. Change chhota tha aur aasani se revert ho sakta tha.</li>
+  <li><strong>Seekh</strong>: Shared global state ka timing fix fragile hota hai. Data ko explicit parameter se pass karna zyada safe hai.</li>
+</ul>
+
+<h3>LP13. Have Backbone; Disagree and Commit</h3>
+<p><em>Sample question: "Tell me about a time you disagreed with your team or manager."</em></p>
+<p>Is LP ke do hisse hain: respectfully disagree karna, aur decision hone ke baad poori tarah commit karna. Dono ka ek-ek example ready rakho. (Neeche ka framing apne real experience ke hisaab se adjust karo: kisne kya suggest kiya, kya hua.)</p>
+<ul>
+  <li><strong>Disagree (Situation)</strong>: Seat &amp; Moves mein "kisi aur ki taraf se request" (on-behalf-of) handle karni thi. Ek option tha ki server-side pe target person ka profile fetch karne ke liye naya lookup banaya jaaye.</li>
+  <li><strong>Action</strong>: Maine is pe pushback diya. Naya lookup matlab naya API call, extra latency aur naye failure modes. Maine data ke saath alternative rakha: ticket gate sirf requester ke profile pe hard-block kare, aur jis person ka naam user ne liya uske liye prompt guidance already available context (requester ka level aur manager chain) se kaam kare.</li>
+  <li><strong>Result</strong>: Bina naye API aur schema change ke requirement poori hui.</li>
+  <li><strong>Commit (doosra example)</strong>: Equipment moves mein reviewer ne kaha ki maine routing rules galat layer (move-assistant ke prompt) mein rakhe hain. Maine apni reasoning di, phir code flow trace kiya aur samjha ki unka point sahi hai. Maine poori tarah commit kiya: rules orchestrator ke <code>routing_hints</code> mein shift kiye aur tests bhi usi hisaab se badle.</li>
+  <li><strong>Seekh</strong>: Disagreement data se karo. Decision hone ke baad use apne decision ki tarah execute karo.</li>
+</ul>
+
+<h3>LP14. Deliver Results</h3>
+<p><em>Sample question: "Tell me about a time you delivered under a tight timeline" ya "your most impactful delivery."</em></p>
+<ul>
+  <li><strong>Situation</strong>: GREF assistant mein kai request types dead-end the: calendar change, demand/allocation, seat &amp; moves, equipment moves, elevator, indoor air quality, pest control, window, business cards, door/floor alarm.</li>
+  <li><strong>Task</strong>: Lagbhag 4 mahine mein inhe guided, sahi route hone wale flows banana, quality compromise kiye bina.</li>
+  <li><strong>Action</strong>: Har flow ke liye ek fixed checklist follow ki: resolver/gate + unit tests, tool config (CDK + fallback JSON parity test), feature flag, metrics + dashboard, eval cases, live backend verify, phir staged rollout. Kaam ko chhote CRs mein toda, aur non-core cheezein jaan-boojh ke defer karke CR mein likhi.</li>
+  <li><strong>Result</strong>: 23 CRs, 3 packages aur ~10 flows ship hue. Test suite 2,800+ cases aur ~90–92% coverage pe raha. Teen populations (executives, contractors, junior employees) ko pehli baar sahi raasta mila.</li>
+  <li><strong>Seekh</strong>: Speed tab safe hoti hai jab har change flag ke peeche ho aur measurable ho.</li>
+</ul>
+
+<h3>LP15. Strive to be Earth's Best Employer</h3>
+<p><em>Sample question: "Tell me about a time you improved the experience of employees or teammates."</em></p>
+<ul>
+  <li><strong>Situation</strong>: GREF assistant khud ek employee-facing product hai. Lift (elevator) issue ke liye pehle koi dedicated flow nahi tha, aur contractors ko aisi guidance milti thi jo unke liye kaam nahi karti thi.</li>
+  <li><strong>Task</strong>: Employees ko safe aur sahi experience dena.</li>
+  <li><strong>Action</strong>: Elevator flow mein maine safety ko pehle rakha: assistant pehle poochta hai "kya aap phanse hue ho?". Haan ho to seedha EHS emergency path diya jaata hai, aur phanse hue insaan se floor number jaisi paperwork nahi poochi jaati. Contractors ke liye alag guidance banayi aur use real contractor account pe verify kiya.</li>
+  <li><strong>Result</strong>: Emergency case mein employee ko turant sahi help ka raasta milta hai, aur contractors ko pehli baar unke liye kaam karne wali guidance milti hai.</li>
+  <li><strong>Seekh</strong>: Employee experience mein safety aur clarity process se pehle aati hai.</li>
+</ul>
+<p>Team ke liye: notes aur debugging checklist (LP6) bhi is LP mein use ho sakti hai.</p>
+
+<h3>LP16. Success and Scale Bring Broad Responsibility</h3>
+<p><em>Sample question: "Tell me about a time you considered the wider impact of your work" (security, privacy, compliance).</em></p>
+<ul>
+  <li><strong>Situation</strong>: SIS ek data-localized notification service hai. Australia aur Singapore customers ka data NA region mein process ho raha tha. Saath hi GREF ke MCP server pe aane wale events mein SigV4 auth headers aur presigned S3 URLs hote hain, jo credentials jaisi sensitive cheezein hain.</li>
+  <li><strong>Task</strong>: Sirf feature nahi, uska compliance aur privacy impact bhi theek rakhna.</li>
+  <li><strong>Action</strong>: SIS mein FE customers ka traffic FE region (us-west-2) pe route kiya, taaki data residency requirement poori ho. FE fail hone pe NA pe fallback design mein nahi rakha, kyunki woh compliance todta. Uski jagah retry, circuit breaker aur alarms ka plan rakha. MCP server mein raw events log nahi hote (<code>log_event=False</code>), conversation id hash karke log hota hai, aur <code>x-alias</code> validation ke "missing" aur "invalid" cases ke alag counters hain.</li>
+  <li><strong>Result</strong>: FE marketplaces ka data us-west-2 mein process hone laga, aur logs mein koi credential-jaisa data nahi jaata.</li>
+  <li><strong>Seekh</strong>: Scale pe ek chhoti galti (jaise ek log line) bhi bade security issue mein badal sakti hai. Availability aur compliance mein conflict ho to compliance pehle.</li>
+</ul>
+
+<h3>LP round se pehle checklist</h3>
+<ol>
+  <li>Har LP story timer lagake 2-3 minute mein bolo.</li>
+  <li>Upar wale warning box ke 6 points fix karo, khas karke employer ka naam aur numbers.</li>
+  <li>Har story ke liye teen follow-ups ready rakho: exact role, kaise measure kiya, aur dobara kya alag karte.</li>
+  <li>Failure stories (contractor bug, Singapore incident) confidently bolo. Interviewer galti se zyada yeh dekhta hai ki aapne usse kya seekha.</li>
+</ol>
+
+</body>
+</html>
