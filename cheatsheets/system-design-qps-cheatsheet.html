@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Cheat Sheet — QPS, Capacity, Fault Tolerance & Hot Keys</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --accent: #0f766e;
+    --accent-light: #f0fdfa;
+    --warn: #b45309;
+    --warn-light: #fffbeb;
+    --code-bg: #1e293b;
+    --code-text: #f8fafc;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 24px 16px;
+  }
+  .container {
+    max-width: 1020px;
+    margin: 0 auto;
+  }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #ffffff;
+    padding: 32px 28px;
+    border-radius: 14px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.18);
+  }
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header p {
+    color: #dbeafe;
+    font-size: 1.02rem;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 24px;
+  }
+  .toc h2 {
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .toc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .toc-links a {
+    text-decoration: none;
+    background: var(--primary-light);
+    color: var(--primary);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .toc-links a:hover {
+    background: #dbeafe;
+  }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 26px 28px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  }
+  section h2 {
+    font-size: 1.4rem;
+    color: #1e3a8a;
+    border-bottom: 2px solid var(--primary-light);
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+  section h3 {
+    font-size: 1.1rem;
+    color: var(--text);
+    margin: 18px 0 8px 0;
+  }
+  p {
+    margin-bottom: 12px;
+  }
+  ul, ol {
+    margin-left: 22px;
+    margin-bottom: 14px;
+  }
+  li {
+    margin-bottom: 6px;
+  }
+  .formula-box {
+    background: var(--primary-light);
+    border-left: 4px solid var(--primary);
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin: 14px 0;
+    color: #1e3a8a;
+  }
+  .callout {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin: 14px 0;
+  }
+  .warn-box {
+    background: var(--warn-light);
+    border-left: 4px solid var(--warn);
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin: 14px 0;
+  }
+  code {
+    background: #f1f5f9;
+    color: #be123c;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9em;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-text);
+    padding: 14px 18px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.9rem;
+    margin: 12px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.94rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  tr:nth-child(even) td {
+    background: #fafbfc;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin: 12px 0;
+  }
+  .mini-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    background: #fcfcfd;
+  }
+  .mini-card h4 {
+    color: var(--primary);
+    margin-bottom: 8px;
+    font-size: 1.02rem;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 24px;
+    padding-bottom: 16px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section { box-shadow: none; break-inside: avoid; }
+    .toc { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>System Design Complete Study Notes &amp; Cheat Sheet</h1>
+    <p>DAU to QPS, Back-of-the-Envelope Math, Fault Tolerance, Hot Keys, Single-Node Limits &amp; Scaling Triggers</p>
+  </header>
+
+  <nav class="toc">
+    <h2>Quick Navigation</h2>
+    <div class="toc-links">
+      <a href="#sec1">1. DAU to QPS &amp; Time Math</a>
+      <a href="#sec2">2. Back-of-the-Envelope Math</a>
+      <a href="#sec3">3. 12 Must-Memorize Numbers</a>
+      <a href="#sec4">4. Fault Tolerance &amp; Retries</a>
+      <a href="#sec5">5. Hot Keys &amp; Key Splitting</a>
+      <a href="#sec6">6. Single-Node Capacity Limits</a>
+      <a href="#sec7">7. When to Add Cache, CDN, Queue &amp; Sharding</a>
+    </div>
+  </nav>
+
+  <!-- SECTION 1 -->
+  <section id="sec1">
+    <h2>1. DAU to QPS Conversion &amp; Time Math</h2>
+    <p><strong>DAU (Daily Active Users)</strong> is how many unique people use your app in a day. <strong>QPS (Queries Per Second)</strong> is how many requests hit your system every second.</p>
+
+    <div class="formula-box">
+      Average QPS = (DAU &times; Actions per user per day) &divide; 86,400<br>
+      <span style="font-weight:400; font-size:0.92rem;">Mental Shortcut: Divide by 10<sup>5</sup> (1,00,000) instead of 86,400 (~13.6% error, totally fine for estimation).</span>
+    </div>
+
+    <h3>Why 1 Million/Day = ~12 QPS (or ~10 QPS)</h3>
+    <ul>
+      <li><strong>Exact Math (86,400 sec/day):</strong> <code>1,000,000 / 86,400 = 11.57 &approx; 12 QPS</code></li>
+      <li><strong>Shortcut Math (10<sup>5</sup> sec/day):</strong> <code>1,000,000 / 100,000 = 10 QPS</code></li>
+      <li><strong>100 Million/day:</strong> ~1,200 QPS (or 1,000 QPS)</li>
+      <li><strong>1 Billion/day:</strong> ~12,000 QPS (or 10,000 QPS)</li>
+      <li><strong>Peak QPS:</strong> Multiply Average QPS by <strong>2x–3x</strong> on normal days, <strong>4x–6x</strong> for social feeds, and <strong>10x+</strong> during Diwali sales, IPL finals, or New Year midnight.</li>
+      <li><strong>Split Reads vs. Writes:</strong> Always calculate Read QPS and Write QPS separately because databases and caches scale differently for each.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section id="sec2">
+    <h2>2. Back-of-the-Envelope Calculations</h2>
+    <p>Rough capacity math used to estimate <strong>Traffic (QPS), Storage, Memory, and Bandwidth</strong> before choosing architecture components.</p>
+
+    <h3>Worked Example: Twitter / X (100M DAU)</h3>
+    <ul>
+      <li><strong>Read QPS:</strong> 100M users &times; 20 tweets read/day = 2B reads/day &rarr; <code>2 &times; 10<sup>9</sup> / 10<sup>5</sup> = 20,000 Avg QPS</code> (Peak 3x = <strong>60,000 QPS</strong>).</li>
+      <li><strong>Write QPS:</strong> 10% post 1 tweet/day = 10M tweets/day &rarr; <code>10<sup>7</sup> / 10<sup>5</sup> = 100 Avg QPS</code>.</li>
+      <li><strong>5-Year Media Storage:</strong> 10% tweets have a 1 MB photo (1M photos/day &times; 1 MB = <strong>1 TB/day</strong>). Over 5 years: <code>1 TB &times; 365 &times; 5 &approx; 1.8 PB</code> (round to <strong>2 PB</strong>).</li>
+      <li><strong>Bandwidth:</strong>
+        <ul>
+          <li><em>Ingress (Incoming):</em> <code>1 TB/day &divide; 10<sup>5</sup> sec = 10 MB/s</code>.</li>
+          <li><em>Egress (Outgoing):</em> 200M image views/day &times; 1 MB = 200 TB/day &rarr; <code>200 TB / 10<sup>5</sup> sec = 2 GB/s</code> (proves you need a <strong>CDN</strong>).</li>
+        </ul>
+      </li>
+      <li><strong>Cache RAM (80-20 Rule):</strong> Cache hottest 20% of daily reads: <code>20% &times; (2B reads &times; 1 KB) = 400 GB RAM</code>.</li>
+    </ul>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section id="sec3">
+    <h2>3. The 12 Must-Memorize Numbers</h2>
+    <div class="grid-2">
+      <div class="mini-card">
+        <h4>A. Time &amp; Traffic (3 Numbers)</h4>
+        <ul>
+          <li><strong>1 day:</strong> 86,400 sec &approx; <code>10<sup>5</sup></code> sec</li>
+          <li><strong>1 month:</strong> &approx; <code>2.5 &times; 10<sup>6</sup></code> sec</li>
+          <li><strong>1 year:</strong> &approx; <code>3 &times; 10<sup>7</sup></code> sec</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>B. Storage Powers of 10 (3 Numbers)</h4>
+        <ul>
+          <li><strong>1M (10<sup>6</sup>) &times; 1 KB (10<sup>3</sup>):</strong> <code>1 GB (10<sup>9</sup>)</code></li>
+          <li><strong>1M (10<sup>6</sup>) &times; 1 MB (10<sup>6</sup>):</strong> <code>1 TB (10<sup>12</sup>)</code></li>
+          <li><strong>1,000 TB:</strong> <code>1 PB (10<sup>15</sup>)</code></li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>C. Average Object Sizes (3 Numbers)</h4>
+        <ul>
+          <li><strong>Text / Metadata row:</strong> ~1 KB</li>
+          <li><strong>Compressed Photo:</strong> ~500 KB – 1 MB</li>
+          <li><strong>1-Minute Video:</strong> ~50 MB</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h4>D. Latency &amp; Machine Baselines (3 Numbers)</h4>
+        <ul>
+          <li><strong>RAM / Local Cache:</strong> &lt; 1 ms | <strong>Redis:</strong> ~1 ms | <strong>SQL (SSD):</strong> 5–10 ms</li>
+          <li><strong>Single SQL DB:</strong> ~5k–10k QPS before replicas/sharding</li>
+          <li><strong>Single Redis Node:</strong> ~100k ops/s (64–128 GB RAM)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="sec4">
+    <h2>4. Fault Tolerance, Scaling &amp; Network Calls</h2>
+    <p><em>"Har box banate waqt khud se poocho: 'Ye mar gaya to?' Agar jawab 'poora system down' hai, to ya to replication chahiye ya graceful degradation."</em></p>
+
+    <ul>
+      <li><strong>Replication vs. Graceful Degradation:</strong> If a critical box (primary DB) dies, fail over to a copy (<strong>Replication</strong>). If a non-critical box (e.g., "Recommended Products") dies, hide that widget instead of crashing the whole page (<strong>Graceful Degradation</strong>).</li>
+      <li><strong>Stateless vs. Stateful Scaling:</strong>
+        <ul>
+          <li><strong>Stateless (API/Web servers):</strong> Store no permanent state &rarr; <strong>Scale Horizontally</strong> (add more identical servers behind a load balancer).</li>
+          <li><strong>Stateful (Databases, Caches):</strong> Store data &rarr; <strong>Replicate</strong> (and shard when too big).</li>
+        </ul>
+      </li>
+      <li><strong>Network Call Hygiene:</strong>
+        <ul>
+          <li><strong>Timeout:</strong> Never wait forever; cut slow calls (e.g., after 2–3 seconds) so threads don't hang.</li>
+          <li><strong>Exponential Backoff + Jitter:</strong> On failure, wait exponentially longer (<code>2s &rarr; 4s &rarr; 8s</code>) plus a random delay (<strong>Jitter</strong>) so 100,000 clients don't retry at the exact same millisecond (prevents <em>Thundering Herd</em>).</li>
+          <li><strong>Idempotency:</strong> Retrying without idempotency creates duplicates (e.g., charging ₹500 twice). Attach a unique <code>idempotency_key</code> per request so the server processes it only once.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <pre>wait_time = min(max_cap, base_delay * (2 ** attempt)) + random.uniform(0, 1)</pre>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="sec5">
+    <h2>5. Hot Keys &amp; Key Splitting</h2>
+    <p><strong>Average numbers lie:</strong> 1,00,000 QPS split across 1,000 shards looks like 100 QPS per shard. But if 1 viral key takes 30,000 QPS, that single shard will burn down.</p>
+
+    <h3>Common Hot Key Examples</h3>
+    <p>Celebrity profile/post, viral short URL, flash-sale product, geo-cell outside a stadium after a match, prefix <code>"a"</code> in autocomplete, or a large shared company folder.</p>
+
+    <h3>4 Standard Ways to Fix Hot Keys</h3>
+    <ol>
+      <li><strong>Local In-Process Cache:</strong> Cache the hot item directly inside the App Server's local RAM for 5–10 seconds so requests never hit Redis/DB.</li>
+      <li><strong>Key Splitting (Key Salting):</strong> Replicate one hot key across <code>N</code> keys: <code>product:iphone#1</code> through <code>product:iphone#10</code>. Reads pick a random suffix <code>1..10</code>, spreading load across 10 shards.
+        <div class="warn-box"><strong>Trade-off:</strong> Best for read-heavy hot keys. Updating/invalidating requires updating all <code>N</code> copies (write amplification) and can cause brief inconsistency.</div>
+      </li>
+      <li><strong>Request Coalescing (Singleflight):</strong> If 5,000 identical cache-miss requests arrive at the same millisecond, collapse them into <strong>1 DB query</strong> and share the result with all 5,000 callers.</li>
+      <li><strong>Separate Path for Hot Entities:</strong> Use <em>Fanout-on-Write</em> for normal users, and <em>Fanout-on-Read</em> (fetch live) for celebrities with millions of followers.</li>
+    </ol>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="sec6">
+    <h2>6. Single-Node Capacity Limits (Cheat Sheet)</h2>
+    <div class="callout">
+      <strong>The 10x Speed Ladder:</strong> Search (~1k) &rarr; SQL Writes (~1k–5k) &rarr; App Server (~1k–2k) &rarr; SQL Reads (~10k–50k) &rarr; Redis / Kafka / WebSockets (~100k).
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>Rough Capacity / Node</th>
+          <th>Key Bottleneck &amp; Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Stateless App Server</strong><br>(Java/Spring, 4–8 vCPU)</td>
+          <td>~1k – 5k simple RPS<br>(Plan for <strong>1k – 2k RPS</strong>)</td>
+          <td>CPU/threads; drops to a few hundred RPS on heavy business logic.</td>
+        </tr>
+        <tr>
+          <td><strong>SQL DB — Point Reads</strong><br>(Postgres/MySQL, indexed)</td>
+          <td><strong>~10k – 50k reads/s</strong></td>
+          <td>Fast when working set fits in RAM; drops sharply on complex multi-table <code>JOIN</code>s.</td>
+        </tr>
+        <tr>
+          <td><strong>SQL DB — Writes</strong><br>(Single primary)</td>
+          <td><strong>~1k – 10k writes/s</strong></td>
+          <td>Limited by disk <code>fsync</code> durability and updating secondary indexes.</td>
+        </tr>
+        <tr>
+          <td><strong>Redis Single Node</strong></td>
+          <td><strong>~50k – 200k ops/s</strong><br>(~100k baseline)</td>
+          <td>Mostly single-threaded command execution; pipelining increases throughput.</td>
+        </tr>
+        <tr>
+          <td><strong>Kafka Broker</strong></td>
+          <td>Tens to hundreds MB/s<br>(<strong>Lakhs msgs/s</strong> for small msgs)</td>
+          <td>Sequential disk I/O + zero-copy networking; scale via partitions &amp; brokers.</td>
+        </tr>
+        <tr>
+          <td><strong>DynamoDB Partition</strong></td>
+          <td><strong>3,000 RCU</strong> &amp; <strong>1,000 WCU</strong></td>
+          <td>Hard AWS per-partition limit (4 KB read / 1 KB write); hot keys throttle here first.</td>
+        </tr>
+        <tr>
+          <td><strong>WebSocket Gateway</strong></td>
+          <td><strong>~50k – 1,00,000</strong> connections</td>
+          <td>Limited by RAM per connection (socket buffers), not CPU.</td>
+        </tr>
+        <tr>
+          <td><strong>Elasticsearch Node</strong></td>
+          <td>Hundreds to a few thousand QPS</td>
+          <td>Heavily dependent on query complexity, filters, and aggregations.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- SECTION 7 -->
+  <section id="sec7">
+    <h2>7. Decision Triggers: When to Add Which Component?</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Component</th>
+          <th>When to Add (Trigger Threshold)</th>
+          <th>Why / Problem Solved</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Load Balancer + Horizontal App Servers</strong></td>
+          <td>Traffic &gt; <strong>1k – 2k RPS</strong> or high availability needed</td>
+          <td>Distributes stateless compute across multiple machines; eliminates single point of failure.</td>
+        </tr>
+        <tr>
+          <td><strong>CDN</strong></td>
+          <td>Static media (images/video) OR egress &gt; <strong>100 MB/s – 1 GB/s</strong></td>
+          <td>Offloads 90%+ static bandwidth and serves files from edge locations (&lt; 20 ms).</td>
+        </tr>
+        <tr>
+          <td><strong>Redis Cache</strong></td>
+          <td>Read QPS &gt; <strong>5k – 10k QPS</strong> or Read:Write ratio &ge; 10:1</td>
+          <td>Absorbs repeated hot reads at ~1 ms latency, protecting SQL DB from overload.</td>
+        </tr>
+        <tr>
+          <td><strong>SQL Read Replicas</strong></td>
+          <td>Read QPS &gt; <strong>10k QPS</strong> on uncacheable / complex queries</td>
+          <td>Scales read throughput across copies. <em>(Does NOT help write limits).</em></td>
+        </tr>
+        <tr>
+          <td><strong>Message Queue (Kafka / RabbitMQ)</strong></td>
+          <td>Write spikes &gt; <strong>5k/s</strong> OR slow async jobs (&gt; 500 ms)</td>
+          <td>Smooths bursty traffic into steady DB writes; decouples slow background tasks.</td>
+        </tr>
+        <tr>
+          <td><strong>DB Sharding / NoSQL</strong></td>
+          <td>Sustained writes &gt; <strong>5k – 10k/s</strong> OR DB size &gt; <strong>1–2 TB</strong></td>
+          <td>Splits data across multiple primaries so writes and indexes scale horizontally.</td>
+        </tr>
+        <tr>
+          <td><strong>Rate Limiter</strong></td>
+          <td>Every public-facing API Gateway</td>
+          <td>Protects downstream services from bots, DDoS, and noisy neighbors.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="formula-box">
+      Quick QPS Architecture Rule:<br>
+      &bull; &lt; 1k QPS: 1 App Server + 1 SQL DB<br>
+      &bull; 1k – 10k QPS: Load Balancer + Multiple App Servers + Redis Cache + 1 Read Replica<br>
+      &bull; 10k – 100k QPS: CDN + Redis Cluster + Multiple Read Replicas + Kafka Queue<br>
+      &bull; 100k+ QPS: DB Sharding / NoSQL + Multi-Region + Hot-Key Handling
+    </div>
+  </section>
+
+  <footer>
+    System Design Quick Reference &bull; Ready for offline viewing &amp; printing (Ctrl/Cmd + P)
+  </footer>
+
+</div>
+</body>
+</html>

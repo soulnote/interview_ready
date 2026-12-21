@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Cheat Sheet: Latency Targets & QPS Scaling Triggers</title>
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-card: #1e293b;
+    --bg-card-alt: #162032;
+    --border-color: #334155;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --accent-cyan: #38bdf8;
+    --accent-emerald: #34d399;
+    --accent-amber: #fbbf24;
+    --accent-purple: #c084fc;
+    --accent-rose: #fb7185;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    line-height: 1.6;
+    padding: 32px 20px;
+  }
+
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 36px 24px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    margin-bottom: 36px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    color: #ffffff;
+  }
+
+  header p {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  /* Section Styling */
+  section {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 32px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section-num {
+    background: var(--accent-cyan);
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .section-header h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  /* Table Styling */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14.5px;
+  }
+
+  thead {
+    background-color: #0f172a;
+  }
+
+  th {
+    padding: 14px 16px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 0.7px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+    vertical-align: top;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: var(--bg-card-alt);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .sys-name {
+    font-weight: 700;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .latency-pill {
+    display: inline-block;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+
+  .lat-ultra { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); border: 1px solid rgba(56, 189, 248, 0.35); }
+  .lat-fast  { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+  .lat-med   { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+  .lat-slow  { background: rgba(192, 132, 252, 0.15); color: var(--accent-purple); border: 1px solid rgba(192, 132, 252, 0.35); }
+
+  .implication-text {
+    color: var(--text-secondary);
+  }
+
+  /* Quick Rule of Thumb Cards */
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+  }
+
+  .rule-card {
+    background-color: #0f172a;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    border-top-width: 4px;
+  }
+
+  .rule-card.c1 { border-top-color: var(--accent-cyan); }
+  .rule-card.c2 { border-top-color: var(--accent-emerald); }
+  .rule-card.c3 { border-top-color: var(--accent-amber); }
+  .rule-card.c4 { border-top-color: var(--accent-purple); }
+
+  .rule-time {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .c1 .rule-time { color: var(--accent-cyan); }
+  .c2 .rule-time { color: var(--accent-emerald); }
+  .c3 .rule-time { color: var(--accent-amber); }
+  .c4 .rule-time { color: var(--accent-purple); }
+
+  .rule-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 8px;
+  }
+
+  .rule-desc {
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+
+  /* QPS Diagrams & Tiers */
+  .qps-tiers {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .qps-card {
+    background-color: #0f172a;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .qps-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .qps-badge {
+    font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 8px;
+  }
+
+  .qps-t1 .qps-badge { background: rgba(56, 189, 248, 0.15); color: var(--accent-cyan); }
+  .qps-t2 .qps-badge { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); }
+  .qps-t3 .qps-badge { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); }
+  .qps-t4 .qps-badge { background: rgba(251, 113, 133, 0.15); color: var(--accent-rose); }
+
+  .qps-summary {
+    font-weight: 700;
+    font-size: 15px;
+    color: #ffffff;
+  }
+
+  .diagram-box {
+    background: #131c31;
+    border: 1px dashed #334155;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+  }
+
+  .diagram-box svg {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .trigger-note {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    background: rgba(30, 41, 59, 0.7);
+    padding: 10px 14px;
+    border-radius: 8px;
+    border-left: 3px solid var(--accent-cyan);
+  }
+
+  .qps-t2 .trigger-note { border-left-color: var(--accent-emerald); }
+  .qps-t3 .trigger-note { border-left-color: var(--accent-amber); }
+  .qps-t4 .trigger-note { border-left-color: var(--accent-rose); }
+
+  .trigger-note strong {
+    color: #ffffff;
+  }
+
+  /* Quick Reference Decision Table */
+  .trigger-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+
+  .trigger-item {
+    background: #0f172a;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 14px;
+  }
+
+  .trigger-item h4 {
+    color: var(--accent-cyan);
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .trigger-item p {
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="badge">System Design Interview Cheat Sheet</div>
+    <h1>System Latency Targets &amp; QPS Scaling Triggers</h1>
+    <p>P99 latency budgets, architectural trade-offs, aur QPS milestones ke hisaab se kab kaunsa infrastructure component add karna chahiye.</p>
+  </header>
+
+  <!-- PART 1: MAIN COMPARISON TABLE -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">PART 1</span>
+      <h2>System Latency Targets &amp; Architectural Decisions</h2>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 26%;">System / Use Case</th>
+            <th style="width: 22%;">Target Latency</th>
+            <th style="width: 52%;">Architectural Implication (Iska Kya Matlab Hai?)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+                <span>High-Frequency Trading (HFT)</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-ultra">P99 &lt; 1 ms (microseconds)</span></td>
+            <td class="implication-text">Network hops aur disk I/O allowed nahi hain. Data <strong>in-memory (RAM)</strong> mein hota hai, lock-free data structures aur kernel-bypass networking use hoti hai.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                <span>Ad-Tech / Real-Time Bidding</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-ultra">P99 &lt; 10–50 ms</span></td>
+            <td class="implication-text">Har request par DB query ya complex ML inference impossible hai. <strong>In-memory cache (Redis/Aerospike)</strong> aur pre-computed models mandatory hain.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <span>Search Autocomplete / Typeahead</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-fast">P99 &lt; 50–100 ms</span></td>
+            <td class="implication-text">User ke type karte hi results chahiye. Har keystroke par SQL DB hit nahi kar sakte; <strong>Tries, Edge Caching, ya Elasticsearch</strong> use hota hai.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                <span>E-Commerce / Social Media Feed</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-fast">P99 &lt; 100–200 ms</span></td>
+            <td class="implication-text">Fan-out-on-write architecture use hota hai (feed pehle se <strong>Redis cache</strong> mein ready rehti hai). Har refresh par DB joins nahi chala sakte.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span>Payment Gateway / Fintech API</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-med">P99 &lt; 300–500 ms</span></td>
+            <td class="implication-text">Strong consistency zaroori hai, isliye cache par blind trust nahi kar sakte. <strong>ACID DB (PostgreSQL/MySQL)</strong> with strict connection pooling aur optimized indexes chahiye.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+                <span>Video Streaming (Start Time)</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-slow">P99 &lt; 1–2 seconds</span></td>
+            <td class="implication-text">Origin server se direct video serve nahi kar sakte. <strong>CDN (Content Delivery Network)</strong> aur adaptive bitrate streaming mandatory hai.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Analytics / Reporting Dashboard</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-slow">P99 &lt; 2–5 seconds</span></td>
+            <td class="implication-text">Live transactional DB (OLTP) par heavy aggregations nahi chala sakte. Pre-aggregated <strong>Data Warehouse (ClickHouse/BigQuery)</strong> use hota hai.</td>
+          </tr>
+          <tr>
+            <td>
+              <div class="sys-name">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                <span>Email / Notification Delivery</span>
+              </div>
+            </td>
+            <td><span class="latency-pill lat-slow">P99 &lt; 5–30 seconds</span></td>
+            <td class="implication-text">Synchronous API call mein wait nahi kar sakte. <strong>Message Queues (Kafka/RabbitMQ)</strong> ke through async processing zaroori hai.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PART 2: QUICK RULE OF THUMB -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">PART 2</span>
+      <h2>Quick Rule of Thumb (Architecture Design ke Liye)</h2>
+    </div>
+
+    <div class="rules-grid">
+      <div class="rule-card c1">
+        <div class="rule-time">&lt; 10 ms</div>
+        <div class="rule-title">Pure In-Memory</div>
+        <div class="rule-desc">Local RAM / Redis — zero disk touch.</div>
+      </div>
+
+      <div class="rule-card c2">
+        <div class="rule-time">&lt; 100 ms</div>
+        <div class="rule-title">Cache-First Architecture</div>
+        <div class="rule-desc">DB sirf cache miss ya writes ke liye use hoga.</div>
+      </div>
+
+      <div class="rule-card c3">
+        <div class="rule-time">&lt; 500 ms</div>
+        <div class="rule-title">Optimized DB</div>
+        <div class="rule-desc">Indexed reads + microservices calls allowed hain.</div>
+      </div>
+
+      <div class="rule-card c4">
+        <div class="rule-time">&gt; 1 second</div>
+        <div class="rule-title">Async &amp; Batch</div>
+        <div class="rule-desc">Heavy computation, external third-party APIs, ya Async/Batch processing.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PART 3: MUST-MEMORIZE QPS NUMBERS & ARCHITECTURE DIAGRAMS -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">PART 3</span>
+      <h2>Must-Memorize QPS Numbers &amp; Decision Triggers</h2>
+    </div>
+
+    <div class="qps-tiers">
+
+      <!-- Tier 1: < 1k QPS -->
+      <div class="qps-card qps-t1">
+        <div class="qps-top">
+          <span class="qps-badge">&lt; 1k QPS</span>
+          <span class="qps-summary">1 App Server + 1 SQL DB (Monolith / MVP)</span>
+        </div>
+        <div class="diagram-box">
+          <svg width="760" height="86" viewBox="0 0 760 86">
+            <defs>
+              <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+            </defs>
+            <!-- Client -->
+            <rect x="30" y="18" width="150" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="105" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">Users / Clients</text>
+            <text x="105" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">&lt; 1,000 req/sec</text>
+
+            <line x1="180" y1="43" x2="295" y2="43" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+            <text x="238" y="34" fill="#38bdf8" font-size="11" text-anchor="middle">HTTPS / REST</text>
+
+            <!-- App Server -->
+            <rect x="305" y="18" width="170" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="390" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">1 App Server</text>
+            <text x="390" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">Single Instance</text>
+
+            <line x1="475" y1="43" x2="585" y2="43" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+            <text x="530" y="34" fill="#38bdf8" font-size="11" text-anchor="middle">SQL Queries</text>
+
+            <!-- SQL DB -->
+            <rect x="595" y="18" width="140" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="665" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">1 SQL DB</text>
+            <text x="665" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">Primary (R/W)</text>
+          </svg>
+        </div>
+        <div class="trigger-note">
+          <strong>Decision Trigger:</strong> Ek single modern SQL instance (PostgreSQL/MySQL) with proper indexes aaram se ~1,000 QPS handle kar leta hai. Over-engineering ki zaroorat nahi hai.
+        </div>
+      </div>
+
+      <!-- Tier 2: 1k - 10k QPS -->
+      <div class="qps-card qps-t2">
+        <div class="qps-top">
+          <span class="qps-badge">1k – 10k QPS</span>
+          <span class="qps-summary">Load Balancer + Multiple App Servers + Redis Cache + 1 Read Replica</span>
+        </div>
+        <div class="diagram-box">
+          <svg width="860" height="150" viewBox="0 0 860 150">
+            <defs>
+              <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+              </marker>
+            </defs>
+            <!-- Users -->
+            <rect x="15" y="50" width="115" height="50" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="72" y="72" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Users</text>
+            <text x="72" y="88" fill="#94a3b8" font-size="11" text-anchor="middle">1k–10k QPS</text>
+
+            <line x1="130" y1="75" x2="175" y2="75" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+
+            <!-- Load Balancer -->
+            <rect x="183" y="50" width="130" height="50" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="248" y="72" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Load Balancer</text>
+            <text x="248" y="88" fill="#94a3b8" font-size="11" text-anchor="middle">Nginx / ALB</text>
+
+            <!-- Arrows LB to App Servers -->
+            <line x1="313" y1="62" x2="365" y2="35" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <line x1="313" y1="88" x2="365" y2="112" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+
+            <!-- App Servers -->
+            <rect x="373" y="14" width="145" height="42" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="445" y="39" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">App Server 1</text>
+
+            <rect x="373" y="92" width="145" height="42" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="445" y="117" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">App Server N</text>
+
+            <!-- Arrows App to Redis & DB -->
+            <line x1="518" y1="35" x2="578" y2="35" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <line x1="518" y1="112" x2="578" y2="112" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <line x1="518" y1="45" x2="578" y2="102" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,3"/>
+
+            <!-- Redis Cache -->
+            <rect x="586" y="10" width="250" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="711" y="30" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Redis Cache (Single Node)</text>
+            <text x="711" y="46" fill="#94a3b8" font-size="11" text-anchor="middle">Absorbs 80–90% Read Traffic</text>
+
+            <!-- Primary DB + Replica -->
+            <rect x="586" y="88" width="118" height="48" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="645" y="109" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Primary DB</text>
+            <text x="645" y="125" fill="#94a3b8" font-size="10.5" text-anchor="middle">Writes Only</text>
+
+            <line x1="704" y1="112" x2="726" y2="112" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr2)"/>
+
+            <rect x="732" y="88" width="115" height="48" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="789" y="109" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">1 Read Replica</text>
+            <text x="789" y="125" fill="#94a3b8" font-size="10.5" text-anchor="middle">Heavy Reads</text>
+          </svg>
+        </div>
+        <div class="trigger-note">
+          <strong>Decision Trigger:</strong> Single app server CPU saturate hone lagta hai &rarr; <strong>Horizontal Scaling + Load Balancer</strong>. DB read queries slow hoti hain &rarr; <strong>Redis Cache + 1 Read Replica</strong> add karein.
+        </div>
+      </div>
+
+      <!-- Tier 3: 10k - 100k QPS -->
+      <div class="qps-card qps-t3">
+        <div class="qps-top">
+          <span class="qps-badge">10k – 100k QPS</span>
+          <span class="qps-summary">CDN + Redis Cluster + Multiple Read Replicas + Kafka Queue</span>
+        </div>
+        <div class="diagram-box">
+          <svg width="880" height="175" viewBox="0 0 880 175">
+            <defs>
+              <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+              </marker>
+            </defs>
+            <!-- Users -->
+            <rect x="10" y="62" width="100" height="50" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="60" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Users</text>
+            <text x="60" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">10k–100k QPS</text>
+
+            <line x1="110" y1="87" x2="145" y2="87" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr3)"/>
+
+            <!-- CDN -->
+            <rect x="153" y="62" width="115" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="210" y="84" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">CDN (Edge)</text>
+            <text x="210" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Static + Cached API</text>
+
+            <line x1="268" y1="87" x2="305" y2="87" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr3)"/>
+
+            <!-- API GW / LB -->
+            <rect x="313" y="62" width="125" height="50" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="375" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">API Gateway / LB</text>
+            <text x="375" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Auto-Scaling Fleet</text>
+
+            <!-- Branches -->
+            <line x1="438" y1="72" x2="505" y2="30" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+            <line x1="438" y1="87" x2="505" y2="87" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+            <line x1="438" y1="102" x2="505" y2="144" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+            <!-- Redis Cluster -->
+            <rect x="513" y="10" width="350" height="40" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="688" y="34" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Redis Cluster (Sharded In-Memory Cache)</text>
+
+            <!-- Primary + Multi Read Replicas -->
+            <rect x="513" y="66" width="350" height="42" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+            <text x="688" y="91" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Primary DB + Multiple Read Replicas (3–5+)</text>
+
+            <!-- Kafka Async Pipeline -->
+            <rect x="513" y="124" width="185" height="40" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+            <text x="605" y="148" fill="#c084fc" font-size="12" font-weight="bold" text-anchor="middle">Kafka Message Queue</text>
+
+            <line x1="698" y1="144" x2="730" y2="144" stroke="#c084fc" stroke-width="1.6" marker-end="url(#arr3)"/>
+
+            <rect x="738" y="124" width="125" height="40" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+            <text x="800" y="148" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Async Workers</text>
+          </svg>
+        </div>
+        <div class="trigger-note">
+          <strong>Decision Trigger:</strong> Single Redis node ki memory/network limit hit hoti hai &rarr; <strong>Redis Cluster</strong>. Synchronous writes aur heavy background tasks API latency badhate hain &rarr; <strong>Kafka Queue + Async Workers</strong>. Static/edge traffic ke liye <strong>CDN</strong>.
+        </div>
+      </div>
+
+      <!-- Tier 4: 100k+ QPS -->
+      <div class="qps-card qps-t4">
+        <div class="qps-top">
+          <span class="qps-badge">100k+ QPS</span>
+          <span class="qps-summary">DB Sharding / NoSQL + Multi-Region + Hot-Key Handling</span>
+        </div>
+        <div class="diagram-box">
+          <svg width="880" height="175" viewBox="0 0 880 175">
+            <defs>
+              <marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/>
+              </marker>
+            </defs>
+            <!-- Global DNS / Anycast -->
+            <rect x="10" y="62" width="130" height="50" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+            <text x="75" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Global DNS / CDN</text>
+            <text x="75" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Geo-Routing (100k+)</text>
+
+            <line x1="140" y1="74" x2="185" y2="42" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+            <line x1="140" y1="100" x2="185" y2="132" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+
+            <!-- Multi Region -->
+            <rect x="193" y="16" width="150" height="48" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+            <text x="268" y="37" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Region A (Active)</text>
+            <text x="268" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Edge + Service Mesh</text>
+
+            <rect x="193" y="110" width="150" height="48" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+            <text x="268" y="131" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Region B (Active)</text>
+            <text x="268" y="147" fill="#94a3b8" font-size="10.5" text-anchor="middle">Edge + Service Mesh</text>
+
+            <!-- Arrows to Hot-Key & Shards -->
+            <line x1="343" y1="40" x2="395" y2="40" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+            <line x1="343" y1="134" x2="395" y2="134" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+
+            <!-- Hot-Key Layer -->
+            <rect x="403" y="14" width="215" height="54" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="510" y="36" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Hot-Key Mitigation Layer</text>
+            <text x="510" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Local L1 Cache + Key Salting</text>
+
+            <!-- Sharded DB / NoSQL -->
+            <rect x="403" y="106" width="215" height="54" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+            <text x="510" y="128" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Sharded DB / Wide-Column</text>
+            <text x="510" y="145" fill="#94a3b8" font-size="10.5" text-anchor="middle">Cassandra / DynamoDB / Vitess</text>
+
+            <!-- Shards visual -->
+            <line x1="618" y1="133" x2="655" y2="133" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+            <rect x="663" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+            <text x="694" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard 1</text>
+
+            <rect x="735" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+            <text x="766" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard 2</text>
+
+            <rect x="807" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+            <text x="838" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard N</text>
+
+            <!-- Cross-Region Replication note -->
+            <rect x="663" y="14" width="206" height="54" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+            <text x="766" y="36" fill="#34d399" font-size="12" font-weight="bold" text-anchor="middle">Async Cross-Region Sync</text>
+            <text x="766" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Eventual Consistency / CDC</text>
+          </svg>
+        </div>
+        <div class="trigger-note">
+          <strong>Decision Trigger:</strong> Single Primary DB ki write capacity aur storage limit exhaust hoti hai &rarr; <strong>Horizontal DB Sharding ya NoSQL (DynamoDB/Cassandra)</strong>. Celebrity/viral spikes ek shard ko crash karte hain &rarr; <strong>Hot-Key Handling (Local In-Process Cache + Key Salting)</strong>. Global low latency aur disaster recovery ke liye <strong>Multi-Region Active-Active</strong>.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Component Decision Matrix -->
+    <div class="trigger-grid">
+      <div class="trigger-item">
+        <h4>Kab Add Karein: Redis Cache?</h4>
+        <p>Jab Read:Write ratio high ho (e.g., 80:20 ya 95:5) aur P99 target &lt; 100 ms ho.</p>
+      </div>
+      <div class="trigger-item">
+        <h4>Kab Add Karein: Read Replicas?</h4>
+        <p>Jab cache miss ke baad bhi DB CPU heavy analytical/search reads se choke ho raha ho.</p>
+      </div>
+      <div class="trigger-item">
+        <h4>Kab Add Karein: Kafka / Queue?</h4>
+        <p>Jab traffic spikes (bursts) ko smooth karna ho ya non-critical kaam async bhejna ho.</p>
+      </div>
+      <div class="trigger-item">
+        <h4>Kab Add Karein: DB Sharding?</h4>
+        <p>Jab single Primary DB par Write QPS limit cross ho jaaye ya data size TB+ mein chala jaaye.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    System Design Reference Guide &bull; Latency Targets &amp; QPS Scaling Architecture
+  </footer>
+</div>
+
+</body>
+</html>

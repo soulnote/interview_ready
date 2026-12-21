@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Building Blocks — Visual Guide &amp; Reference</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+    --primary: #1d4ed8;
+    --primary-bg: #eff6ff;
+    --green: #047857;
+    --green-bg: #ecfdf5;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --purple: #6d28d9;
+    --purple-bg: #f5f3ff;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 24px 16px;
+  }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a, #1e3a8a);
+    color: #ffffff;
+    padding: 34px 30px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.16);
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  header p {
+    color: #cbd5e1;
+    font-size: 1.04rem;
+  }
+  .toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 24px;
+    margin-bottom: 24px;
+  }
+  .toc h2 {
+    font-size: 0.92rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .toc-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .toc-links a {
+    text-decoration: none;
+    background: var(--primary-bg);
+    color: var(--primary);
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: 0.15s;
+  }
+  .toc-links a:hover {
+    background: #dbeafe;
+  }
+  .category-section {
+    margin-bottom: 34px;
+  }
+  .cat-header {
+    background: #1e293b;
+    color: #ffffff;
+    padding: 14px 22px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .cat-header h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .cat-header span {
+    font-size: 0.85rem;
+    background: rgba(255,255,255,0.14);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+  .diagram-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  }
+  .diagram-banner h3 {
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .diagram-banner svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 18px;
+  }
+  .block-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 10px;
+  }
+  .card-top h3 {
+    font-size: 1.15rem;
+    color: #0f172a;
+  }
+  .chap-badge {
+    background: var(--purple-bg);
+    color: var(--purple);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .mini-svg {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .mini-svg svg {
+    max-width: 100%;
+    height: auto;
+  }
+  .pill-box {
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 0.92rem;
+  }
+  .use-box {
+    background: var(--green-bg);
+    border-left: 3.5px solid var(--green);
+  }
+  .use-box strong {
+    color: var(--green);
+    display: block;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+  }
+  .warn-box {
+    background: var(--amber-bg);
+    border-left: 3.5px solid var(--amber);
+    margin-bottom: 0;
+  }
+  .warn-box strong {
+    color: var(--amber);
+    display: block;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 2px;
+  }
+  .summary-table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px;
+    overflow-x: auto;
+    margin-top: 28px;
+  }
+  .summary-table-wrap h2 {
+    margin-bottom: 14px;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td {
+    background: #fafbfc;
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.88rem;
+    margin-top: 28px;
+    padding-bottom: 16px;
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    section, .block-card, .diagram-banner { break-inside: avoid; box-shadow: none; }
+    .toc { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>System Design Building Blocks — Visual Field Guide</h1>
+    <p>All 23 Core Components Explained with Architecture Diagrams, When to Use (Kab Use Karein), Pitfalls (Dhyaan Rakho) &amp; Chapter References</p>
+  </header>
+
+  <nav class="toc">
+    <h2>Jump to Category</h2>
+    <div class="toc-links">
+      <a href="#cat-edge">1. Traffic &amp; Edge (LB, Gateway, CDN)</a>
+      <a href="#cat-storage">2. Databases, Cache &amp; Storage (6 Blocks)</a>
+      <a href="#cat-async">3. Queues, Streams &amp; Real-Time (5 Blocks)</a>
+      <a href="#cat-dist">4. Distributed Systems &amp; Transactions (6 Blocks)</a>
+      <a href="#cat-algo">5. Specialized Data Structures (3 Blocks)</a>
+      <a href="#master-table">6. Complete Master Table</a>
+    </div>
+  </nav>
+
+  <!-- ==================== CATEGORY 1: TRAFFIC & EDGE ==================== -->
+  <div class="category-section" id="cat-edge">
+    <div class="cat-header">
+      <h2>1. Traffic Routing &amp; Edge Layer</h2>
+      <span>3 Building Blocks</span>
+    </div>
+
+    <div class="diagram-banner">
+      <h3>Architecture Flow: Client &rarr; CDN / Load Balancer / API Gateway &rarr; Services</h3>
+      <svg viewBox="0 0 860 150" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+        </defs>
+        <rect x="15" y="45" width="110" height="56" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="70" y="70" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">Client App</text>
+        <text x="70" y="88" text-anchor="middle" font-size="11" fill="#475569">Mobile / Web</text>
+
+        <rect x="190" y="10" width="140" height="48" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="260" y="32" text-anchor="middle" font-size="12" font-weight="bold" fill="#065f46">CDN Edge PoP</text>
+        <text x="260" y="48" text-anchor="middle" font-size="10" fill="#047857">Static Images / Video</text>
+
+        <rect x="190" y="88" width="140" height="52" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+        <text x="260" y="111" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">Load Balancer</text>
+        <text x="260" y="128" text-anchor="middle" font-size="10" fill="#475569">L4 / L7 + Health Check</text>
+
+        <rect x="395" y="88" width="160" height="52" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="475" y="111" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">API Gateway</text>
+        <text x="475" y="128" text-anchor="middle" font-size="10" fill="#6d28d9">Auth &bull; Rate Limit &bull; Route</text>
+
+        <rect x="625" y="25" width="210" height="34" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="730" y="46" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">Stateless Service A</text>
+        <rect x="625" y="70" width="210" height="34" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="730" y="91" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">Stateless Service B</text>
+        <rect x="625" y="112" width="210" height="30" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="730" y="131" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">Object Store (Origin S3)</text>
+
+        <line x1="125" y1="62" x2="185" y2="38" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <line x1="125" y1="84" x2="185" y2="110" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <line x1="330" y1="114" x2="390" y2="114" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <line x1="555" y1="102" x2="620" y2="46" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <line x1="555" y1="114" x2="620" y2="88" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+        <path d="M 330 34 Q 520 34 620 124" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+      </svg>
+    </div>
+
+    <div class="cards-grid">
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>1. Load Balancer (L4 / L7)</h3>
+            <span class="chap-badge">All; d01, d11</span>
+          </div>
+          <div class="mini-svg">
+            <svg viewBox="0 0 300 75" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5" y="22" width="65" height="30" rx="5" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="37" y="41" text-anchor="middle" font-size="11" font-weight="bold">Traffic</text>
+              <rect x="105" y="17" width="80" height="40" rx="6" fill="#1d4ed8"/>
+              <text x="145" y="41" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">LB (L4/L7)</text>
+              <rect x="220" y="5" width="72" height="20" rx="4" fill="#dcfce7" stroke="#16a34a"/>
+              <text x="256" y="19" text-anchor="middle" font-size="10">Server 1 &#10003;</text>
+              <rect x="220" y="29" width="72" height="20" rx="4" fill="#dcfce7" stroke="#16a34a"/>
+              <text x="256" y="43" text-anchor="middle" font-size="10">Server 2 &#10003;</text>
+              <rect x="220" y="53" width="72" height="18" rx="4" fill="#fee2e2" stroke="#dc2626"/>
+              <text x="256" y="65" text-anchor="middle" font-size="9" fill="#991b1b">Server 3 &#10007;</text>
+              <line x1="70" y1="37" x2="103" y2="37" stroke="#334155" stroke-width="1.5"/>
+              <line x1="185" y1="30" x2="218" y2="15" stroke="#16a34a" stroke-width="1.5"/>
+              <line x1="185" y1="38" x2="218" y2="39" stroke="#16a34a" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Ek se zyada stateless servers mein traffic baantna, aur health check se dead box ko automatically hatana.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          WebSocket mein sticky connection chahiye; L7 pe TLS termination aur header inspection ka CPU cost hota hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>2. API Gateway</h3>
+            <span class="chap-badge">d03, d05, d06, d07</span>
+          </div>
+          <div class="mini-svg">
+            <svg viewBox="0 0 300 75" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="15" width="120" height="45" rx="6" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="70" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#5b21b6">API Gateway</text>
+              <text x="70" y="49" text-anchor="middle" font-size="9" fill="#6d28d9">Auth | Rate Limit | Valid</text>
+              <rect x="175" y="8" width="110" height="24" rx="4" fill="#e2e8f0"/>
+              <text x="230" y="24" text-anchor="middle" font-size="10">/orders &rarr; Order Svc</text>
+              <rect x="175" y="42" width="110" height="24" rx="4" fill="#e2e8f0"/>
+              <text x="230" y="58" text-anchor="middle" font-size="10">/users &rarr; User Svc</text>
+              <line x1="130" y1="30" x2="173" y2="20" stroke="#64748b" stroke-width="1.5"/>
+              <line x1="130" y1="44" x2="173" y2="54" stroke="#64748b" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Auth, rate limiting, routing, aur request validation ko ek hi central jagah handle karne ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Business logic kabhi bhi API Gateway mein mat daalo — warna gateway heavy aur tightly coupled ho jaayega.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>3. CDN (Content Delivery Network)</h3>
+            <span class="chap-badge">d01, d04, d09, d11, d14</span>
+          </div>
+          <div class="mini-svg">
+            <svg viewBox="0 0 300 75" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="42" cy="38" r="22" fill="#dbeafe" stroke="#2563eb"/>
+              <text x="42" y="42" text-anchor="middle" font-size="10" font-weight="bold">User</text>
+              <rect x="105" y="16" width="85" height="44" rx="6" fill="#d1fae5" stroke="#059669" stroke-width="1.5"/>
+              <text x="147" y="35" text-anchor="middle" font-size="10" font-weight="bold" fill="#065f46">Edge PoP</text>
+              <text x="147" y="49" text-anchor="middle" font-size="9" fill="#047857">&lt; 15 ms hit</text>
+              <rect x="225" y="20" width="68" height="36" rx="5" fill="#f1f5f9" stroke="#64748b"/>
+              <text x="259" y="42" text-anchor="middle" font-size="10">Origin</text>
+              <line x1="64" y1="38" x2="103" y2="38" stroke="#059669" stroke-width="2"/>
+              <line x1="190" y1="38" x2="223" y2="38" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Static/media/cacheable content ko user ke paas serve karne ke liye; origin server ka load aur egress cost kam karta hai.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Personalized dynamic data pe cache hit ratio bahut kam hota hai; cache invalidation aur TTL dhyan se set karo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY 2: STORAGE & CACHE ==================== -->
+  <div class="category-section" id="cat-storage">
+    <div class="cat-header">
+      <h2>2. Databases, Cache &amp; Storage Engines</h2>
+      <span>6 Building Blocks</span>
+    </div>
+
+    <div class="diagram-banner">
+      <h3>Choosing the Right Storage Engine by Data &amp; Access Pattern</h3>
+      <svg viewBox="0 0 860 140" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="15" width="130" height="110" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+        <text x="75" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">Redis Cache</text>
+        <text x="75" y="62" text-anchor="middle" font-size="10" fill="#7f1d1d">&lt;1ms RAM</text>
+        <text x="75" y="80" text-anchor="middle" font-size="10" fill="#7f1d1d">Hot Reads</text>
+        <text x="75" y="98" text-anchor="middle" font-size="10" fill="#7f1d1d">Not Source of Truth</text>
+
+        <rect x="155" y="15" width="130" height="110" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="220" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">SQL (Postgres)</text>
+        <text x="220" y="62" text-anchor="middle" font-size="10" fill="#1e40af">ACID &bull; Joins</text>
+        <text x="220" y="80" text-anchor="middle" font-size="10" fill="#1e40af">Payments / Money</text>
+        <text x="220" y="98" text-anchor="middle" font-size="10" fill="#1e40af">Write-limited/node</text>
+
+        <rect x="300" y="15" width="130" height="110" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <text x="365" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">Wide-Column</text>
+        <text x="365" y="62" text-anchor="middle" font-size="10" fill="#15803d">Cassandra / HBase</text>
+        <text x="365" y="80" text-anchor="middle" font-size="10" fill="#15803d">Massive Writes</text>
+        <text x="365" y="98" text-anchor="middle" font-size="10" fill="#15803d">Time-Sorted Range</text>
+
+        <rect x="445" y="15" width="130" height="110" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="510" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">Key-Value</text>
+        <text x="510" y="62" text-anchor="middle" font-size="10" fill="#6d28d9">DynamoDB</text>
+        <text x="510" y="80" text-anchor="middle" font-size="10" fill="#6d28d9">Simple Get/Put</text>
+        <text x="510" y="98" text-anchor="middle" font-size="10" fill="#6d28d9">3k RCU / 1k WCU</text>
+
+        <rect x="590" y="15" width="125" height="110" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="652" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400e">Search Index</text>
+        <text x="652" y="62" text-anchor="middle" font-size="10" fill="#b45309">Elasticsearch</text>
+        <text x="652" y="80" text-anchor="middle" font-size="10" fill="#b45309">Full-Text &amp; Filters</text>
+        <text x="652" y="98" text-anchor="middle" font-size="10" fill="#b45309">Async / Eventual</text>
+
+        <rect x="730" y="15" width="120" height="110" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+        <text x="790" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#0f172a">Object Store</text>
+        <text x="790" y="62" text-anchor="middle" font-size="10" fill="#334155">Amazon S3</text>
+        <text x="790" y="80" text-anchor="middle" font-size="10" fill="#334155">Photos / Videos</text>
+        <text x="790" y="98" text-anchor="middle" font-size="10" fill="#334155">Immutable Blobs</text>
+      </svg>
+    </div>
+
+    <div class="cards-grid">
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>4. Cache (Redis / Memcached)</h3>
+            <span class="chap-badge">d01, d02, d06, d07, d08, d10, d14</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Read-heavy hot data, user sessions, live counters, aur rate limiter state ko sub-millisecond speed pe serve karne ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Yeh Source of Truth nahi hai; cache invalidation, eviction, aur cache stampede (thundering herd) ka plan pehle banao.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>5. SQL (Postgres / MySQL)</h3>
+            <span class="chap-badge">d05, d07, d13, d15, d16</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            ACID transactions, complex joins, strong consistency, financial/paise ka hisaab, aur structured metadata ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Single primary node ki write limit (~1k–10k/s) hoti hai, aur horizontal sharding manual aur complex hoti hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>6. Wide-Column (Cassandra / HBase)</h3>
+            <span class="chap-badge">d01, d03, d14</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Bahut bada write volume (chat messages, delivery logs, sensor events) jahan partition key + time-sorted range reads chahiye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Ad-hoc queries, SQL joins, aur multi-row ACID transactions bilkul support nahi hote.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>7. Key-Value (DynamoDB-type)</h3>
+            <span class="chap-badge">d02, d03, d08, d12</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Simple get/put by primary key, predictable low latency, aur zero-ops managed auto-scaling ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Partition key galat chuni toh hot partition banega; secondary access patterns (GSI/LSI) schema design se pehle socho.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>8. Search Index (Elasticsearch-type)</h3>
+            <span class="chap-badge">d01 (Slack search)</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Full-text search, fuzzy matching, multi-facet filters, aur relevance scoring ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Primary database (Source of Truth) mat banao; indexing async hoti hai isliye naya data thoda late (near real-time) dikhta hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>9. Object Store (S3-type)</h3>
+            <span class="chap-badge">d01, d04, d09, d11, d14, d15</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Bade immutable blobs: photos, videos, file chunks, backups/snapshots; direct client upload ke liye presigned URLs use karo.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Chhote records jo baar-baar update (mutate) hote hain unke liye S3 bilkul galat choice hai.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY 3: ASYNC & REAL-TIME ==================== -->
+  <div class="category-section" id="cat-async">
+    <div class="cat-header">
+      <h2>3. Queues, Event Streams &amp; Real-Time Communication</h2>
+      <span>5 Building Blocks</span>
+    </div>
+
+    <div class="diagram-banner">
+      <h3>Real-Time Push Models: WebSocket vs. SSE vs. Long Polling</h3>
+      <svg viewBox="0 0 860 145" xmlns="http://www.w3.org/2000/svg">
+        <rect x="15" y="12" width="260" height="120" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="145" y="34" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">WebSocket (2-Way)</text>
+        <text x="145" y="54" text-anchor="middle" font-size="11" fill="#334155">Client &lt;==== Persistent ====&gt; Server</text>
+        <text x="145" y="76" text-anchor="middle" font-size="10" fill="#1e40af">Best for: Chat, Live Location, Co-edit</text>
+        <text x="145" y="96" text-anchor="middle" font-size="10" fill="#b45309">Watch out: Stateful + Reconnect storms</text>
+
+        <rect x="300" y="12" width="260" height="120" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+        <text x="430" y="34" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">SSE (1-Way Server Push)</text>
+        <text x="430" y="54" text-anchor="middle" font-size="11" fill="#334155">Client &lt;---- HTTP Stream ---- Server</text>
+        <text x="430" y="76" text-anchor="middle" font-size="10" fill="#047857">Best for: Live Feed, Notifications, AI stream</text>
+        <text x="430" y="96" text-anchor="middle" font-size="10" fill="#b45309">Watch out: Client sends via normal HTTP</text>
+
+        <rect x="585" y="12" width="260" height="120" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="715" y="34" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">Long Polling</text>
+        <text x="715" y="54" text-anchor="middle" font-size="11" fill="#334155">Req &rarr; Hold &rarr; Resp &rarr; New Req</text>
+        <text x="715" y="76" text-anchor="middle" font-size="10" fill="#92400e">Best for: Rare updates, strict firewalls</text>
+        <text x="715" y="96" text-anchor="middle" font-size="10" fill="#b45309">Watch out: Costly for high-freq chat</text>
+      </svg>
+    </div>
+
+    <div class="cards-grid">
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>10. Queue (SQS / RabbitMQ)</h3>
+            <span class="chap-badge">d03, d04, d07, d13</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Task distribution (ek message = ek worker), background jobs, built-in retries, aur failed jobs ke liye Dead Letter Queue (DLQ).
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Event replay nahi hota — worker ne message consume aur ack kar liya toh queue se message delete ho jaata hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>11. Log / Stream (Kafka / Kinesis)</h3>
+            <span class="chap-badge">d02, d04, d05, d08, d09, d14</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            High-throughput event streaming jahan multiple independent consumer groups ko data chahiye, per-partition ordering, aur historical replay.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Individual message ack/retry mushkil hota hai (offset-based commit); partition count ki planning shuru mein soch kar karo.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>12. WebSocket</h3>
+            <span class="chap-badge">d01, d08, d12</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Low-latency bidirectional (two-way) real-time apps: chat, live driver tracking, multiplayer games, collaborative editing.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Connections stateful hote hain; server crash hone par reconnect storm (jitter ke saath) aur connection routing handle karo.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>13. SSE (Server-Sent Events)</h3>
+            <span class="chap-badge">d03, d14</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Server se client tak one-way live push: notifications, live social feed updates, stock tickers, LLM token streaming.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Client ko server pe data bhejne ke liye alag standard HTTP POST request bhejni padti hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>14. Long Polling</h3>
+            <span class="chap-badge">d15</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Jab changes kam frequency se aate hain (jaise file sync status) aur firewall/proxy-friendly simple HTTP setup chahiye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Har response ke baad client ko naya HTTP request kholna padta hai; fast real-time chat ke liye costly aur inefficient hai.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY 4: DISTRIBUTED PATTERNS ==================== -->
+  <div class="category-section" id="cat-dist">
+    <div class="cat-header">
+      <h2>4. Distributed Systems, Scaling &amp; Transaction Patterns</h2>
+      <span>6 Building Blocks</span>
+    </div>
+
+    <div class="diagram-banner">
+      <h3>Transactional Outbox Pattern (Solving the Dual-Write Problem)</h3>
+      <svg viewBox="0 0 860 120" xmlns="http://www.w3.org/2000/svg">
+        <rect x="20" y="32" width="140" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <text x="90" y="56" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">Order Service</text>
+        <text x="90" y="73" text-anchor="middle" font-size="10" fill="#475569">1 Local ACID Tx</text>
+
+        <rect x="230" y="14" width="210" height="90" rx="8" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.8"/>
+        <text x="335" y="34" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">SQL Database (Atomic)</text>
+        <rect x="245" y="44" width="85" height="46" rx="5" fill="#fff" stroke="#16a34a"/>
+        <text x="287" y="65" text-anchor="middle" font-size="10" font-weight="bold">Orders Table</text>
+        <text x="287" y="79" text-anchor="middle" font-size="9">INSERT order</text>
+        <rect x="340" y="44" width="88" height="46" rx="5" fill="#dcfce7" stroke="#16a34a"/>
+        <text x="384" y="65" text-anchor="middle" font-size="10" font-weight="bold">Outbox Table</text>
+        <text x="384" y="79" text-anchor="middle" font-size="9">INSERT event</text>
+
+        <rect x="510" y="32" width="130" height="54" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <text x="575" y="56" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">CDC / Relay</text>
+        <text x="575" y="73" text-anchor="middle" font-size="10" fill="#b45309">Reads Outbox</text>
+
+        <rect x="705" y="32" width="135" height="54" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <text x="772" y="56" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">Kafka / Queue</text>
+        <text x="772" y="73" text-anchor="middle" font-size="10" fill="#6d28d9">Idempotent Consumer</text>
+
+        <line x1="160" y1="59" x2="226" y2="59" stroke="#334155" stroke-width="1.8"/>
+        <line x1="440" y1="59" x2="506" y2="59" stroke="#334155" stroke-width="1.8"/>
+        <line x1="640" y1="59" x2="701" y2="59" stroke="#334155" stroke-width="1.8"/>
+      </svg>
+    </div>
+
+    <div class="cards-grid">
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>15. Consistent Hashing</h3>
+            <span class="chap-badge">d06, d10, d11, d12</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Distributed caches aur storage rings mein jab nodes add ya remove hone par sirf minimum keys (<code>1/N</code>) move karni hon.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Virtual nodes (vnodes) ke bina ring pe data distribution uneven ho jaata hai aur ek node pe zyada load aa sakta hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>16. Replication</h3>
+            <span class="chap-badge">All; d05, d10</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            High availability (failover), read scaling (read replicas), aur data durability badhane ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Async replication mein replica lag hota hai aur sudden primary failover pe recent writes ka data loss ho sakta hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>17. Sharding (Horizontal Partitioning)</h3>
+            <span class="chap-badge">d01, d02, d08, d09, d10, d14, d15</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Jab total data size (&gt;1–2 TB) ya write load (&gt;5k–10k/s) ek single database machine ki capacity se bada ho jaaye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Cross-shard joins aur distributed transactions bahut mushkil hote hain; shard key ka choice sabse critical decision hai.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>18. Idempotency Key</h3>
+            <span class="chap-badge">d03, d05, d07, d13</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Network retries ko safe banane ke liye (payments, bookings): same key = same response, aur sirf ek hi side effect.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Key ki storage + TTL cleanup + incoming request payload hash compare karna zaroori hai (taaki same key pe alag payload reject ho).
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>19. Transactional Outbox</h3>
+            <span class="chap-badge">d05, d07</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Dual-write problem solve karne ke liye: DB write aur Kafka/Queue event publish dono atomically hon ya dono na hon.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Outbox table se broker tak bhejne ke liye Relay/CDC worker chahiye, aur downstream consumer idempotent hona chahiye.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>20. Saga Pattern</h3>
+            <span class="chap-badge">d05, d07</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Multi-service business workflows (Order &rarr; Payment &rarr; Inventory) jahan failure pe har pichhle step ka compensating action chalta hai.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Isolation nahi hoti — intermediate states users ko dikh sakte hain; rollback compensations ko idempotent aur carefully design karo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CATEGORY 5: SPECIALIZED STRUCTURES ==================== -->
+  <div class="category-section" id="cat-algo">
+    <div class="cat-header">
+      <h2>5. Coordination &amp; Specialized Data Structures</h2>
+      <span>3 Building Blocks</span>
+    </div>
+
+    <div class="cards-grid">
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>21. Leader Election (ZooKeeper / etcd Lease)</h3>
+            <span class="chap-badge">d10, d12, d13, d16</span>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            Distributed cluster mein ek hi active scheduler, coordinator, ya primary owner chunne ke liye (TTL lease ke saath).
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Network partition ya GC pause se split-brain (do leaders) ho sakta hai — hamesha monotonically increasing <strong>fencing token</strong> use karo.
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>22. Bloom Filter</h3>
+            <span class="chap-badge">d10 (Cache Penetration)</span>
+          </div>
+          <div class="mini-svg">
+            <svg viewBox="0 0 300 65" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="16" width="62" height="32" rx="5" fill="#eff6ff" stroke="#2563eb"/>
+              <text x="39" y="36" text-anchor="middle" font-size="10" font-weight="bold">Key Check</text>
+              <rect x="102" y="12" width="92" height="40" rx="6" fill="#f5f3ff" stroke="#7c3aed"/>
+              <text x="148" y="30" text-anchor="middle" font-size="10" font-weight="bold" fill="#5b21b6">Bloom Filter</text>
+              <text x="148" y="43" text-anchor="middle" font-size="8.5" fill="#6d28d9">[0,1,0,1,1,0]</text>
+              <text x="245" y="24" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#dc2626">0 &rarr; 100% Absent</text>
+              <text x="245" y="46" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#059669">1 &rarr; Maybe (Check DB)</text>
+              <line x1="70" y1="32" x2="100" y2="32" stroke="#334155" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            "Ye key pakka exist nahi karti" ka ultra-cheap RAM check karne ke liye (cache penetration aur fake ID queries rokne ke liye).
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          False positive possible hai (par false negative kabhi nahi); standard Bloom filter mein delete support nahi hota (Counting Bloom filter chahiye).
+        </div>
+      </div>
+
+      <div class="block-card">
+        <div>
+          <div class="card-top">
+            <h3>23. Geohash</h3>
+            <span class="chap-badge">d08 (Uber / Nearby)</span>
+          </div>
+          <div class="mini-svg">
+            <svg viewBox="0 0 300 65" xmlns="http://www.w3.org/2000/svg">
+              <rect x="20" y="6" width="84" height="52" fill="#f8fafc" stroke="#64748b"/>
+              <line x1="48" y1="6" x2="48" y2="58" stroke="#94a3b8"/>
+              <line x1="76" y1="6" x2="76" y2="58" stroke="#94a3b8"/>
+              <line x1="20" y1="23" x2="104" y2="23" stroke="#94a3b8"/>
+              <line x1="20" y1="41" x2="104" y2="41" stroke="#94a3b8"/>
+              <rect x="48" y="23" width="28" height="18" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+              <text x="62" y="35" text-anchor="middle" font-size="8" font-weight="bold" fill="#1e3a8a">tdr1</text>
+              <text x="202" y="26" text-anchor="middle" font-size="10" font-weight="bold" fill="#0f172a">(Lat, Long) &rarr; "tdr1z"</text>
+              <text x="202" y="44" text-anchor="middle" font-size="9" fill="#b45309">Query center + 8 neighbors!</text>
+            </svg>
+          </div>
+          <div class="pill-box use-box">
+            <strong>Kab Use Karein</strong>
+            2D Latitude/Longitude ko 1D string prefix mein badal kar fast nearby search (drivers, restaurants, stores) karne ke liye.
+          </div>
+        </div>
+        <div class="pill-box warn-box">
+          <strong>Kab Nahi / Dhyaan Rakho</strong>
+          Cell boundary ke paas do points ke prefixes alag ho sakte hain — isliye hamesha center cell ke saath 8 neighboring cells bhi query karo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMPLETE MASTER REFERENCE TABLE ==================== -->
+  <div class="summary-table-wrap" id="master-table">
+    <h2>Complete Master Quick-Reference Table (All 23 Blocks)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Building Block</th>
+          <th>Kab Use Karein (When to Use)</th>
+          <th>Kab Nahi / Dhyaan Rakho (Pitfalls)</th>
+          <th>Chapters</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>1</td><td><strong>Load balancer (L4/L7)</strong></td><td>Ek se zyada stateless servers mein traffic baantna, health check se dead box hatana</td><td>WebSocket mein sticky connection; L7 pe TLS cost</td><td>Sab; d01, d11</td></tr>
+        <tr><td>2</td><td><strong>API gateway</strong></td><td>Auth, rate limit, routing, request validation ek jagah</td><td>Business logic gateway mein mat daalo</td><td>d03, d05, d06, d07</td></tr>
+        <tr><td>3</td><td><strong>CDN</strong></td><td>Static/media/cacheable content user ke paas; origin load aur egress kam</td><td>Personalized dynamic data pe hit ratio kam</td><td>d01, d04, d09, d11, d14</td></tr>
+        <tr><td>4</td><td><strong>Cache (Redis/Memcached)</strong></td><td>Read-heavy hot data, sessions, counters, rate limit state</td><td>Source of truth nahi; invalidation aur stampede socho</td><td>d01, d02, d06, d07, d08, d10, d14</td></tr>
+        <tr><td>5</td><td><strong>SQL (Postgres/MySQL)</strong></td><td>Transactions, joins, strong consistency, paise, metadata</td><td>Single primary ka write limit; sharding manual</td><td>d05, d07, d13, d15, d16</td></tr>
+        <tr><td>6</td><td><strong>Wide-column (Cassandra/HBase)</strong></td><td>Bahut bada write volume, partition key + time-sorted range reads</td><td>Ad-hoc queries, joins, multi-row transactions nahi</td><td>d01, d03, d14</td></tr>
+        <tr><td>7</td><td><strong>Key-value (DynamoDB-type)</strong></td><td>Simple get/put by key, predictable latency, managed scaling</td><td>Partition key galat to hot partition; secondary access patterns pehle socho</td><td>d02, d03, d08, d12</td></tr>
+        <tr><td>8</td><td><strong>Search index (Elasticsearch-type)</strong></td><td>Full-text search, filters, relevance</td><td>Source of truth nahi; index async aur thoda late</td><td>d01</td></tr>
+        <tr><td>9</td><td><strong>Object store (S3-type)</strong></td><td>Bade blobs: photo, video, file blocks, snapshots; presigned upload</td><td>Small, frequently mutated records ke liye nahi</td><td>d01, d04, d09, d11, d14, d15</td></tr>
+        <tr><td>10</td><td><strong>Queue (SQS/RabbitMQ)</strong></td><td>Task distribution: ek message ek worker, retry, DLQ</td><td>Replay nahi hota; consume ke baad message gaya</td><td>d03, d04, d07, d13</td></tr>
+        <tr><td>11</td><td><strong>Log/stream (Kafka/Kinesis)</strong></td><td>Event stream, multiple consumers, ordering per partition, replay</td><td>Per-message ack/retry mushkil; partition count planning</td><td>d02, d04, d05, d08, d09, d14</td></tr>
+        <tr><td>12</td><td><strong>WebSocket</strong></td><td>Bidirectional real-time (chat, live location, co-editing)</td><td>Stateful connections; reconnect storm handle karo</td><td>d01, d08, d12</td></tr>
+        <tr><td>13</td><td><strong>SSE</strong></td><td>Server se client one-way push (live feed, notifications)</td><td>Client se server data ke liye alag request</td><td>d03, d14</td></tr>
+        <tr><td>14</td><td><strong>Long polling</strong></td><td>Kam frequency change notification, firewall-friendly</td><td>Har response ke baad naya request; real-time chat ke liye costly</td><td>d15</td></tr>
+        <tr><td>15</td><td><strong>Consistent hashing</strong></td><td>Nodes add/remove hone pe kam keys move hon</td><td>Virtual nodes ke bina load uneven</td><td>d06, d10, d11, d12</td></tr>
+        <tr><td>16</td><td><strong>Replication</strong></td><td>Availability, read scaling, durability</td><td>Async mein replica lag aur failover pe data loss</td><td>Sab; d05, d10</td></tr>
+        <tr><td>17</td><td><strong>Sharding</strong></td><td>Data ya write load ek node se bada ho jaaye</td><td>Cross-shard query/transaction mushkil; key choice sabse critical</td><td>d01, d02, d08, d09, d10, d14, d15</td></tr>
+        <tr><td>18</td><td><strong>Idempotency key</strong></td><td>Retry safe banana: same key, same result, ek hi side effect</td><td>Key ka storage + TTL + request hash compare</td><td>d03, d05, d07, d13</td></tr>
+        <tr><td>19</td><td><strong>Outbox</strong></td><td>DB write aur event publish dono ya koi nahi (dual write problem)</td><td>Relay/CDC chahiye; consumer idempotent ho</td><td>d05, d07</td></tr>
+        <tr><td>20</td><td><strong>Saga</strong></td><td>Multi-service transaction, har step ka compensation</td><td>Intermediate states dikhte hain; design compensations carefully</td><td>d05, d07</td></tr>
+        <tr><td>21</td><td><strong>Leader election (ZooKeeper/etcd)</strong></td><td>Ek hi active scheduler/owner chahiye</td><td>Split brain; fencing token use karo</td><td>d10, d12, d13, d16</td></tr>
+        <tr><td>22</td><td><strong>Bloom filter</strong></td><td>"Ye key pakka nahi hai" sasta check (false positive possible, false negative nahi)</td><td>Delete support nahi (counting variant chahiye)</td><td>d10</td></tr>
+        <tr><td>23</td><td><strong>Geohash</strong></td><td>Lat/long ko string prefix mein badal kar nearby search</td><td>Cell boundary pe neighbours bhi check karo</td><td>d08</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>
+    System Design Building Blocks Visual Guide &bull; Self-contained with embedded SVG diagrams for offline viewing &amp; printing
+  </footer>
+
+</div>
+</body>
+</html>

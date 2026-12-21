@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Design Cheat Sheet: NFR, Latency Targets & QPS Scaling (21 Pages, Hinglish)</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --alt:#162032; --line:#334155;
+    --t1:#f8fafc; --t2:#cbd5e1; --t3:#94a3b8;
+    --cyan:#38bdf8; --green:#34d399; --amber:#fbbf24; --purple:#c084fc; --rose:#fb7185;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--t1);line-height:1.65;padding:24px 16px}
+  .container{max-width:1100px;margin:0 auto}
+  code,.mono{font-family:"SFMono-Regular",Consolas,Menlo,monospace}
+  code{background:#0f172a;border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:.9em;color:var(--cyan)}
+
+  /* Page = one printable A4-ish page */
+  .page{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:30px;margin-bottom:28px;box-shadow:0 4px 20px rgba(0,0,0,.25);position:relative}
+  .page-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .pnum{background:var(--cyan);color:#0f172a;font-weight:800;font-size:13px;padding:4px 10px;border-radius:6px;white-space:nowrap}
+  .page-head h2{font-size:21px;font-weight:800}
+  .page-foot{position:absolute;right:22px;bottom:8px;font-size:11px;color:var(--t3)}
+  .page{padding-bottom:36px}
+  h3{font-size:16px;color:var(--cyan);margin:20px 0 8px}
+  p{color:var(--t2);font-size:14.5px;margin-bottom:10px}
+  ul,ol{margin:0 0 12px 22px;color:var(--t2);font-size:14.5px}
+  li{margin-bottom:5px}
+  strong{color:#fff}
+  .lead{font-size:15.5px;color:var(--t1)}
+
+  /* Cover */
+  .cover{text-align:center;background:linear-gradient(135deg,#1e293b,#0f172a)}
+  .badge{display:inline-block;background:rgba(56,189,248,.15);color:var(--cyan);border:1px solid rgba(56,189,248,.4);font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:5px 14px;border-radius:999px;margin-bottom:14px}
+  .cover h1{font-size:32px;font-weight:800;margin-bottom:10px}
+  .cover p.sub{max-width:720px;margin:0 auto 18px;color:var(--t3)}
+  .toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px;text-align:left;margin-top:18px}
+  .toc a{display:flex;gap:10px;align-items:center;color:var(--t2);text-decoration:none;background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px}
+  .toc a:hover{border-color:var(--cyan);color:#fff}
+  .toc b{color:var(--cyan);font-family:monospace;min-width:26px}
+
+  /* Callouts */
+  .box{border-radius:10px;padding:14px 16px;margin:14px 0;font-size:14px;border:1px solid var(--line);border-left-width:5px;background:#0f172a}
+  .box .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+  .box p,.box li{color:var(--t2);font-size:14px}
+  .memo{border-left-color:var(--amber)} .memo .tag{color:var(--amber)}
+  .decide{border-left-color:var(--green)} .decide .tag{color:var(--green)}
+  .warn{border-left-color:var(--rose)} .warn .tag{color:var(--rose)}
+  .tip{border-left-color:var(--cyan)} .tip .tag{color:var(--cyan)}
+  .mnemonic{font-size:22px;font-weight:800;letter-spacing:2px;color:var(--amber);font-family:monospace}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line);margin:10px 0 14px}
+  table{width:100%;border-collapse:collapse;text-align:left;font-size:13.8px}
+  thead{background:#0f172a}
+  th{padding:11px 13px;font-weight:700;color:var(--cyan);text-transform:uppercase;font-size:11.5px;letter-spacing:.7px;border-bottom:1px solid var(--line)}
+  td{padding:11px 13px;border-bottom:1px solid rgba(51,65,85,.6);vertical-align:top;color:var(--t2)}
+  tbody tr:nth-child(even){background:var(--alt)}
+  tbody tr:last-child td{border-bottom:none}
+  td strong{color:#fff}
+  .pill{display:inline-block;font-family:monospace;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap}
+  .p-c{background:rgba(56,189,248,.15);color:var(--cyan);border:1px solid rgba(56,189,248,.35)}
+  .p-g{background:rgba(52,211,153,.15);color:var(--green);border:1px solid rgba(52,211,153,.35)}
+  .p-a{background:rgba(251,191,36,.15);color:var(--amber);border:1px solid rgba(251,191,36,.35)}
+  .p-p{background:rgba(192,132,252,.15);color:var(--purple);border:1px solid rgba(192,132,252,.35)}
+  .p-r{background:rgba(251,113,133,.15);color:var(--rose);border:1px solid rgba(251,113,133,.35)}
+
+  /* Grids */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:12px 0}
+  .card{background:#0f172a;border:1px solid var(--line);border-top-width:4px;border-radius:12px;padding:16px}
+  .card h4{font-size:15px;margin-bottom:6px;color:#fff}
+  .card p,.card li{font-size:13.3px;color:var(--t3)}
+  .c1{border-top-color:var(--cyan)}.c2{border-top-color:var(--green)}.c3{border-top-color:var(--amber)}.c4{border-top-color:var(--purple)}.c5{border-top-color:var(--rose)}
+  .big{font-family:monospace;font-size:20px;font-weight:800;margin-bottom:4px}
+  .c1 .big{color:var(--cyan)}.c2 .big{color:var(--green)}.c3 .big{color:var(--amber)}.c4 .big{color:var(--purple)}.c5 .big{color:var(--rose)}
+
+  /* QPS */
+  .qps-card{background:#0f172a;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+  .qps-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .qps-badge{font-family:monospace;font-size:15px;font-weight:800;padding:5px 12px;border-radius:8px}
+  .t1 .qps-badge{background:rgba(56,189,248,.15);color:var(--cyan)}
+  .t2 .qps-badge{background:rgba(52,211,153,.15);color:var(--green)}
+  .t3 .qps-badge{background:rgba(251,191,36,.15);color:var(--amber)}
+  .t4 .qps-badge{background:rgba(251,113,133,.15);color:var(--rose)}
+  .qps-summary{font-weight:700;font-size:15px}
+  .diagram-box{background:#131c31;border:1px dashed var(--line);border-radius:10px;padding:10px;margin-bottom:10px;overflow-x:auto}
+  .diagram-box svg{display:block;margin:0 auto;max-width:100%;height:auto}
+  .trigger-note{font-size:13.5px;color:var(--t2);background:rgba(30,41,59,.7);padding:10px 14px;border-radius:8px;border-left:3px solid var(--cyan)}
+  .t2 .trigger-note{border-left-color:var(--green)}.t3 .trigger-note{border-left-color:var(--amber)}.t4 .trigger-note{border-left-color:var(--rose)}
+
+  /* Flow */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+  .step{background:#0f172a;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;color:var(--t1)}
+  .arrow{color:var(--cyan);font-weight:800}
+
+  .bar{height:22px;border-radius:6px;display:flex;overflow:hidden;font-size:11.5px;font-weight:700;color:#0f172a;margin:8px 0}
+  .bar span{display:flex;align-items:center;justify-content:center;white-space:nowrap}
+
+  footer{text-align:center;color:var(--t3);font-size:13px;margin:8px 0 30px}
+
+  @media print{
+    body{background:#fff;color:#000;padding:0}
+    .page{break-after:page;page-break-after:always;box-shadow:none;margin:0;border-radius:0}
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ================= PAGE 1: COVER ================= -->
+<div class="page cover" id="p1">
+  <div class="badge">System Design Interview • Hinglish Edition</div>
+  <h1>NFR + Latency Targets + QPS Scaling<br>Complete Cheat Sheet</h1>
+  <p class="sub">Non-Functional Requirements (NFR) se seedha architecture decision tak. Har page ek topic, har page par <strong>Must Memorize</strong> box aur <strong>Decisive Thought</strong> box.</p>
+
+  <div class="box memo" style="text-align:left">
+    <span class="tag">How to use</span>
+    <ol>
+      <li>Pehle <strong>Page 2-4</strong>: NFR aur numbers yaad karo (ye foundation hai).</li>
+      <li>Phir <strong>Page 5-9</strong>: latency aur QPS ke hisaab se components choose karna seekho.</li>
+      <li>Phir <strong>Page 10-15</strong>: availability, consistency, security, decision flowchart, aur interview script.</li>
+      <li>Last mein <strong>Page 16-21</strong>: per-node capacity numbers, node-count calculator, caching, DB choice, case studies, flashcards.</li>
+    </ol>
+  </div>
+
+  <div class="toc">
+    <a href="#p2"><b>02</b> NFR kya hai + 8 core NFR</a>
+    <a href="#p3"><b>03</b> Latency numbers (must memorize)</a>
+    <a href="#p4"><b>04</b> QPS math &amp; capacity estimation</a>
+    <a href="#p5"><b>05</b> Latency targets table</a>
+    <a href="#p6"><b>06</b> Rule of thumb + latency budget</a>
+    <a href="#p7"><b>07</b> QPS Tier 1 &amp; 2 (diagrams)</a>
+    <a href="#p8"><b>08</b> QPS Tier 3 &amp; 4 (diagrams)</a>
+    <a href="#p9"><b>09</b> Kab kya add karein (matrix)</a>
+    <a href="#p10"><b>10</b> Availability, SLA/SLO/SLI</a>
+    <a href="#p11"><b>11</b> Consistency, CAP, PACELC</a>
+    <a href="#p12"><b>12</b> Reliability patterns</a>
+    <a href="#p13"><b>13</b> Security, durability, cost, observability</a>
+    <a href="#p14"><b>14</b> NFR &rarr; Architecture decision engine</a>
+    <a href="#p15"><b>15</b> Interview script + final recall</a>
+    <a href="#p16"><b>16</b> Component capacity per node (Compute, DB)</a>
+    <a href="#p17"><b>17</b> Capacity: Cache, Queue, Search, Storage, Network</a>
+    <a href="#p18"><b>18</b> Capacity &rarr; node count calculator</a>
+    <a href="#p19"><b>19</b> Caching deep dive</a>
+    <a href="#p20"><b>20</b> DB choice, sharding, case studies</a>
+    <a href="#p21"><b>21</b> Flashcards (self-test)</a>
+  </div>
+  <div class="page-foot">Page 1 / 21</div>
+</div>
+
+<!-- ================= PAGE 2: NFR BASICS ================= -->
+<div class="page" id="p2">
+  <div class="page-head"><span class="pnum">PAGE 2</span><h2>NFR kya hota hai? (Functional vs Non-Functional)</h2></div>
+
+  <p class="lead"><strong>Functional Requirement (FR)</strong> = system <em>kya</em> karta hai (user post kar sakta hai, payment kar sakta hai). <strong>Non-Functional Requirement (NFR)</strong> = system <em>kitna achha</em> karta hai (kitni tez, kitna reliable, kitna secure). Architecture ka 80% shape NFR se decide hota hai, FR se nahi.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cheez</th><th>Functional</th><th>Non-Functional</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Sawal</strong></td><td>"Kya karna hai?"</td><td>"Kitni achhi tarah karna hai?"</td></tr>
+      <tr><td><strong>Example</strong></td><td>Tweet post karo, cart mein add karo</td><td>Feed 200 ms mein load ho, 99.99% up rahe</td></tr>
+      <tr><td><strong>Test kaise</strong></td><td>Pass / Fail</td><td>Number se measure (ms, QPS, %, $)</td></tr>
+      <tr><td><strong>Architecture par asar</strong></td><td>API, DB schema</td><td>Cache, replica, queue, shard, region</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>8 Core NFRs (inhe yaad rakho)</h3>
+  <div class="grid">
+    <div class="card c1"><h4>1. Latency</h4><p>Ek request kitni der leti hai. Hamesha <strong>P99</strong> mein bolo, average mein nahi.</p></div>
+    <div class="card c2"><h4>2. Throughput / Scalability</h4><p>Kitni QPS handle hogi, aur load 10x ho to kya hoga.</p></div>
+    <div class="card c3"><h4>3. Availability</h4><p>System kitne % time up hai (99.9%, 99.99%).</p></div>
+    <div class="card c4"><h4>4. Consistency</h4><p>Sabko same data dikhta hai ya thoda purana chalega.</p></div>
+    <div class="card c5"><h4>5. Durability</h4><p>Ek baar write hua data kabhi lost nahi hona chahiye.</p></div>
+    <div class="card c1"><h4>6. Security / Compliance</h4><p>Auth, encryption, PII, PCI, GDPR.</p></div>
+    <div class="card c2"><h4>7. Observability &amp; Operability</h4><p>Logs, metrics, traces, alerts, easy deploy.</p></div>
+    <div class="card c3"><h4>8. Cost</h4><p>Budget. Har NFR ki ek price hoti hai.</p></div>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize (Mnemonic)</span>
+    <div class="mnemonic">L-T-A-C-D-S-O-C</div>
+    <p><strong>L</strong>atency, <strong>T</strong>hroughput, <strong>A</strong>vailability, <strong>C</strong>onsistency, <strong>D</strong>urability, <strong>S</strong>ecurity, <strong>O</strong>bservability, <strong>C</strong>ost. Sentence: <em>"Let's Take A Coffee, Don't Spill Over Cup"</em>.</p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Interview mein pehle 2 minute sirf NFR poochho. Agar interviewer number nahi deta, <strong>tum khud assumption bolo</strong> ("main assume karta hoon 10M DAU, P99 &lt; 200 ms, 99.9% availability"). Number bina design = guesswork.</p>
+  </div>
+  <div class="page-foot">Page 2 / 21</div>
+</div>
+
+<!-- ================= PAGE 3: LATENCY NUMBERS ================= -->
+<div class="page" id="p3">
+  <div class="page-head"><span class="pnum">PAGE 3</span><h2>Latency Numbers Jo Har Engineer Ko Yaad Hone Chahiye</h2></div>
+  <p>Ye numbers <strong>approximate</strong> hain (hardware ke saath thode badalte hain), lekin order of magnitude yaad rakhna kaafi hai. Isse tum turant bata sakte ho ki "ye design 100 ms mein fit hoga ya nahi".</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Operation</th><th>Approx Time</th><th>Yaad rakhne ka tareeka</th></tr></thead>
+    <tbody>
+      <tr><td>CPU L1 cache read</td><td><span class="pill p-c">~1 ns</span></td><td>Bijli ki raftaar</td></tr>
+      <tr><td>RAM (main memory) read</td><td><span class="pill p-c">~100 ns</span></td><td>L1 se ~100x slow</td></tr>
+      <tr><td>SSD random read</td><td><span class="pill p-g">~100 &micro;s</span></td><td>RAM se ~1,000x slow</td></tr>
+      <tr><td>Redis GET (same DC network)</td><td><span class="pill p-g">~0.5 – 1 ms</span></td><td>Network hop ka cost</td></tr>
+      <tr><td>Same datacenter round trip</td><td><span class="pill p-g">~0.5 ms</span></td><td>Service-to-service call</td></tr>
+      <tr><td>DB indexed query</td><td><span class="pill p-a">~1 – 10 ms</span></td><td>Index hai to fast</td></tr>
+      <tr><td>HDD seek</td><td><span class="pill p-a">~5 – 10 ms</span></td><td>Spinning disk = slow</td></tr>
+      <tr><td>Cross-region round trip (e.g. US &harr; EU)</td><td><span class="pill p-p">~80 – 150 ms</span></td><td>Speed of light ki limit</td></tr>
+      <tr><td>DB full table scan (large)</td><td><span class="pill p-r">seconds</span></td><td>Index ke bina mat chalao</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize: "1-100-1000" Rule</span>
+    <ul>
+      <li><strong>RAM &rarr; SSD &rarr; Network (same DC) &rarr; Cross-Region</strong>: har step lagbhag <strong>10x &ndash; 1000x</strong> slow.</li>
+      <li>Ek <strong>network hop ~ 1 ms</strong> maan lo. 10 sequential microservice calls = ~10 ms sirf network ka.</li>
+      <li>Ek <strong>cross-region call ~ 100 ms</strong>. Ek hi call se P99 &lt; 100 ms ka goal toot jaata hai.</li>
+    </ul>
+  </div>
+
+  <h3>Visual scale (log nahi, feel ke liye)</h3>
+  <div class="bar"><span style="width:6%;background:#38bdf8">RAM</span><span style="width:14%;background:#34d399">SSD</span><span style="width:20%;background:#fbbf24">DC hop</span><span style="width:60%;background:#c084fc">Cross-region (sabse bada)</span></div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Latency kam karni hai? Teen hi lever hain: <strong>(1) kam hops, (2) data paas rakho (cache/CDN), (3) kaam parallel karo ya async bhejo.</strong> Hardware badalna last option hai.</p>
+  </div>
+  <div class="page-foot">Page 3 / 21</div>
+</div>
+
+<!-- ================= PAGE 4: QPS MATH ================= -->
+<div class="page" id="p4">
+  <div class="page-head"><span class="pnum">PAGE 4</span><h2>QPS Math &amp; Back-of-Envelope Estimation</h2></div>
+
+  <div class="box memo"><span class="tag">Must Memorize: Sabse Zaroori Shortcut</span>
+    <p><strong>1 din = 86,400 sec &asymp; 10<sup>5</sup> sec</strong>. Isliye: <br>
+    <code>Requests/day &divide; 100,000 = average QPS</code></p>
+  </div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Requests / Day</th><th>Average QPS</th><th>Peak QPS (&times;3)</th><th>Tier</th></tr></thead>
+    <tbody>
+      <tr><td>1 Million</td><td><span class="pill p-c">~12</span></td><td>~36</td><td>Tier 1 (bahut chhota)</td></tr>
+      <tr><td>10 Million</td><td><span class="pill p-c">~120</span></td><td>~360</td><td>Tier 1</td></tr>
+      <tr><td>100 Million</td><td><span class="pill p-g">~1,200</span></td><td>~3,600</td><td>Tier 2</td></tr>
+      <tr><td>1 Billion</td><td><span class="pill p-a">~12,000</span></td><td>~36,000</td><td>Tier 3</td></tr>
+      <tr><td>10 Billion</td><td><span class="pill p-r">~120,000</span></td><td>~360,000</td><td>Tier 4</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Peak factor</h3>
+  <ul>
+    <li>Normal app: <strong>Peak = 2&ndash;3 &times; Average</strong>.</li>
+    <li>Event-driven (sale, IPL, flash sale): <strong>5&ndash;10 &times; Average</strong>. Hamesha <strong>peak</strong> par design karo.</li>
+  </ul>
+
+  <h3>Storage &amp; bandwidth quick formulas</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Kya nikalna hai</th><th>Formula</th></tr></thead>
+    <tbody>
+      <tr><td>Daily storage</td><td><code>writes/day &times; size per record</code></td></tr>
+      <tr><td>5 saal ka storage</td><td><code>daily storage &times; 365 &times; 5 &times; replication factor (3)</code></td></tr>
+      <tr><td>Bandwidth</td><td><code>QPS &times; avg response size</code></td></tr>
+      <tr><td>Read:Write ratio</td><td><code>read QPS &divide; write QPS</code> (cache / replica ka decision isi se)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Worked example (30 second mein)</h3>
+  <p>50M DAU, har user din mein 20 requests = <strong>1B req/day &rarr; ~12k avg QPS &rarr; ~36k peak QPS</strong>. Read:Write = 90:10, to writes ~3.6k peak QPS. Conclusion: <strong>Tier 3</strong>. CDN, Redis cluster, replicas, aur Kafka sochna padega.</p>
+
+  <div class="box memo"><span class="tag">Must Memorize: Single Node Capacity (rough)</span>
+    <ul>
+      <li>App server (simple API): <strong>~1k &ndash; 5k QPS</strong></li>
+      <li>PostgreSQL / MySQL (indexed, simple): <strong>~5k &ndash; 10k reads/s</strong>, writes <strong>~1k &ndash; 5k/s</strong></li>
+      <li>Redis single node: <strong>~50k &ndash; 100k ops/s</strong></li>
+      <li>Kafka broker: <strong>100k+ msgs/s</strong> (partition ke saath scale)</li>
+    </ul>
+    <p>Ye benchmarks nahi, <em>interview-grade estimates</em> hain. Actual number workload par depend karta hai. <strong>Full table Page 16-17 par hai.</strong></p>
+  </div>
+  <div class="page-foot">Page 4 / 21</div>
+</div>
+
+<!-- ================= PAGE 5: LATENCY TARGETS TABLE ================= -->
+<div class="page" id="p5">
+  <div class="page-head"><span class="pnum">PAGE 5</span><h2>System Latency Targets &amp; Architectural Decisions</h2></div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th style="width:26%">System / Use Case</th><th style="width:20%">Target Latency</th><th>Architectural Implication (Iska Kya Matlab Hai?)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>High-Frequency Trading (HFT)</strong></td><td><span class="pill p-c">P99 &lt; 1 ms</span></td><td>Network hops aur disk I/O allowed nahi. Data <strong>in-memory (RAM)</strong>, lock-free data structures, kernel-bypass networking.</td></tr>
+      <tr><td><strong>Ad-Tech / Real-Time Bidding</strong></td><td><span class="pill p-c">P99 &lt; 10&ndash;50 ms</span></td><td>Har request par DB query ya heavy ML inference impossible. <strong>Redis / Aerospike</strong> aur pre-computed models mandatory.</td></tr>
+      <tr><td><strong>Search Autocomplete / Typeahead</strong></td><td><span class="pill p-g">P99 &lt; 50&ndash;100 ms</span></td><td>Har keystroke par SQL hit nahi kar sakte. <strong>Trie, Edge Caching, Elasticsearch</strong>.</td></tr>
+      <tr><td><strong>E-Commerce / Social Feed</strong></td><td><span class="pill p-g">P99 &lt; 100&ndash;200 ms</span></td><td><strong>Fan-out-on-write</strong>: feed pehle se Redis mein ready. Har refresh par DB joins nahi.</td></tr>
+      <tr><td><strong>Payment Gateway / Fintech API</strong></td><td><span class="pill p-a">P99 &lt; 300&ndash;500 ms</span></td><td>Strong consistency chahiye, cache par blind trust nahi. <strong>ACID DB</strong> + connection pooling + indexes + idempotency keys.</td></tr>
+      <tr><td><strong>Video Streaming (Start Time)</strong></td><td><span class="pill p-p">P99 &lt; 1&ndash;2 s</span></td><td>Origin se direct serve nahi. <strong>CDN</strong> + adaptive bitrate streaming.</td></tr>
+      <tr><td><strong>Analytics / Reporting Dashboard</strong></td><td><span class="pill p-p">P99 &lt; 2&ndash;5 s</span></td><td>OLTP DB par heavy aggregation nahi. <strong>ClickHouse / BigQuery</strong> jaise warehouse + pre-aggregation.</td></tr>
+      <tr><td><strong>Email / Notification Delivery</strong></td><td><span class="pill p-p">P99 &lt; 5&ndash;30 s</span></td><td>Sync API mein wait nahi. <strong>Kafka / RabbitMQ</strong> se async processing.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize: P50 vs P99</span>
+    <p><strong>P50</strong> = 50% requests isse tez. <strong>P99</strong> = 99% requests isse tez (sabse slow 1% chhod ke). Agar 1M req/day hain aur P99 = 2 s, to roz <strong>10,000 users</strong> 2 s se zyada wait karte hain. Isliye average kabhi mat bolo, <strong>P99 bolo</strong>.</p>
+  </div>
+
+  <div class="box warn"><span class="tag">Common Galti</span>
+    <p>Jab ek request 5 services call karti hai, har service ka P99 = 100 ms ho to overall P99 <strong>100 ms se kaafi zyada</strong> hota hai (tail latency amplification). Isliye budget pe dhyan do (agle page par).</p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Target latency dekh ke <strong>pehle layer decide karo</strong>: &lt;10 ms = RAM, &lt;100 ms = cache-first, &lt;500 ms = indexed DB, &gt;1 s = async/batch. Baaki sab details baad mein aati hain.</p>
+  </div>
+  <div class="page-foot">Page 5 / 21</div>
+</div>
+
+<!-- ================= PAGE 6: RULE OF THUMB + BUDGET ================= -->
+<div class="page" id="p6">
+  <div class="page-head"><span class="pnum">PAGE 6</span><h2>Rule of Thumb + Latency Budget</h2></div>
+
+  <div class="grid">
+    <div class="card c1"><div class="big">&lt; 10 ms</div><h4>Pure In-Memory</h4><p>Local RAM / Redis. Zero disk touch.</p></div>
+    <div class="card c2"><div class="big">&lt; 100 ms</div><h4>Cache-First</h4><p>DB sirf cache miss ya writes ke liye.</p></div>
+    <div class="card c3"><div class="big">&lt; 500 ms</div><h4>Optimized DB</h4><p>Indexed reads + limited microservice calls.</p></div>
+    <div class="card c4"><div class="big">&gt; 1 s</div><h4>Async &amp; Batch</h4><p>Heavy compute, third-party APIs, batch jobs.</p></div>
+  </div>
+
+  <h3>Latency Budget kya hota hai?</h3>
+  <p>Agar total target <strong>200 ms</strong> hai, to ise har layer mein baant do. Jo layer budget cross kare, usse optimize karo ya hatao.</p>
+
+  <div class="bar"><span style="width:10%;background:#38bdf8">Net 20</span><span style="width:5%;background:#34d399">LB 10</span><span style="width:15%;background:#fbbf24">App 30</span><span style="width:10%;background:#c084fc">Cache 20</span><span style="width:40%;background:#fb7185">DB 80</span><span style="width:20%;background:#94a3b8">Buffer 40</span></div>
+  <p style="font-size:12.5px;color:var(--t3)">Example 200 ms budget: Network 20 + LB 10 + App 30 + Cache 20 + DB 80 + Buffer 40 (buffer hamesha rakho).</p>
+
+  <div class="box memo"><span class="tag">Must Memorize: Latency Reduction Ladder (order mein try karo)</span>
+    <ol>
+      <li><strong>Index</strong> lagao / query fix karo (sabse sasta).</li>
+      <li><strong>Cache</strong> (Redis, local) lagao.</li>
+      <li><strong>Parallel calls</strong> (sequential se parallel).</li>
+      <li><strong>Payload chhota</strong> karo (pagination, compression, projection).</li>
+      <li><strong>CDN / Edge</strong> se user ke paas laao.</li>
+      <li><strong>Async</strong> karo (jo user ko turant nahi chahiye).</li>
+      <li>Last: <strong>Hardware / region</strong> badlo.</li>
+    </ol>
+  </div>
+
+  <h3>Tail latency ke 4 kaaran</h3>
+  <ul>
+    <li><strong>GC pause</strong> (Java/Go) &rarr; memory tuning</li>
+    <li><strong>Slow dependency</strong> &rarr; timeout + circuit breaker</li>
+    <li><strong>Cold cache / cold start</strong> &rarr; warm-up, provisioned concurrency</li>
+    <li><strong>Noisy neighbour / hot partition</strong> &rarr; isolation, key salting</li>
+  </ul>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Pehle <strong>measure</strong> (trace/profiler), phir optimize. "Redis laga do" tab bolo jab data dikha de ki DB hi bottleneck hai.</p>
+  </div>
+  <div class="page-foot">Page 6 / 21</div>
+</div>
+
+<!-- ================= PAGE 7: QPS TIER 1 & 2 ================= -->
+<div class="page" id="p7">
+  <div class="page-head"><span class="pnum">PAGE 7</span><h2>QPS Tier 1 &amp; Tier 2 (Chhota se Medium)</h2></div>
+
+  <div class="qps-card t1">
+    <div class="qps-top"><span class="qps-badge">&lt; 1k QPS</span><span class="qps-summary">1 App Server + 1 SQL DB (Monolith / MVP)</span></div>
+    <div class="diagram-box">
+      <svg width="760" height="86" viewBox="0 0 760 86">
+        <defs><marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker></defs>
+        <rect x="30" y="18" width="150" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="105" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">Users / Clients</text>
+        <text x="105" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">&lt; 1,000 req/sec</text>
+        <line x1="180" y1="43" x2="295" y2="43" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+        <text x="238" y="34" fill="#38bdf8" font-size="11" text-anchor="middle">HTTPS / REST</text>
+        <rect x="305" y="18" width="170" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="390" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">1 App Server</text>
+        <text x="390" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">Single Instance</text>
+        <line x1="475" y1="43" x2="585" y2="43" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr1)"/>
+        <text x="530" y="34" fill="#38bdf8" font-size="11" text-anchor="middle">SQL Queries</text>
+        <rect x="595" y="18" width="140" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="665" y="40" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">1 SQL DB</text>
+        <text x="665" y="57" fill="#94a3b8" font-size="11" text-anchor="middle">Primary (R/W)</text>
+      </svg>
+    </div>
+    <div class="trigger-note"><strong>Decision Trigger:</strong> Ek modern SQL instance (PostgreSQL/MySQL) with proper indexes aaram se ~1,000 QPS handle karta hai. Over-engineering ki zaroorat nahi. <strong>Isme bhi backups + automated failover (Multi-AZ) lagana mat bhoolo.</strong></div>
+  </div>
+
+  <div class="qps-card t2">
+    <div class="qps-top"><span class="qps-badge">1k &ndash; 10k QPS</span><span class="qps-summary">Load Balancer + Multiple App Servers + Redis + 1 Read Replica</span></div>
+    <div class="diagram-box">
+      <svg width="860" height="150" viewBox="0 0 860 150">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker></defs>
+        <rect x="15" y="50" width="115" height="50" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="72" y="72" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Users</text>
+        <text x="72" y="88" fill="#94a3b8" font-size="11" text-anchor="middle">1k–10k QPS</text>
+        <line x1="130" y1="75" x2="175" y2="75" stroke="#34d399" stroke-width="2" marker-end="url(#arr2)"/>
+        <rect x="183" y="50" width="130" height="50" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="248" y="72" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Load Balancer</text>
+        <text x="248" y="88" fill="#94a3b8" font-size="11" text-anchor="middle">Nginx / ALB</text>
+        <line x1="313" y1="62" x2="365" y2="35" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="313" y1="88" x2="365" y2="112" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <rect x="373" y="14" width="145" height="42" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="445" y="39" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">App Server 1</text>
+        <rect x="373" y="92" width="145" height="42" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="445" y="117" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">App Server N</text>
+        <line x1="518" y1="35" x2="578" y2="35" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="518" y1="112" x2="578" y2="112" stroke="#34d399" stroke-width="1.8" marker-end="url(#arr2)"/>
+        <line x1="518" y1="45" x2="578" y2="102" stroke="#64748b" stroke-width="1.4" stroke-dasharray="4,3"/>
+        <rect x="586" y="10" width="250" height="46" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="711" y="30" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Redis Cache (Single Node)</text>
+        <text x="711" y="46" fill="#94a3b8" font-size="11" text-anchor="middle">Absorbs 80–90% Read Traffic</text>
+        <rect x="586" y="88" width="118" height="48" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="645" y="109" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Primary DB</text>
+        <text x="645" y="125" fill="#94a3b8" font-size="10.5" text-anchor="middle">Writes Only</text>
+        <line x1="704" y1="112" x2="726" y2="112" stroke="#34d399" stroke-width="1.5" marker-end="url(#arr2)"/>
+        <rect x="732" y="88" width="115" height="48" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="789" y="109" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">1 Read Replica</text>
+        <text x="789" y="125" fill="#94a3b8" font-size="10.5" text-anchor="middle">Heavy Reads</text>
+      </svg>
+    </div>
+    <div class="trigger-note"><strong>Decision Trigger:</strong> App server CPU saturate &rarr; <strong>Horizontal scaling + Load Balancer</strong>. DB reads slow &rarr; <strong>Redis + 1 Read Replica</strong>.</div>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize</span>
+    <p><strong>Stateless app servers</strong> = horizontal scaling ki pehli shart. Session ko server memory mein mat rakho, Redis ya JWT mein rakho.</p>
+  </div>
+  <div class="page-foot">Page 7 / 21</div>
+</div>
+
+<!-- ================= PAGE 8: QPS TIER 3 & 4 ================= -->
+<div class="page" id="p8">
+  <div class="page-head"><span class="pnum">PAGE 8</span><h2>QPS Tier 3 &amp; Tier 4 (Bada aur Global)</h2></div>
+
+  <div class="qps-card t3">
+    <div class="qps-top"><span class="qps-badge">10k &ndash; 100k QPS</span><span class="qps-summary">CDN + Redis Cluster + Multiple Read Replicas + Kafka</span></div>
+    <div class="diagram-box">
+      <svg width="880" height="175" viewBox="0 0 880 175">
+        <defs><marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker></defs>
+        <rect x="10" y="62" width="100" height="50" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="60" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Users</text>
+        <text x="60" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">10k–100k QPS</text>
+        <line x1="110" y1="87" x2="145" y2="87" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr3)"/>
+        <rect x="153" y="62" width="115" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="210" y="84" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">CDN (Edge)</text>
+        <text x="210" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Static + Cached API</text>
+        <line x1="268" y1="87" x2="305" y2="87" stroke="#fbbf24" stroke-width="1.8" marker-end="url(#arr3)"/>
+        <rect x="313" y="62" width="125" height="50" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="375" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">API Gateway / LB</text>
+        <text x="375" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Auto-Scaling Fleet</text>
+        <line x1="438" y1="72" x2="505" y2="30" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+        <line x1="438" y1="87" x2="505" y2="87" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+        <line x1="438" y1="102" x2="505" y2="144" stroke="#fbbf24" stroke-width="1.6" marker-end="url(#arr3)"/>
+        <rect x="513" y="10" width="350" height="40" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="688" y="34" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Redis Cluster (Sharded In-Memory Cache)</text>
+        <rect x="513" y="66" width="350" height="42" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+        <text x="688" y="91" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Primary DB + Multiple Read Replicas (3–5+)</text>
+        <rect x="513" y="124" width="185" height="40" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+        <text x="605" y="148" fill="#c084fc" font-size="12" font-weight="bold" text-anchor="middle">Kafka Message Queue</text>
+        <line x1="698" y1="144" x2="730" y2="144" stroke="#c084fc" stroke-width="1.6" marker-end="url(#arr3)"/>
+        <rect x="738" y="124" width="125" height="40" rx="8" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+        <text x="800" y="148" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Async Workers</text>
+      </svg>
+    </div>
+    <div class="trigger-note"><strong>Decision Trigger:</strong> Single Redis ki memory/network limit &rarr; <strong>Redis Cluster</strong>. Sync writes/heavy background tasks &rarr; <strong>Kafka + Async Workers</strong>. Static/edge traffic &rarr; <strong>CDN</strong>.</div>
+  </div>
+
+  <div class="qps-card t4">
+    <div class="qps-top"><span class="qps-badge">100k+ QPS</span><span class="qps-summary">DB Sharding / NoSQL + Multi-Region + Hot-Key Handling</span></div>
+    <div class="diagram-box">
+      <svg width="880" height="175" viewBox="0 0 880 175">
+        <defs><marker id="arr4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185"/></marker></defs>
+        <rect x="10" y="62" width="130" height="50" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="75" y="84" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Global DNS / CDN</text>
+        <text x="75" y="100" fill="#94a3b8" font-size="10.5" text-anchor="middle">Geo-Routing (100k+)</text>
+        <line x1="140" y1="74" x2="185" y2="42" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+        <line x1="140" y1="100" x2="185" y2="132" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+        <rect x="193" y="16" width="150" height="48" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="268" y="37" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Region A (Active)</text>
+        <text x="268" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Edge + Service Mesh</text>
+        <rect x="193" y="110" width="150" height="48" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="268" y="131" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Region B (Active)</text>
+        <text x="268" y="147" fill="#94a3b8" font-size="10.5" text-anchor="middle">Edge + Service Mesh</text>
+        <line x1="343" y1="40" x2="395" y2="40" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+        <line x1="343" y1="134" x2="395" y2="134" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+        <rect x="403" y="14" width="215" height="54" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="510" y="36" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle">Hot-Key Mitigation Layer</text>
+        <text x="510" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Local L1 Cache + Key Salting</text>
+        <rect x="403" y="106" width="215" height="54" rx="8" fill="#1e293b" stroke="#fb7185" stroke-width="1.5"/>
+        <text x="510" y="128" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">Sharded DB / Wide-Column</text>
+        <text x="510" y="145" fill="#94a3b8" font-size="10.5" text-anchor="middle">Cassandra / DynamoDB / Vitess</text>
+        <line x1="618" y1="133" x2="655" y2="133" stroke="#fb7185" stroke-width="1.8" marker-end="url(#arr4)"/>
+        <rect x="663" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+        <text x="694" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard 1</text>
+        <rect x="735" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+        <text x="766" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard 2</text>
+        <rect x="807" y="104" width="62" height="56" rx="6" fill="#1e293b" stroke="#fb7185" stroke-width="1.3"/>
+        <text x="838" y="136" fill="#f8fafc" font-size="11" font-weight="bold" text-anchor="middle">Shard N</text>
+        <rect x="663" y="14" width="206" height="54" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+        <text x="766" y="36" fill="#34d399" font-size="12" font-weight="bold" text-anchor="middle">Async Cross-Region Sync</text>
+        <text x="766" y="53" fill="#94a3b8" font-size="10.5" text-anchor="middle">Eventual Consistency / CDC</text>
+      </svg>
+    </div>
+    <div class="trigger-note"><strong>Decision Trigger:</strong> Primary DB ki write/storage limit exhaust &rarr; <strong>Sharding ya NoSQL</strong>. Viral spike se ek shard crash &rarr; <strong>Hot-key handling (L1 cache + key salting)</strong>. Global latency + DR &rarr; <strong>Multi-Region Active-Active</strong>.</div>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize: Tier Ladder</span>
+    <p><strong>1k &rarr; 10k &rarr; 100k</strong>. Har 10x par ek naya building block: <em>LB+Cache &rarr; CDN+Cluster+Queue &rarr; Shard+Multi-Region</em>.</p>
+  </div>
+  <div class="page-foot">Page 8 / 21</div>
+</div>
+
+<!-- ================= PAGE 9: MATRIX ================= -->
+<div class="page" id="p9">
+  <div class="page-head"><span class="pnum">PAGE 9</span><h2>Kab Kya Add Karein? (Component Decision Matrix)</h2></div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Kab add karein (Trigger)</th><th>Kab MAT add karein</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Index</strong></td><td>Query slow, full scan ho rahi hai</td><td>Write-heavy table par bahut saare indexes</td><td>Writes slow, storage badhta hai</td></tr>
+      <tr><td><strong>Redis Cache</strong></td><td>Read:Write 80:20+ aur P99 &lt; 100 ms</td><td>Data har baar fresh chahiye (payments balance)</td><td>Stale data, invalidation complexity</td></tr>
+      <tr><td><strong>Load Balancer</strong></td><td>App CPU saturate, ya HA chahiye</td><td>Pehle din ke MVP mein</td><td>Extra hop (~1 ms), extra cost</td></tr>
+      <tr><td><strong>Read Replica</strong></td><td>Cache miss ke baad bhi DB read-heavy</td><td>Read-your-writes strict ho</td><td>Replication lag</td></tr>
+      <tr><td><strong>CDN</strong></td><td>Static assets, video, global users</td><td>Highly personalized responses</td><td>Cache invalidation, cost</td></tr>
+      <tr><td><strong>Kafka / Queue</strong></td><td>Spikes smooth karne hain, async kaam, decoupling</td><td>User ko turant result chahiye (sync flow)</td><td>Eventual consistency, ops complexity</td></tr>
+      <tr><td><strong>Redis Cluster</strong></td><td>Single Redis memory/network limit</td><td>Dataset chhota hai</td><td>Multi-key ops mushkil</td></tr>
+      <tr><td><strong>DB Sharding</strong></td><td>Write QPS limit cross, data TB+</td><td>Jab tak vertical scale + replicas kaam karein</td><td>Cross-shard joins/transactions kharab</td></tr>
+      <tr><td><strong>NoSQL (Dynamo/Cassandra)</strong></td><td>Huge write QPS, simple key-based access</td><td>Complex joins, strong ACID</td><td>Limited query flexibility</td></tr>
+      <tr><td><strong>Multi-Region</strong></td><td>Global users, DR, 99.99%+ target</td><td>Single-country, relaxed SLA</td><td>Bahut costly, conflict resolution</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid">
+    <div class="card c1"><h4>Redis Cache?</h4><p>Read:Write high (80:20, 95:5) aur P99 &lt; 100 ms.</p></div>
+    <div class="card c2"><h4>Read Replicas?</h4><p>Cache miss ke baad bhi DB CPU read queries se choke.</p></div>
+    <div class="card c3"><h4>Kafka / Queue?</h4><p>Bursts smooth karne hain ya non-critical kaam async bhejna hai.</p></div>
+    <div class="card c4"><h4>DB Sharding?</h4><p>Single primary ki write QPS limit ya data TB+.</p></div>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize: Scaling Order (sabse sasta pehle)</span>
+    <div class="flow">
+      <span class="step">Index</span><span class="arrow">&rarr;</span><span class="step">Cache</span><span class="arrow">&rarr;</span><span class="step">Vertical scale</span><span class="arrow">&rarr;</span><span class="step">Replicas</span><span class="arrow">&rarr;</span><span class="step">Horizontal app</span><span class="arrow">&rarr;</span><span class="step">Queue</span><span class="arrow">&rarr;</span><span class="step">Shard</span><span class="arrow">&rarr;</span><span class="step">Multi-region</span>
+    </div>
+    <p>Yaad rakhne ke liye: <em>"I Can Verify Real Hardware Quickly, So Maybe"</em></p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Sharding <strong>aakhri</strong> raasta hai, pehla nahi. Zyadatar systems ko sharding ki zaroorat tab tak nahi padti jab tak write QPS kai hazaar se upar na jaaye ya data TB mein na ho.</p>
+  </div>
+  <div class="page-foot">Page 9 / 21</div>
+</div>
+
+<!-- ================= PAGE 10: AVAILABILITY ================= -->
+<div class="page" id="p10">
+  <div class="page-head"><span class="pnum">PAGE 10</span><h2>Availability, SLA / SLO / SLI</h2></div>
+
+  <h3>"Nines" Table (yaad karo!)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Availability</th><th>Downtime / Year</th><th>Downtime / Month</th><th>Kya chahiye</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-r">99%</span></td><td>3.65 days</td><td>~7.3 hours</td><td>Internal tools</td></tr>
+      <tr><td><span class="pill p-a">99.9% (3 nines)</span></td><td>8.76 hours</td><td>~43.8 min</td><td>Multi-AZ, auto-restart</td></tr>
+      <tr><td><span class="pill p-g">99.99% (4 nines)</span></td><td>52.6 min</td><td>~4.4 min</td><td>Multi-AZ + automated failover, no manual steps</td></tr>
+      <tr><td><span class="pill p-c">99.999% (5 nines)</span></td><td>5.26 min</td><td>~26 sec</td><td>Multi-region active-active, bahut costly</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize</span>
+    <ul>
+      <li><strong>99.9% &asymp; 9 ghante/saal</strong>, <strong>99.99% &asymp; 52 min/saal</strong>, <strong>99.999% &asymp; 5 min/saal</strong>.</li>
+      <li>Har extra "9" ka matlab <strong>10x kam downtime</strong> aur lagbhag <strong>10x zyada cost/complexity</strong>.</li>
+    </ul>
+  </div>
+
+  <h3>SLI vs SLO vs SLA</h3>
+  <div class="grid">
+    <div class="card c1"><h4>SLI (Indicator)</h4><p>Jo <strong>measure</strong> karte ho. Eg: successful requests %, P99 latency.</p></div>
+    <div class="card c2"><h4>SLO (Objective)</h4><p>Jo <strong>target</strong> set karte ho. Eg: 99.9% requests &lt; 200 ms.</p></div>
+    <div class="card c3"><h4>SLA (Agreement)</h4><p>Customer se <strong>contract</strong> + penalty. SLA hamesha SLO se thoda dheela hota hai.</p></div>
+  </div>
+  <p><strong>Error budget</strong> = 100% &minus; SLO. 99.9% SLO ka matlab mahine mein ~43 min "kharab hone ki chhoot". Budget khatam to naye features rok ke reliability fix karo.</p>
+
+  <h3>Availability kaise badhate hain</h3>
+  <ul>
+    <li><strong>Redundancy</strong>: kam se kam 2&ndash;3 instances, alag AZ mein.</li>
+    <li><strong>Health checks + auto failover</strong>: LB bekaar node ko nikal de.</li>
+    <li><strong>Serial vs Parallel math</strong>: serial dependencies ka availability <em>multiply</em> hota hai (99.9% &times; 99.9% = 99.8%). Parallel (redundant) mein <em>improve</em> hota hai.</li>
+    <li><strong>Graceful degradation</strong>: recommendations fail hon to bhi main page chale.</li>
+  </ul>
+
+  <div class="box warn"><span class="tag">Dhyan Rakho</span>
+    <p>Agar tumhare 5 critical services serial hain, har ek 99.9% hai, to overall <strong>~99.5%</strong> hi milega (&asymp; 1.8 din/saal downtime). Dependencies kam karo ya fallback do.</p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Pehle poochho: <strong>"Downtime ka business cost kya hai?"</strong>. Agar 1 ghanta downtime = kam nuksaan, to 99.9% kaafi hai. 99.999% maangna aksar paise ki barbaadi hai.</p>
+  </div>
+  <div class="page-foot">Page 10 / 21</div>
+</div>
+
+<!-- ================= PAGE 11: CONSISTENCY ================= -->
+<div class="page" id="p11">
+  <div class="page-head"><span class="pnum">PAGE 11</span><h2>Consistency, CAP &amp; PACELC</h2></div>
+
+  <h3>CAP Theorem (simple version)</h3>
+  <p>Network partition (P) hona <strong>unavoidable</strong> hai. To choice hai: partition ke time <strong>Consistency (C)</strong> chuno ya <strong>Availability (A)</strong>.</p>
+  <div class="grid">
+    <div class="card c2"><h4>CP System</h4><p>Partition mein kuch requests reject karo, par data sahi rakho. <strong>Banking, inventory, ledger.</strong> (e.g. HBase, etcd, Spanner)</p></div>
+    <div class="card c3"><h4>AP System</h4><p>Hamesha jawab do, par thoda purana ho sakta hai. <strong>Feed, likes, cart, analytics.</strong> (e.g. Cassandra, DynamoDB default)</p></div>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize: PACELC</span>
+    <p><strong>P</strong>artition mein: A ya C? <strong>E</strong>lse (normal time): <strong>L</strong>atency ya <strong>C</strong>onsistency?  <br>Matlab normal time mein bhi consistency lene ki <em>latency price</em> hoti hai (replicas ko sync karna padta hai).</p>
+  </div>
+
+  <h3>Consistency levels (strong se weak)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Level</th><th>Matlab</th><th>Use case</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Strong</strong></td><td>Write ke baad har read naya data dekhe</td><td>Payments, balance, booking seat</td></tr>
+      <tr><td><strong>Read-your-writes</strong></td><td>User ko apna likha turant dikhe</td><td>Profile update, post</td></tr>
+      <tr><td><strong>Eventual</strong></td><td>Thodi der baad sabko same dikhega</td><td>Likes, view count, feed</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>ACID vs BASE</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>ACID (SQL)</th><th>BASE (NoSQL)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Full form</strong></td><td>Atomicity, Consistency, Isolation, Durability</td><td>Basically Available, Soft state, Eventually consistent</td></tr>
+      <tr><td><strong>Best for</strong></td><td>Money, orders, relations</td><td>Scale, high writes, flexible schema</td></tr>
+      <tr><td><strong>Scale</strong></td><td>Vertical + replicas, sharding mushkil</td><td>Horizontal natively</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box warn"><span class="tag">Replication Lag Trap</span>
+    <p>User ne write kiya, turant read replica se read kiya, purana data mila. Fix: <strong>write ke baad kuch seconds primary se read karo</strong> ya session-sticky routing.</p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Rule: <strong>Paisa / Inventory / Booking = CP + strong.</strong> <strong>Likes / Feed / Counters = AP + eventual.</strong> Ek hi system ke alag features alag consistency use kar sakte hain.</p>
+  </div>
+  <div class="page-foot">Page 11 / 21</div>
+</div>
+
+<!-- ================= PAGE 12: RELIABILITY PATTERNS ================= -->
+<div class="page" id="p12">
+  <div class="page-head"><span class="pnum">PAGE 12</span><h2>Reliability &amp; Resilience Patterns</h2></div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Pattern</th><th>Problem jo solve karta hai</th><th>Kaise kaam karta hai</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Timeout</strong></td><td>Slow dependency poore system ko atka deti hai</td><td>Har outbound call par chhota timeout. Default kabhi infinite mat rakho.</td></tr>
+      <tr><td><strong>Retry + Exponential Backoff + Jitter</strong></td><td>Transient failures</td><td>Retry 1s, 2s, 4s&hellip; + random jitter. Max 2&ndash;3 retries.</td></tr>
+      <tr><td><strong>Circuit Breaker</strong></td><td>Failing service par load daalte rehna</td><td>Failure rate high ho to calls band, kuch der baad half-open se test.</td></tr>
+      <tr><td><strong>Idempotency Key</strong></td><td>Retry se double payment/duplicate order</td><td>Client unique key bheje, server same key par same result de.</td></tr>
+      <tr><td><strong>Rate Limiting</strong></td><td>Abuse / overload</td><td>Token bucket / sliding window, per-user aur per-IP.</td></tr>
+      <tr><td><strong>Bulkhead</strong></td><td>Ek feature poore system ke threads kha jaye</td><td>Resource pools alag-alag (thread pool per dependency).</td></tr>
+      <tr><td><strong>Load Shedding</strong></td><td>Overload mein sab kuch fail</td><td>Low priority requests drop karo, critical bachao.</td></tr>
+      <tr><td><strong>Dead Letter Queue (DLQ)</strong></td><td>Poison message queue block kar de</td><td>N retries ke baad message DLQ mein, baad mein inspect.</td></tr>
+      <tr><td><strong>Graceful Degradation</strong></td><td>Optional feature fail ho jaye</td><td>Fallback (cached/default) dikhao, page mat tod.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize (Mnemonic)</span>
+    <div class="mnemonic">T-R-C-I-R-B-L-D-G</div>
+    <p>Timeout, Retry, Circuit-breaker, Idempotency, Rate-limit, Bulkhead, Load-shed, DLQ, Graceful-degrade.<br>Sentence: <em>"Tum Rakho Chhote Items, Rakhna Bag Light, Don't Go"</em>.</p>
+  </div>
+
+  <div class="box warn"><span class="tag">Retry Storm</span>
+    <p>Backoff aur jitter ke bina retry karoge to ek chhoti outage bhi <strong>retry storm</strong> mein badal kar poora system gira deti hai. Retry ka total budget limit karo.</p>
+  </div>
+
+  <h3>Delivery guarantees (queue)</h3>
+  <ul>
+    <li><strong>At-most-once</strong>: lost ho sakta hai, duplicate nahi.</li>
+    <li><strong>At-least-once</strong>: duplicate ho sakta hai, lost nahi. <em>Sabse common.</em> Consumer ko <strong>idempotent</strong> banao.</li>
+    <li><strong>Exactly-once</strong>: mushkil aur costly; practically at-least-once + idempotency.</li>
+  </ul>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Distributed system mein <strong>failure normal hai</strong>. Design aisa karo ki failure par system "mar" nahi, "dheema ya thoda limited" ho jaaye.</p>
+  </div>
+  <div class="page-foot">Page 12 / 21</div>
+</div>
+
+<!-- ================= PAGE 13: SECURITY/DURABILITY/COST/OBS ================= -->
+<div class="page" id="p13">
+  <div class="page-head"><span class="pnum">PAGE 13</span><h2>Security, Durability, Observability &amp; Cost NFRs</h2></div>
+
+  <h3>Durability (data lost nahi hona chahiye)</h3>
+  <ul>
+    <li><strong>Replication</strong>: kam se kam 3 copies (alag AZ).</li>
+    <li><strong>Backups</strong> + <strong>point-in-time recovery</strong>. Restore ka test karo, sirf backup lena kaafi nahi.</li>
+    <li><strong>WAL / fsync</strong>: commit ke baad data disk par ho.</li>
+    <li>Redis cache ko <strong>source of truth mat banao</strong> (RAM mein hai, lost ho sakta hai).</li>
+  </ul>
+  <div class="box memo"><span class="tag">Must Memorize: RPO &amp; RTO</span>
+    <p><strong>RPO</strong> (Recovery Point Objective) = kitna data lost chalega (time mein). <strong>RTO</strong> (Recovery Time Objective) = kitni der mein wapas up hona hai. <br>RPO = 0 &rArr; synchronous replication. RTO kam &rArr; hot standby / multi-region.</p>
+  </div>
+
+  <h3>Security checklist</h3>
+  <div class="grid">
+    <div class="card c1"><h4>Auth</h4><p>AuthN (kaun), AuthZ (kya kar sakta hai). OAuth2/JWT, least privilege.</p></div>
+    <div class="card c2"><h4>Encryption</h4><p>In transit (TLS) + at rest (KMS). Secrets vault mein, code mein nahi.</p></div>
+    <div class="card c5"><h4>Input &amp; Abuse</h4><p>Validation, parameterized queries, rate limit, WAF.</p></div>
+    <div class="card c3"><h4>Compliance</h4><p>PII, PCI-DSS (payments), GDPR (EU). Data residency = region decision.</p></div>
+  </div>
+
+  <h3>Observability: 3 Pillars + 4 Golden Signals</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>3 Pillars</th><th>4 Golden Signals (Google SRE)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Logs</strong> (kya hua), <strong>Metrics</strong> (kitna), <strong>Traces</strong> (kahan time laga)</td><td><strong>Latency, Traffic, Errors, Saturation</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p>Alert hamesha <strong>user-impact</strong> par lagao (error rate, P99), sirf CPU% par nahi.</p>
+
+  <h3>Cost</h3>
+  <ul>
+    <li>Har NFR ki price hai: 99.99% + multi-region + strong consistency = <strong>bahut mehnga</strong>.</li>
+    <li>Savings: autoscaling, right-sizing, cache hit ratio badhao, cold data ko cheap storage (S3 tiering) mein daalo.</li>
+  </ul>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Interview mein jab bhi NFR bolo, saath mein uska <strong>cost/trade-off</strong> bhi bolo. Yehi senior-level signal hai.</p>
+  </div>
+  <div class="page-foot">Page 13 / 21</div>
+</div>
+
+<!-- ================= PAGE 14: DECISION ENGINE ================= -->
+<div class="page" id="p14">
+  <div class="page-head"><span class="pnum">PAGE 14</span><h2>NFR &rarr; Architecture Decision Engine (If-Then Table)</h2></div>
+  <p>Agar tumhare paas NFR data hai, to is table se seedha decision lo. Ise <strong>"If this NFR, then this design"</strong> ki tarah padho.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Agar NFR ye hai&hellip;</th><th>To ye decide karo</th><th>Kyun</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-c">P99 &lt; 10 ms</span></td><td>In-memory data, local cache, no network hop</td><td>1 hop = ~1 ms, budget khatam</td></tr>
+      <tr><td><span class="pill p-g">P99 &lt; 100 ms + read-heavy</span></td><td>Cache-first (Redis) + CDN</td><td>DB har baar nahi hit</td></tr>
+      <tr><td><span class="pill p-a">P99 &lt; 500 ms + transactions</span></td><td>ACID DB + indexes + pooling</td><td>Correctness &gt; speed</td></tr>
+      <tr><td><span class="pill p-p">Latency &gt; 1 s OK</span></td><td>Async queue, batch, workers</td><td>User wait nahi karta</td></tr>
+      <tr><td><span class="pill p-c">Read:Write &gt; 10:1</span></td><td>Cache + read replicas</td><td>Reads scale easily</td></tr>
+      <tr><td><span class="pill p-r">Write-heavy (&gt; 5k writes/s)</span></td><td>Kafka buffer, LSM-based NoSQL, sharding</td><td>Single primary choke</td></tr>
+      <tr><td><span class="pill p-a">Traffic spiky (5&ndash;10&times;)</span></td><td>Autoscaling + queue + rate limit + load shed</td><td>Peak par design</td></tr>
+      <tr><td><span class="pill p-g">99.9% availability</span></td><td>Multi-AZ, LB, health checks</td><td>~9 hr/yr budget</td></tr>
+      <tr><td><span class="pill p-g">99.99%+ availability</span></td><td>Auto failover, multi-region, no single point of failure</td><td>~52 min/yr budget</td></tr>
+      <tr><td><span class="pill p-r">Strong consistency (money)</span></td><td>CP store, single-leader writes, idempotency</td><td>Galat balance unacceptable</td></tr>
+      <tr><td><span class="pill p-p">Eventual OK (feed/likes)</span></td><td>AP store, async replication, counters batch</td><td>Availability + speed</td></tr>
+      <tr><td><span class="pill p-c">Global users</span></td><td>CDN + geo-routing + regional replicas</td><td>Cross-region ~100 ms</td></tr>
+      <tr><td><span class="pill p-a">RPO = 0</span></td><td>Synchronous replication</td><td>Zero data loss, latency price</td></tr>
+      <tr><td><span class="pill p-r">PII / PCI / GDPR</span></td><td>Encryption, data residency, audit logs, tokenization</td><td>Compliance law</td></tr>
+      <tr><td><span class="pill p-p">Budget tight</span></td><td>Monolith + Multi-AZ DB + cache, delay microservices</td><td>Simple = sasta</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Decision Flow (5 steps)</h3>
+  <div class="flow">
+    <span class="step">1. QPS (peak) nikalo</span><span class="arrow">&rarr;</span>
+    <span class="step">2. Latency P99 fix</span><span class="arrow">&rarr;</span>
+    <span class="step">3. Read:Write ratio</span><span class="arrow">&rarr;</span>
+    <span class="step">4. Consistency + Availability</span><span class="arrow">&rarr;</span>
+    <span class="step">5. Tier choose + trade-off bolo</span>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thoughts (Final Rules)</span>
+    <ul>
+      <li><strong>Simple se shuru karo.</strong> Number bole tabhi complexity add karo.</li>
+      <li><strong>Peak QPS</strong> aur <strong>P99</strong> pe design karo, average par nahi.</li>
+      <li><strong>Read-heavy = cache/replica. Write-heavy = queue/shard.</strong></li>
+      <li><strong>Paisa = strong consistency. Social = eventual.</strong></li>
+      <li><strong>Har component ka trade-off</strong> bolo, warna answer adhoora hai.</li>
+    </ul>
+  </div>
+  <div class="page-foot">Page 14 / 21</div>
+</div>
+
+<!-- ================= PAGE 15: INTERVIEW SCRIPT + RECALL ================= -->
+<div class="page" id="p15">
+  <div class="page-head"><span class="pnum">PAGE 15</span><h2>Interview Script + Final Recall Sheet</h2></div>
+
+  <h3>45-minute interview structure</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Time</th><th>Kya karna hai</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-c">0&ndash;5 min</span></td><td><strong>FR + NFR</strong> clarify karo. Numbers lo ya assume karo.</td></tr>
+      <tr><td><span class="pill p-g">5&ndash;10 min</span></td><td><strong>Estimation</strong>: QPS, peak, storage, bandwidth.</td></tr>
+      <tr><td><span class="pill p-a">10&ndash;20 min</span></td><td><strong>High-level design</strong>: API, data model, boxes &amp; arrows.</td></tr>
+      <tr><td><span class="pill p-p">20&ndash;35 min</span></td><td><strong>Deep dive</strong>: bottleneck, cache, DB, queue, consistency.</td></tr>
+      <tr><td><span class="pill p-r">35&ndash;45 min</span></td><td><strong>Failures, scaling, trade-offs, monitoring</strong>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box tip"><span class="tag">Bolne ka template</span>
+    <p>"Mere NFR hain <strong>P99 &lt; 200 ms, 99.9% availability, eventual consistency OK</strong>. Peak QPS ~30k hai, read-heavy 90:10. Isliye main <strong>CDN + Redis Cluster + read replicas</strong> use karunga, aur non-critical kaam <strong>Kafka</strong> se async. Trade-off: cache stale ho sakta hai, par feed ke liye acceptable hai."</p>
+  </div>
+
+  <h3>Worked Example: URL Shortener</h3>
+  <ul>
+    <li><strong>NFR:</strong> redirect P99 &lt; 50 ms, 99.99% available, 100M new URLs/month, read:write = 100:1.</li>
+    <li><strong>Math:</strong> writes ~40/s, reads ~4k/s avg, ~12k peak. Storage: 100M &times; 500 B &times; 12 &times; 5 yrs &asymp; 3 TB.</li>
+    <li><strong>Design:</strong> Tier 2&ndash;3. Redis cache-first (hot URLs), read replicas, CDN redirect caching, DB: key-value NoSQL ya sharded SQL.</li>
+    <li><strong>Trade-off:</strong> eventual consistency theek (new URL ek second late bhi chalega); analytics click-count Kafka se async.</li>
+  </ul>
+
+  <h3>One-Page Recall (sab kuch ek jagah)</h3>
+  <div class="grid">
+    <div class="card c1"><h4>Numbers</h4><ul>
+      <li>1 din &asymp; 10<sup>5</sup> sec</li>
+      <li>RAM 100 ns, SSD 100 &micro;s</li>
+      <li>DC hop 0.5&ndash;1 ms</li>
+      <li>Cross-region ~100 ms</li>
+    </ul></div>
+    <div class="card c2"><h4>Latency Rule</h4><ul>
+      <li>&lt;10 ms RAM</li>
+      <li>&lt;100 ms Cache</li>
+      <li>&lt;500 ms DB</li>
+      <li>&gt;1 s Async</li>
+    </ul></div>
+    <div class="card c3"><h4>QPS Tiers</h4><ul>
+      <li>&lt;1k: 1 app + 1 DB</li>
+      <li>1k&ndash;10k: LB + Redis + replica</li>
+      <li>10k&ndash;100k: CDN + cluster + Kafka</li>
+      <li>100k+: Shard + multi-region</li>
+    </ul></div>
+    <div class="card c4"><h4>Availability</h4><ul>
+      <li>99.9% = 9 hr/yr</li>
+      <li>99.99% = 52 min/yr</li>
+      <li>99.999% = 5 min/yr</li>
+    </ul></div>
+    <div class="card c5"><h4>Consistency</h4><ul>
+      <li>Money = CP / strong</li>
+      <li>Feed/likes = AP / eventual</li>
+      <li>Replica lag = read-your-writes fix</li>
+    </ul></div>
+    <div class="card c1"><h4>Mnemonics</h4><ul>
+      <li>NFR: <strong>L-T-A-C-D-S-O-C</strong></li>
+      <li>Resilience: <strong>T-R-C-I-R-B-L-D-G</strong></li>
+      <li>Golden: <strong>Latency, Traffic, Errors, Saturation</strong></li>
+    </ul></div>
+  </div>
+
+  <div class="box memo"><span class="tag">Last Line (Yaad rakho)</span>
+    <p><strong>"Requirements &rarr; Numbers &rarr; Simple design &rarr; Bottleneck dhoondo &rarr; Ek component add karo &rarr; Trade-off bolo."</strong> Is loop ko repeat karo, answer strong rahega.</p>
+  </div>
+  <div class="page-foot">Page 15 / 21</div>
+</div>
+
+<!-- ================= PAGE 16: CAPACITY COMPUTE + DB ================= -->
+<div class="page" id="p16">
+  <div class="page-head"><span class="pnum">PAGE 16</span><h2>Component Capacity Per Node (1/2): Compute &amp; Database</h2></div>
+  <p>Ye <strong>rough, interview-grade</strong> numbers hain. Real number hardware, payload size, query shape aur config par depend karta hai. Isliye har row mein <strong>"Kab kam hota hai"</strong> column hai.</p>
+
+  <h3>Compute &amp; Network Edge</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Rough capacity per node</th><th>Kab kam ho jaata hai</th></tr></thead>
+    <tbody>
+      <tr><td><strong>App server</strong> (4 vCPU, stateless JSON API)</td><td><span class="pill p-c">~1k &ndash; 5k RPS</span></td><td>CPU-heavy kaam, bade payloads, slow downstream calls (threads block hote hain)</td></tr>
+      <tr><td><strong>Async runtime</strong> (Go / Node / Netty) simple API</td><td><span class="pill p-c">~5k &ndash; 20k+ RPS</span></td><td>Blocking calls, JSON parsing ka bahut load</td></tr>
+      <tr><td><strong>Nginx / HAProxy</strong> L7 (HTTP)</td><td><span class="pill p-g">~10k &ndash; 50k RPS</span></td><td>TLS termination, bade headers, regex rules</td></tr>
+      <tr><td><strong>L4 Load Balancer</strong> (TCP)</td><td><span class="pill p-g">~100k+ conn/s</span></td><td>Bahut zyada short-lived connections</td></tr>
+      <tr><td><strong>Concurrent connections</strong> (WebSocket, idle) per server</td><td><span class="pill p-a">~10k &ndash; 100k</span></td><td>File descriptor / memory limit; tuning se 1M tak (dedicated)</td></tr>
+      <tr><td><strong>Serverless (Lambda-type)</strong></td><td><span class="pill p-a">~1k concurrent (default account limit)</span></td><td>Cold start, regional concurrency quota</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Databases</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Rough capacity per node</th><th>Kab kam ho jaata hai</th></tr></thead>
+    <tbody>
+      <tr><td><strong>SQL DB</strong> (Postgres/MySQL), indexed point reads</td><td><span class="pill p-g">~10k &ndash; 50k reads/s</span> jab working set RAM mein ho</td><td>Complex joins pe bahut kam (100s/s). Working set RAM se bada ho to disk I/O</td></tr>
+      <tr><td><strong>SQL DB writes</strong> (single primary)</td><td><span class="pill p-a">~1k &ndash; 10k writes/s</span></td><td>Disk fsync aur zyada indexes limit karte hain; har extra index = slow write</td></tr>
+      <tr><td><strong>SQL connections</strong></td><td><span class="pill p-a">~100 &ndash; 500 active</span></td><td>Zyada connections = context switching. <strong>PgBouncer / pooling</strong> mandatory</td></tr>
+      <tr><td><strong>SQL data size</strong> (single node comfortable)</td><td><span class="pill p-c">~1 &ndash; 5 TB</span></td><td>Backup/restore time, index size, vacuum. Isse upar partition/shard sochna</td></tr>
+      <tr><td><strong>Read replica lag</strong></td><td><span class="pill p-c">~ms &ndash; seconds</span></td><td>Heavy write burst ya long queries par lag badhta hai</td></tr>
+      <tr><td><strong>DynamoDB</strong> (per partition)</td><td><span class="pill p-g">~3,000 read / 1,000 write units per sec</span></td><td>Hot key (ek partition par traffic). Item size limit 400 KB</td></tr>
+      <tr><td><strong>Cassandra</strong> (per node)</td><td><span class="pill p-g">~10k &ndash; 50k writes/s</span></td><td>Large partitions, tombstones, read-before-write patterns</td></tr>
+      <tr><td><strong>MongoDB</strong> (per node)</td><td><span class="pill p-a">~10k &ndash; 50k ops/s</span></td><td>Unindexed queries, bade documents, working set &gt; RAM</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize (Page 16)</span>
+    <ul>
+      <li><strong>App server = ~1k-5k RPS</strong> (1 node = "kuch hazaar").</li>
+      <li><strong>SQL reads = ~10k-50k/s</strong> (RAM mein), <strong>SQL writes = ~1k-10k/s</strong> (primary par).</li>
+      <li><strong>Reads easily scale, writes mushkil</strong>: reads replicas se, writes ke liye sharding.</li>
+      <li>SQL connections ~100s tak; <strong>pool lagao</strong>, 10,000 app threads seedha DB se connect mat karo.</li>
+      <li>NoSQL ki taakat: <strong>horizontal write scale</strong> (10k-50k writes/s <em>per node</em>, nodes add karte jao).</li>
+    </ul>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Write QPS &lt; ~5k aur data &lt; ~2 TB? <strong>Ek well-indexed SQL primary + replicas kaafi hai.</strong> NoSQL/sharding tab lo jab ye numbers sach mein cross hon, "scale ke naam par" nahi.</p>
+  </div>
+  <div class="page-foot">Page 16 / 21</div>
+</div>
+
+<!-- ================= PAGE 17: CAPACITY CACHE QUEUE SEARCH STORAGE NETWORK ================= -->
+<div class="page" id="p17">
+  <div class="page-head"><span class="pnum">PAGE 17</span><h2>Component Capacity Per Node (2/2): Cache, Queue, Search, Storage, Network</h2></div>
+
+  <h3>Cache &amp; Messaging</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Rough capacity per node</th><th>Kab kam ho jaata hai</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Redis</strong> (single node, simple GET/SET)</td><td><span class="pill p-c">~50k &ndash; 100k ops/s</span> (pipelining se ~1M)</td><td>Bade values, heavy Lua/sorted-set ops, <code>KEYS *</code> jaise O(N) commands. Command execution single-threaded</td></tr>
+      <tr><td><strong>Redis memory</strong></td><td><span class="pill p-c">~ 32 &ndash; 256 GB RAM</span></td><td>Dataset RAM se bada; fork/persistence ke time memory spike</td></tr>
+      <tr><td><strong>Memcached</strong> (multi-threaded)</td><td><span class="pill p-c">~100k &ndash; 1M ops/s</span></td><td>Sirf simple key-value; persistence/data structures nahi</td></tr>
+      <tr><td><strong>Kafka broker</strong></td><td><span class="pill p-p">~100k &ndash; 1M msgs/s</span> (~50 &ndash; 200 MB/s)</td><td>Bade messages, bahut zyada partitions, slow disks, replication factor 3</td></tr>
+      <tr><td><strong>Kafka partition</strong></td><td><span class="pill p-p">~10 MB/s write (typical)</span></td><td>Consumer parallelism <strong>&le; partition count</strong>; partitions pehle plan karo</td></tr>
+      <tr><td><strong>RabbitMQ</strong> (per node)</td><td><span class="pill p-a">~20k &ndash; 50k msgs/s</span></td><td>Persistent + ack-heavy queues, lamba backlog</td></tr>
+      <tr><td><strong>SQS</strong></td><td>Standard: lagbhag unlimited; FIFO: <span class="pill p-a">~300 msgs/s</span> (3,000 batching ke saath)</td><td>FIFO ordering throughput limit karta hai</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Search, Storage &amp; Network</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Component</th><th>Rough capacity</th><th>Kab kam ho jaata hai</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Elasticsearch</strong> (per data node)</td><td><span class="pill p-g">~1k &ndash; 10k search/s</span>, indexing ~5k &ndash; 50k docs/s</td><td>Heavy aggregations, wildcard queries. Shard size ~10 &ndash; 50 GB rakho</td></tr>
+      <tr><td><strong>S3 / Object store</strong></td><td><span class="pill p-g">~3,500 PUT &amp; 5,500 GET /s per prefix</span></td><td>Ek hi prefix par traffic. Latency ~10s of ms (DB jaisi nahi)</td></tr>
+      <tr><td><strong>NVMe SSD</strong></td><td><span class="pill p-c">~100k &ndash; 500k+ IOPS</span>, 1 &ndash; 3 GB/s</td><td>Sustained random writes, write amplification</td></tr>
+      <tr><td><strong>HDD</strong></td><td><span class="pill p-r">~100 &ndash; 200 IOPS</span>, ~100 &ndash; 200 MB/s</td><td>Random access (sirf sequential / cold data ke liye)</td></tr>
+      <tr><td><strong>Network 1 Gbps / 10 Gbps</strong></td><td><span class="pill p-a">~125 MB/s / ~1.25 GB/s</span></td><td>Bits vs Bytes bhoolna: Gbps &divide; 8 = GB/s</td></tr>
+      <tr><td><strong>CDN cache hit ratio</strong> (static)</td><td><span class="pill p-g">~90 &ndash; 99%</span></td><td>Personalized content, query-string ke bahut variants</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize (Page 17)</span>
+    <ul>
+      <li><strong>Redis ~100k ops/s</strong> per node. Single node tabhi tak jab traffic isse neeche ho aur data RAM mein fit ho.</li>
+      <li><strong>Kafka ~100k+ msgs/s</strong> per broker, <strong>~10 MB/s per partition</strong>. Max consumers = partitions.</li>
+      <li><strong>Elasticsearch shard 10-50 GB</strong>.</li>
+      <li><strong>S3: 3,500 write / 5,500 read per prefix per sec</strong>.</li>
+      <li><strong>SSD ~100k IOPS vs HDD ~100 IOPS</strong> (1000x farak).</li>
+      <li><strong>Gbps / 8 = GB/s</strong> (1 Gbps &asymp; 125 MB/s).</li>
+    </ul>
+  </div>
+
+  <div class="box tip"><span class="tag">Order of Magnitude Ladder (ek line mein)</span>
+    <div class="flow">
+      <span class="step">SQL writes ~5k</span><span class="arrow">&lt;</span>
+      <span class="step">SQL reads ~30k</span><span class="arrow">&lt;</span>
+      <span class="step">Redis ~100k</span><span class="arrow">&lt;</span>
+      <span class="step">Kafka ~500k</span>
+    </div>
+    <p>"Sabse dheema = DB write, sabse tez = log (Kafka append)". Isi liye heavy writes pehle Kafka mein daalte hain, DB mein baad mein.</p>
+  </div>
+  <div class="page-foot">Page 17 / 21</div>
+</div>
+
+<!-- ================= PAGE 18: NODE COUNT CALCULATOR ================= -->
+<div class="page" id="p18">
+  <div class="page-head"><span class="pnum">PAGE 18</span><h2>Capacity &rarr; Node Count Calculator</h2></div>
+  <p>Numbers yaad karna kaafi nahi, unse <strong>kitne nodes chahiye</strong> ye nikalna aana chahiye.</p>
+
+  <div class="box memo"><span class="tag">Must Memorize: Node Count Formula</span>
+    <p><code>nodes = ceil( peak QPS &divide; (per-node QPS &times; 0.6) ) + 1 (ya 2) spare</code></p>
+    <ul>
+      <li><strong>0.6</strong> = 60% target utilization. 100% par chalaoge to spike mein latency toot jaayegi.</li>
+      <li><strong>+1 (N+1)</strong>: ek node fail ho to bhi traffic sambhal jaaye. Critical systems ke liye <strong>N+2</strong> ya ek poora AZ bachane ke liye <strong>3 AZ mein 50% headroom</strong>.</li>
+    </ul>
+  </div>
+
+  <h3>Worked Examples</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Scenario</th><th>Calculation</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td><strong>App servers</strong>: peak 30k RPS, node = 3k RPS</td><td>30,000 &divide; (3,000 &times; 0.6) = 16.7 &rarr; 17 + 1</td><td><span class="pill p-c">~18 app servers</span></td></tr>
+      <tr><td><strong>Redis</strong>: 300k cache ops/s, node = 80k</td><td>300,000 &divide; (80,000 &times; 0.6) = 6.25 &rarr; 7</td><td><span class="pill p-c">Redis Cluster ~7-8 shards</span> (+replica har shard ka)</td></tr>
+      <tr><td><strong>SQL reads</strong>: 40k reads/s miss traffic, replica = 20k</td><td>40,000 &divide; (20,000 &times; 0.6) = 3.3 &rarr; 4</td><td><span class="pill p-g">1 primary + 4 replicas</span></td></tr>
+      <tr><td><strong>SQL writes</strong>: 15k writes/s, primary = 5k</td><td>15,000 &divide; (5,000 &times; 0.6) = 5</td><td><span class="pill p-r">~5 shards (sharding trigger!)</span></td></tr>
+      <tr><td><strong>Kafka</strong>: 200 MB/s ingest, partition = 10 MB/s</td><td>200 &divide; 10 = 20 partitions (+headroom &times;1.5)</td><td><span class="pill p-p">~30 partitions, 3+ brokers</span></td></tr>
+      <tr><td><strong>Storage</strong>: 1B events/day &times; 1 KB, 1 year, RF=3</td><td>1 TB/day &times; 365 &times; 3</td><td><span class="pill p-a">~1.1 PB</span> (compression se kam)</td></tr>
+      <tr><td><strong>Bandwidth</strong>: 20k QPS &times; 50 KB response</td><td>20,000 &times; 50 KB = 1 GB/s = 8 Gbps</td><td><span class="pill p-c">CDN zaroori, origin 10 Gbps+</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Cache hit ratio ka DB load par asar</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Read QPS</th><th>Hit ratio</th><th>DB ko jaane wala QPS</th></tr></thead>
+    <tbody>
+      <tr><td>50,000</td><td>80%</td><td><span class="pill p-r">10,000</span></td></tr>
+      <tr><td>50,000</td><td>95%</td><td><span class="pill p-a">2,500</span></td></tr>
+      <tr><td>50,000</td><td>99%</td><td><span class="pill p-g">500</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>DB load = Read QPS &times; (1 &minus; hit ratio)</code>. 80% se 95% jaana = DB load <strong>4x kam</strong>. Isiliye cache tuning ka ROI bahut high hai.</p>
+
+  <div class="box memo"><span class="tag">Must Memorize</span>
+    <ul>
+      <li><strong>Average latency = hit &times; cache_time + (1 &minus; hit) &times; db_time</strong>. 95% hit, cache 1 ms, DB 20 ms &rArr; ~1.95 ms.</li>
+      <li>Utilization <strong>60%</strong>, spare <strong>+1</strong>, sizing <strong>peak</strong> par.</li>
+    </ul>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Jab number nikalte time <strong>SQL write &gt; ~5k/s</strong> aaye, tab sharding/queue ki baat sach mein valid hoti hai. Usse neeche "Kafka + shard" bolna <strong>over-engineering</strong> hai.</p>
+  </div>
+  <div class="page-foot">Page 18 / 21</div>
+</div>
+
+<!-- ================= PAGE 19: CACHING DEEP DIVE ================= -->
+<div class="page" id="p19">
+  <div class="page-head"><span class="pnum">PAGE 19</span><h2>Caching Deep Dive</h2></div>
+
+  <h3>4 Caching Strategies</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Strategy</th><th>Flow</th><th>Best for</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cache-Aside</strong> (lazy)</td><td>App cache check kare &rarr; miss par DB se laaye &rarr; cache mein daale</td><td>Read-heavy, <em>sabse common default</em></td><td>First request slow, stale data</td></tr>
+      <tr><td><strong>Read-Through</strong></td><td>Cache khud DB se load karta hai</td><td>Simple app code</td><td>Cache layer complex</td></tr>
+      <tr><td><strong>Write-Through</strong></td><td>Write cache + DB dono mein sync</td><td>Consistency chahiye, read-after-write</td><td>Write latency badhti hai</td></tr>
+      <tr><td><strong>Write-Back</strong> (behind)</td><td>Cache mein write, DB mein baad mein batch</td><td>Write-heavy, counters</td><td>Cache crash = data loss</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Must Memorize</span>
+    <p><strong>Default = Cache-Aside + TTL.</strong> Paisa/balance = cache mat karo ya write-through + short TTL. Counters/likes = write-back chalega.</p>
+  </div>
+
+  <h3>3 Classic Cache Problems</h3>
+  <div class="grid">
+    <div class="card c5"><h4>Cache Stampede</h4><p>Popular key expire hote hi hazaaron requests DB par. <strong>Fix:</strong> request coalescing / mutex lock, TTL mein random jitter, early refresh.</p></div>
+    <div class="card c3"><h4>Cache Penetration</h4><p>Aisi key jo exist hi nahi karti (attack ya bug), har baar DB hit. <strong>Fix:</strong> null value cache karo (short TTL), Bloom filter.</p></div>
+    <div class="card c4"><h4>Hot Key</h4><p>Ek celebrity key ek Redis node ko choke kare. <strong>Fix:</strong> local in-process L1 cache, key salting (<code>key#1..N</code>), replicas.</p></div>
+  </div>
+
+  <h3>Eviction &amp; Invalidation</h3>
+  <ul>
+    <li><strong>LRU</strong> (Least Recently Used) = default choice. <strong>LFU</strong> = jab kuch keys hamesha popular hon.</li>
+    <li><strong>TTL</strong> hamesha lagao. Bina TTL ke cache dheere dheere stale + full ho jaata hai.</li>
+    <li>"There are only two hard things: cache invalidation and naming things." Invalidate on write (delete key), update nahi.</li>
+  </ul>
+
+  <h3>Cache layers (user se DB tak)</h3>
+  <div class="flow">
+    <span class="step">Browser</span><span class="arrow">&rarr;</span>
+    <span class="step">CDN</span><span class="arrow">&rarr;</span>
+    <span class="step">API Gateway</span><span class="arrow">&rarr;</span>
+    <span class="step">App local (L1)</span><span class="arrow">&rarr;</span>
+    <span class="step">Redis (L2)</span><span class="arrow">&rarr;</span>
+    <span class="step">DB buffer pool</span>
+  </div>
+
+  <div class="box memo"><span class="tag">Must Memorize (Mnemonic)</span>
+    <div class="mnemonic">S-P-H</div>
+    <p><strong>S</strong>tampede, <strong>P</strong>enetration, <strong>H</strong>ot-key. Fix yaad rakho: <em>Lock+Jitter, Null+Bloom, L1+Salt</em>.</p>
+  </div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Cache sirf <strong>speed</strong> nahi, <strong>DB ki jaan bachata hai</strong>. Isliye hit ratio monitor karo. 95% se neeche gira to DB par sudden load aa sakta hai. Cache fail ho jaaye to bhi system survive kare (DB capacity plan mein cache-miss scenario rakho).</p>
+  </div>
+  <div class="page-foot">Page 19 / 21</div>
+</div>
+
+<!-- ================= PAGE 20: DB CHOICE, SHARDING, CASE STUDIES ================= -->
+<div class="page" id="p20">
+  <div class="page-head"><span class="pnum">PAGE 20</span><h2>DB Choice, Sharding &amp; Mini Case Studies</h2></div>
+
+  <h3>Kaunsa database kab?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Need</th><th>Choose</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Transactions, joins, relations</td><td><strong>SQL (RDBMS)</strong></td><td>PostgreSQL, MySQL</td></tr>
+      <tr><td>Key-based lookup, huge scale, low latency</td><td><strong>Key-Value / Wide-Column</strong></td><td>DynamoDB, Cassandra</td></tr>
+      <tr><td>Flexible documents</td><td><strong>Document DB</strong></td><td>MongoDB</td></tr>
+      <tr><td>Full-text search, filters</td><td><strong>Search engine</strong></td><td>Elasticsearch / OpenSearch</td></tr>
+      <tr><td>Relationships / graph traversal</td><td><strong>Graph DB</strong></td><td>Neo4j</td></tr>
+      <tr><td>Time-series / metrics</td><td><strong>Time-series DB</strong></td><td>InfluxDB, Timescale</td></tr>
+      <tr><td>Big analytics (OLAP)</td><td><strong>Warehouse</strong></td><td>ClickHouse, BigQuery, Redshift</td></tr>
+      <tr><td>Files / images / video</td><td><strong>Object store</strong></td><td>S3</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Sharding: 4 baatein yaad rakho</h3>
+  <ul>
+    <li><strong>Shard key</strong> aisi chuno jo traffic <em>evenly</em> baante (high cardinality). <code>user_id</code> acchi, <code>country</code> buri (hot shard).</li>
+    <li><strong>Hash sharding</strong> = even distribution. <strong>Range sharding</strong> = range queries easy, par hot-spot risk.</li>
+    <li><strong>Consistent hashing</strong> = node add/remove par kam data move.</li>
+    <li>Shard ke baad <strong>cross-shard joins/transactions</strong> mehange ya impossible. Access pattern pehle socho.</li>
+  </ul>
+  <div class="box memo"><span class="tag">Must Memorize</span>
+    <p><strong>Sharding triggers:</strong> (1) write QPS &gt; ~5-10k/s ek primary par, (2) data &gt; ~2-5 TB, (3) working set RAM se bahut bada. Inme se koi nahi? Shard mat karo.</p>
+  </div>
+
+  <h3>Mini Case Studies (NFR &rarr; Design)</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>System</th><th>Key NFR</th><th>Design ka core</th></tr></thead>
+    <tbody>
+      <tr><td><strong>URL Shortener</strong></td><td>Read:Write 100:1, P99 &lt; 50 ms, 99.99%</td><td>Redis cache-first, KV store, CDN, base62 ID generator</td></tr>
+      <tr><td><strong>Chat (WhatsApp-like)</strong></td><td>Delivery &lt; 200 ms, ordering per chat, offline support</td><td>WebSocket gateways, Kafka, per-chat partition key, Cassandra, push notification</td></tr>
+      <tr><td><strong>Social Feed</strong></td><td>Feed P99 &lt; 200 ms, eventual OK</td><td>Fan-out-on-write (celebrity ke liye fan-out-on-read hybrid), Redis timelines</td></tr>
+      <tr><td><strong>Payments</strong></td><td>Strong consistency, no double charge, audit</td><td>ACID DB, idempotency keys, ledger (append-only), reconciliation</td></tr>
+      <tr><td><strong>Video Streaming</strong></td><td>Start &lt; 2 s, huge bandwidth</td><td>CDN, transcoding pipeline (async), adaptive bitrate, object store</td></tr>
+      <tr><td><strong>Rate Limiter</strong></td><td>&lt; 5 ms overhead, distributed</td><td>Redis token bucket / sliding window (atomic Lua), local pre-check</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box decide"><span class="tag">Decisive Thought</span>
+    <p>Database choice <strong>access pattern</strong> se hota hai, hype se nahi. Pehle likho "kaun si queries chalengi", phir DB chuno.</p>
+  </div>
+  <div class="page-foot">Page 20 / 21</div>
+</div>
+
+<!-- ================= PAGE 21: FLASHCARDS ================= -->
+<div class="page" id="p21">
+  <div class="page-head"><span class="pnum">PAGE 21</span><h2>Flashcards: Khud Ko Test Karo</h2></div>
+  <p>Pehle jawab dhako (haath se), phir match karo. Jo galat ho, us page par wapas jao.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th style="width:5%">#</th><th style="width:52%">Sawal</th><th>Jawab (Page)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>1 din mein kitne seconds (approx)?</td><td>~100,000 (10<sup>5</sup>). Req/day &divide; 10<sup>5</sup> = QPS (P4)</td></tr>
+      <tr><td>2</td><td>10M requests/day ka average aur peak QPS?</td><td>~120 avg, ~360 peak (&times;3) (P4)</td></tr>
+      <tr><td>3</td><td>RAM vs SSD vs same-DC hop vs cross-region?</td><td>100 ns, 100 &micro;s, 0.5-1 ms, ~100 ms (P3)</td></tr>
+      <tr><td>4</td><td>Ek app server kitne RPS?</td><td>~1k-5k (P16)</td></tr>
+      <tr><td>5</td><td>SQL reads vs writes per node?</td><td>~10k-50k reads/s, ~1k-10k writes/s (P16)</td></tr>
+      <tr><td>6</td><td>Redis single node ops/s?</td><td>~50k-100k (P17)</td></tr>
+      <tr><td>7</td><td>Kafka partition limit kya decide karta hai?</td><td>Max consumer parallelism = partitions; ~10 MB/s per partition (P17)</td></tr>
+      <tr><td>8</td><td>Node count formula?</td><td>ceil(peak &divide; (per-node &times; 0.6)) + 1 (P18)</td></tr>
+      <tr><td>9</td><td>99.9% / 99.99% / 99.999% ka yearly downtime?</td><td>~9 hr / ~52 min / ~5 min (P10)</td></tr>
+      <tr><td>10</td><td>Latency &lt;10ms / &lt;100ms / &lt;500ms / &gt;1s ka design?</td><td>RAM / Cache-first / Indexed DB / Async (P6)</td></tr>
+      <tr><td>11</td><td>Money vs feed: CP ya AP?</td><td>Money = CP strong; Feed = AP eventual (P11)</td></tr>
+      <tr><td>12</td><td>Cache ki 3 problems aur fix?</td><td>Stampede (lock+jitter), Penetration (null+Bloom), Hot-key (L1+salt) (P19)</td></tr>
+      <tr><td>13</td><td>Sharding kab? Shard key kaisi?</td><td>Write &gt; ~5-10k/s ya data TB+; high-cardinality, even key (P20)</td></tr>
+      <tr><td>14</td><td>Retry mein kaunsi do cheezein zaroori?</td><td>Exponential backoff + jitter (+ idempotency) (P12)</td></tr>
+      <tr><td>15</td><td>Scaling order (sasta pehle)?</td><td>Index &rarr; Cache &rarr; Vertical &rarr; Replicas &rarr; Horizontal app &rarr; Queue &rarr; Shard &rarr; Multi-region (P9)</td></tr>
+      <tr><td>16</td><td>8 NFR mnemonic?</td><td>L-T-A-C-D-S-O-C (P2)</td></tr>
+      <tr><td>17</td><td>RPO aur RTO?</td><td>RPO = kitna data loss; RTO = kitni der mein recovery (P13)</td></tr>
+      <tr><td>18</td><td>Cache hit 80% se 95% par DB load?</td><td>4x kam (10k &rarr; 2.5k at 50k QPS) (P18)</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="box memo"><span class="tag">Scoring</span>
+    <p><strong>16-18 sahi</strong> = interview ready. <strong>11-15</strong> = Page 16-18 dobara padho. <strong>&lt; 11</strong> = Page 2-4 se shuru karo.</p>
+  </div>
+  <div class="page-foot">Page 21 / 21</div>
+</div>
+
+<footer>System Design Reference Guide &bull; NFR, Latency Targets &amp; QPS Scaling Architecture &bull; Hinglish Edition</footer>
+</div>
+</body>
+</html>

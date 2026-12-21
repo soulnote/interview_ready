@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot SDE Interview Q&A (Hinglish) - Last Night Revision</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#17213a;--text:#e6edf7;--muted:#93a4c3;--accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--cyan:#22d3ee;--border:#26314d;--code:#0a1122}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+[id]{scroll-margin-top:70px}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 60px}
+h1{font-size:2rem;margin:.6em 0 .2em}h2{font-size:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.3em;margin:1.8em 0 .6em}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--panel2);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:12px 14px;overflow:auto;font-size:13.5px;line-height:1.5}
+pre code{background:none;padding:0}
+.bar{position:sticky;top:0;z-index:50;background:rgba(11,16,32,.97);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar input{flex:1 1 260px;padding:9px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:15px}
+.bar select,.bar button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;cursor:pointer}
+.box{border:1px solid var(--border);border-left:4px solid var(--accent);background:var(--panel);border-radius:10px;padding:10px 14px;margin:12px 0}
+.box.tip{border-left-color:var(--warn)}.box.ok{border-left-color:var(--ok)}
+.box>:first-child{margin-top:0}.box>:last-child{margin-bottom:0}
+details.qa{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin:10px 0;padding:0 14px}
+details.qa>summary{cursor:pointer;padding:11px 0;font-weight:600;color:#dbe7ff;list-style:none}
+details.qa>summary::-webkit-details-marker{display:none}
+details.qa>summary::before{content:"Q. ";color:var(--cyan)}
+details.qa[open]>summary{border-bottom:1px dashed var(--border);margin-bottom:8px}
+details.qa .a{padding:2px 0 12px}details.qa .a p{margin:.4em 0}
+.hot{color:var(--warn);font-size:.8em;margin-left:6px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:8px 0;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--panel2);color:#cfe0ff}
+.hidden{display:none!important}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--border);border-radius:99px;padding:2px 10px;margin:2px;font-size:13px}
+ul,ol{padding-left:22px}li{margin:3px 0}
+@media print{.bar{display:none}body{background:#fff;color:#000}details.qa{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <input id="q" type="search" placeholder="Search karo: transactional, JWT, N+1, circular, bean scope ...">
+  <select id="jump"><option value="">Section par jao...</option></select>
+  <button id="openAll">Sab kholo</button><button id="closeAll">Sab band</button>
+  <span id="count" style="color:var(--muted);font-size:13px"></span>
+</div>
+<div class="wrap">
+<h1>Spring Boot SDE Interview: Q&amp;A (Hinglish)</h1>
+<p style="color:var(--muted)">~100 questions, short crisp answers, code ke saath. Kal ke interview ke liye: pehle "Kal ke liye plan" padho, phir <span class="hot">&#128293; hot</span> wale sawal, phir baaki.</p>
+
+<section id="s-plan">
+<h2>0. Kal ke liye plan (aaj raat)</h2>
+<div class="box tip"><b>Time kam hai to ye order (3-4 ghante):</b>
+<ol>
+<li><b>45 min:</b> Section 1-2 ke &#128293; sawal (IoC/DI, beans, auto-configuration, profiles).</li>
+<li><b>60 min:</b> Section 3-4 (REST + JPA/@Transactional/N+1). Yahi sabse zyada poochha jaata hai.</li>
+<li><b>30 min:</b> Section 5-6 (Security/JWT, AOP) + Section 8 (Testing).</li>
+<li><b>40 min:</b> Section 7 (Microservices) + Section 10 (scenario questions).</li>
+<li><b>20 min:</b> Section 12 (cheat sheet) aur apna project 2 minute mein bolne ki practice.</li>
+</ol></div>
+<div class="box"><b>Jawab dene ka format (60-90 second):</b>
+<ol>
+<li><b>Definition</b> 1 line mein.</li><li><b>Kyun / kab</b> use hota hai.</li><li><b>Example</b> ya apne project ka use.</li><li><b>Trade-off / pitfall</b> ek line mein (ye SDE-2 jaisa lagta hai).</li>
+</ol>
+Nahi aata to bolo: "Is par mera hands-on experience kam hai, par meri understanding ye hai..." Bluff mat karo.</div>
+<div class="box ok"><b>Top 15 jo almost har interview mein aate hain:</b>
+<span class="pill">IoC/DI</span><span class="pill">Constructor injection</span><span class="pill">Bean scopes</span><span class="pill">Auto-configuration</span><span class="pill">@SpringBootApplication</span><span class="pill">@RestController flow</span><span class="pill">Exception handling</span><span class="pill">@Transactional</span><span class="pill">N+1</span><span class="pill">Lazy vs Eager</span><span class="pill">JPA relationships</span><span class="pill">JWT security flow</span><span class="pill">Profiles</span><span class="pill">Microservices patterns</span><span class="pill">Circuit breaker</span></div>
+</section>
+
+<section id="s-core">
+<h2>1. Spring Core (IoC, DI, Beans)</h2>
+
+<details class="qa" open><summary>Spring aur Spring Boot mein kya farak hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>Spring Framework</b> ek bada ecosystem hai: IoC container, DI, AOP, MVC, transactions, data access. Isme config aur dependency versions khud manage karne padte hain.</p>
+<p><b>Spring Boot</b> Spring ke upar <b>opinionated defaults</b> deta hai: auto-configuration, starter dependencies, embedded server (Tomcat), actuator. Matlab bas <code>java -jar</code> se run, boilerplate config kam.</p>
+<p><b>Ek line mein:</b> Spring = toolbox, Spring Boot = ready-to-use workshop.</p></div></details>
+
+<details class="qa"><summary>IoC aur Dependency Injection kya hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>IoC:</b> objects banane aur unki dependencies jodne ka control tumhare code se hata kar framework (Spring container) ko de diya jaata hai. <b>DI</b> IoC ko implement karne ka tareeka hai: class apni dependency khud <code>new</code> nahi karti, container inject karta hai.</p>
+<pre><code>// Bina DI: tight coupling
+class OrderService { private PaymentGateway pg = new RazorpayGateway(); }
+
+// DI: loose coupling, test mein fake pass kar sakte ho
+@Service
+class OrderService {
+    private final PaymentGateway pg;
+    OrderService(PaymentGateway pg) { this.pg = pg; }   // constructor injection
+}</code></pre>
+<p><b>Faayde:</b> loose coupling, easy testing (mock inject), implementation swap bina code badle.</p></div></details>
+
+<details class="qa"><summary>DI ke types? Constructor injection kyun best hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Teen types: <b>constructor</b>, <b>setter</b>, <b>field</b> (<code>@Autowired</code> field par).</p>
+<table><tr><th>Type</th><th>Pros</th><th>Cons</th></tr>
+<tr><td>Constructor</td><td>Fields <code>final</code> (immutable), missing dependency par startup par hi fail, test mein easily <code>new</code>, circular dependency jaldi pakdi jaati hai</td><td>Bahut params = class bahut kuch kar rahi hai (SRP smell)</td></tr>
+<tr><td>Setter</td><td>Optional dependencies</td><td>Object half-initialized reh sakta hai</td></tr>
+<tr><td>Field</td><td>Kam code</td><td>Test mein Spring/reflection chahiye, final nahi, hidden dependencies</td></tr></table>
+<p><b>Answer:</b> "Main constructor injection use karta hoon; single constructor ho to <code>@Autowired</code> likhna bhi zaroori nahi."</p></div></details>
+
+<details class="qa"><summary>@Component, @Service, @Repository, @Controller mein kya farak hai?</summary><div class="a">
+<p>Sab <b>stereotype</b> annotations (<code>@Component</code> ke specializations) jo class ko bean banate hain. Farak semantic + thoda extra behaviour:</p>
+<ul><li><code>@Service</code>: business logic layer (intent).</li>
+<li><code>@Repository</code>: data layer; persistence exceptions ko <code>DataAccessException</code> mein translate karta hai.</li>
+<li><code>@Controller</code>/<code>@RestController</code>: web layer; request mappings detect hoti hain.</li></ul></div></details>
+
+<details class="qa"><summary>@Bean aur @Component mein farak? <span class="hot">&#128293;</span></summary><div class="a">
+<p><code>@Component</code> <b>class level</b>, component scan se auto-detect. <code>@Bean</code> <b>method level</b> (<code>@Configuration</code> class mein), tum khud object banate ho. <b>@Bean kab:</b> third-party class (<code>RestTemplate</code>, <code>ObjectMapper</code>) jiska source badal nahi sakte, ya custom creation logic.</p>
+<pre><code>@Configuration
+class AppConfig {
+    @Bean RestTemplate restTemplate(RestTemplateBuilder b) { return b.setConnectTimeout(Duration.ofSeconds(2)).build(); }
+}</code></pre></div></details>
+
+<details class="qa"><summary>Bean scopes? Default kya hai? <span class="hot">&#128293;</span></summary><div class="a">
+<table><tr><th>Scope</th><th>Matlab</th></tr>
+<tr><td><b>singleton</b> (default)</td><td>Container mein ek hi instance</td></tr>
+<tr><td>prototype</td><td>Har baar naya instance</td></tr>
+<tr><td>request / session</td><td>Har HTTP request / session ke liye ek (web)</td></tr>
+<tr><td>application / websocket</td><td>ServletContext / WebSocket session</td></tr></table>
+<p><b>Pitfall:</b> singleton mein prototype inject karoge to wo sirf ek baar inject hota hai. Fix: <code>ObjectProvider&lt;T&gt;</code>, <code>@Lookup</code>, ya scoped proxy.</p></div></details>
+
+<details class="qa"><summary>Singleton bean thread-safe hota hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>Nahi, automatically nahi.</b> Ek instance sab threads share karte hain; mutable instance fields par race ho sakti hai. <b>Best practice:</b> beans <b>stateless</b> rakho (request data method params/local variables mein). Shared state chahiye to <code>AtomicInteger</code>, <code>ConcurrentHashMap</code> ya synchronization.</p></div></details>
+
+<details class="qa"><summary>Bean lifecycle explain karo. <span class="hot">&#128293;</span></summary><div class="a">
+<ol><li>Bean definition load.</li><li>Instantiate (constructor).</li><li>Dependencies inject.</li><li><code>Aware</code> callbacks.</li><li><code>BeanPostProcessor</code> before-init.</li>
+<li>Init: <code>@PostConstruct</code> &rarr; <code>afterPropertiesSet()</code> &rarr; custom init method.</li>
+<li><code>postProcessAfterInitialization</code> (AOP proxies yahin ban jaati hain).</li><li>Bean ready.</li><li>Shutdown: <code>@PreDestroy</code> &rarr; <code>destroy()</code>.</li></ol>
+<pre><code>@Component class CacheWarmer {
+    @PostConstruct void init()   { /* startup par cache load */ }
+    @PreDestroy   void cleanup() { /* resources close */ }
+}</code></pre></div></details>
+
+<details class="qa"><summary>@Autowired, @Qualifier, @Primary kab?</summary><div class="a">
+<p>Ek interface ke 2 implementations hon to <code>NoUniqueBeanDefinitionException</code>. <code>@Primary</code> = default bean. <code>@Qualifier("smsSender")</code> = injection point par specific bean. Ya <code>List&lt;Sender&gt;</code> / <code>Map&lt;String, Sender&gt;</code> inject karke sab implementations (Strategy pattern).</p></div></details>
+
+<details class="qa"><summary>Circular dependency kya hai, kaise solve? <span class="hot">&#128293;</span></summary><div class="a">
+<p>A, B par depend karta hai aur B, A par. Constructor injection mein <code>BeanCurrentlyInCreationException</code>; Boot 2.6+ mein circular references by default band.</p>
+<ul><li><b>Design fix (best):</b> common logic teesri class mein, ya event use karo.</li>
+<li><code>@Lazy</code> injection point par (proxy inject hota hai).</li>
+<li>Setter injection / <code>spring.main.allow-circular-references=true</code> (recommended nahi).</li></ul></div></details>
+
+<details class="qa"><summary>BeanFactory vs ApplicationContext?</summary><div class="a">
+<p>BeanFactory basic container (lazy). ApplicationContext superset: eager singletons, events, i18n, AOP integration, environment/profiles. Practically hamesha ApplicationContext.</p></div></details>
+
+<details class="qa"><summary>@Value vs @ConfigurationProperties?</summary><div class="a">
+<p><code>@Value("${app.timeout}")</code> ek property ke liye. <code>@ConfigurationProperties(prefix="app")</code> property group ko typed object mein bind karta hai, <code>@Validated</code> validation, relaxed binding. Kai related properties ho to <code>@ConfigurationProperties</code>.</p>
+<pre><code>@ConfigurationProperties(prefix = "payment")
+public record PaymentProps(String url, Duration timeout, int maxRetries) {}</code></pre></div></details>
+
+<details class="qa"><summary>@Configuration aur @ComponentScan?</summary><div class="a">
+<p><code>@Configuration</code>: class mein <code>@Bean</code> methods, bean definitions ka source. <code>@ComponentScan</code>: packages mein stereotype classes dhoondh kar register. <code>@SpringBootApplication</code> main class ke package aur sub-packages scan karta hai, isliye main class root package mein rakho.</p></div></details>
+</section>
+
+<section id="s-boot">
+<h2>2. Spring Boot Basics</h2>
+
+<details class="qa" open><summary>@SpringBootApplication kya hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Teen annotations ka combo: <code>@SpringBootConfiguration</code> (= <code>@Configuration</code>), <code>@EnableAutoConfiguration</code>, <code>@ComponentScan</code>.</p>
+<pre><code>@SpringBootApplication
+public class App { public static void main(String[] a) { SpringApplication.run(App.class, a); } }</code></pre></div></details>
+
+<details class="qa"><summary>Auto-configuration kaise kaam karti hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Startup par <code>@EnableAutoConfiguration</code> auto-configuration classes ki list load karta hai (Boot 2.7+/3: <code>META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports</code>, pehle <code>spring.factories</code>). Har class <b>conditional</b>:</p>
+<ul><li><code>@ConditionalOnClass</code>: classpath mein class ho to.</li><li><code>@ConditionalOnMissingBean</code>: tumne apna bean nahi diya to default.</li><li><code>@ConditionalOnProperty</code>: property set ho to.</li></ul>
+<p><b>Example:</b> <code>spring-boot-starter-web</code> classpath par to <code>DispatcherServlet</code> + embedded Tomcat; datasource URL di to <code>HikariDataSource</code>. <b>Override:</b> apna bean do ya <code>exclude</code>. <b>Debug:</b> <code>--debug</code> se conditions report.</p></div></details>
+
+<details class="qa"><summary>Starters kya hote hain?</summary><div class="a">
+<p>Curated dependency bundles. <code>starter-web</code> = MVC + Jackson + Tomcat; <code>starter-data-jpa</code> = Hibernate + Spring Data JPA + Hikari. Compatible versions Boot (BOM) manage karta hai.</p></div></details>
+
+<details class="qa"><summary>properties vs yml? Property precedence? Profiles? <span class="hot">&#128293;</span></summary><div class="a">
+<p>yml hierarchical, properties flat. Precedence (high &rarr; low, roughly): <b>command-line args &gt; OS env vars &gt; <code>application-{profile}.yml</code> &gt; <code>application.yml</code> &gt; defaults</b>.</p>
+<pre><code>java -jar app.jar --spring.profiles.active=prod     # ya SPRING_PROFILES_ACTIVE=prod
+@Profile("dev") @Bean DataSource h2() {...}          // sirf dev mein</code></pre>
+<p><b>Secrets</b> file mein commit mat karo: env vars / secret manager / Vault.</p></div></details>
+
+<details class="qa"><summary>Embedded server? Tomcat ki jagah Jetty?</summary><div class="a">
+<p>Boot server app ke andar chalata hai (default Tomcat), <code>java -jar</code> se run. Jetty: <code>starter-tomcat</code> exclude, <code>starter-jetty</code> add. Port: <code>server.port=8081</code>.</p></div></details>
+
+<details class="qa"><summary>Actuator kya hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Production monitoring endpoints: <code>/actuator/health</code> (liveness/readiness for Kubernetes), <code>metrics</code>, <code>info</code>, <code>loggers</code> (runtime log level), <code>threaddump</code>, <code>heapdump</code>, <code>prometheus</code>.</p>
+<pre><code>management.endpoints.web.exposure.include=health,info,metrics,prometheus
+management.endpoint.health.show-details=when-authorized</code></pre>
+<p>Sensitive endpoints (<code>env</code>, <code>heapdump</code>) internet par expose mat karo.</p></div></details>
+
+<details class="qa"><summary>CommandLineRunner vs @PostConstruct?</summary><div class="a">
+<p>Runner startup ke baad (context ready) chalta hai; <code>ApplicationRunner</code> parsed args deta hai. <code>@PostConstruct</code> bean init ke time (context abhi poora ready nahi), isliye heavy startup logic Runner mein.</p></div></details>
+
+<details class="qa"><summary>Spring Boot 3 mein kya badla? <span class="hot">&#128293;</span></summary><div class="a">
+<ul><li><b>Java 17</b> minimum.</li><li><b>Jakarta EE:</b> <code>javax.*</code> &rarr; <code>jakarta.*</code>.</li>
+<li>Spring Framework 6, Spring Security 6 (<code>SecurityFilterChain</code> bean, <code>WebSecurityConfigurerAdapter</code> gaya).</li>
+<li>GraalVM native image, Micrometer Tracing (Sleuth replace), <code>ProblemDetail</code> (RFC 7807).</li>
+<li>Boot 3.2+: virtual threads (Java 21), <code>RestClient</code>.</li></ul></div></details>
+
+<details class="qa"><summary>Graceful shutdown aur deployment?</summary><div class="a">
+<p><code>server.shutdown=graceful</code> + <code>spring.lifecycle.timeout-per-shutdown-phase=30s</code>. Deploy: fat jar ya Docker image (<code>spring-boot:build-image</code>), Kubernetes/ECS; config env vars se, probes actuator se.</p></div></details>
+</section>
+
+<section id="s-rest">
+<h2>3. REST APIs / Spring MVC</h2>
+
+<details class="qa" open><summary>@Controller vs @RestController? <span class="hot">&#128293;</span></summary><div class="a">
+<p><code>@RestController = @Controller + @ResponseBody</code>: return value seedha response body (JSON via Jackson).</p>
+<pre><code>@RestController
+@RequestMapping("/api/v1/users")
+class UserController {
+    private final UserService service;
+    UserController(UserService service) { this.service = service; }
+
+    @GetMapping("/{id}") ResponseEntity&lt;UserDto&gt; get(@PathVariable Long id) { return ResponseEntity.ok(service.get(id)); }
+    @PostMapping ResponseEntity&lt;UserDto&gt; create(@Valid @RequestBody CreateUserRequest r) {
+        UserDto u = service.create(r);
+        return ResponseEntity.created(URI.create("/api/v1/users/" + u.id())).body(u);   // 201 + Location
+    }
+}</code></pre></div></details>
+
+<details class="qa"><summary>@RequestParam vs @PathVariable vs @RequestBody?</summary><div class="a">
+<ul><li><code>@PathVariable</code>: <code>/users/{id}</code>.</li><li><code>@RequestParam</code>: query string <code>?role=admin</code> (optional/default).</li><li><code>@RequestBody</code>: JSON body ko object mein.</li><li><code>@RequestHeader</code>, <code>@CookieValue</code>.</li></ul></div></details>
+
+<details class="qa"><summary>Request ka flow (DispatcherServlet). <span class="hot">&#128293;</span></summary><div class="a">
+<ol><li>Client &rarr; embedded Tomcat &rarr; <b>Servlet Filters</b> (security, logging).</li><li><b>DispatcherServlet</b> (front controller).</li><li><b>HandlerMapping</b> se controller method.</li><li>Interceptors <code>preHandle</code>.</li><li><b>HandlerAdapter</b> arguments resolve (<code>@RequestBody</code> &rarr; Jackson).</li><li>Controller &rarr; Service &rarr; Repository.</li><li>Return value &rarr; JSON response. Exceptions <code>@ControllerAdvice</code> handle karta hai.</li></ol></div></details>
+
+<details class="qa"><summary>Filter vs Interceptor?</summary><div class="a">
+<table><tr><th></th><th>Filter</th><th>Interceptor</th></tr>
+<tr><td>Level</td><td>Servlet container (DispatcherServlet se pehle)</td><td>Spring MVC (handler ke around)</td></tr>
+<tr><td>Access</td><td>Raw request/response</td><td>Handler info bhi (<code>preHandle/postHandle/afterCompletion</code>)</td></tr>
+<tr><td>Use</td><td>JWT/security, CORS, logging</td><td>Audit, timing, per-controller checks</td></tr></table></div></details>
+
+<details class="qa"><summary>Global exception handling kaise? <span class="hot">&#128293;</span></summary><div class="a">
+<p><code>@RestControllerAdvice</code> + <code>@ExceptionHandler</code>: ek jagah consistent error response.</p>
+<pre><code>@RestControllerAdvice
+class GlobalExceptionHandler {
+    record ApiError(int status, String message, Instant time) {}
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    ResponseEntity&lt;ApiError&gt; notFound(ResourceNotFoundException e) {
+        return ResponseEntity.status(404).body(new ApiError(404, e.getMessage(), Instant.now()));
+    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)           // @Valid fail
+    ResponseEntity&lt;Map&lt;String,String&gt;&gt; invalid(MethodArgumentNotValidException e) {
+        Map&lt;String,String&gt; errs = new HashMap&lt;&gt;();
+        e.getBindingResult().getFieldErrors().forEach(f -&gt; errs.put(f.getField(), f.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(errs);
+    }
+    @ExceptionHandler(Exception.class)                                  // catch-all: internal details leak mat karo
+    ResponseEntity&lt;ApiError&gt; generic(Exception e) {
+        return ResponseEntity.status(500).body(new ApiError(500, "Internal error", Instant.now()));
+    }
+}</code></pre></div></details>
+
+<details class="qa"><summary>Validation kaise karte hain?</summary><div class="a">
+<pre><code>public record CreateUserRequest(@NotBlank String name, @Email @NotBlank String email, @Min(18) int age) {}
+@PostMapping ResponseEntity&lt;?&gt; create(@Valid @RequestBody CreateUserRequest r) {...}</code></pre>
+<p>Fail par <code>MethodArgumentNotValidException</code> &rarr; 400. Path/query params ke liye class par <code>@Validated</code>. Custom rule: <code>@Constraint</code> + <code>ConstraintValidator</code>.</p></div></details>
+
+<details class="qa"><summary>DTO vs Entity? Entity directly return kyun nahi? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Entity DB structure hai, DTO API contract. Entity return karne ke problems: sensitive fields leak, lazy-loading exceptions/extra queries, bidirectional relation par infinite JSON recursion, DB change = API break, over-posting. DTO + mapper (MapStruct) use karo.</p></div></details>
+
+<details class="qa"><summary>PUT vs PATCH vs POST? Idempotency? <span class="hot">&#128293;</span></summary><div class="a">
+<table><tr><th>Method</th><th>Use</th><th>Idempotent?</th></tr>
+<tr><td>GET</td><td>Read</td><td>Haan</td></tr><tr><td>POST</td><td>Create/action</td><td>Nahi</td></tr>
+<tr><td>PUT</td><td>Poora replace</td><td>Haan</td></tr><tr><td>PATCH</td><td>Partial update</td><td>Design par depend</td></tr>
+<tr><td>DELETE</td><td>Delete</td><td>Haan</td></tr></table>
+<p>Payment POST ko idempotent banane ke liye <b>Idempotency-Key</b> + DB unique constraint.</p></div></details>
+
+<details class="qa"><summary>Common HTTP status codes?</summary><div class="a">
+<p><b>200</b> OK, <b>201</b> Created, <b>204</b> No Content, <b>400</b> bad input, <b>401</b> unauthenticated, <b>403</b> forbidden, <b>404</b> not found, <b>409</b> conflict, <b>422</b> unprocessable, <b>429</b> rate limit, <b>500</b> server bug, <b>502/503/504</b> gateway/unavailable/timeout.</p></div></details>
+
+<details class="qa"><summary>Pagination aur sorting?</summary><div class="a">
+<pre><code>@GetMapping Page&lt;UserDto&gt; list(@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable p) {
+    return repo.findAll(p).map(mapper::toDto);
+}
+// /users?page=0&amp;size=20&amp;sort=name,asc</code></pre>
+<p>Page size cap karo. Bade offsets par slow: keyset pagination (<code>WHERE id &gt; :last ORDER BY id LIMIT n</code>).</p></div></details>
+
+<details class="qa"><summary>RestTemplate vs WebClient vs RestClient vs Feign?</summary><div class="a">
+<ul><li><b>RestTemplate:</b> blocking, maintenance mode.</li><li><b>WebClient:</b> non-blocking/reactive.</li><li><b>RestClient</b> (Boot 3.2): modern fluent blocking client.</li><li><b>OpenFeign:</b> declarative interface, microservices mein popular.</li></ul>
+<p>Sab par connect/read timeouts set karo.</p></div></details>
+
+<details class="qa"><summary>CORS kya hai? API versioning?</summary><div class="a">
+<p>CORS: browser same-origin policy; alag origin se call ke liye server <code>Access-Control-Allow-*</code> deta hai (preflight <code>OPTIONS</code>). Spring: <code>@CrossOrigin</code> ya global <code>addCorsMappings</code>; production mein specific origins. Sirf browser mein hota hai. <b>Versioning:</b> URI (<code>/api/v1</code>) sabse common, ya header/media type.</p></div></details>
+</section>
+
+<section id="s-jpa">
+<h2>4. Spring Data JPA / Hibernate / Transactions</h2>
+
+<details class="qa" open><summary>JPA, Hibernate, Spring Data JPA mein farak? <span class="hot">&#128293;</span></summary><div class="a">
+<ul><li><b>JPA:</b> specification.</li><li><b>Hibernate:</b> JPA ki popular implementation.</li><li><b>Spring Data JPA:</b> upar abstraction: repository interfaces, derived queries, pagination.</li></ul></div></details>
+
+<details class="qa"><summary>Repository interfaces aur derived queries?</summary><div class="a">
+<p><code>CrudRepository</code> basic CRUD; <code>JpaRepository</code> = + paging/sorting/flush.</p>
+<pre><code>interface UserRepo extends JpaRepository&lt;User, Long&gt; {
+    Optional&lt;User&gt; findByEmail(String email);
+    List&lt;User&gt; findByStatusAndCreatedAtAfter(Status s, Instant t);
+    boolean existsByEmail(String email);
+    @Query("select u from User u where u.name like %:q%") List&lt;User&gt; search(@Param("q") String q);
+}</code></pre></div></details>
+
+<details class="qa"><summary>Entity mapping aur relationships. <span class="hot">&#128293;</span></summary><div class="a">
+<pre><code>@Entity @Table(name = "orders")
+public class Order {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "customer_id")     // owning side: FK yahan
+    private Customer customer;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)   // inverse side
+    private List&lt;OrderItem&gt; items = new ArrayList&lt;&gt;();
+
+    @Enumerated(EnumType.STRING) private OrderStatus status;   // ORDINAL nahi
+    @Version private Long version;                              // optimistic locking
+}</code></pre>
+<ul><li><b>mappedBy:</b> relation ka owner dusri taraf (FK wahan).</li><li><b>cascade:</b> parent operation child par bhi.</li><li><b>orphanRemoval:</b> collection se hataya child DB se delete.</li></ul></div></details>
+
+<details class="qa"><summary>Lazy vs Eager? LazyInitializationException? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>LAZY:</b> access par load. <b>EAGER:</b> turant. Defaults: <code>@ManyToOne/@OneToOne</code> EAGER, <code>@OneToMany/@ManyToMany</code> LAZY. Best practice: sab LAZY, zaroorat par explicit fetch (join fetch/EntityGraph).</p>
+<p><b>LazyInitializationException:</b> session band hone ke baad lazy field access. Fix: <code>@Transactional</code> ke andar access, <code>join fetch</code>, DTO projection. <code>open-in-view</code> (default true) isko mask karta hai par connection request-long pakadta hai; production mein <code>spring.jpa.open-in-view=false</code>.</p></div></details>
+
+<details class="qa"><summary>N+1 problem aur fix? <span class="hot">&#128293;</span></summary><div class="a">
+<p>1 query parent list ki, phir har parent ke liye 1 query child ki.</p>
+<pre><code>List&lt;Order&gt; orders = orderRepo.findAll();                // 1 query
+orders.forEach(o -&gt; o.getItems().size());                 // har order par +1 query
+
+@Query("select distinct o from Order o join fetch o.items") List&lt;Order&gt; findAllWithItems();   // FIX 1
+@EntityGraph(attributePaths = "items") List&lt;Order&gt; findAll();                                // FIX 2
+// FIX 3: spring.jpa.properties.hibernate.default_batch_fetch_size=50    FIX 4: DTO projection</code></pre>
+<p><b>Detect:</b> SQL logging/Hibernate statistics. <b>Caveat:</b> collection join fetch + pagination = in-memory pagination warning.</p></div></details>
+
+<details class="qa"><summary>@Transactional kaise kaam karta hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Spring AOP <b>proxy</b>: method se pehle transaction begin, normal exit par commit, <b>RuntimeException/Error</b> par rollback. Connection thread se bind.</p>
+<pre><code>@Service class TransferService {
+    @Transactional
+    public void transfer(Long from, Long to, BigDecimal amt) { accounts.debit(from, amt); accounts.credit(to, amt); }  // fail to dono rollback
+    @Transactional(readOnly = true) public Account get(Long id) {...}
+}</code></pre></div></details>
+
+<details class="qa"><summary>@Transactional ke pitfalls? <span class="hot">&#128293;</span></summary><div class="a">
+<ol><li><b>Self-invocation:</b> same class ke andar call proxy bypass, transaction nahi. Fix: doosre bean mein nikalo.</li>
+<li><b>Private/final methods</b> par kaam nahi; <code>public</code> rakho.</li>
+<li><b>Checked exceptions par rollback nahi</b> default: <code>rollbackFor = Exception.class</code>.</li>
+<li>Exception <b>catch karke swallow</b> kiya to rollback nahi.</li>
+<li><b>Long transaction</b> mein external API call: connection pakdi rehti hai.</li>
+<li><code>@Async</code> naya thread = naya transaction context.</li></ol></div></details>
+
+<details class="qa"><summary>Propagation types? <span class="hot">&#128293;</span></summary><div class="a">
+<table><tr><th>Propagation</th><th>Behaviour</th></tr>
+<tr><td><b>REQUIRED</b> (default)</td><td>Existing join, nahi to naya</td></tr>
+<tr><td><b>REQUIRES_NEW</b></td><td>Hamesha naya, existing suspend (audit log jo rollback se bachna chahiye)</td></tr>
+<tr><td>SUPPORTS</td><td>Hai to join, nahi to bina tx</td></tr><tr><td>NOT_SUPPORTED</td><td>Bina tx</td></tr>
+<tr><td>MANDATORY</td><td>Tx zaroori, nahi to exception</td></tr><tr><td>NEVER</td><td>Tx ho to exception</td></tr><tr><td>NESTED</td><td>Savepoint</td></tr></table></div></details>
+
+<details class="qa"><summary>Isolation levels?</summary><div class="a">
+<table><tr><th>Level</th><th>Dirty</th><th>Non-repeatable</th><th>Phantom</th></tr>
+<tr><td>READ_UNCOMMITTED</td><td>Haan</td><td>Haan</td><td>Haan</td></tr><tr><td>READ_COMMITTED</td><td>Nahi</td><td>Haan</td><td>Haan</td></tr>
+<tr><td>REPEATABLE_READ</td><td>Nahi</td><td>Nahi</td><td>Haan (DB par depend)</td></tr><tr><td>SERIALIZABLE</td><td>Nahi</td><td>Nahi</td><td>Nahi (slowest)</td></tr></table>
+<p><code>DEFAULT</code> = DB ka default (PostgreSQL READ_COMMITTED, MySQL InnoDB REPEATABLE_READ).</p></div></details>
+
+<details class="qa"><summary>Optimistic vs Pessimistic locking? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>Optimistic:</b> <code>@Version</code>; update par version check, mismatch par <code>OptimisticLockingFailureException</code> (retry/409). Conflicts kam hon to best.</p>
+<p><b>Pessimistic:</b> row lock (<code>PESSIMISTIC_WRITE</code> = <code>SELECT ... FOR UPDATE</code>), doosre wait. Contention zyada ho to, par deadlock/throughput risk.</p>
+<pre><code>@Lock(LockModeType.PESSIMISTIC_WRITE)
+@Query("select p from Product p where p.id = :id") Optional&lt;Product&gt; lockById(@Param("id") Long id);</code></pre></div></details>
+
+<details class="qa"><summary>Entity states, L1/L2 cache, save vs persist/merge?</summary><div class="a">
+<p><b>States:</b> Transient &rarr; Managed &rarr; Detached &rarr; Removed. Managed entity ka change commit par <b>dirty checking</b> se auto UPDATE. <b>L1 cache:</b> session-level, hamesha on. <b>L2:</b> optional (Ehcache/Redis). <code>save()</code> new to persist, warna merge. <code>merge</code> detached ki managed copy return karta hai.</p></div></details>
+
+<details class="qa"><summary>Common JPA galtiyan?</summary><div class="a">
+<ul><li>Entity par Lombok <code>@Data</code> mat lagao (lazy collections trigger/recursion); equals/hashCode id/business key par.</li>
+<li><code>EnumType.STRING</code>, LAZY fetch, <code>@Version</code>.</li>
+<li><code>ddl-auto=update</code> production mein nahi; Flyway/Liquibase.</li>
+<li>Bulk update ke liye <code>@Modifying @Query</code>; batch insert ke liye <code>hibernate.jdbc.batch_size</code> (SEQUENCE ids better).</li></ul></div></details>
+
+<details class="qa"><summary>Connection pool (HikariCP) aur tuning?</summary><div class="a">
+<p>Boot default Hikari. <code>maximum-pool-size</code> (default 10), <code>connection-timeout</code>, <code>max-lifetime</code>, <code>leak-detection-threshold</code>. Bada pool = better nahi (DB par load). Exhaustion symptom: "Connection is not available, request timed out". Causes: slow queries, leak, transaction mein slow external calls.</p></div></details>
+</section>
+
+<section id="s-sec">
+<h2>5. Spring Security &amp; JWT</h2>
+
+<details class="qa" open><summary>Authentication vs Authorization? 401 vs 403? <span class="hot">&#128293;</span></summary><div class="a">
+<p><b>Authentication</b> = tum kaun ho (login/token verify). <b>Authorization</b> = tum kya kar sakte ho (roles/permissions). <b>401</b> = authenticate nahi hue (token missing/invalid). <b>403</b> = authenticated ho par allowed nahi.</p></div></details>
+
+<details class="qa"><summary>Spring Security ka flow kaise kaam karta hai? <span class="hot">&#128293;</span></summary><div class="a">
+<ol>
+<li>Request <b>SecurityFilterChain</b> (servlet filters ki chain) se guzarti hai.</li>
+<li>Authentication filter credentials/token nikalta hai &rarr; <code>Authentication</code> object banata hai.</li>
+<li><code>AuthenticationManager</code> &rarr; <code>AuthenticationProvider</code> &rarr; <code>UserDetailsService</code> se user load + <code>PasswordEncoder</code> se password match.</li>
+<li>Success par <code>SecurityContextHolder</code> mein authenticated user set (thread-local).</li>
+<li>Authorization: URL rules (<code>authorizeHttpRequests</code>) ya method security (<code>@PreAuthorize</code>).</li></ol></div></details>
+
+<details class="qa"><summary>Spring Boot 3 mein security config kaise likhte hain (stateless JWT API)? <span class="hot">&#128293;</span></summary><div class="a">
+<p><code>WebSecurityConfigurerAdapter</code> hata diya gaya; ab <code>SecurityFilterChain</code> bean:</p>
+<pre><code>@Configuration
+@EnableMethodSecurity                       // @PreAuthorize enable
+class SecurityConfig {
+    @Bean
+    SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtFilter) throws Exception {
+        http.csrf(csrf -&gt; csrf.disable())                                   // stateless token API mein CSRF ki zaroorat nahi
+            .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(a -&gt; a
+                .requestMatchers("/auth/**", "/actuator/health").permitAll()
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+                .anyRequest().authenticated())
+            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        return http.build();
+    }
+    @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
+}</code></pre></div></details>
+
+<details class="qa"><summary>JWT authentication step-by-step implement karo. <span class="hot">&#128293;</span></summary><div class="a">
+<ol>
+<li><b>Login API</b> (<code>/auth/login</code>): credentials verify (<code>AuthenticationManager</code>), success par JWT generate (claims: subject=userId, roles, <code>exp</code>), signed with secret/private key.</li>
+<li>Client har request mein <code>Authorization: Bearer &lt;token&gt;</code> bhejta hai.</li>
+<li><b>JwtAuthFilter</b> (<code>OncePerRequestFilter</code>): header se token nikalo, signature + expiry validate, user/roles nikalo, <code>SecurityContextHolder</code> mein <code>Authentication</code> set.</li>
+<li>Invalid/missing token par 401.</li></ol>
+<pre><code>@Component
+class JwtAuthFilter extends OncePerRequestFilter {
+    private final JwtService jwt;
+    JwtAuthFilter(JwtService jwt) { this.jwt = jwt; }
+
+    @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws ServletException, IOException {
+        String h = req.getHeader("Authorization");
+        if (h != null &amp;&amp; h.startsWith("Bearer ")) {
+            try {
+                Claims c = jwt.parse(h.substring(7));                      // signature + exp verify
+                var auth = new UsernamePasswordAuthenticationToken(c.getSubject(), null, jwt.authorities(c));
+                SecurityContextHolder.getContext().setAuthentication(auth);
+            } catch (JwtException e) { /* invalid: context khali rahega, aage 401 */ }
+        }
+        chain.doFilter(req, res);
+    }
+}</code></pre>
+<p><b>Pitfalls:</b> secret code mein hardcode nahi, short expiry (15 min) + refresh token, logout/revocation (blacklist ya short-lived), token localStorage vs httpOnly cookie (XSS vs CSRF trade-off), sensitive data JWT payload mein nahi (sirf base64 hai, encrypted nahi).</p></div></details>
+
+<details class="qa"><summary>Password kaise store karte hain? BCrypt kyun?</summary><div class="a">
+<p>Plain text ya simple hash (MD5/SHA) kabhi nahi. <b>BCrypt</b> (ya Argon2) salted + slow (cost factor) hash hai, brute force mehenga. <code>passwordEncoder.encode(raw)</code> store, login par <code>matches(raw, hash)</code>. Hash reverse nahi hota.</p></div></details>
+
+<details class="qa"><summary>CSRF kya hai? Kab disable karte hain?</summary><div class="a">
+<p>Browser ki cookie-based session ka misuse: attacker ki site se user ke naam par request. Cookie/session based app mein CSRF protection <b>on</b> rakho. Stateless API jo <code>Authorization</code> header (Bearer token) use karti hai, usme cookie auto-send nahi hoti, to CSRF disable theek hai.</p></div></details>
+
+<details class="qa"><summary>Method-level security aur roles vs authorities?</summary><div class="a">
+<pre><code>@PreAuthorize("hasRole('ADMIN')")                               void deleteUser(Long id)
+@PreAuthorize("#userId == authentication.principal.id")         UserDto get(Long userId)   // owner check (IDOR roke)</code></pre>
+<p><code>hasRole('ADMIN')</code> internally <code>ROLE_ADMIN</code> authority dekhta hai. Authority = fine-grained permission (<code>user:write</code>), role = group. Authorization <b>server side har request par</b> karo, UI hide karna security nahi.</p></div></details>
+
+<details class="qa"><summary>OAuth2 / OIDC kya hai (basic)?</summary><div class="a">
+<p>OAuth2 = delegated authorization (access token). OIDC = OAuth2 ke upar authentication (ID token). Roles: Resource Owner, Client, Authorization Server (Keycloak/Okta/Cognito), Resource Server. Spring mein API ko <b>resource server</b> banate hain (<code>spring-boot-starter-oauth2-resource-server</code>, issuer-uri se JWT validate); login ke liye <code>oauth2-client</code>.</p></div></details>
+</section>
+
+<section id="s-aop">
+<h2>6. AOP</h2>
+
+<details class="qa" open><summary>AOP kya hai? Use cases? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Aspect-Oriented Programming: cross-cutting concerns (logging, transaction, security, metrics, caching) ko business code se alag module (aspect) mein rakhna. Terms: <b>Aspect</b>, <b>Advice</b> (Before, After, AfterReturning, AfterThrowing, Around), <b>Pointcut</b> (kahan), <b>JoinPoint</b> (method execution), <b>Weaving</b>.</p>
+<pre><code>@Aspect @Component
+class TimingAspect {
+    @Around("execution(* com.shop.service..*(..))")
+    Object time(ProceedingJoinPoint pjp) throws Throwable {
+        long t = System.nanoTime();
+        try { return pjp.proceed(); }
+        finally { log.info("{} took {} ms", pjp.getSignature(), (System.nanoTime() - t) / 1_000_000); }
+    }
+}</code></pre></div></details>
+
+<details class="qa"><summary>Spring AOP kaise kaam karta hai? JDK proxy vs CGLIB? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Spring runtime par <b>proxy</b> banata hai. Interface ho to JDK dynamic proxy, nahi to <b>CGLIB</b> (subclass). Boot default CGLIB. Isliye: <b>final class/method</b> par advice nahi, aur <b>self-invocation</b> (same class ke andar call) proxy bypass karti hai, isi wajah se <code>@Transactional</code>, <code>@Cacheable</code>, <code>@Async</code> same-class call par kaam nahi karte.</p></div></details>
+</section>
+
+<section id="s-micro">
+<h2>7. Microservices (Spring Cloud)</h2>
+
+<details class="qa" open><summary>Monolith vs Microservices? Kab kaunsa? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Monolith: ek deployable, simple, transactions easy; scale/deploy poora saath. Microservices: independent services, independent scaling/deploy/tech; par distributed system ka cost (network failure, eventual consistency, observability, ops). <b>Answer:</b> chhoti team/naya product ho to modular monolith se shuru; microservices tab jab team/scale/deploy independence ki zaroorat ho.</p></div></details>
+
+<details class="qa"><summary>Spring Cloud ke main components kaun se?</summary><div class="a">
+<table><tr><th>Need</th><th>Component</th></tr>
+<tr><td>Service discovery</td><td>Eureka / Consul / Kubernetes DNS</td></tr>
+<tr><td>API Gateway (routing, auth, rate limit)</td><td>Spring Cloud Gateway</td></tr>
+<tr><td>Central config</td><td>Spring Cloud Config / Kubernetes ConfigMap / Vault</td></tr>
+<tr><td>Inter-service call</td><td>OpenFeign / RestClient / WebClient</td></tr>
+<tr><td>Fault tolerance</td><td>Resilience4j (circuit breaker, retry, bulkhead, rate limiter)</td></tr>
+<tr><td>Tracing</td><td>Micrometer Tracing + Zipkin/OTel</td></tr></table></div></details>
+
+<details class="qa"><summary>Circuit breaker kya hai? Resilience4j example. <span class="hot">&#128293;</span></summary><div class="a">
+<p>Downstream baar-baar fail/slow ho to calls rok do (fail fast) taaki threads na atken (cascading failure). States: <b>Closed</b> (normal) &rarr; failure rate threshold par <b>Open</b> (calls turant fail/fallback) &rarr; wait ke baad <b>Half-Open</b> (kuch test calls) &rarr; success to Closed.</p>
+<pre><code>@CircuitBreaker(name = "payment", fallbackMethod = "fallback")
+@Retry(name = "payment")
+@TimeLimiter(name = "payment")        // async return type par
+public PaymentResponse charge(PaymentRequest r) { return client.charge(r); }
+
+PaymentResponse fallback(PaymentRequest r, Throwable t) { return PaymentResponse.pending(); }
+
+# application.yml
+resilience4j.circuitbreaker.instances.payment:
+  slidingWindowSize: 20
+  failureRateThreshold: 50
+  waitDurationInOpenState: 10s</code></pre>
+<p><b>Retry ke saath dhyan:</b> sirf idempotent calls, backoff+jitter, ek hi layer par retry (retry amplification).</p></div></details>
+
+<details class="qa"><summary>Microservices mein distributed transaction kaise? Saga? <span class="hot">&#128293;</span></summary><div class="a">
+<p>2PC practical nahi. <b>Saga:</b> local transactions ki sequence, fail par <b>compensating transactions</b> (undo). Do style: <b>Choreography</b> (services events publish/subscribe karti hain, decentralized) aur <b>Orchestration</b> (central orchestrator steps chalata hai, easy to follow). Example: Order create &rarr; Payment &rarr; Inventory; inventory fail to payment refund.</p>
+<p><b>Outbox pattern:</b> DB update aur event publish atomic chahiye to event ko usi transaction mein <code>outbox</code> table mein likho, alag publisher Kafka mein bhejta hai (dual-write problem solve).</p></div></details>
+
+<details class="qa"><summary>Sync vs Async communication? Kafka/RabbitMQ kab?</summary><div class="a">
+<p><b>Sync (REST/gRPC):</b> response turant chahiye, simple, par coupling aur cascade risk. <b>Async (Kafka/RabbitMQ/SQS):</b> decoupling, load smoothing, retries; eventual consistency, consumers ko <b>idempotent</b> banana padta hai (at-least-once delivery). Kafka: high-throughput log, replay, ordering per partition key. Spring: <code>spring-kafka</code> <code>@KafkaListener</code>.</p></div></details>
+
+<details class="qa"><summary>API Gateway kya karta hai?</summary><div class="a">
+<p>Single entry point: routing, authentication (JWT validate), rate limiting, CORS, request/response transformation, logging, SSL termination. Spring Cloud Gateway (reactive). Clients ko internal services ka pata nahi chalta.</p></div></details>
+
+<details class="qa"><summary>Microservices mein observability kaise?</summary><div class="a">
+<p><b>Logs</b> (structured JSON + correlation/trace ID via MDC), <b>Metrics</b> (Micrometer &rarr; Prometheus/Grafana, RED metrics), <b>Traces</b> (Micrometer Tracing/OpenTelemetry, Zipkin/Jaeger/X-Ray). Health probes actuator se. Alerts user-impact par (error rate, p99).</p></div></details>
+
+<details class="qa"><summary>Idempotency kaise implement karein?</summary><div class="a">
+<p>Client <code>Idempotency-Key</code> bhejta hai; server key + result store karta hai (unique constraint). Same key dobara aaye to purana result return, side effect dobara nahi. Message consumers mein bhi dedupe table (messageId) ya natural idempotent upsert.</p>
+<pre><code>// DB unique constraint se safe
+@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"userId", "idempotencyKey"}))
+try { repo.save(order); } catch (DataIntegrityViolationException e) { return repo.findByUserIdAndIdempotencyKey(u, k); }</code></pre></div></details>
+
+<details class="qa"><summary>Config management aur secrets microservices mein?</summary><div class="a">
+<p>Config externalize (env vars, Config Server, Kubernetes ConfigMap), per-environment profiles. Secrets: Vault / AWS Secrets Manager / Kubernetes Secrets, repo mein kabhi nahi; rotation support.</p></div></details>
+</section>
+
+<section id="s-test">
+<h2>8. Testing</h2>
+
+<details class="qa" open><summary>Spring Boot mein testing ke types aur annotations? <span class="hot">&#128293;</span></summary><div class="a">
+<table><tr><th>Annotation</th><th>Kya load karta hai</th><th>Kab</th></tr>
+<tr><td>Plain JUnit + Mockito</td><td>Spring nahi</td><td>Service logic unit test (sabse fast)</td></tr>
+<tr><td><code>@WebMvcTest(UserController.class)</code></td><td>Sirf web layer (MockMvc)</td><td>Controller, validation, status codes</td></tr>
+<tr><td><code>@DataJpaTest</code></td><td>Sirf JPA + embedded DB</td><td>Repository queries</td></tr>
+<tr><td><code>@SpringBootTest</code></td><td>Poora context</td><td>Integration tests (slow, kam rakho)</td></tr></table>
+<p><b>Mocking beans:</b> <code>@MockBean</code> (Boot 3.4+ mein <code>@MockitoBean</code> preferred; purane mein <code>@MockBean</code>). Real DB behaviour ke liye <b>Testcontainers</b> (Postgres/Kafka container).</p></div></details>
+
+<details class="qa"><summary>Controller test (MockMvc) aur service unit test ka example.</summary><div class="a">
+<pre><code>@WebMvcTest(UserController.class)
+class UserControllerTest {
+    @Autowired MockMvc mvc;
+    @MockBean UserService service;
+
+    @Test void returns404WhenMissing() throws Exception {
+        when(service.get(1L)).thenThrow(new ResourceNotFoundException("no user"));
+        mvc.perform(get("/api/v1/users/1")).andExpect(status().isNotFound());
+    }
+    @Test void validatesBody() throws Exception {
+        mvc.perform(post("/api/v1/users").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
+           .andExpect(status().isBadRequest());
+    }
+}
+
+@ExtendWith(MockitoExtension.class)
+class OrderServiceTest {
+    @Mock PaymentGateway pg;  @InjectMocks OrderService svc;
+    @Test void failsWhenPaymentDeclined() {
+        when(pg.charge(anyLong())).thenReturn(false);
+        assertThrows(PaymentFailedException.class, () -&gt; svc.place(order));
+        verify(pg, times(1)).charge(anyLong());
+    }
+}</code></pre></div></details>
+
+<details class="qa"><summary>Mock vs Spy vs Stub? Test pyramid? Flaky tests?</summary><div class="a">
+<p><b>Mock:</b> fake object jisme behaviour set + interactions verify. <b>Spy:</b> real object ke upar partial mock. <b>Stub:</b> fixed answers. <b>Pyramid:</b> bahut unit tests, kam integration, thode E2E. <b>Flaky:</b> time/sleep/shared state/order-dependence se; <code>Clock</code> inject karo, <code>Awaitility</code> use karo, tests isolated rakho.</p></div></details>
+</section>
+
+<section id="s-prod">
+<h2>9. Production, Performance &amp; Common Features</h2>
+
+<details class="qa" open><summary>Caching (@Cacheable) kaise kaam karta hai? <span class="hot">&#128293;</span></summary><div class="a">
+<pre><code>@EnableCaching  // config class par
+@Service class ProductService {
+    @Cacheable(value = "products", key = "#id")           Product get(Long id) {...}     // pehle cache, miss par method + store
+    @CachePut(value = "products", key = "#p.id")          Product update(Product p) {...} // hamesha run + cache update
+    @CacheEvict(value = "products", key = "#id")          void delete(Long id) {...}
+}</code></pre>
+<p>Provider: Caffeine (local), Redis (shared). AOP proxy-based hai, to self-invocation par kaam nahi. <b>TTL</b> set karo, stale data trade-off samjho, cache stampede/penetration ka dhyan.</p></div></details>
+
+<details class="qa"><summary>@Async aur @Scheduled?</summary><div class="a">
+<p><code>@EnableAsync</code> + <code>@Async</code> method alag thread pool mein chalta hai; return <code>CompletableFuture</code> ya void. Default executor ke bajaye <b>custom <code>ThreadPoolTaskExecutor</code></b> configure karo (bounded queue). Exceptions void async mein swallow ho sakte hain (<code>AsyncUncaughtExceptionHandler</code>). <code>@Scheduled(cron/fixedRate/fixedDelay)</code> periodic jobs; multiple instances par duplicate chalega, to <b>ShedLock</b> ya distributed lock.</p></div></details>
+
+<details class="qa"><summary>Logging best practices (SLF4J, MDC)?</summary><div class="a">
+<p>SLF4J + Logback (default). Levels sahi use karo (ERROR sirf actionable). Parameterized logging <code>log.info("order {} placed", id)</code>. <b>MDC</b> mein traceId/userId daalo (filter mein) taaki har log line mein aaye. Secrets/PII kabhi log nahi. Exception ko logger ko object do taaki stack trace aaye: <code>log.error("failed orderId={}", id, e)</code>. Runtime log level actuator <code>/loggers</code> se.</p></div></details>
+
+<details class="qa"><summary>Spring Boot app slow ho to kaise debug/optimize karoge? <span class="hot">&#128293;</span></summary><div class="a">
+<ol>
+<li><b>Measure:</b> actuator metrics, p50/p99 per endpoint, tracing se kaunsa hop slow.</li>
+<li><b>DB:</b> slow queries (EXPLAIN), missing index, N+1, large result sets, connection pool wait.</li>
+<li><b>Downstream calls:</b> timeouts, sequential calls ko parallel, caching.</li>
+<li><b>App:</b> thread dump (blocked threads), GC logs, heap, CPU profile.</li>
+<li><b>Fixes:</b> index, fetch strategy, pagination, cache, async, batch, pool tuning.</li></ol></div></details>
+
+<details class="qa"><summary>Memory leak / High CPU Boot app mein kaise pakdoge?</summary><div class="a">
+<p>High CPU: <code>top -H</code> &rarr; busy thread &rarr; <code>jstack</code> (nid hex match) ya profiler/flame graph. Memory: heap trend (after GC) upar to leak; <code>jcmd GC.class_histogram</code>, heap dump (<code>/actuator/heapdump</code> ya <code>jmap</code>) + Eclipse MAT. Aam causes: unbounded static map/cache, ThreadLocal leak, unclosed resources.</p></div></details>
+
+<details class="qa"><summary>Virtual threads (Java 21) Boot mein?</summary><div class="a">
+<p>Boot 3.2+ par <code>spring.threads.virtual.enabled=true</code>: har request virtual thread par; blocking I/O (JDBC/HTTP) heavy apps mein throughput badhta hai bina reactive complexity ke. Caveats: CPU-bound kaam mein faayda nahi, <code>synchronized</code> pinning (Java 21), DB pool ab bhi limit hai.</p></div></details>
+
+<details class="qa"><summary>Spring WebFlux vs Spring MVC?</summary><div class="a">
+<p>MVC: thread-per-request blocking model, simple, JDBC ke saath natural. WebFlux: reactive, non-blocking (Netty), kam threads mein bahut concurrent connections (streaming, gateway), par poora stack non-blocking hona chahiye (R2DBC), learning curve. Zyadatar CRUD apps ke liye MVC kaafi.</p></div></details>
+</section>
+
+<section id="s-scn">
+<h2>10. Scenario / Design Questions (SDE-style)</h2>
+
+<details class="qa" open><summary>Do users ek hi item/seat ek saath book karein to kaise roke? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Race condition. Options (DB-level, kyunki app instances kai hain):</p>
+<ul><li><b>Atomic conditional update:</b> <code>UPDATE seats SET status='BOOKED' WHERE id=? AND status='FREE'</code> &rarr; affected rows 0 to fail.</li>
+<li><b>Optimistic lock</b> (<code>@Version</code>) + retry/409.</li>
+<li><b>Pessimistic lock</b> (<code>SELECT FOR UPDATE</code>) jab contention zyada.</li>
+<li><b>Unique constraint</b> (event_id, seat_id) booking table par.</li></ul>
+<p>Java <code>synchronized</code> sirf ek JVM tak kaam karta hai, multi-instance mein nahi.</p></div></details>
+
+<details class="qa"><summary>Duplicate payment kaise rokenge? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Idempotency key (client generated) + DB unique constraint (userId + key) + transaction. Same key par purana result. Client retry/double-click/timeout-retry sab safe. Payment gateway ko bhi idempotency key bhejo. UI par button disable.</p></div></details>
+
+<details class="qa"><summary>Bahut bade data ka export (1M rows) kaise karoge?</summary><div class="a">
+<p>Poora list memory mein nahi. <b>Stream/chunk</b>: pagination ya JDBC cursor/<code>Stream&lt;T&gt;</code> with fetch size (<code>@Transactional(readOnly=true)</code> ke andar), response ko stream (<code>StreamingResponseBody</code>/CSV writer), ya <b>async job</b>: file S3 mein bana ke download link/notification. Timeouts aur memory limits sochna.</p></div></details>
+
+<details class="qa"><summary>External API reliably kaise call karoge?</summary><div class="a">
+<p>Timeouts (connect+read), retry with exponential backoff + jitter (sirf idempotent), circuit breaker, fallback/graceful degradation, bulkhead (alag thread pool), rate limit respect (<code>Retry-After</code>), metrics + alerts.</p></div></details>
+
+<details class="qa"><summary>Rate limiting Spring mein kaise?</summary><div class="a">
+<p>Algorithms: token bucket / sliding window. Implement: API Gateway level (best), ya <b>Bucket4j</b>/Resilience4j <code>RateLimiter</code> filter mein per user/IP; multi-instance mein Redis-backed counters. Response <code>429</code> + <code>Retry-After</code>.</p></div></details>
+
+<details class="qa"><summary>Deploy ke baad 500 errors badh gaye, kya karoge?</summary><div class="a">
+<p>Pehle <b>mitigate</b>: deploy se time match to <b>rollback</b>. Phir logs (error group by message), trace, "what changed" (code/config/data/dependency), reproduce, fix, test, canary deploy. Baad mein RCA aur prevention (alarm/test).</p></div></details>
+
+<details class="qa"><summary>URL shortener / simple CRUD service ka Spring design batao.</summary><div class="a">
+<p><b>Layers:</b> Controller (validation, DTO) &rarr; Service (business, transaction) &rarr; Repository (JPA). <b>Entities:</b> Url(id, shortCode unique index, longUrl, createdAt, expiresAt). Short code: base62 of sequence id ya random with collision retry. Read-heavy: Redis cache (shortCode &rarr; longUrl), 301/302 redirect. DB index on shortCode, unique constraint. Rate limit create API, expiry cleanup job (<code>@Scheduled</code>). Metrics via actuator.</p></div></details>
+
+<details class="qa"><summary>Multi-instance mein scheduled job ek hi baar chalana ho?</summary><div class="a">
+<p>Distributed lock: ShedLock (DB/Redis based lock), ya leader election, ya job ko ek dedicated instance/Kubernetes CronJob par chalao, ya queue-based scheduling.</p></div></details>
+</section>
+
+<section id="s-java">
+<h2>11. Java Core (jo Spring interview mein bhi poochte hain)</h2>
+
+<details class="qa"><summary>HashMap internally kaise kaam karta hai? <span class="hot">&#128293;</span></summary><div class="a">
+<p>Array of buckets. <code>hashCode()</code> &rarr; spread hash &rarr; index. Collision par linked list; ek bucket mein 8+ entries (aur table size &ge; 64) par red-black tree (Java 8+). Load factor 0.75 par resize (2x) aur rehash. Key ke liye <code>equals/hashCode</code> contract zaroori. Not thread-safe; <code>ConcurrentHashMap</code> use karo (per-bin locking/CAS, null key/value allowed nahi).</p></div></details>
+
+<details class="qa"><summary>equals() aur hashCode() contract; == vs equals?</summary><div class="a">
+<p><code>a.equals(b)</code> true to <code>hashCode</code> same hona chahiye. <code>==</code> reference compare, <code>equals</code> value compare. HashMap key ke liye dono override; mutable fields hash mein mat rakho.</p></div></details>
+
+<details class="qa"><summary>String immutable kyun? StringBuilder vs StringBuffer?</summary><div class="a">
+<p>Immutable: security, thread-safety, hashCode cache, string pool. <code>StringBuilder</code> non-synchronized fast, <code>StringBuffer</code> synchronized (purana). Loop mein concat ke liye <code>StringBuilder</code>.</p></div></details>
+
+<details class="qa"><summary>Checked vs Unchecked exceptions? finally ka behaviour?</summary><div class="a">
+<p>Checked (<code>IOException</code>): compile time handle karna padta hai. Unchecked (<code>RuntimeException</code>): nahi. Spring unchecked prefer karta hai (aur <code>@Transactional</code> default sirf unchecked par rollback). <code>finally</code> hamesha chalta hai (try-with-resources better resource close ke liye); finally mein return exception ko nigal sakta hai.</p></div></details>
+
+<details class="qa"><summary>Streams, Optional, functional interfaces (Java 8)?</summary><div class="a">
+<pre><code>Map&lt;String, Long&gt; byStatus = orders.stream()
+    .filter(o -&gt; o.total() &gt; 0)
+    .collect(Collectors.groupingBy(Order::status, Collectors.counting()));
+Optional.ofNullable(user).map(User::email).orElse("n/a");   // Optional ko field/param mein nahi, return type mein</code></pre>
+<p>Stream lazy hoti hai (terminal op par chalti hai), ek baar use hoti hai. <code>map</code> vs <code>flatMap</code>, <code>Predicate/Function/Consumer/Supplier</code>.</p></div></details>
+
+<details class="qa"><summary>synchronized vs volatile vs Atomic vs ReentrantLock? <span class="hot">&#128293;</span></summary><div class="a">
+<ul><li><b>synchronized:</b> mutual exclusion + visibility, simple.</li>
+<li><b>volatile:</b> sirf visibility, atomicity nahi (<code>count++</code> safe nahi).</li>
+<li><b>Atomic*</b>: lock-free CAS counters/flags.</li>
+<li><b>ReentrantLock:</b> tryLock/timeout/fairness/Condition.</li></ul>
+<p>Race = check-then-act ya read-modify-write; deadlock fix = lock ordering/timeouts.</p></div></details>
+
+<details class="qa"><summary>ExecutorService / thread pool, CompletableFuture basics?</summary><div class="a">
+<p>Threads manually nahi, pool use karo (<code>ThreadPoolExecutor</code>: core/max size, bounded queue, rejection policy). <code>CompletableFuture.supplyAsync(...).thenApply(...).exceptionally(...)</code> async composition; <code>allOf</code> se parallel calls join. <code>Executors.newFixedThreadPool</code> unbounded queue risk, custom bounded pool prefer.</p></div></details>
+
+<details class="qa"><summary>JVM memory aur GC basics?</summary><div class="a">
+<p>Heap (young: eden + survivors, old gen), Metaspace (class metadata), thread stacks. Objects young mein bante hain, survive karne par old mein promote. GC: G1 (default), ZGC (low latency). Memory leak = objects reachable par unused (static map). OOM par heap dump. Flags: <code>-Xms -Xmx</code>, <code>-XX:+HeapDumpOnOutOfMemoryError</code>.</p></div></details>
+
+<details class="qa"><summary>SOLID aur common design patterns jo Spring mein dikhte hain?</summary><div class="a">
+<p>SOLID: Single responsibility, Open/closed, Liskov, Interface segregation, Dependency inversion. Spring mein: <b>Singleton</b> (beans), <b>Factory</b> (BeanFactory), <b>Proxy</b> (AOP/transactions), <b>Template</b> (<code>JdbcTemplate</code>), <b>Strategy</b> (interface ke multiple beans), <b>Observer</b> (ApplicationEvent), <b>Front controller</b> (DispatcherServlet).</p></div></details>
+</section>
+
+<section id="s-final">
+<h2>12. Behavioral + Last-hour Cheat Sheet</h2>
+
+<details class="qa" open><summary>"Apne project ke baare mein batao" kaise bolein? <span class="hot">&#128293;</span></summary><div class="a">
+<p>2 minute ka format: <b>1)</b> Project kya hai aur kiske liye (1 line). <b>2)</b> Tech stack (Spring Boot, JPA, DB, Kafka/Redis...). <b>3)</b> Architecture (layers, kaun si services). <b>4)</b> <b>Tumhara contribution</b> (APIs, optimization, bug fixes) numbers ke saath ("latency 800ms se 200ms", "N+1 hata ke"). <b>5)</b> Ek challenge aur kaise solve kiya. Jo tumne nahi kiya wo mat bolo, follow-up mein pakde jaoge.</p></div></details>
+
+<details class="qa"><summary>Challenging bug / production issue ki story (STAR)?</summary><div class="a">
+<p><b>Situation:</b> kya issue, impact. <b>Task:</b> tumhari zimmedari. <b>Action:</b> kaise investigate kiya (logs/metrics, hypothesis, tool), root cause, fix. <b>Result:</b> measurable improvement + kya prevent kiya (test/alarm). Ek galat hypothesis aur seekha hua bhi batao.</p></div></details>
+
+<details class="qa"><summary>Koi sawal nahi aata to?</summary><div class="a">
+<p>Shaanti se bolo: "Is par direct experience nahi hai, par mere hisaab se approach ye hogi..." aur related jo aata hai wahan se reasoning dikhao. Clarifying sawal poochho. Galat confident jawab se behtar hai honest + structured thinking.</p></div></details>
+
+<div class="box tip" id="cheat"><b>&#128221; 5-minute cheat sheet (interview se pehle padho)</b>
+<table>
+<tr><th>Topic</th><th>Yaad rakho</th></tr>
+<tr><td>IoC/DI</td><td>Container objects banata/jodta hai; constructor injection best; singleton default scope; singleton stateless rakho</td></tr>
+<tr><td>Boot</td><td>@SpringBootApplication = Configuration + AutoConfig + ComponentScan; conditional auto-config; starters; profiles; actuator</td></tr>
+<tr><td>Bean</td><td>@Component class-level (scan), @Bean method-level (third-party); circular dependency = design smell</td></tr>
+<tr><td>REST</td><td>@RestController, DTO, @Valid, @RestControllerAdvice, ResponseEntity, status codes, pagination</td></tr>
+<tr><td>JPA</td><td>LAZY default rakho, N+1 fix = join fetch/EntityGraph/batch, @Version, EnumType.STRING, Flyway</td></tr>
+<tr><td>@Transactional</td><td>Proxy-based, runtime exception par rollback, self-invocation/private par nahi, REQUIRED default, REQUIRES_NEW alag tx</td></tr>
+<tr><td>Security</td><td>SecurityFilterChain, stateless JWT filter (OncePerRequestFilter), BCrypt, 401 vs 403, CSRF stateless mein off</td></tr>
+<tr><td>AOP</td><td>Proxy (JDK/CGLIB), advice types, self-invocation problem</td></tr>
+<tr><td>Microservices</td><td>Gateway, discovery, config, Resilience4j (CB/retry/bulkhead), saga + outbox, idempotency, tracing</td></tr>
+<tr><td>Testing</td><td>Unit (Mockito) &gt; @WebMvcTest/@DataJpaTest &gt; @SpringBootTest; Testcontainers</td></tr>
+<tr><td>Concurrency/Data</td><td>Atomic update / @Version / unique constraint; synchronized sirf ek JVM mein</td></tr>
+<tr><td>Performance</td><td>Measure first: DB (index, N+1), cache, pagination, async, pool, timeouts</td></tr>
+</table></div>
+
+<div class="box ok"><b>Kal subah:</b> achhi neend lo, laptop/net/IDE check karo, thoda pehle login karo. Sawal poochhne se mat daro: "requirements clarify karoon?" bolna positive hota hai. <b>All the best!</b></div>
+</section>
+</div>
+
+<script>
+(function(){
+  var q=document.getElementById("q"),cnt=document.getElementById("count"),jump=document.getElementById("jump");
+  var all=[].slice.call(document.querySelectorAll("details.qa"));
+  [].slice.call(document.querySelectorAll("section[id] > h2")).forEach(function(h){
+    var o=document.createElement("option");o.value=h.parentNode.id;o.textContent=h.textContent;jump.appendChild(o);});
+  jump.addEventListener("change",function(){if(jump.value)location.hash=jump.value;});
+  function update(){
+    var s=q.value.trim().toLowerCase(),n=0;
+    all.forEach(function(d){
+      var hit=!s||d.textContent.toLowerCase().indexOf(s)>=0;
+      d.classList.toggle("hidden",!hit);if(hit)n++;
+      if(s&&hit)d.open=true;
+    });
+    cnt.textContent=n+" / "+all.length+" sawal";
+  }
+  q.addEventListener("input",update);
+  document.getElementById("openAll").onclick=function(){all.forEach(function(d){d.open=true;});};
+  document.getElementById("closeAll").onclick=function(){all.forEach(function(d){d.open=false;});};
+  update();
+})();
+</script>
+</body>
+</html>

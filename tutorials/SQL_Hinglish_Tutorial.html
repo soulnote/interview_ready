@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Tutorial (Hinglish): Subquery, CTE, Window Functions, Indexing</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--acc:#38bdf8;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--code:#0b1220}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.65}
+header{padding:32px 20px;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;text-align:center}
+header h1{margin:0 0 6px;font-size:1.9rem}
+nav{position:sticky;top:0;background:#111c33;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;z-index:5;border-bottom:1px solid #334155}
+nav a{color:var(--acc);text-decoration:none;font-size:.9rem;padding:4px 10px;border:1px solid #334155;border-radius:20px}
+nav a:hover{background:#1e3a5f}
+main{max-width:980px;margin:auto;padding:20px}
+section{background:var(--card);border-radius:12px;padding:22px;margin:24px 0}
+h2{color:var(--acc);margin-top:0;border-bottom:2px solid #334155;padding-bottom:8px}
+h3{color:var(--warn);margin-top:28px}
+pre{background:var(--code);padding:14px;border-radius:8px;overflow-x:auto;border-left:4px solid var(--acc);font-size:.9rem}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#a5f3fc}
+p code,li code,td code{background:var(--code);padding:1px 6px;border-radius:4px}
+table{border-collapse:collapse;margin:10px 0;font-size:.9rem}
+th,td{border:1px solid #475569;padding:6px 12px;text-align:left}
+th{background:#334155}
+.note{background:#1e3a2f;border-left:4px solid var(--ok);padding:10px 14px;border-radius:6px;margin:12px 0}
+.warn{background:#3b2f14;border-left:4px solid var(--warn);padding:10px 14px;border-radius:6px;margin:12px 0}
+.bad{background:#3b1c1c;border-left:4px solid var(--bad);padding:10px 14px;border-radius:6px;margin:12px 0}
+.out{color:var(--ok);font-weight:600;margin:8px 0 2px}
+details{background:#0f172a;border:1px solid #475569;border-radius:8px;padding:8px 14px;margin:10px 0}
+summary{cursor:pointer;color:var(--warn);font-weight:600}
+.tree{display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.node{background:#0b1220;border:2px solid var(--acc);border-radius:8px;padding:6px 12px;font-family:monospace;font-size:.85rem}
+.leaf{border-color:var(--ok)}
+.flex{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.box{background:#0f172a;border:1px solid #475569;border-radius:8px;padding:12px}
+footer{text-align:center;color:var(--muted);padding:30px}
+</style>
+</head>
+<body>
+<header>
+<h1>SQL Tutorial in Hinglish</h1>
+<div>Subquery &bull; CTE &bull; Window Functions &bull; Indexing &mdash; examples + solutions ke saath</div>
+</header>
+<nav>
+<a href="#setup">0. Setup (Data)</a>
+<a href="#subquery">1. Subquery</a>
+<a href="#cte">2. WITH / CTE</a>
+<a href="#window-basics">3. Window Basics</a>
+<a href="#ranking">4. RANK / LEAD / LAG</a>
+<a href="#index">5. Indexing</a>
+<a href="#practice">6. Practice Qs</a>
+<a href="#cheat">7. Cheat Sheet</a>
+</nav>
+<main>
+
+<!-- ================= SETUP ================= -->
+<section id="setup">
+<h2>0. Pehle Setup: Practice Ka Data</h2>
+<p>Saare examples isi data par chalenge. Ye script MySQL 8+, PostgreSQL, ya SQL Server me chalti hai (chhote syntax change ke saath). Kisi online tool (db-fiddle, sqlfiddle, OneCompiler) me paste karke run kar lo.</p>
+<pre><code>CREATE TABLE departments (
+  dept     VARCHAR(20) PRIMARY KEY,
+  location VARCHAR(20)
+);
+
+CREATE TABLE employees (
+  emp_id     INT PRIMARY KEY,
+  name       VARCHAR(20),
+  dept       VARCHAR(20),
+  salary     INT,
+  manager_id INT          -- NULL = sabse upar ka boss
+);
+
+CREATE TABLE monthly_sales (
+  month_no INT,
+  month    VARCHAR(10),
+  amount   INT
+);
+
+INSERT INTO departments VALUES
+('IT','Bangalore'),('HR','Pune'),('Sales','Delhi'),
+('Finance','Mumbai'),('Legal','Chennai');
+
+INSERT INTO employees VALUES
+(1,'Amit','IT',90000,NULL),
+(2,'Riya','IT',75000,1),
+(3,'Karan','HR',50000,1),
+(4,'Neha','HR',62000,3),
+(5,'Sahil','Sales',45000,2),
+(6,'Pooja','Sales',45000,2),
+(7,'Rohan','IT',75000,1),
+(8,'Meera','Finance',80000,1),
+(9,'Tina','Finance',55000,8),
+(10,'Vikram','Sales',70000,8);
+
+INSERT INTO monthly_sales VALUES
+(1,'Jan',10000),(2,'Feb',12000),(3,'Mar',9000),(4,'Apr',15000);</code></pre>
+
+<h3>employees table</h3>
+<table>
+<tr><th>emp_id</th><th>name</th><th>dept</th><th>salary</th><th>manager_id</th></tr>
+<tr><td>1</td><td>Amit</td><td>IT</td><td>90000</td><td>NULL</td></tr>
+<tr><td>2</td><td>Riya</td><td>IT</td><td>75000</td><td>1</td></tr>
+<tr><td>3</td><td>Karan</td><td>HR</td><td>50000</td><td>1</td></tr>
+<tr><td>4</td><td>Neha</td><td>HR</td><td>62000</td><td>3</td></tr>
+<tr><td>5</td><td>Sahil</td><td>Sales</td><td>45000</td><td>2</td></tr>
+<tr><td>6</td><td>Pooja</td><td>Sales</td><td>45000</td><td>2</td></tr>
+<tr><td>7</td><td>Rohan</td><td>IT</td><td>75000</td><td>1</td></tr>
+<tr><td>8</td><td>Meera</td><td>Finance</td><td>80000</td><td>1</td></tr>
+<tr><td>9</td><td>Tina</td><td>Finance</td><td>55000</td><td>8</td></tr>
+<tr><td>10</td><td>Vikram</td><td>Sales</td><td>70000</td><td>8</td></tr>
+</table>
+<div class="note">Kuch jaruri numbers (answers check karne ke liye): <b>Overall average salary = 64700</b>. Dept average: IT = 80000, HR = 56000, Sales = 53333.33, Finance = 67500.</div>
+</section>
+
+<!-- ================= SUBQUERY ================= -->
+<section id="subquery">
+<h2>1. SQL Subquery (Comparison + Logical Operators ke saath)</h2>
+
+<h3>1.1 Subquery kya hai?</h3>
+<p>Subquery matlab <b>query ke andar query</b>. Andar wali query (inner) pehle chalti hai, uska result bahar wali query (outer) use karti hai. Ye hamesha brackets <code>( )</code> me likhi jaati hai.</p>
+<p>Real life example: "Class ka topper kaun hai?" ko 2 steps me socho: (1) pehle sabse zyada marks kitne hain? (2) fir bolo kis student ke utne marks hain. Ye 2 steps = inner + outer query.</p>
+
+<h3>1.2 Subquery kahan likh sakte hain?</h3>
+<table>
+<tr><th>Jagah</th><th>Kya return karna chahiye</th></tr>
+<tr><td><code>WHERE</code> clause me</td><td>Single value ya list</td></tr>
+<tr><td><code>FROM</code> clause me (derived table)</td><td>Poori table (alias zaruri)</td></tr>
+<tr><td><code>SELECT</code> clause me</td><td>Sirf ek single value (scalar)</td></tr>
+</table>
+
+<h3>1.3 Subquery ke types</h3>
+<ul>
+<li><b>Scalar subquery</b>: 1 row, 1 column (ek value). Comparison operators (<code>= &gt; &lt;</code>) ke saath use hoti hai.</li>
+<li><b>Multi-row subquery</b>: kai rows, 1 column. <code>IN, ANY, ALL</code> ke saath use hoti hai.</li>
+<li><b>Correlated subquery</b>: inner query outer query ki har row par depend karti hai (har row ke liye dobara chalti hai).</li>
+</ul>
+
+<h3>1.4 Comparison operators ke saath (=, &gt;, &lt;, &gt;=, &lt;=, &lt;&gt;)</h3>
+<p><b>Rule:</b> in operators ke saath subquery <u>sirf ek value</u> return kare. Agar 2+ rows aayi to error aayega ("Subquery returns more than 1 row").</p>
+
+<p><b>Example 1: Sabse zyada salary wala employee</b></p>
+<pre><code>SELECT name, salary
+FROM employees
+WHERE salary = (SELECT MAX(salary) FROM employees);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>salary</th></tr><tr><td>Amit</td><td>90000</td></tr></table>
+
+<p><b>Example 2: Average se zyada salary wale employees</b></p>
+<pre><code>SELECT name, salary
+FROM employees
+WHERE salary &gt; (SELECT AVG(salary) FROM employees);   -- avg = 64700</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>salary</th></tr>
+<tr><td>Amit</td><td>90000</td></tr><tr><td>Riya</td><td>75000</td></tr><tr><td>Rohan</td><td>75000</td></tr><tr><td>Meera</td><td>80000</td></tr><tr><td>Vikram</td><td>70000</td></tr>
+</table>
+
+<p><b>Example 3: Second highest salary (interview ka favourite)</b></p>
+<pre><code>SELECT MAX(salary) AS second_highest
+FROM employees
+WHERE salary &lt; (SELECT MAX(salary) FROM employees);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>second_highest</th></tr><tr><td>80000</td></tr></table>
+<p>Logic: inner query ne 90000 diya. Outer ne 90000 se chhoti salaries me se MAX nikala = 80000.</p>
+
+<p><b>Example 4: Amit jitni salary se kam wale (&lt;&gt; aur &lt;)</b></p>
+<pre><code>SELECT name, salary
+FROM employees
+WHERE salary &lt; (SELECT salary FROM employees WHERE name = 'Karan');</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>salary</th></tr><tr><td>Sahil</td><td>45000</td></tr><tr><td>Pooja</td><td>45000</td></tr></table>
+
+<h3>1.5 Multi-row operators: IN, NOT IN, ANY, ALL, EXISTS</h3>
+
+<p><b>IN</b>: value list me hai ya nahi.</p>
+<pre><code>-- Un employees ko nikalo jinka department Pune ya Delhi me hai
+SELECT name, dept
+FROM employees
+WHERE dept IN (SELECT dept FROM departments
+               WHERE location IN ('Pune','Delhi'));</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th></tr>
+<tr><td>Karan</td><td>HR</td></tr><tr><td>Neha</td><td>HR</td></tr><tr><td>Sahil</td><td>Sales</td></tr><tr><td>Pooja</td><td>Sales</td></tr><tr><td>Vikram</td><td>Sales</td></tr>
+</table>
+
+<p><b>ALL</b>: condition list ki <u>saari</u> values par sach honi chahiye (= MAX se compare jaisa).</p>
+<pre><code>-- Wo employees jinki salary HR ke SAARE logo se zyada hai
+SELECT name, salary
+FROM employees
+WHERE salary &gt; ALL (SELECT salary FROM employees WHERE dept = 'HR');
+-- HR salaries: 50000, 62000 =&gt; matlab salary &gt; 62000</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>salary</th></tr>
+<tr><td>Amit</td><td>90000</td></tr><tr><td>Riya</td><td>75000</td></tr><tr><td>Rohan</td><td>75000</td></tr><tr><td>Meera</td><td>80000</td></tr><tr><td>Vikram</td><td>70000</td></tr>
+</table>
+
+<p><b>ANY</b>: condition list ki <u>kisi ek</u> value par bhi sach ho (= MIN se compare jaisa).</p>
+<pre><code>-- Salary HR ke kisi ek bhi employee se zyada
+SELECT name, salary
+FROM employees
+WHERE salary &gt; ANY (SELECT salary FROM employees WHERE dept = 'HR');
+-- matlab salary &gt; 50000</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>salary</th></tr>
+<tr><td>Amit</td><td>90000</td></tr><tr><td>Riya</td><td>75000</td></tr><tr><td>Neha</td><td>62000</td></tr><tr><td>Rohan</td><td>75000</td></tr><tr><td>Meera</td><td>80000</td></tr><tr><td>Tina</td><td>55000</td></tr><tr><td>Vikram</td><td>70000</td></tr>
+</table>
+<div class="note">Yaad rakho: <code>&gt; ALL</code> = MAX se bada. <code>&gt; ANY</code> = MIN se bada. <code>= ANY</code> wahi hai jo <code>IN</code>.</div>
+
+<p><b>EXISTS / NOT EXISTS</b>: sirf check karta hai ki inner query ne koi row di ya nahi (true/false).</p>
+<pre><code>-- Wo departments jisme ek bhi employee nahi hai
+SELECT d.dept
+FROM departments d
+WHERE NOT EXISTS (SELECT 1 FROM employees e WHERE e.dept = d.dept);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>dept</th></tr><tr><td>Legal</td></tr></table>
+
+<div class="bad"><b>Trap: NOT IN aur NULL.</b> Agar subquery ki list me ek bhi <code>NULL</code> hui, to <code>NOT IN</code> kisi bhi row ko match nahi karta (result khali). Example: <code>WHERE emp_id NOT IN (SELECT manager_id FROM employees)</code> khali aayega kyunki Amit ka manager_id NULL hai. Fix: <code>WHERE manager_id IS NOT NULL</code> lagao ya <code>NOT EXISTS</code> use karo.</div>
+<pre><code>-- Sahi tarika: aise employees jo kisi ke manager NAHI hain
+SELECT name FROM employees
+WHERE emp_id NOT IN (SELECT manager_id FROM employees
+                     WHERE manager_id IS NOT NULL);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th></tr><tr><td>Neha</td></tr><tr><td>Sahil</td></tr><tr><td>Pooja</td></tr><tr><td>Rohan</td></tr><tr><td>Tina</td></tr><tr><td>Vikram</td></tr></table>
+<p>(Managers hain: Amit, Riya, Karan, Meera. Baaki sab ke neeche koi nahi, isliye wahi output me aaye.)</p>
+
+<h3>1.6 Logical operators (AND, OR, NOT) ke saath</h3>
+<p>Subquery conditions ko <code>AND / OR / NOT</code> se jod sakte ho, bilkul normal conditions ki tarah.</p>
+
+<p><b>AND:</b></p>
+<pre><code>-- IT department ke wo log jinki salary company average se zyada hai
+SELECT name, salary
+FROM employees
+WHERE dept = 'IT'
+  AND salary &gt; (SELECT AVG(salary) FROM employees);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>salary</th></tr><tr><td>Amit</td><td>90000</td></tr><tr><td>Riya</td><td>75000</td></tr><tr><td>Rohan</td><td>75000</td></tr></table>
+
+<p><b>OR:</b></p>
+<pre><code>-- Ya to sabse zyada salary, ya sabse kam salary
+SELECT name, salary
+FROM employees
+WHERE salary = (SELECT MAX(salary) FROM employees)
+   OR salary = (SELECT MIN(salary) FROM employees);</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>salary</th></tr><tr><td>Amit</td><td>90000</td></tr><tr><td>Sahil</td><td>45000</td></tr><tr><td>Pooja</td><td>45000</td></tr></table>
+
+<p><b>NOT:</b></p>
+<pre><code>-- Wo employees jo Sales department me NAHI hain aur salary &gt; HR ke average
+SELECT name, dept, salary
+FROM employees
+WHERE NOT dept = 'Sales'
+  AND salary &gt; (SELECT AVG(salary) FROM employees WHERE dept = 'HR');  -- 56000</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>dept</th><th>salary</th></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td></tr><tr><td>Riya</td><td>IT</td><td>75000</td></tr><tr><td>Neha</td><td>HR</td><td>62000</td></tr><tr><td>Rohan</td><td>IT</td><td>75000</td></tr><tr><td>Meera</td><td>Finance</td><td>80000</td></tr></table>
+
+<p><b>BETWEEN + subquery:</b></p>
+<pre><code>-- Salary HR ke min aur max ke beech me
+SELECT name, salary FROM employees
+WHERE salary BETWEEN (SELECT MIN(salary) FROM employees WHERE dept='HR')
+                 AND (SELECT MAX(salary) FROM employees WHERE dept='HR');</code></pre>
+<div class="out">Output (50000 se 62000)</div>
+<table><tr><th>name</th><th>salary</th></tr><tr><td>Karan</td><td>50000</td></tr><tr><td>Neha</td><td>62000</td></tr><tr><td>Tina</td><td>55000</td></tr></table>
+
+<h3>1.7 Correlated subquery</h3>
+<p>Yahan inner query outer query ki column (<code>e1.dept</code>) use karti hai, isliye har row ke liye alag chalti hai.</p>
+<pre><code>-- Apne department ki average se zyada salary wale employees
+SELECT e1.name, e1.dept, e1.salary
+FROM employees e1
+WHERE e1.salary &gt; (SELECT AVG(e2.salary)
+                    FROM employees e2
+                    WHERE e2.dept = e1.dept);</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td></tr><tr><td>Neha</td><td>HR</td><td>62000</td></tr><tr><td>Meera</td><td>Finance</td><td>80000</td></tr><tr><td>Vikram</td><td>Sales</td><td>70000</td></tr>
+</table>
+
+<h3>1.8 FROM aur SELECT me subquery</h3>
+<pre><code>-- FROM me (derived table): dept-wise average, fir un depts ko lo jinki avg &gt; 60000
+SELECT dept, avg_sal
+FROM (SELECT dept, AVG(salary) AS avg_sal
+      FROM employees GROUP BY dept) AS t
+WHERE avg_sal &gt; 60000;
+
+-- SELECT me (scalar): har employee ke saath company average dikhao
+SELECT name, salary,
+       (SELECT AVG(salary) FROM employees) AS company_avg
+FROM employees;</code></pre>
+<div class="out">Pehli query ka output</div>
+<table><tr><th>dept</th><th>avg_sal</th></tr><tr><td>IT</td><td>80000</td></tr><tr><td>Finance</td><td>67500</td></tr></table>
+
+<div class="warn"><b>Performance tip:</b> Bahut jagah correlated subquery slow hoti hai (har row par chalti hai). Aise me <code>JOIN</code>, <code>EXISTS</code> ya window function (aage padhoge) behtar hote hain.</div>
+</section>
+
+<!-- ================= CTE ================= -->
+<section id="cte">
+<h2>2. SQL WITH Clause / CTE (Common Table Expression)</h2>
+
+<h3>2.1 CTE kya hai?</h3>
+<p>CTE ek <b>temporary naam wala result</b> hai jo sirf us ek query ke liye exist karta hai. Isse badi query ko chhote readable parts me tod sakte ho. Subquery ko <code>FROM</code> me ghusane ki jagah, pehle uska naam rakh do, fir use naam se bulao.</p>
+<pre><code>WITH cte_name AS (
+    SELECT ...        -- ye query ka result ab 'cte_name' hai
+)
+SELECT * FROM cte_name;   -- turant iske baad use karo</code></pre>
+<div class="note"><b>Faayde:</b> (1) Readability: upar se neeche padhne jaisa. (2) Ek hi CTE ko query me kai baar use kar sakte ho. (3) Recursive queries (hierarchy) sirf CTE se easily hoti hain.<br><b>Dhyan:</b> CTE table nahi hai, query khatam to CTE khatam. SQL Server me pichli statement ko <code>;</code> se end karna padta hai.</div>
+
+<h3>2.2 Example 1: Simple CTE</h3>
+<pre><code>-- Department-wise average nikalo, fir avg se zyada salary wale employees
+WITH dept_avg AS (
+    SELECT dept, AVG(salary) AS avg_sal
+    FROM employees
+    GROUP BY dept
+)
+SELECT e.name, e.dept, e.salary, d.avg_sal
+FROM employees e
+JOIN dept_avg d ON e.dept = d.dept
+WHERE e.salary &gt; d.avg_sal;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th><th>avg_sal</th></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td><td>80000</td></tr>
+<tr><td>Neha</td><td>HR</td><td>62000</td><td>56000</td></tr>
+<tr><td>Meera</td><td>Finance</td><td>80000</td><td>67500</td></tr>
+<tr><td>Vikram</td><td>Sales</td><td>70000</td><td>53333.33</td></tr>
+</table>
+<p>Dekho, ye wahi answer hai jo correlated subquery ne diya tha, par padhne me kitna saaf hai.</p>
+
+<h3>2.3 Example 2: Multiple CTEs (comma se jodo)</h3>
+<pre><code>-- Har department ka total payroll, aur kaun si dept company ke total ka kitna % hai
+WITH dept_total AS (
+    SELECT dept, SUM(salary) AS total
+    FROM employees
+    GROUP BY dept
+),
+company AS (
+    SELECT SUM(total) AS grand_total FROM dept_total   -- pehli CTE ko doosri me use kiya
+)
+SELECT d.dept, d.total,
+       ROUND(d.total * 100.0 / c.grand_total, 2) AS pct
+FROM dept_total d
+CROSS JOIN company c
+ORDER BY d.total DESC;</code></pre>
+<div class="out">Output (grand total = 647000)</div>
+<table>
+<tr><th>dept</th><th>total</th><th>pct</th></tr>
+<tr><td>IT</td><td>240000</td><td>37.09</td></tr>
+<tr><td>Sales</td><td>160000</td><td>24.73</td></tr>
+<tr><td>Finance</td><td>135000</td><td>20.87</td></tr>
+<tr><td>HR</td><td>112000</td><td>17.31</td></tr>
+</table>
+<div class="note">Rule: multiple CTEs me <code>WITH</code> sirf ek baar likhte hain. Beech me comma, aur baad wali CTE pehle wali ko use kar sakti hai.</div>
+
+<h3>2.4 Example 3: CTE se Top-N per group</h3>
+<pre><code>-- Har department ka sabse zyada kamane wala
+WITH ranked AS (
+    SELECT name, dept, salary,
+           ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, name) AS rn
+    FROM employees
+)
+SELECT name, dept, salary
+FROM ranked
+WHERE rn = 1;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td></tr><tr><td>Neha</td><td>HR</td><td>62000</td></tr><tr><td>Vikram</td><td>Sales</td><td>70000</td></tr><tr><td>Meera</td><td>Finance</td><td>80000</td></tr>
+</table>
+<p>(Window function agle section me detail me hai. Window function ko seedha <code>WHERE</code> me nahi likh sakte, isliye CTE me daala.)</p>
+
+<h3>2.5 Example 4: Recursive CTE (Org chart / hierarchy)</h3>
+<p>Recursive CTE khud ko call karta hai. 2 hisse hote hain: <b>Anchor</b> (shuruat) + <b>Recursive member</b> (jo baar-baar chalta hai jab tak naye rows milte rahein). Dono ko <code>UNION ALL</code> se jodte hain.</p>
+<pre><code>-- Amit (CEO) se shuru karke poora hierarchy dikhao
+WITH RECURSIVE org AS (
+    -- Anchor: top boss (jiska manager NULL hai)
+    SELECT emp_id, name, manager_id, 1 AS level
+    FROM employees
+    WHERE manager_id IS NULL
+
+    UNION ALL
+
+    -- Recursive: pichle level ke logo ke reportees
+    SELECT e.emp_id, e.name, e.manager_id, o.level + 1
+    FROM employees e
+    JOIN org o ON e.manager_id = o.emp_id
+)
+SELECT name, level FROM org ORDER BY level, name;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>level</th></tr>
+<tr><td>Amit</td><td>1</td></tr>
+<tr><td>Karan</td><td>2</td></tr><tr><td>Meera</td><td>2</td></tr><tr><td>Riya</td><td>2</td></tr><tr><td>Rohan</td><td>2</td></tr>
+<tr><td>Neha</td><td>3</td></tr><tr><td>Pooja</td><td>3</td></tr><tr><td>Sahil</td><td>3</td></tr><tr><td>Tina</td><td>3</td></tr><tr><td>Vikram</td><td>3</td></tr>
+</table>
+<div class="warn">SQL Server me <code>RECURSIVE</code> keyword nahi likhte (sirf <code>WITH org AS</code>). MySQL 8+ aur PostgreSQL me <code>WITH RECURSIVE</code> likhna hota hai. Stop condition na ho to infinite loop ban sakta hai.</div>
+
+<h3>2.6 Example 5: Numbers 1 se 5 generate karna</h3>
+<pre><code>WITH RECURSIVE nums AS (
+    SELECT 1 AS n
+    UNION ALL
+    SELECT n + 1 FROM nums WHERE n &lt; 5
+)
+SELECT n FROM nums;</code></pre>
+<div class="out">Output</div>
+<table><tr><th>n</th></tr><tr><td>1</td></tr><tr><td>2</td></tr><tr><td>3</td></tr><tr><td>4</td></tr><tr><td>5</td></tr></table>
+
+<h3>2.7 Subquery vs CTE</h3>
+<table>
+<tr><th></th><th>Subquery</th><th>CTE</th></tr>
+<tr><td>Readability</td><td>Nested, mushkil</td><td>Step-by-step, saaf</td></tr>
+<tr><td>Reuse</td><td>Har jagah dobara likho</td><td>Ek baar likho, kai baar use</td></tr>
+<tr><td>Recursion</td><td>Nahi</td><td>Haan</td></tr>
+<tr><td>Speed</td><td>Aksar same (optimizer dono ko similar plan deta hai)</td><td>Aksar same</td></tr>
+</table>
+</section>
+
+<!-- ================= WINDOW BASICS ================= -->
+<section id="window-basics">
+<h2>3. SQL Window Functions: Basics</h2>
+
+<h3>3.1 Problem jo window function solve karta hai</h3>
+<p><code>GROUP BY</code> rows ko <b>collapse</b> kar deta hai (10 rows se 4 rows). Par kabhi tumhe <b>har row dikhani hai</b> aur saath me group ka calculation bhi chahiye (jaise har employee ke saath uske department ki average salary). Yahi kaam window function karta hai.</p>
+<div class="flex">
+<div class="box"><b>GROUP BY</b><br>10 rows &rarr; 4 rows (har dept ki ek row). Individual rows gayab.</div>
+<div class="box"><b>Window function</b><br>10 rows &rarr; 10 rows. Har row ke saath calculated value jud jaati hai.</div>
+</div>
+
+<h3>3.2 Syntax</h3>
+<pre><code>function_name(column) OVER (
+    PARTITION BY col1      -- group banao (optional)
+    ORDER BY col2          -- group ke andar order (kuch functions me zaruri)
+    ROWS/RANGE frame       -- kitni rows tak dekhna hai (optional)
+)</code></pre>
+<ul>
+<li><code>OVER()</code>: ye batata hai ki ye window function hai.</li>
+<li><code>PARTITION BY</code>: data ko groups (windows) me baantna. <code>GROUP BY</code> jaisa par rows collapse nahi hoti.</li>
+<li><code>ORDER BY</code>: window ke andar rows ki sequence.</li>
+</ul>
+
+<h3>3.3 Example 1: OVER() khali, poori table ek window</h3>
+<pre><code>SELECT name, salary,
+       AVG(salary) OVER () AS company_avg
+FROM employees;</code></pre>
+<div class="out">Output (pehli 3 rows)</div>
+<table><tr><th>name</th><th>salary</th><th>company_avg</th></tr>
+<tr><td>Amit</td><td>90000</td><td>64700</td></tr><tr><td>Riya</td><td>75000</td><td>64700</td></tr><tr><td>Karan</td><td>50000</td><td>64700</td></tr><tr><td colspan="3">... (saari 10 rows aati hain)</td></tr></table>
+
+<h3>3.4 Example 2: PARTITION BY (dept-wise)</h3>
+<pre><code>SELECT name, dept, salary,
+       AVG(salary) OVER (PARTITION BY dept) AS dept_avg,
+       salary - AVG(salary) OVER (PARTITION BY dept) AS diff_from_avg
+FROM employees
+ORDER BY dept, salary DESC;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th><th>dept_avg</th><th>diff_from_avg</th></tr>
+<tr><td>Meera</td><td>Finance</td><td>80000</td><td>67500</td><td>12500</td></tr>
+<tr><td>Tina</td><td>Finance</td><td>55000</td><td>67500</td><td>-12500</td></tr>
+<tr><td>Neha</td><td>HR</td><td>62000</td><td>56000</td><td>6000</td></tr>
+<tr><td>Karan</td><td>HR</td><td>50000</td><td>56000</td><td>-6000</td></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td><td>80000</td><td>10000</td></tr>
+<tr><td>Riya</td><td>IT</td><td>75000</td><td>80000</td><td>-5000</td></tr>
+<tr><td>Rohan</td><td>IT</td><td>75000</td><td>80000</td><td>-5000</td></tr>
+<tr><td>Vikram</td><td>Sales</td><td>70000</td><td>53333.33</td><td>16666.67</td></tr>
+<tr><td>Sahil</td><td>Sales</td><td>45000</td><td>53333.33</td><td>-8333.33</td></tr>
+<tr><td>Pooja</td><td>Sales</td><td>45000</td><td>53333.33</td><td>-8333.33</td></tr>
+</table>
+
+<h3>3.5 Example 3: Running total (ORDER BY ke saath)</h3>
+<p>Aggregate ke saath <code>ORDER BY</code> lagao to wo <b>cumulative</b> ban jaata hai.</p>
+<pre><code>SELECT month, amount,
+       SUM(amount) OVER (ORDER BY month_no) AS running_total
+FROM monthly_sales;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>month</th><th>amount</th><th>running_total</th></tr>
+<tr><td>Jan</td><td>10000</td><td>10000</td></tr>
+<tr><td>Feb</td><td>12000</td><td>22000</td></tr>
+<tr><td>Mar</td><td>9000</td><td>31000</td></tr>
+<tr><td>Apr</td><td>15000</td><td>46000</td></tr>
+</table>
+
+<h3>3.6 Window function ke types</h3>
+<table>
+<tr><th>Type</th><th>Functions</th></tr>
+<tr><td>Aggregate</td><td><code>SUM, AVG, COUNT, MIN, MAX</code> + <code>OVER</code></td></tr>
+<tr><td>Ranking</td><td><code>ROW_NUMBER, RANK, DENSE_RANK, NTILE</code></td></tr>
+<tr><td>Value / Offset</td><td><code>LAG, LEAD, FIRST_VALUE, LAST_VALUE</code></td></tr>
+</table>
+
+<h3>3.7 Frame (ROWS BETWEEN): moving average</h3>
+<pre><code>-- Pichle 1 mahine + current mahine ka average
+SELECT month, amount,
+       AVG(amount) OVER (ORDER BY month_no
+                         ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS moving_avg
+FROM monthly_sales;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>month</th><th>amount</th><th>moving_avg</th></tr>
+<tr><td>Jan</td><td>10000</td><td>10000</td></tr>
+<tr><td>Feb</td><td>12000</td><td>11000</td></tr>
+<tr><td>Mar</td><td>9000</td><td>10500</td></tr>
+<tr><td>Apr</td><td>15000</td><td>12000</td></tr>
+</table>
+
+<div class="warn"><b>Common galti:</b> Window function ko <code>WHERE</code> me nahi likh sakte (kyunki ye <code>WHERE</code> ke baad calculate hota hai). Pehle CTE ya subquery me daalo, fir bahar filter karo.</div>
+<p><b>SQL ka execution order:</b> FROM &rarr; WHERE &rarr; GROUP BY &rarr; HAVING &rarr; <b>Window functions</b> &rarr; SELECT &rarr; ORDER BY.</p>
+</section>
+
+<!-- ================= RANKING ================= -->
+<section id="ranking">
+<h2>4. Window Functions: ROW_NUMBER, RANK, DENSE_RANK, LEAD, LAG</h2>
+
+<h3>4.1 ROW_NUMBER vs RANK vs DENSE_RANK</h3>
+<pre><code>SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC, name) AS row_num,
+       RANK()       OVER (ORDER BY salary DESC)       AS rnk,
+       DENSE_RANK() OVER (ORDER BY salary DESC)       AS dense_rnk
+FROM employees;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>salary</th><th>row_num</th><th>rnk</th><th>dense_rnk</th></tr>
+<tr><td>Amit</td><td>90000</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>Meera</td><td>80000</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>Riya</td><td>75000</td><td>3</td><td>3</td><td>3</td></tr>
+<tr><td>Rohan</td><td>75000</td><td>4</td><td>3</td><td>3</td></tr>
+<tr><td>Vikram</td><td>70000</td><td>5</td><td><b>5</b></td><td><b>4</b></td></tr>
+<tr><td>Neha</td><td>62000</td><td>6</td><td>6</td><td>5</td></tr>
+<tr><td>Tina</td><td>55000</td><td>7</td><td>7</td><td>6</td></tr>
+<tr><td>Karan</td><td>50000</td><td>8</td><td>8</td><td>7</td></tr>
+<tr><td>Pooja</td><td>45000</td><td>9</td><td>9</td><td>8</td></tr>
+<tr><td>Sahil</td><td>45000</td><td>10</td><td>9</td><td>8</td></tr>
+</table>
+<table>
+<tr><th>Function</th><th>Tie (same value) par</th><th>Gap?</th></tr>
+<tr><td><code>ROW_NUMBER</code></td><td>Hamesha unique 1,2,3,4... (tie me bhi alag number)</td><td>Nahi</td></tr>
+<tr><td><code>RANK</code></td><td>Same rank deta hai, par agla rank <b>skip</b> kar deta hai (1,2,3,3,5)</td><td>Haan</td></tr>
+<tr><td><code>DENSE_RANK</code></td><td>Same rank, agla rank <b>skip nahi</b> (1,2,3,3,4)</td><td>Nahi</td></tr>
+</table>
+<div class="note">Dekho Riya aur Rohan dono 75000: RANK ne dono ko 3 diya aur agla (Vikram) 5. DENSE_RANK ne Vikram ko 4 diya. Interview me yahi poochte hain.</div>
+
+<h3>4.2 Example: Har department me Top 2 salary (PARTITION BY + CTE)</h3>
+<pre><code>WITH r AS (
+    SELECT name, dept, salary,
+           DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC) AS dr
+    FROM employees
+)
+SELECT name, dept, salary, dr
+FROM r
+WHERE dr &lt;= 2
+ORDER BY dept, dr, name;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th><th>dr</th></tr>
+<tr><td>Meera</td><td>Finance</td><td>80000</td><td>1</td></tr>
+<tr><td>Tina</td><td>Finance</td><td>55000</td><td>2</td></tr>
+<tr><td>Neha</td><td>HR</td><td>62000</td><td>1</td></tr>
+<tr><td>Karan</td><td>HR</td><td>50000</td><td>2</td></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td><td>1</td></tr>
+<tr><td>Riya</td><td>IT</td><td>75000</td><td>2</td></tr>
+<tr><td>Rohan</td><td>IT</td><td>75000</td><td>2</td></tr>
+<tr><td>Vikram</td><td>Sales</td><td>70000</td><td>1</td></tr>
+<tr><td>Pooja</td><td>Sales</td><td>45000</td><td>2</td></tr>
+<tr><td>Sahil</td><td>Sales</td><td>45000</td><td>2</td></tr>
+</table>
+<p>IT me Riya aur Rohan dono rank 2 hain, isliye dono aaye. Agar sirf exact 2 rows chahiye to <code>ROW_NUMBER</code> use karo.</p>
+
+<h3>4.3 Example: Nth highest salary (interview classic)</h3>
+<pre><code>-- 3rd highest salary
+WITH r AS (
+    SELECT DISTINCT salary,
+           DENSE_RANK() OVER (ORDER BY salary DESC) AS dr
+    FROM employees
+)
+SELECT salary FROM r WHERE dr = 3;</code></pre>
+<div class="out">Output</div>
+<table><tr><th>salary</th></tr><tr><td>75000</td></tr></table>
+<p>Nth highest ke liye <code>DENSE_RANK</code> best hai kyunki duplicates ke baad gap nahi aata.</p>
+
+<h3>4.4 Example: Duplicate hatana ROW_NUMBER se</h3>
+<pre><code>-- Jis salary par kai log hain, unme se har salary ka sirf ek employee
+WITH r AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY salary ORDER BY emp_id) AS rn
+    FROM employees
+)
+SELECT name, salary FROM r WHERE rn = 1 ORDER BY salary DESC;</code></pre>
+<div class="out">Output</div>
+<table><tr><th>name</th><th>salary</th></tr>
+<tr><td>Amit</td><td>90000</td></tr><tr><td>Meera</td><td>80000</td></tr><tr><td>Riya</td><td>75000</td></tr><tr><td>Vikram</td><td>70000</td></tr><tr><td>Neha</td><td>62000</td></tr><tr><td>Tina</td><td>55000</td></tr><tr><td>Karan</td><td>50000</td></tr><tr><td>Sahil</td><td>45000</td></tr></table>
+
+<h3>4.5 LAG() aur LEAD()</h3>
+<ul>
+<li><code>LAG(col, n, default)</code>: <b>pichli</b> (n rows peeche) row ki value laata hai.</li>
+<li><code>LEAD(col, n, default)</code>: <b>agli</b> (n rows aage) row ki value laata hai.</li>
+<li><code>n</code> default 1 hota hai. Pehli/aakhri row par value nahi milti to <code>NULL</code> (ya jo default doge).</li>
+</ul>
+<pre><code>SELECT month, amount,
+       LAG(amount)  OVER (ORDER BY month_no) AS prev_month,
+       LEAD(amount) OVER (ORDER BY month_no) AS next_month
+FROM monthly_sales;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>month</th><th>amount</th><th>prev_month</th><th>next_month</th></tr>
+<tr><td>Jan</td><td>10000</td><td>NULL</td><td>12000</td></tr>
+<tr><td>Feb</td><td>12000</td><td>10000</td><td>9000</td></tr>
+<tr><td>Mar</td><td>9000</td><td>12000</td><td>15000</td></tr>
+<tr><td>Apr</td><td>15000</td><td>9000</td><td>NULL</td></tr>
+</table>
+
+<p><b>Example: Month-over-month growth %</b></p>
+<pre><code>SELECT month, amount,
+       amount - LAG(amount) OVER (ORDER BY month_no) AS change_amt,
+       ROUND( (amount - LAG(amount) OVER (ORDER BY month_no)) * 100.0
+              / LAG(amount) OVER (ORDER BY month_no), 2) AS growth_pct
+FROM monthly_sales;</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>month</th><th>amount</th><th>change_amt</th><th>growth_pct</th></tr>
+<tr><td>Jan</td><td>10000</td><td>NULL</td><td>NULL</td></tr>
+<tr><td>Feb</td><td>12000</td><td>2000</td><td>20.00</td></tr>
+<tr><td>Mar</td><td>9000</td><td>-3000</td><td>-25.00</td></tr>
+<tr><td>Apr</td><td>15000</td><td>6000</td><td>66.67</td></tr>
+</table>
+
+<p><b>LAG me default value:</b></p>
+<pre><code>SELECT month, amount,
+       LAG(amount, 1, 0) OVER (ORDER BY month_no) AS prev_or_zero
+FROM monthly_sales;   -- Jan ke liye NULL ki jagah 0 aayega</code></pre>
+
+<p><b>Example: Pichle employee se salary gap (dept ke andar)</b></p>
+<pre><code>SELECT name, dept, salary,
+       LAG(salary) OVER (PARTITION BY dept ORDER BY salary DESC, name) AS higher_salary,
+       LAG(salary) OVER (PARTITION BY dept ORDER BY salary DESC, name) - salary AS gap
+FROM employees
+WHERE dept = 'IT';</code></pre>
+<div class="out">Output</div>
+<table>
+<tr><th>name</th><th>dept</th><th>salary</th><th>higher_salary</th><th>gap</th></tr>
+<tr><td>Amit</td><td>IT</td><td>90000</td><td>NULL</td><td>NULL</td></tr>
+<tr><td>Riya</td><td>IT</td><td>75000</td><td>90000</td><td>15000</td></tr>
+<tr><td>Rohan</td><td>IT</td><td>75000</td><td>75000</td><td>0</td></tr>
+</table>
+
+<h3>4.6 Bonus: FIRST_VALUE aur NTILE</h3>
+<pre><code>-- Har dept me sabse zyada salary saath me dikhao
+SELECT name, dept, salary,
+       FIRST_VALUE(salary) OVER (PARTITION BY dept ORDER BY salary DESC) AS dept_max
+FROM employees;
+
+-- Employees ko 2 barabar groups (high / low earners) me baanto
+SELECT name, salary, NTILE(2) OVER (ORDER BY salary DESC) AS grp
+FROM employees;   -- top 5 = grp 1, neeche ke 5 = grp 2</code></pre>
+</section>
+
+<!-- ================= INDEX ================= -->
+<section id="index">
+<h2>5. Database Indexing Kaise Kaam Karta Hai (Visual Explanation)</h2>
+
+<h3>5.1 Problem: Index ke bina kya hota hai?</h3>
+<p>Maan lo <code>employees</code> table me <b>10 lakh (1,000,000)</b> rows hain aur tum chalate ho:</p>
+<pre><code>SELECT * FROM employees WHERE emp_id = 987654;</code></pre>
+<p>Index nahi hai to database ko <b>poori table row-by-row padhni padti hai</b>. Isse <b>Full Table Scan</b> kehte hain. Worst case me 10 lakh rows check hoti hain.</p>
+
+<h3>5.2 Book ka example</h3>
+<div class="flex">
+<div class="box"><b>Book ke bina index</b><br>Topic dhundhne ke liye page 1 se aakhri page tak padho.</div>
+<div class="box"><b>Book ke piche Index</b><br>Index me topic dekho &rarr; page number mila &rarr; seedha us page par jao.</div>
+</div>
+<p>Database index bhi yahi hai: ek alag sorted structure jo bolta hai "ye value disk par kis jagah rakhi hai".</p>
+
+<h3>5.3 Index andar se kaisa dikhta hai: B-Tree</h3>
+<p>Zyada tar databases (MySQL InnoDB, PostgreSQL, SQL Server, Oracle) <b>B-Tree (Balanced Tree)</b> use karte hain. Ye sorted tree hai jisme har level par values ki range ke hisaab se aage ka rasta milta hai.</p>
+
+<div class="tree">
+<div class="row"><div class="node">ROOT: [ 50 | 100 ]</div></div>
+<div>&darr; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &darr; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &darr;</div>
+<div class="row">
+<div class="node">&lt; 50 : [10 | 25 | 40]</div>
+<div class="node">50-100 : [60 | 75 | 90]</div>
+<div class="node">&gt; 100 : [110 | 150 | 190]</div>
+</div>
+<div>&darr; (leaf level: sorted values + row ka address)</div>
+<div class="row">
+<div class="node leaf">60 &rarr; row ptr</div>
+<div class="node leaf">75 &rarr; row ptr</div>
+<div class="node leaf">90 &rarr; row ptr</div>
+</div>
+</div>
+
+<p><b>Value 75 dhundhne ka process:</b></p>
+<ol>
+<li>Root dekho: 75, 50 se bada aur 100 se chhota hai &rarr; beech wale child par jao.</li>
+<li>Us node me [60 | 75 | 90] me 75 mil gaya.</li>
+<li>Leaf se row ka pointer mila &rarr; seedha row padh li.</li>
+</ol>
+<p>Bas 3 steps, poori table nahi padhi.</p>
+
+<h3>5.4 Kitna fast? (Numbers)</h3>
+<table>
+<tr><th>Method</th><th>10 lakh rows me kitni jagah dekhni padti hai</th></tr>
+<tr><td>Full table scan</td><td>Worst case 1,000,000</td></tr>
+<tr><td>B-Tree index (har node me ~100 keys)</td><td>Sirf ~3 levels = ~3 reads</td></tr>
+</table>
+<p>Complexity: scan = <code>O(n)</code>, index = <code>O(log n)</code>.</p>
+
+<h3>5.5 Index banana</h3>
+<pre><code>-- Single column index
+CREATE INDEX idx_emp_dept ON employees(dept);
+
+-- Composite (multi-column) index
+CREATE INDEX idx_emp_dept_sal ON employees(dept, salary);
+
+-- Unique index (duplicate allow nahi)
+CREATE UNIQUE INDEX idx_emp_name ON employees(name);
+
+-- Hatana
+DROP INDEX idx_emp_dept ON employees;      -- MySQL / SQL Server
+-- DROP INDEX idx_emp_dept;                -- PostgreSQL
+
+-- Check karo query index use kar rahi hai ya nahi
+EXPLAIN SELECT * FROM employees WHERE dept = 'IT';</code></pre>
+<div class="note"><code>PRIMARY KEY</code> par database apne aap index bana deta hai. <code>UNIQUE</code> constraint par bhi.</div>
+
+<h3>5.6 Clustered vs Non-Clustered Index</h3>
+<div class="flex">
+<div class="box"><b>Clustered Index</b><br>Table ka data khud index ke order me sorted rakha hota hai (leaf = actual row). Ek table me sirf <b>1</b> hota hai. Aksar Primary Key hi hota hai. Dictionary jaisa: words khud sorted hain.</div>
+<div class="box"><b>Non-Clustered (Secondary) Index</b><br>Alag structure jisme sorted key + row ka pointer (ya primary key) hota hai. Ek table par <b>kai</b> ho sakte hain. Book ke piche wale index jaisa.</div>
+</div>
+<p>Non-clustered index me lookup 2 steps ka hota hai: pehle index se pointer, fir table se asli row (isse <i>key lookup / bookmark lookup</i> kehte hain).</p>
+<p><b>Covering index:</b> agar query ko jo columns chahiye wo sab index me hi hain, to table tak jaana nahi padta. Bahut fast.</p>
+<pre><code>CREATE INDEX idx_cover ON employees(dept, salary);
+SELECT dept, salary FROM employees WHERE dept = 'IT';   -- sirf index se answer</code></pre>
+
+<h3>5.7 Composite index: Leftmost Prefix Rule</h3>
+<p>Index <code>(dept, salary)</code> phone book jaisa hai: pehle dept se sorted, fir dept ke andar salary se sorted.</p>
+<table>
+<tr><th>Query</th><th>Index use hoga?</th></tr>
+<tr><td><code>WHERE dept = 'IT'</code></td><td>Haan (pehla column)</td></tr>
+<tr><td><code>WHERE dept = 'IT' AND salary &gt; 70000</code></td><td>Haan (dono)</td></tr>
+<tr><td><code>WHERE salary &gt; 70000</code></td><td>Nahi (pehla column skip hua)</td></tr>
+</table>
+<div class="note">Column order sochke rakho: jo column sabse zyada filter me aata hai, wo pehle.</div>
+
+<h3>5.8 Kab index use NAHI hota (Common galtiyan)</h3>
+<table>
+<tr><th>Galat query</th><th>Kyun</th><th>Sahi tarika</th></tr>
+<tr><td><code>WHERE UPPER(name) = 'AMIT'</code></td><td>Column par function lagaya</td><td>Data ek hi case me rakho, ya function-based index</td></tr>
+<tr><td><code>WHERE name LIKE '%mit'</code></td><td>Shuruat unknown hai (leading wildcard)</td><td><code>LIKE 'Am%'</code> index use karta hai</td></tr>
+<tr><td><code>WHERE salary + 1000 &gt; 80000</code></td><td>Column par calculation</td><td><code>WHERE salary &gt; 79000</code></td></tr>
+<tr><td><code>WHERE emp_id = '5'</code> (number ko string se compare)</td><td>Implicit type conversion</td><td>Sahi type use karo</td></tr>
+<tr><td>Gender jaise column (sirf 2 values) par index</td><td>Low cardinality: optimizer full scan hi sasta samajhta hai</td><td>High cardinality columns par index banao</td></tr>
+</table>
+
+<h3>5.9 Index ki keemat (Trade-off)</h3>
+<div class="flex">
+<div class="box"><b>Faayde</b><br>SELECT, WHERE, JOIN, ORDER BY, GROUP BY fast.</div>
+<div class="box"><b>Nuksaan</b><br>1) Extra disk space. 2) INSERT / UPDATE / DELETE slow, kyunki har index bhi update hota hai. 3) Zyada index = zyada maintenance.</div>
+</div>
+<div class="warn"><b>Thumb rule:</b> Sirf unhi columns par index banao jo <code>WHERE</code>, <code>JOIN</code>, <code>ORDER BY</code> me bahut use hote hain. Har column par index mat banao. Jo index use nahi ho raha, use hata do.</div>
+
+<h3>5.10 Index ke types (short me)</h3>
+<table>
+<tr><th>Type</th><th>Kaam</th></tr>
+<tr><td>B-Tree</td><td>Default. Equality + range (<code>=, &gt;, &lt;, BETWEEN</code>) + sorting</td></tr>
+<tr><td>Hash</td><td>Sirf exact match (<code>=</code>). Range par kaam nahi</td></tr>
+<tr><td>Unique</td><td>Duplicate rokta hai</td></tr>
+<tr><td>Composite</td><td>Kai columns ek index me</td></tr>
+<tr><td>Full-text</td><td>Text me words search</td></tr>
+</table>
+</section>
+
+<!-- ================= PRACTICE ================= -->
+<section id="practice">
+<h2>6. Must-Do Practice Questions (Solutions ke saath)</h2>
+<p>Pehle khud try karo, fir solution kholo.</p>
+
+<h3>Q1. Un employees ke naam nikalo jinki salary Neha se zyada hai.</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT name, salary FROM employees
+WHERE salary &gt; (SELECT salary FROM employees WHERE name = 'Neha');</code></pre>
+<p>Answer: Amit, Riya, Rohan, Meera, Vikram.</p></details>
+
+<h3>Q2. Wo departments nikalo jinki average salary company average (64700) se zyada hai.</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT dept, AVG(salary) AS avg_sal
+FROM employees
+GROUP BY dept
+HAVING AVG(salary) &gt; (SELECT AVG(salary) FROM employees);</code></pre>
+<p>Answer: IT (80000), Finance (67500).</p></details>
+
+<h3>Q3. Un employees ko dikhao jo kisi ke manager hain (subquery + IN).</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT name FROM employees
+WHERE emp_id IN (SELECT manager_id FROM employees WHERE manager_id IS NOT NULL);</code></pre>
+<p>Answer: Amit, Riya, Karan, Meera.</p></details>
+
+<h3>Q4. Wo employees jinki salary Sales ke kisi bhi employee se zyada hai (ALL).</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT name, salary FROM employees
+WHERE salary &gt; ALL (SELECT salary FROM employees WHERE dept = 'Sales');
+-- Sales max = 70000</code></pre>
+<p>Answer: Amit (90000), Riya (75000), Rohan (75000), Meera (80000).</p></details>
+
+<h3>Q5. CTE se: har department ka employee count nikalo, fir sirf wo departments dikhao jisme 3 ya zyada employees hain.</h3>
+<details><summary>Solution</summary>
+<pre><code>WITH cnt AS (
+    SELECT dept, COUNT(*) AS emp_count
+    FROM employees
+    GROUP BY dept
+)
+SELECT dept, emp_count FROM cnt WHERE emp_count &gt;= 3;</code></pre>
+<p>Answer: IT (3), Sales (3).</p></details>
+
+<h3>Q6. Recursive CTE se: Riya ke neeche kaun kaun kaam karta hai (direct + indirect)?</h3>
+<details><summary>Solution</summary>
+<pre><code>WITH RECURSIVE team AS (
+    SELECT emp_id, name FROM employees WHERE manager_id = 2   -- Riya ka emp_id = 2
+    UNION ALL
+    SELECT e.emp_id, e.name
+    FROM employees e JOIN team t ON e.manager_id = t.emp_id
+)
+SELECT name FROM team;</code></pre>
+<p>Answer: Sahil, Pooja.</p></details>
+
+<h3>Q7. Har employee ko company me salary ke hisaab se rank do (RANK) aur dept ke andar bhi rank do (DENSE_RANK).</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT name, dept, salary,
+       RANK()       OVER (ORDER BY salary DESC)                      AS company_rank,
+       DENSE_RANK() OVER (PARTITION BY dept ORDER BY salary DESC)    AS dept_rank
+FROM employees;</code></pre>
+<p>Check: Vikram company_rank = 5, dept_rank = 1. Riya/Rohan company_rank = 3, dept_rank = 2.</p></details>
+
+<h3>Q8. Har department me sabse kam salary wala employee nikalo (ROW_NUMBER).</h3>
+<details><summary>Solution</summary>
+<pre><code>WITH r AS (
+    SELECT name, dept, salary,
+           ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary ASC, name) AS rn
+    FROM employees
+)
+SELECT name, dept, salary FROM r WHERE rn = 1;</code></pre>
+<p>Answer: Tina (Finance 55000), Karan (HR 50000), Riya (IT 75000, tie me naam se pehla), Pooja (Sales 45000, tie me naam se pehla).</p></details>
+
+<h3>Q9. monthly_sales me har mahine ke amount ko pichle mahine se compare karo aur batao "Up", "Down" ya "First".</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT month, amount,
+       CASE
+         WHEN LAG(amount) OVER (ORDER BY month_no) IS NULL THEN 'First'
+         WHEN amount &gt; LAG(amount) OVER (ORDER BY month_no) THEN 'Up'
+         ELSE 'Down'
+       END AS trend
+FROM monthly_sales;</code></pre>
+<p>Answer: Jan First, Feb Up, Mar Down, Apr Up.</p></details>
+
+<h3>Q10. Har employee ke saath uski salary ka dept ke total me kitna % hai?</h3>
+<details><summary>Solution</summary>
+<pre><code>SELECT name, dept, salary,
+       ROUND(salary * 100.0 / SUM(salary) OVER (PARTITION BY dept), 2) AS pct_of_dept
+FROM employees;</code></pre>
+<p>Example: Amit = 90000/240000 = 37.5%. Meera = 80000/135000 = 59.26%.</p></details>
+
+<h3>Q11. (Index) Is query ke liye best index kya hoga? Kyun?</h3>
+<pre><code>SELECT name FROM employees WHERE dept = 'IT' AND salary &gt; 70000;</code></pre>
+<details><summary>Solution</summary>
+<pre><code>CREATE INDEX idx_dept_salary ON employees(dept, salary);</code></pre>
+<p>Kyun: <code>dept</code> equality hai (pehle), <code>salary</code> range hai (baad me). Is order me index dono conditions ko use karta hai. Agar order <code>(salary, dept)</code> hota to dept ki equality ka poora faayda nahi milta.</p></details>
+
+<h3>Q12. (Index) Ye query index kyun use nahi karegi? Fix karo.</h3>
+<pre><code>SELECT * FROM employees WHERE salary * 2 &gt; 150000;</code></pre>
+<details><summary>Solution</summary>
+<p>Column <code>salary</code> par calculation hai, isliye index use nahi hota.</p>
+<pre><code>SELECT * FROM employees WHERE salary &gt; 75000;</code></pre></details>
+
+<h3>Q13. (Subquery vs JOIN) Wo departments jinme koi employee hai, 2 tareeke se likho.</h3>
+<details><summary>Solution</summary>
+<pre><code>-- EXISTS
+SELECT d.dept FROM departments d
+WHERE EXISTS (SELECT 1 FROM employees e WHERE e.dept = d.dept);
+
+-- JOIN
+SELECT DISTINCT d.dept
+FROM departments d JOIN employees e ON e.dept = d.dept;</code></pre>
+<p>Answer: IT, HR, Sales, Finance (Legal nahi).</p></details>
+</section>
+
+<!-- ================= CHEAT ================= -->
+<section id="cheat">
+<h2>7. Cheat Sheet (Revision ke liye)</h2>
+<table>
+<tr><th>Topic</th><th>Yaad rakhne wali baat</th></tr>
+<tr><td>Subquery + <code>= &gt; &lt;</code></td><td>Sirf 1 value return honi chahiye</td></tr>
+<tr><td><code>IN / ANY / ALL</code></td><td><code>= ANY</code> = IN. <code>&gt; ALL</code> = MAX se bada. <code>&gt; ANY</code> = MIN se bada</td></tr>
+<tr><td><code>NOT IN</code></td><td>NULL ho to khali result. <code>NOT EXISTS</code> safe hai</td></tr>
+<tr><td>Correlated subquery</td><td>Inner query outer ki har row par chalti hai (slow ho sakti hai)</td></tr>
+<tr><td>CTE</td><td><code>WITH name AS (...)</code>. Readable, reusable, recursion possible</td></tr>
+<tr><td>Recursive CTE</td><td>Anchor + <code>UNION ALL</code> + recursive part + stop condition</td></tr>
+<tr><td>Window function</td><td>Rows collapse nahi hoti. <code>OVER(PARTITION BY ... ORDER BY ...)</code></td></tr>
+<tr><td>ROW_NUMBER / RANK / DENSE_RANK</td><td>1,2,3,4 / 1,2,2,4 / 1,2,2,3</td></tr>
+<tr><td>LAG / LEAD</td><td>Pichli / agli row ki value</td></tr>
+<tr><td>Window ko filter karna</td><td>CTE ya subquery me daalo, fir bahar <code>WHERE</code></td></tr>
+<tr><td>Index</td><td>B-Tree sorted structure. Search <code>O(log n)</code></td></tr>
+<tr><td>Clustered / Non-clustered</td><td>1 per table (data sorted) / kai (pointer wala)</td></tr>
+<tr><td>Composite index</td><td>Leftmost prefix rule</td></tr>
+<tr><td>Index tootta hai jab</td><td>Column par function/calculation, <code>LIKE '%x'</code>, type mismatch</td></tr>
+<tr><td>Index ka nuksaan</td><td>Write slow + extra storage</td></tr>
+</table>
+</section>
+
+</main>
+<footer>Practice karte raho. SQL sirf padhne se nahi, query chalane se aati hai.</footer>
+</body>
+</html>
