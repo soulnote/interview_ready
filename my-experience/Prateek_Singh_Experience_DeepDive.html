@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prateek Singh – Experience Deep Dive (Hinglish)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 10.4pt; line-height: 1.55; color: #1b1f24; margin: 0 auto; max-width: 900px; padding: 0 14px; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6px; color: #0b2545; }
+  h2 { font-size: 17pt; color: #0b2545; border-bottom: 3px solid #1f6feb; padding-bottom: 4px; margin: 26px 0 10px; break-after: avoid; }
+  h3 { font-size: 12.8pt; color: #12355b; margin: 18px 0 6px; break-after: avoid; }
+  h4 { font-size: 11pt; color: #1f6feb; margin: 12px 0 4px; break-after: avoid; }
+  p { margin: 6px 0 8px; }
+  ul, ol { margin: 4px 0 10px; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9.2pt; background: #eef2f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.6pt; line-height: 1.4; background: #0f1b2d; color: #e6edf3; padding: 10px 12px; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; margin: 8px 0 12px; orphans: 3; widows: 3; }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 14px; font-size: 9.4pt; }
+  tr { break-inside: avoid; }
+  th { background: #0b2545; color: #fff; text-align: left; padding: 6px 8px; }
+  td { border: 1px solid #cfd8e3; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fc; }
+  figure { margin: 12px 0 16px; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 9pt; color: #55606e; margin-top: 4px; font-style: italic; }
+  svg { max-width: 100%; height: auto; }
+  svg text { font-family: -apple-system, Helvetica, Arial, sans-serif; font-size: 11px; fill: #1b1f24; }
+  svg .t-sm { font-size: 9.5px; fill: #44505e; }
+  svg .t-b { font-weight: 700; }
+  svg .t-w { fill: #fff; font-weight: 700; }
+  svg .bx { fill: #eaf2ff; stroke: #1f6feb; stroke-width: 1.4; }
+  svg .bx-g { fill: #e8f7ee; stroke: #1a7f37; stroke-width: 1.4; }
+  svg .bx-o { fill: #fff3e0; stroke: #d97706; stroke-width: 1.4; }
+  svg .bx-r { fill: #fdeaea; stroke: #cf222e; stroke-width: 1.4; }
+  svg .bx-p { fill: #f3ecff; stroke: #8250df; stroke-width: 1.4; }
+  svg .bx-d { fill: #0b2545; stroke: #0b2545; }
+  svg .ln { stroke: #44505e; stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  svg .ln-d { stroke: #44505e; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; marker-end: url(#arr); }
+  .box { border-left: 5px solid #1f6feb; background: #f1f6ff; padding: 8px 12px; margin: 10px 0 14px; border-radius: 0 6px 6px 0; }
+  .box.warn { border-color: #d97706; background: #fff7ea; }
+  .box.story { border-color: #8250df; background: #f7f2ff; }
+  .box.good { border-color: #1a7f37; background: #effaf2; }
+  .box.bad { border-color: #cf222e; background: #fff1f1; }
+  .box > b:first-child { display: block; margin-bottom: 2px; }
+  .badge { display: inline-block; font-size: 8.6pt; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-right: 4px; vertical-align: middle; }
+  .real { background: #d6f5e0; color: #0f5a26; }
+  .team { background: #dbe9ff; color: #0b3d91; }
+  .illu { background: #fff0c2; color: #7a4b00; }
+  .meta { color: #55606e; font-size: 9.4pt; }
+  .cover { padding: 30px 0 10px; }
+  .toc a { color: #1f6feb; text-decoration: none; }
+  .toc li { margin-bottom: 2px; }
+  .pill { font-size: 9pt; background:#0b2545; color:#fff; padding:2px 8px; border-radius: 10px; }
+  .kv { display: grid; grid-template-columns: 170px 1fr; gap: 3px 10px; font-size: 9.6pt; margin: 6px 0 12px; }
+  .kv b { color: #12355b; }
+</style>
+</head>
+<body>
+
+<!-- shared SVG defs (arrow marker) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44505e"/>
+    </marker>
+  </defs>
+</svg>
+
+<div class="cover">
+  <span class="pill">Mock-interview prep · Hinglish · Deep dive</span>
+  <h1>Prateek Singh – Experience Deep Dive</h1>
+  <p class="meta">Amazon (SDE-1) · Aptiv (Software Engineer) · American Technology Consulting (Intern)<br>
+  Har kaam: kya problem thi → maine kaise design/implement kiya → kya toota → kya seekha → numbers.</p>
+</div>
+
+<h2 id="how">0. Is document ko kaise padhna hai</h2>
+
+<p>Ye document tumhari resume ki har line ke peeche ki poori kahani hai, taaki mock interview mein tum kisi bhi bullet pe 10 minute tak confidently bol sako. Language Hinglish hai (Roman script), technical words English mein hi rakhe hain, kyunki interview mein wahi bolne hain. Reading time lagbhag 2 ghante hai. Pehli baar poora padho, phir har chapter ke "Interview mein kaise bolu" boxes dobara.</p>
+
+<h3>Provenance badges (ye zaroor samajh lo)</h3>
+<p>Mock interview mein practice tabhi kaam aati hai jab tumhe pata ho ki kaunsa detail tumhare real notes se aaya hai aur kaunsa maine illustrate karne ke liye likha hai. Isliye har section pe ek badge hai:</p>
+<table>
+  <tr><th style="width:150px">Badge</th><th>Matlab</th></tr>
+  <tr><td><span class="badge real">✅ REAL</span></td><td>Tumhare apne briefs, shipped CR notes, aur code se aaya hua content (TAFY, SIS, INPay briefs, GREF deep-dive, canary stack code). Isko as-is bolo.</td></tr>
+  <tr><td><span class="badge team">📘 TEAM-STUDIED</span></td><td>Teammates ke CRs (WebSocket infra, FAST/Fargate/Hydra wiring) jo tumne padhe aur system ka hissa hain. Mock mein "humne/hamari team ne" bolo, aur interview mein pooche jaane pe apna exact role clear rakho.</td></tr>
+  <tr><td><span class="badge illu">🟡 ILLUSTRATIVE</span></td><td>Mere dwara banaya hua realistic detail, jahan tumhare notes mein info nahi thi (Aptiv, ATC, aur kuch implementation internals). Mock ke liye use karo. Apni real memory se replace kar sako to kar do.</td></tr>
+</table>
+
+<div class="box warn"><b>Ek zaroori baat</b>
+Mock interviews mein illustrative details chalenge, lekin real interview mein wahi bolna jo tumne sach mein kiya. Interviewer 2-3 follow-up mein hi pakad leta hai ki detail memory se aa rahi hai ya rata hua hai. Isliye har 🟡 section ke end mein "Apne real details se replace karo" checklist hai.</div>
+
+<h3>Har project ka template</h3>
+<ol>
+  <li><b>Context</b>: system kya hai, tum kahan fit hote ho.</li>
+  <li><b>Problem aur requirements</b>: kya toota hua tha, SLA kya tha.</li>
+  <li><b>Design (HLD)</b>: diagram + kyun ye approach.</li>
+  <li><b>Implementation</b>: code-level kya banaya.</li>
+  <li><b>Difficulties</b>: kya galat gaya, kaise nikala.</li>
+  <li><b>Learnings</b>: ek senior engineer ki tarah kya seekha.</li>
+  <li><b>Interview mein kaise bolu</b>: 60-second aur 3-minute version.</li>
+</ol>
+
+<h3>Contents</h3>
+<div class="toc">
+<ol>
+  <li><a href="#amazon">Amazon: ek saal ka big picture</a></li>
+  <li><a href="#tafy">TAFY real-time metrics (Kinesis → Lambda → CloudWatch)</a></li>
+  <li><a href="#sis">SIS Far East region expansion (Java, Guice, Factory/Adapter)</a></li>
+  <li><a href="#inpay">INPay Thank You Page: DUB → ZAZ multi-region migration</a></li>
+  <li><a href="#alarms">Monitoring aur alarm tuning</a></li>
+  <li><a href="#gref">GREF AZA Plugin: architecture aur request lifecycle</a></li>
+  <li><a href="#flows">Specialist flows aur deterministic policy</a></li>
+  <li><a href="#rag">RAG, MCP servers aur retrieval</a></li>
+  <li><a href="#flags">Feature flags (AppConfig) aur observability</a></li>
+  <li><a href="#eval">Evaluation harness, canary (Hydra on Fargate) aur FAST</a></li>
+  <li><a href="#bugs">Production bugs: root cause stories</a></li>
+  <li><a href="#aptiv">Aptiv: real-time ingestion, CI/CD, API design</a></li>
+  <li><a href="#atc">ATC internship: performance, JWT security, OpenAPI</a></li>
+  <li><a href="#wrap">Cross-cutting themes, numbers ka source, glossary</a></li>
+</ol>
+</div>
+
+<h3>Career timeline ek nazar mein</h3>
+<figure>
+<svg viewBox="0 0 860 150" width="860">
+  <line x1="30" y1="70" x2="830" y2="70" stroke="#44505e" stroke-width="2"/>
+  <rect x="40" y="42" width="130" height="56" rx="6" class="bx-o"/>
+  <text x="105" y="62" text-anchor="middle" class="t-b">ATC · Intern</text>
+  <text x="105" y="78" text-anchor="middle" class="t-sm">Apr–Sep 2022</text>
+  <text x="105" y="91" text-anchor="middle" class="t-sm">Spring Boot, JWT</text>
+  <rect x="215" y="42" width="190" height="56" rx="6" class="bx-o"/>
+  <text x="310" y="62" text-anchor="middle" class="t-b">Aptiv · SWE</text>
+  <text x="310" y="78" text-anchor="middle" class="t-sm">Oct 2022 – Mar 2024</text>
+  <text x="310" y="91" text-anchor="middle" class="t-sm">Kinesis/Lambda, Jenkins, APIs</text>
+  <rect x="470" y="30" width="160" height="80" rx="6" class="bx"/>
+  <text x="550" y="50" text-anchor="middle" class="t-b">Amazon · Phase 1</text>
+  <text x="550" y="66" text-anchor="middle" class="t-sm">Java backend</text>
+  <text x="550" y="80" text-anchor="middle" class="t-sm">TAFY · SIS FE · INPay ZAZ</text>
+  <text x="550" y="94" text-anchor="middle" class="t-sm">monitoring tuning</text>
+  <rect x="650" y="30" width="180" height="80" rx="6" class="bx-g"/>
+  <text x="740" y="50" text-anchor="middle" class="t-b">Amazon · Phase 2</text>
+  <text x="740" y="66" text-anchor="middle" class="t-sm">Python GenAI (last ~8 months)</text>
+  <text x="740" y="80" text-anchor="middle" class="t-sm">GREF AZA Plugin, agents,</text>
+  <text x="740" y="94" text-anchor="middle" class="t-sm">RAG, MCP, eval, canary</text>
+  <text x="430" y="135" text-anchor="middle" class="t-sm">Dates resume ke hisaab se hain. Phase 1 / Phase 2 ka exact split apni real timeline se confirm kar lo.</text>
+</svg>
+<figcaption>Fig 0.1 – Experience timeline</figcaption>
+</figure>
+
+<div class="box"><b>Do cheezein resume aur briefs mein match karni hain (mock se pehle fix kar lo)</b>
+<ul>
+<li>Resume Aptiv ke neeche "Kinesis + Lambda, 3000 TPS, 5 hours → 2 minutes" likhta hai, jabki tumhara TAFY brief (Amazon-internal stack: Sushi, iGraph, CSM) "1,000 TPS baseline, 3 hours → under 5 minutes" bolta hai. Is document mein TAFY ko Amazon ke andar rakha hai (brief ke hisaab se), aur Aptiv ke liye ek alag, illustrative real-time pipeline likhi hai. Real interview se pehle decide kar lo ki kaunsi story kahan ki hai.</li>
+<li>Resume mein "accuracy 70% → 90%" hai. Tumhare notes mein ye <code>REQUIRED_PASS_RATE</code> 0.70 → 0.90 hai, yaani evaluation ka pass-bar. Is document mein wahi sach version hai (Chapter 10), kyunki interviewer "kaise measure kiya" pooch sakta hai.</li>
+</ul></div>
+<h2 id="amazon">1. Amazon: ek saal ka big picture</h2>
+<span class="badge real">✅ REAL</span>
+
+<p>Amazon mein tumhara kaam do alag phases mein bata sakte ho, aur ye resume ke "backend + AI" dono signals ko ek story mein jodta hai.</p>
+
+<table>
+<tr><th>Phase</th><th>Stack</th><th>Kaam</th><th>Kya prove karta hai</th></tr>
+<tr><td>Phase 1: Java backend</td><td>Java, Guice, Brazil, AWS (Kinesis, Lambda, CloudWatch, ECS), CDK</td><td>TAFY real-time metrics, SIS Far East expansion, INPay DUB→ZAZ migration, alarm tuning</td><td>Distributed systems, multi-region, cost-aware design, production ownership</td></tr>
+<tr><td>Phase 2: GenAI platform</td><td>Python, Strands Agents, Bedrock, Lambda, API Gateway WebSocket, DynamoDB, AppConfig, TypeScript CDK, Hydra</td><td>GREF AZA Plugin: ~10 specialist flows, RAG, MCP, evaluation + canary, feature flags</td><td>Naye domain mein jaldi ramp-up, LLM ko deterministic code se control karna, quality gates</td></tr>
+</table>
+
+<p>Dono phases ka common thread ek hi hai: <b>production mein kuch bhi safe tareeke se ship karna</b>. Phase 1 mein region-wise rollout, feature flags aur alarm tuning. Phase 2 mein flags, metrics, evaluation gates aur rollback plan. Interview mein ye thread bolna SDE-2 signal deta hai, kyunki SDE-2 se "feature banana" nahi, "feature ko safely chalana" expect hota hai.</p>
+
+<div class="box story"><b>Ek line ka positioning (30 second)</b>
+"Main ek Java backend engineer hoon jo Amazon mein multi-region services aur real-time pipelines pe kaam kar chuka hai, aur pichhle 8 mahine se Python mein production GenAI system bana raha hoon. Dono jagah mera focus ek hi raha: design ko measurable banana, aur rollout ko reversible rakhna."</div>
+
+<hr>
+
+<h2 id="tafy">2. TAFY: Real-time metrics emission</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara hai. Jahan "🟡" likha hai wahan maine implementation detail extrapolate kiya hai.</span>
+
+<h3>2.1 Context: TAFY kya hai</h3>
+<p>TAFY ka matlab hai <b>Top Actions For You</b>. Ye ek widget hai jo customer ko page pe uske liye relevant actions dikhata hai (jaise electricity bill pay karna). Ye widget 4 pages pe hai: <b>APD, BOLP, LPDP, UTYP</b>, aur Web tathaa Native mobile dono pe chalta hai. Har widget ki health dekhne ke liye metrics chahiye: kitni baar load hua, latency kitni thi, click hua ya nahi, error aaya ya nahi.</p>
+
+<h3>2.2 Problem: 3 ghante ka delay</h3>
+<p>Ye metrics pehle <b>CSM</b> (internal metrics library) se emit hote the, aur CSM ke through metrics dashboard par aane mein <b>~3 ghante</b> lagte the. Soch ke dekho: agar kisi release ke baad widget break ho jaye, to team ko 3 ghante baad pata chalega. Tab tak lakhon customers ko broken widget dikh chuka hoga. Teen cheezein possible nahi thi:</p>
+<ul>
+  <li>Production issue ko real-time detect karna.</li>
+  <li>Customer-impacting incident pe jaldi respond karna.</li>
+  <li>User behaviour ko "ab" dekhna, kal nahi.</li>
+</ul>
+<p>Isliye mera goal tha: <b>metric availability ko 3 ghante se ≤5 minute tak laana</b>, bina existing flows regress kiye.</p>
+
+<h3>2.3 Requirements</h3>
+<table>
+<tr><th>Requirement</th><th>Priority</th><th>Detail</th></tr>
+<tr><td>Real-time emission SLA ≤ 5 min</td><td>P0</td><td>Event se dashboard tak end-to-end</td></tr>
+<tr><td>Web + Native dono support</td><td>P0</td><td>Mobile app se bhi metrics aane chahiye, sirf browser se nahi</td></tr>
+<tr><td>Throughput</td><td>P0</td><td>1,000 TPS baseline, 2,000 TPS peak</td></tr>
+<tr><td>Multi-dimensional metrics</td><td>P1</td><td>customer segment, app version, flavour, device level</td></tr>
+<tr><td>No regression</td><td>P0</td><td>Purane CSM flows chalte rahein</td></tr>
+<tr><td>Cost</td><td>P1</td><td>Chhota use-case hai, $2,700/month wala solution justify nahi hota</td></tr>
+</table>
+
+<h3>2.4 Maine 6 approaches evaluate kiye</h3>
+<p>Design doc ka sabse strong hissa ye comparison tha. Interview mein ye table bolna asli "senior" signal hai, kyunki tum dikhate ho ki tumne decision data se liya.</p>
+
+<table>
+<tr><th>#</th><th>Approach</th><th>SLA</th><th>Cost/month</th><th>Batch</th><th>Verdict aur kyun</th></tr>
+<tr><td>1</td><td><b>Kinesis → Lambda → CloudWatch</b></td><td>~2.5 min</td><td>$204.86</td><td>10,000 events</td><td><b>Selected.</b> Sasta, SLA se andar, durable, auto-scale</td></tr>
+<tr><td>2</td><td>SQS → Fargate consumer</td><td>&lt;5 min</td><td>$588.27</td><td>10 events (SQS batch limit)</td><td>3x mehenga, hamesha-chalne wala compute, chhote batches</td></tr>
+<tr><td>3</td><td>CloudWatch RUM</td><td>&lt;5 min</td><td>$2,700</td><td>n/a</td><td>13x mehenga aur mobile (native) support nahi</td></tr>
+<tr><td>4</td><td>Mini-controller har activity pe</td><td>&lt;1 min</td><td>$361.37</td><td>batching nahi</td><td>Network load high, har event pe call</td></tr>
+<tr><td>5</td><td>Mini-controller, 5 min batched</td><td>5+ min</td><td>$575.86</td><td>medium</td><td>SLA border pe, client crash par data loss</td></tr>
+<tr><td>6</td><td>Minerva</td><td>~30 min</td><td>$0</td><td>n/a</td><td>SLA 6x zyada</td></tr>
+</table>
+
+<div class="box"><b>Decision kaise liya (framework)</b>
+Pehle hard constraints se filter kiya: SLA ≤5 min aur mobile support. Isse Approach 5 (SLA border), 6 (30 min) aur 3 (mobile nahi) out ho gaye. Bache 1, 2, 4. Unme se cost aur batching ke basis pe 1 jeeta: 4 mein har activity pe network call, 2 mein SQS ka 10-message batch limit aur 24x7 Fargate cost.</div>
+
+<h3>2.5 High-Level Design</h3>
+<figure>
+<svg viewBox="0 0 900 270" width="900">
+  <rect x="10" y="20" width="120" height="50" rx="6" class="bx"/><text x="70" y="42" text-anchor="middle" class="t-b">Web client</text><text x="70" y="58" text-anchor="middle" class="t-sm">AJAX POST</text>
+  <rect x="10" y="90" width="120" height="50" rx="6" class="bx"/><text x="70" y="112" text-anchor="middle" class="t-b">Native app</text><text x="70" y="128" text-anchor="middle" class="t-sm">same endpoint</text>
+  <rect x="170" y="52" width="125" height="64" rx="6" class="bx-o"/><text x="232" y="76" text-anchor="middle" class="t-b">Sushi Eel</text><text x="232" y="92" text-anchor="middle" class="t-sm">log ingestion</text><text x="232" y="105" text-anchor="middle" class="t-sm">endpoint</text>
+  <rect x="335" y="40" width="150" height="90" rx="6" class="bx-p"/><text x="410" y="62" text-anchor="middle" class="t-b">Kinesis Data Stream</text><text x="410" y="80" text-anchor="middle" class="t-sm">3 shards</text><text x="410" y="94" text-anchor="middle" class="t-sm">7-day retention</text><text x="410" y="108" text-anchor="middle" class="t-sm">batch: 60s OR 10k</text>
+  <rect x="525" y="40" width="130" height="90" rx="6" class="bx-g"/><text x="590" y="62" text-anchor="middle" class="t-b">Lambda (Java)</text><text x="590" y="80" text-anchor="middle" class="t-sm">decode + parse</text><text x="590" y="94" text-anchor="middle" class="t-sm">build MetricDatum</text><text x="590" y="108" text-anchor="middle" class="t-sm">chunk by 1000</text>
+  <rect x="695" y="20" width="130" height="50" rx="6" class="bx"/><text x="760" y="42" text-anchor="middle" class="t-b">CloudWatch</text><text x="760" y="58" text-anchor="middle" class="t-sm">PutMetricData</text>
+  <rect x="695" y="90" width="130" height="50" rx="6" class="bx"/><text x="760" y="112" text-anchor="middle" class="t-b">iGraph + Alarms</text><text x="760" y="128" text-anchor="middle" class="t-sm">dashboards</text>
+  <rect x="525" y="170" width="130" height="50" rx="6" class="bx-r"/><text x="590" y="192" text-anchor="middle" class="t-b">DLQ / on-failure</text><text x="590" y="208" text-anchor="middle" class="t-sm">poison records</text>
+  <path class="ln" d="M130,45 L170,75"/><path class="ln" d="M130,115 L170,95"/>
+  <path class="ln" d="M295,84 L335,84"/><path class="ln" d="M485,84 L525,84"/>
+  <path class="ln" d="M655,70 L695,48"/><path class="ln" d="M760,70 L760,90"/>
+  <path class="ln-d" d="M590,130 L590,170"/>
+  <text x="450" y="255" text-anchor="middle" class="t-sm">Failed batch Kinesis pe 7 din tak safe rehta hai, isliye replay possible hai.</text>
+</svg>
+<figcaption>Fig 2.1 – TAFY real-time metrics HLD</figcaption>
+</figure>
+
+<h3>2.6 Ye design kyun kaam karta hai: Kinesis ki shard maths</h3>
+<p>Interview mein sabse zyada puchhi jaane wali cheez: "3 shards kyun?" Iska jawab calculation se do.</p>
+<ul>
+  <li>Ek Kinesis shard ka write limit: <b>1 MB/sec ya 1,000 records/sec</b>, jo pehle hit ho.</li>
+  <li>Humare events lagbhag 1 KB ke hain. 1,000 TPS × 1 KB = <b>~1 MB/s</b>. Matlab 1,000 TPS pe ek shard exactly limit pe hai, koi headroom nahi.</li>
+  <li>Peak 2,000 TPS = 2 MB/s, to minimum 2 shards chahiye.</li>
+  <li>Partition key skew ki wajah se ek shard hot ho sakta hai, isliye 2 se 3 shards kiye. Ye headroom + hot-shard tolerance deta hai.</li>
+  <li>Daily volume: 1,000 × 86,400 = 86.4M events, aur 1 KB each pe <b>86.4 GB/day</b>. Brief ka number isi se match karta hai.</li>
+</ul>
+
+<h3>2.7 SLA breakdown: 2.5 minute kahan se aaya</h3>
+<figure>
+<svg viewBox="0 0 900 130" width="900">
+  <rect x="20" y="30" width="30" height="40" class="bx"/>
+  <rect x="50" y="30" width="330" height="40" class="bx-p"/>
+  <rect x="380" y="30" width="165" height="40" class="bx-g"/>
+  <rect x="545" y="30" width="330" height="40" class="bx"/>
+  <text x="35" y="55" text-anchor="middle" class="t-sm">1s</text>
+  <text x="215" y="55" text-anchor="middle" class="t-b">Kinesis batch window ≈ 60s (max)</text>
+  <text x="462" y="55" text-anchor="middle" class="t-b">Lambda ≈ 30s</text>
+  <text x="710" y="55" text-anchor="middle" class="t-b">CloudWatch PutMetricData ≈ 60s</text>
+  <text x="35" y="95" text-anchor="middle" class="t-sm">Sushi→Kinesis</text>
+  <text x="450" y="118" text-anchor="middle" class="t-sm">Total ≈ 151 sec ≈ 2.5 min (budget 5 min, yaani 2x safety margin)</text>
+</svg>
+<figcaption>Fig 2.2 – End-to-end SLA budget</figcaption>
+</figure>
+
+<p>Yaad rakho, ye <b>worst-case</b> hai. Busy time mein batch 10,000 records pe pehle bhar jata hai aur window ka wait nahi karta, to latency aur kam hoti hai. Isliye "60 sec ya 10,000 records, jo pehle ho" ek smart tradeoff hai: peak pe kam latency, off-peak pe kam Lambda invocations.</p>
+
+<h3>2.8 Event schema</h3>
+<pre><code>{
+  "client_name":  "RPE",
+  "page_name":    "APD",
+  "widget_name":  "TAFY Widget",
+  "useCase":      "Electricity",
+  "namespace":    "APD_TAFY",
+  "marketplaceId":"DK2CD38HDSJC",
+  "timestamp":    "2024-10-16T10:37:16Z",
+  "metric": { "metric_name": "Latency", "metric_value": 200, "metric_unit": "ms" }
+}</code></pre>
+<p>Is schema mein <code>namespace</code> aur <code>page_name</code> se pata chalta hai metric kis dashboard pe jayega. <code>metric_unit</code> isliye hai ki CloudWatch ko unit chahiye (ms, Count, Percent) aur galat unit se graph mislead karta hai.</p>
+
+<h3>2.9 Lambda ka processing logic (Java)</h3>
+<p><span class="badge illu">🟡 representative code</span> Neeche ka code tumhare brief ke logic ko Java mein dikhata hai. Apne actual class names se replace kar lena.</p>
+<pre><code>public class MetricsHandler implements RequestHandler&lt;KinesisEvent, Void&gt; {
+
+  private static final int MAX_DATUMS_PER_CALL = 1000;   // CloudWatch limit
+
+  @Override
+  public Void handleRequest(KinesisEvent event, Context ctx) {
+    Map&lt;String, List&lt;MetricDatum&gt;&gt; byNamespace = new HashMap&lt;&gt;();
+
+    for (KinesisEventRecord rec : event.getRecords()) {
+      try {
+        String json = decodeSushiPayload(rec.getKinesis().getData());   // Base64 -> UTF-8
+        MetricEvent e = mapper.readValue(json, MetricEvent.class);
+        byNamespace.computeIfAbsent(e.getNamespace(), k -&gt; new ArrayList&lt;&gt;())
+                   .add(toDatum(e));
+      } catch (Exception ex) {
+        badRecordCounter.increment();      // ek kharab record poora batch na girae
+      }
+    }
+    byNamespace.forEach((ns, datums) -&gt;
+        Lists.partition(datums, MAX_DATUMS_PER_CALL).forEach(chunk -&gt; put(ns, chunk)));
+    return null;
+  }
+
+  private MetricDatum toDatum(MetricEvent e) {
+    return MetricDatum.builder()
+        .metricName(e.getMetric().getName())
+        .value(e.getMetric().getValue())
+        .unit(StandardUnit.fromValue(e.getMetric().getUnit()))
+        .timestamp(Instant.parse(e.getTimestamp()))
+        .storageResolution(1)                          // high-resolution, 1s
+        .dimensions(dims(e))                           // page, widget, useCase, marketplace
+        .build();
+  }
+}</code></pre>
+
+<h4>Step-by-step</h4>
+<ol>
+  <li><b>Decode</b>: Sushi payload Base64 hota hai. Pehle bytes decode, phir JSON parse.</li>
+  <li><b>Parse aur validate</b>: Har record try/catch mein. Ek malformed event poore 10,000 ke batch ko fail nahi karna chahiye, warna Lambda retry loop mein phans jata hai.</li>
+  <li><b>Group by namespace</b>: CloudWatch ka <code>PutMetricData</code> ek call mein ek hi namespace leta hai.</li>
+  <li><b>Chunk by 1,000</b>: ek API call mein max 1,000 MetricDatum.</li>
+  <li><b>High-resolution</b>: <code>storageResolution=1</code> 1-second granularity deta hai, jisse alarm jaldi trigger hota hai.</li>
+</ol>
+
+<h3>2.10 Cost: $204.86/month kaise bana</h3>
+<table>
+<tr><th>Service</th><th>Monthly</th><th>Kya optimize kiya</th></tr>
+<tr><td>Kinesis (3 shards, 7-day retention)</td><td>$87.57</td><td>70% IMR discount applied</td></tr>
+<tr><td>Lambda</td><td>$12.53</td><td>84% IMR discount; 10,000 batch ki wajah se invocations bahut kam (~6/min idealised)</td></tr>
+<tr><td>CloudWatch metrics (~300 unique series)</td><td>$104.76</td><td>70% IMR discount; dimensions ka cardinality control</td></tr>
+<tr><td><b>Total</b></td><td><b>$204.86</b></td><td>86.4M events/day, kul ~$7/day</td></tr>
+</table>
+
+<div class="box warn"><b>Cost ka sabse bada trap: CloudWatch dimensions</b>
+CloudWatch mein har unique (metric name + dimension combination) ek alag billable custom metric hai. Agar customer ID ko dimension bana dete, to lakhon series ban jaati aur bill kai guna badh jata. Isliye dimensions sirf <i>low-cardinality</i> rakhe (page, widget, use case, marketplace, app flavour, version bucket). High-cardinality identifiers log mein jaate hain, metric dimension mein nahi. Ye ek line interviewer ko batati hai ki tumne metrics ka production cost samjha hai.</div>
+
+<h3>2.11 Error handling aur reliability</h3>
+<table>
+<tr><th>Failure</th><th>Kya hota hai</th><th>Kyun theek hai</th></tr>
+<tr><td>CloudWatch API throttle/5xx</td><td>Lambda exception, Kinesis batch retry (same records dobara)</td><td>Records stream pe safe hain, data loss nahi</td></tr>
+<tr><td>Ek poison record</td><td>Per-record try/catch, counter++ , baaki process</td><td>Ek bad event pura pipeline block nahi karta</td></tr>
+<tr><td>Repeated batch failure</td><td>Bisect batch + max retry, phir on-failure destination (DLQ)</td><td>Stuck shard nahi banta</td></tr>
+<tr><td>Lambda down ho gaya</td><td>7-din retention mein records wait karte hain</td><td>Fix ke baad replay</td></tr>
+</table>
+
+<h3>2.12 Difficulties jo aayi</h3>
+<h4>(a) Lambda ka 6 MB payload limit vs "10,000 batch"</h4>
+<p><span class="badge illu">🟡 analysis</span> Event source mapping mein batch size 10,000 tak set hoti hai, lekin Lambda ko ek invocation mein max <b>6 MB</b> payload milta hai. 1 KB events ko Base64 aur JSON envelope ke saath bhejne par ek batch me kareeb 4,000–5,000 records hi aate hain. To 10,000 asal mein <i>upper bound</i> hai, aur size limit pehle hit hoti hai. Isse SLA toh nahi toota, lekin "~6 invocations/min" ka number idealised hai; practically 10–15/min hota. Interview mein ye nuance bolna accha rehta hai, kyunki ye dikhata hai ki tumne documentation ke numbers ko production behaviour se jod ke dekha.</p>
+
+<h4>(b) Batching window vs latency</h4>
+<p>Window badi rakho to Lambda kam chalega (sasta), par latency badhegi. 60 sec isliye chuna kyunki 2.5 min SLA budget ke andar fit hota hai aur SLA ka 5-minute guardrail bhi bacha rehta hai.</p>
+
+<h4>(c) Client-side reliability (Web vs Native)</h4>
+<p>Browser tab band hone par pending AJAX calls drop ho sakti hain; mobile network flaky hota hai. Isliye client side events fire-and-forget rakhe aur page-unload par <code>sendBeacon</code> jaise mechanism ki zaroorat par baat ki. Kuch loss acceptable hai kyunki ye <i>operational metrics</i> hain, billing data nahi.</p>
+
+<h4>(d) Schema discipline</h4>
+<p>Do alag clients (Web aur Native) ek hi schema bhejte hain. Field names ya units mein mismatch metric ko "galat dimension" pe daal deta hai aur graph mein gap dikhta hai. Isliye schema ko ek shared contract bana ke validate kiya aur Lambda mein unknown fields ko ignore, missing required fields ko reject kiya.</p>
+
+<h3>2.13 Maine kya seekha</h3>
+<ul>
+  <li><b>Decision ko numbers se justify karo.</b> 6 options ka table banane se review sirf 15 minute mein approve hua, kyunki sawal pehle se answer the.</li>
+  <li><b>Limits ko pehle padho.</b> Kinesis 1 MB/s, Lambda 6 MB, CloudWatch 1,000 datum, SQS 10 batch. Architecture inhi limits se decide hota hai.</li>
+  <li><b>Streaming vs queue.</b> Kinesis mein ordering aur replay milta hai, SQS mein per-message acknowledgement. Metrics ke liye replay + bada batch zyada kaam ka tha.</li>
+  <li><b>Cardinality hi cost hai.</b> Metrics mein kharcha data volume se nahi, unique series ki ginti se aata hai.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"TAFY widgets ke metrics CSM se aate the aur dashboard par 3 ghante late dikhte the. Maine 6 approaches ko cost, SLA, batch size aur mobile support par compare kiya, aur Kinesis → Lambda → CloudWatch select kiya. 1,000 TPS par 86 GB/day handle hota hai, worst-case SLA 2.5 minute hai, aur cost $205/month, jabki CloudWatch RUM $2,700 aur SQS+Fargate $588 padte. Result: metric availability 3 ghante se 5 minute ke andar."</div>
+
+<div class="box story"><b>3-minute version ke bullet points</b>
+Problem → requirements (SLA, mobile, TPS) → 6 options ka table → kyun Kinesis (batch 10k, durable 7 days, auto-scale) → shard maths → SLA breakdown → cost → ek difficulty (6 MB payload ya cardinality) → result aur learning.</div>
+<hr>
+<h2 id="sis">3. SIS Far East (FE) region expansion</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara hai; Java snippets 🟡 representative hain.</span>
+
+<h3>3.1 Context: SIS kya hai</h3>
+<p><b>SIS</b> Amazon ka <b>Data Localized Notification Service</b> hai. Jab kisi customer ko order update, payment reminder ya alert bhejna hota hai, to upstream service SIS ko call karti hai, aur SIS sahi channel se customer tak pahunchata hai: <b>Email, SMS, Push, WhatsApp</b>. "Data localized" ka matlab: customer ka data us region ke andar hi process hona chahiye (data residency). Isliye SIS ke alag regional deployments hain.</p>
+
+<p>Tumhare service mein 4 <b>aggregators</b> hain (har channel ke liye ek), jo notification ka business logic banate hain aur phir SIS client se bhej dete hain. Maine in aggregators ke aur SIS ke beech ka client layer modify kiya.</p>
+
+<h3>3.2 Problem</h3>
+<p>Pehle sirf do regional SIS clients the: <b>NA</b> (us-east-1) aur <b>EU</b> (eu-west-1). Australia aur Singapore marketplaces ke customers ki notifications <b>NA endpoint</b> pe jaati thi, yaani trans-Pacific hop. Iske teen nuksaan the:</p>
+<ol>
+  <li><b>Latency:</b> FE customers ke liye ~450 ms per call.</li>
+  <li><b>Data residency:</b> FE ka data NA region mein process ho raha tha, jo compliance ke hisaab se sahi nahi hai.</li>
+  <li><b>Reliability:</b> Ek hi cross-ocean path par dependency, to network issue mein FE traffic pehle gira.</li>
+</ol>
+<p>Goal: <b>teesra regional client (FE, us-west-2) add karna</b> aur Australia/Singapore traffic ko wahan route karna, bina NA/EU ko chhedhe aur bina downtime ke.</p>
+
+<h3>3.3 Design: teen patterns, har ek ka alag kaam</h3>
+<p>Interview mein "design patterns kahan use kiye" pe sabse achha jawab wahi hai jisme har pattern ka <i>reason</i> ho, sirf naam nahi.</p>
+
+<table>
+<tr><th>Pattern</th><th>Kahan</th><th>Kya problem solve karta hai</th></tr>
+<tr><td><b>Factory</b></td><td><code>SISClientFactory</code></td><td>Marketplace ID se sahi regional client choose karna. Routing logic ek jagah, 4 channels mein copy nahi.</td></tr>
+<tr><td><b>Dependency Injection (Guice)</b></td><td>Guice module + <code>@Named</code></td><td>3 singleton clients, har ek alag endpoint ke saath, test mein mock se replace ho sakte hain.</td></tr>
+<tr><td><b>Adapter</b></td><td><code>SISAdapter</code></td><td>4 aggregators ko ek uniform SIS interface dena. Channel-specific logic aur SIS-communication logic alag.</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 900 330" width="900">
+  <rect x="20" y="20" width="150" height="46" rx="6" class="bx"/><text x="95" y="48" text-anchor="middle" class="t-b">Email aggregator</text>
+  <rect x="20" y="80" width="150" height="46" rx="6" class="bx"/><text x="95" y="108" text-anchor="middle" class="t-b">SMS aggregator</text>
+  <rect x="20" y="140" width="150" height="46" rx="6" class="bx"/><text x="95" y="168" text-anchor="middle" class="t-b">Push aggregator</text>
+  <rect x="20" y="200" width="150" height="46" rx="6" class="bx"/><text x="95" y="228" text-anchor="middle" class="t-b">WhatsApp aggregator</text>
+  <rect x="230" y="95" width="150" height="76" rx="6" class="bx-o"/><text x="305" y="125" text-anchor="middle" class="t-b">SISAdapter</text><text x="305" y="142" text-anchor="middle" class="t-sm">uniform send()</text><text x="305" y="156" text-anchor="middle" class="t-sm">(Adapter)</text>
+  <rect x="440" y="95" width="160" height="76" rx="6" class="bx-p"/><text x="520" y="125" text-anchor="middle" class="t-b">SISClientFactory</text><text x="520" y="142" text-anchor="middle" class="t-sm">marketplaceId → client</text><text x="520" y="156" text-anchor="middle" class="t-sm">(Factory, O(1) HashSet)</text>
+  <rect x="680" y="20" width="190" height="56" rx="6" class="bx-g"/><text x="775" y="44" text-anchor="middle" class="t-b">FE client</text><text x="775" y="60" text-anchor="middle" class="t-sm">us-west-2 · AU, SG</text>
+  <rect x="680" y="110" width="190" height="56" rx="6" class="bx-g"/><text x="775" y="134" text-anchor="middle" class="t-b">EU client</text><text x="775" y="150" text-anchor="middle" class="t-sm">eu-west-1 · EU, IN, AMET</text>
+  <rect x="680" y="200" width="190" height="56" rx="6" class="bx-g"/><text x="775" y="224" text-anchor="middle" class="t-b">NA client (default)</text><text x="775" y="240" text-anchor="middle" class="t-sm">us-east-1 · everything else</text>
+  <path class="ln" d="M170,43 L230,120"/><path class="ln" d="M170,103 L230,128"/><path class="ln" d="M170,163 L230,140"/><path class="ln" d="M170,223 L230,150"/>
+  <path class="ln" d="M380,133 L440,133"/>
+  <path class="ln" d="M600,115 L680,50"/><path class="ln" d="M600,133 L680,138"/><path class="ln" d="M600,150 L680,225"/>
+  <rect x="230" y="280" width="640" height="38" rx="6" fill="#f5f8fc" stroke="#cfd8e3"/>
+  <text x="550" y="304" text-anchor="middle" class="t-sm">Guice: 3 clients @Named("FE"/"EU"/"NA") singleton, constructor injection. Config: Brazil .cfg se endpoint.</text>
+</svg>
+<figcaption>Fig 3.1 – SIS client layer with Factory + DI + Adapter</figcaption>
+</figure>
+
+<h3>3.4 Factory pattern: routing logic</h3>
+<p><b>Priority order:</b> FE → EU (IN/AMET) → NA (default). Pehle FE check isliye kyunki wo naya aur sabse specific hai; default NA hai taaki jo marketplace kisi list mein nahi hai wo purane behaviour pe chale (backward compatibility).</p>
+
+<pre><code>public class SISClientFactory {
+
+  private final SISClient naClient;
+  private final SISClient euClient;
+  private final SISClient feClient;
+  private final Set&lt;String&gt; feMarketplaceIds;   // HashSet: O(1) contains
+  private final Set&lt;String&gt; euMarketplaceIds;
+
+  @Inject
+  SISClientFactory(@Named("NA") SISClient naClient,
+                   @Named("EU") SISClient euClient,
+                   @Named("FE") SISClient feClient,
+                   @Named("FE_MARKETPLACE_ID_LIST") List&lt;String&gt; feIds,
+                   @Named("EU_MARKETPLACE_ID_LIST") List&lt;String&gt; euIds) {
+    this.naClient = Preconditions.checkNotNull(naClient);
+    this.euClient = Preconditions.checkNotNull(euClient);
+    this.feClient = Preconditions.checkNotNull(feClient);
+    this.feMarketplaceIds = ImmutableSet.copyOf(feIds);
+    this.euMarketplaceIds = ImmutableSet.copyOf(euIds);
+  }
+
+  public SISClient getClient(String marketplaceId) {
+    if (StringUtils.isBlank(marketplaceId)) return naClient;   // safe default
+    if (feMarketplaceIds.contains(marketplaceId)) return feClient;
+    if (euMarketplaceIds.contains(marketplaceId)) return euClient;
+    return naClient;
+  }
+}</code></pre>
+
+<h4>Is code mein jo cheezein jaan-bujh ke ki gayi</h4>
+<ul>
+  <li><b>HashSet-backed lookup:</b> list mein <code>contains</code> O(n) hota, set mein O(1). Marketplace IDs kam hain, phir bhi high-QPS service mein har notification par ye call hota hai, to avoid karna better hai.</li>
+  <li><b>Immutable (ImmutableSet)</b>: factory thread-safe hai bina lock ke. Service multi-threaded hai, to shared mutable state ek bug ka source banti.</li>
+  <li><b>Preconditions in constructor</b>: agar config galat hai (client missing), service start par hi fail ho jaye. Production request mein NPE se behtar hai ki deploy hi na ho. Ye "fail-fast" principle hai.</li>
+  <li><b>Null/blank marketplace → NA</b>: ye unknown inputs ko purane behaviour pe rakhta hai, jo regression se bachata hai.</li>
+</ul>
+
+<h3>3.5 Dependency Injection (Guice)</h3>
+<p>3 clients ek hi class (<code>SISClient</code>) ke instances hain, bas endpoint alag. Guice mein ek hi type ke 3 bindings ko <code>@Named</code> annotation se alag karte hain:</p>
+<pre><code>public class SISModule extends AbstractModule {
+  @Provides @Singleton @Named("FE")
+  SISClient feClient(@Named("SIS_FE_ENDPOINT") String endpoint, CloudAuthProvider auth) {
+    return SISClient.builder().endpoint(endpoint).credentials(auth).build();
+  }
+  // @Named("EU") aur @Named("NA") bhi isi pattern pe
+}</code></pre>
+<p><b>Kyun Singleton:</b> client ke andar HTTP connection pool hota hai. Har request pe naya client banate to connections leak hote aur latency badhti. Ek hi client thread-safe hota hai, to singleton sahi hai.</p>
+<p><b>Kyun DI hi:</b> unit test mein <code>@Named("FE")</code> ki jagah mock inject karke "FE marketplace par FE client call hua" assert kar sakte ho, bina network ke.</p>
+
+<h3>3.6 Adapter pattern</h3>
+<p>4 aggregators ko SIS se baat karni hai, lekin har ek ka payload alag hai (email mein subject/body, SMS mein short text, push mein deep-link, WhatsApp mein template ID). <code>SISAdapter</code> ek common method deta hai jo (channel, recipient, payload, marketplaceId) leke factory se client leta hai aur call karta hai. Faida: <b>DRY</b>. Jo code 4 jagah repeat hota (client lookup, error mapping, metrics), wo ek jagah hai. Aur kal agar 5th channel (jaise RCS) aaye, to sirf ek naya aggregator likhna hai, routing nahi.</p>
+
+<h3>3.7 Configuration management</h3>
+<table>
+<tr><th>Cheez</th><th>Kaise kiya</th></tr>
+<tr><td>Environment-specific config</td><td>Brazil Config (<code>.cfg</code>) ke hierarchical overrides: Beta, Gamma, Prod ke liye alag values</td></tr>
+<tr><td>Wildcard defaults</td><td><code>*</code> default values + specific overrides. Beta dev marketplace IDs use karta hai, Prod prod IDs</td></tr>
+<tr><td>Region-aware endpoints</td><td>FE → us-west-2, EU → eu-west-1, NA → us-east-1</td></tr>
+<tr><td>Marketplace lists</td><td>FE_MARKETPLACE_ID_LIST, EU list, config se aate hain. Naya marketplace add karna = config change, code change nahi</td></tr>
+</table>
+
+<h3>3.8 Production issue: Singapore NA pe jaa raha tha</h3>
+<div class="box bad"><b>Incident</b>
+Deployment ke baad monitoring mein dikha ki Singapore marketplace ki notifications NA endpoint par ja rahi thi, FE par nahi.</div>
+
+<h4>Root cause analysis (5 whys)</h4>
+<ol>
+  <li>Singapore ka traffic NA par kyun gaya? Kyunki factory ne default NA return kiya.</li>
+  <li>Default kyun? Kyunki marketplace ID kisi list mein match nahi hua.</li>
+  <li>Match kyun nahi hua? Singapore ke marketplace IDs <code>FE_MARKETPLACE_ID_LIST</code> mein the hi nahi, sirf Australia ke the.</li>
+  <li>List incomplete kyun thi? Requirement mein "Australia aur Singapore" tha, par config mein Singapore ID miss ho gayi, aur test data sirf Australia cover karta tha.</li>
+  <li>Test ne pakda kyun nahi? Wo test "FE routes to FE client" ek hi ID se check karta tha, har marketplace ke liye nahi.</li>
+</ol>
+
+<h4>Fix aur prevention</h4>
+<ul>
+  <li>Singapore IDs ko <code>FE_MARKETPLACE_ID_LIST</code> mein add kiya, <b>sabhi environments</b> mein (Beta/Gamma/Prod), kyunki IDs alag hain.</li>
+  <li><b>Regression tests</b> add kiye, har FE marketplace ID ke liye (parameterized test).</li>
+  <li><b>Routing metrics dashboard</b>: per-region request count aur latency, taaki "FE traffic ka NA ko jaana" turant dikhe.</li>
+  <li>Behaviour: fix ke baad zero incidents.</li>
+</ul>
+<div class="box good"><b>Learning</b>
+"Default fallthrough" safe to hai, lekin silent bhi hai. Jab kisi list-based routing ka fallback default hota hai, to uske liye metric ya alert chahiye, warna galti hafton tak chhupi rehti hai. Maine fallback-hit ko ek counter bana diya.</div>
+
+<h3>3.9 Testing strategy</h3>
+<table>
+<tr><th>Level</th><th>Kya cover kiya</th></tr>
+<tr><td>Unit (TestNG + Mockito)</td><td>3 routing paths (FE/EU/NA) × 4 channels; null/blank marketplace; marketplace in no list</td></tr>
+<tr><td>Integration (Beta)</td><td>Asli SIS endpoints par call, response verify</td></tr>
+<tr><td>Regression</td><td>Purane NA/EU traffic ka behaviour unchanged</td></tr>
+<tr><td>Coverage</td><td>95%+ new code par</td></tr>
+</table>
+
+<h3>3.10 System design considerations (interview follow-ups)</h3>
+<ul>
+  <li><b>Scalability:</b> design stateless hai (factory sirf lookup karta hai), to horizontal scaling se 10M se 50M+ notifications/day tak jaa sakta hai.</li>
+  <li><b>Reliability:</b> circuit breaker agar kisi region ke SIS mein dikkat ho, aur retry with exponential backoff (jitter ke saath, taaki retry storm na ho).</li>
+  <li><b>Observability:</b> <code>ServiceMetric</code> annotations se per-region availability, latency aur timeout metrics.</li>
+  <li><b>Data residency:</b> FE marketplaces ka data us-west-2 mein process hota hai, compliance requirement poori.</li>
+  <li><b>Load:</b> FE client add hone se overall system load ~8% badha, bina degradation ke, kyunki naya load naye region ke client par gaya, purane par nahi.</li>
+</ul>
+
+<h3>3.11 Difficulties</h3>
+<ol>
+  <li><b>Backward compatibility ka dar.</b> NA/EU live traffic hai. Isliye har change opt-in (list-based) rakha, default hamesha purana path.</li>
+  <li><b>Config ke 3 environments.</b> Beta mein dev IDs, prod mein prod IDs. Galat environment mein sahi ID paste karna aasan hai. Isliye "Brazil Config" ke wildcard + override pattern ka dhyan se use kiya aur har environment ka diff review mein dikhaya.</li>
+  <li><b>Singapore incident.</b> Upar detail mein.</li>
+  <li><b>Region ke endpoints aur auth.</b> Naya region = naya endpoint = naya CloudAuth access setup. Ye deploy-time par pata chalta hai, isliye Beta mein hi end-to-end call karke dekha.</li>
+</ol>
+
+<h3>3.12 Learnings</h3>
+<ul>
+  <li>Routing decisions ko <b>data (config) mein rakho, code mein nahi</b>. Naya marketplace add karna deploy-risk-free hona chahiye.</li>
+  <li>Pattern use karna tab sahi hai jab wo ek real duplicate hatata hai (4 channels × lookup). Isse zyada pattern over-engineering hai.</li>
+  <li>Fail-fast at startup vs fail-late at request time: startup fail sasta hai.</li>
+  <li>Fallback paths ka apna metric hona chahiye.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"SIS ke do regional clients the (NA, EU), aur Australia/Singapore ki notifications NA pe jaati thi, 450 ms latency aur data residency issue ke saath. Maine teesra FE client add kiya us-west-2 mein. Factory pattern se marketplace ID se client choose hota hai (HashSet, O(1)), Guice se 3 singleton clients inject hote hain, aur Adapter se 4 channels (Email, SMS, Push, WhatsApp) ek hi interface use karte hain. FE customers ki latency 450 se 180 ms (60% kam) hui, aur existing traffic bilkul unchanged raha. Ek Singapore marketplace ID config se miss ho gayi thi, jise maine monitoring se pakda aur parameterized regression tests se prevent kiya."</div>
+<hr>
+<h2 id="inpay">4. INPay Thank You Page: DUB (eu-west-1) → ZAZ (eu-south-2) migration</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara hai. Footprint: 3 repositories, 39 files, net +706 lines. Implementation detail jahan 🟡 hai wahan maine samjhane ke liye extend kiya hai.</span>
+
+<h3>4.1 Context</h3>
+<p><b>INPay Thank You Page Rendering Service</b> wo service hai jo payment ke baad customer ko "Thank you" page render karke dikhati hai: order confirmation, rewards, next actions. Ye service ECS (containers) par chalti hai, CDK se deploy hoti hai, aur Amazon ke pipeline system se alpha → beta → gamma → onebox → prod stages se guzarti hai.</p>
+<p>Pehle ye <b>sirf DUB (Dublin, eu-west-1)</b> mein chalti thi. Maine ise <b>ZAZ (Zaragoza, eu-south-2)</b> mein parallel deploy karne layak banaya. Dhyan do: ye "DUB band karke ZAZ" wali migration nahi thi. Goal tha <b>dono regions mein ek saath chalna</b> (multi-region), taaki ek region ka issue poori service ko na girae, aur Europe ke customers ko paas ke region se serve kiya ja sake.</p>
+
+<h3>4.2 Kyun mushkil tha</h3>
+<p>Naya AWS region sirf "region name badal do" nahi hota. Teen badi dikkatein thi:</p>
+<ol>
+  <li><b>Dependencies har region mein nahi hoti.</b> ZAZ naya region hai, to kai internal services (KeyMaster, PCE, Rewards, Almanac ke kuch stages, Weblab) wahan locally available nahi the.</li>
+  <li><b>Infra code single-region assume karta tha.</b> Availability zones, VPC, account IDs, log regions, sab hardcoded ya DUB-specific.</li>
+  <li><b>Pipeline sequential thi.</b> Ek stage = ek region. Parallel multi-region ke liye pipeline restructure karni thi, wo bhi stages duplicate kiye bina.</li>
+</ol>
+
+<h3>4.3 High-Level Design</h3>
+<figure>
+<svg viewBox="0 0 900 330" width="900">
+  <rect x="10" y="20" width="120" height="44" rx="6" class="bx-d"/><text x="70" y="47" text-anchor="middle" class="t-w">Pipeline</text>
+  <rect x="170" y="10" width="150" height="62" rx="6" class="bx-o"/><text x="245" y="33" text-anchor="middle" class="t-b">Alpha deployment group</text><text x="245" y="50" text-anchor="middle" class="t-sm">DUB + ZAZ in parallel</text>
+  <rect x="360" y="10" width="170" height="62" rx="6" class="bx"/><text x="445" y="33" text-anchor="middle" class="t-b">Beta → Gamma → OneBox → Prod</text><text x="445" y="50" text-anchor="middle" class="t-sm">DUB-only (phase 1)</text>
+  <path class="ln" d="M130,42 L170,42"/><path class="ln" d="M320,42 L360,42"/>
+  <rect x="40" y="110" width="360" height="200" rx="8" fill="#f5f8fc" stroke="#1f6feb" stroke-width="1.4"/><text x="220" y="130" text-anchor="middle" class="t-b">DUB · eu-west-1 (existing)</text>
+  <rect x="60" y="145" width="150" height="40" rx="5" class="bx-g"/><text x="135" y="169" text-anchor="middle" class="t-sm">ECS service + sidecars</text>
+  <rect x="230" y="145" width="150" height="40" rx="5" class="bx-g"/><text x="305" y="169" text-anchor="middle" class="t-sm">Native deps (KeyMaster…)</text>
+  <rect x="60" y="200" width="320" height="40" rx="5" class="bx-p"/><text x="220" y="224" text-anchor="middle" class="t-sm">Services: CloudAuth, Audi, Sushi, Media, PCE, Rewards …</text>
+  <rect x="500" y="110" width="360" height="200" rx="8" fill="#fffaf0" stroke="#d97706" stroke-width="1.4"/><text x="680" y="130" text-anchor="middle" class="t-b">ZAZ · eu-south-2 (new)</text>
+  <rect x="520" y="145" width="150" height="40" rx="5" class="bx-g"/><text x="595" y="169" text-anchor="middle" class="t-sm">ECS service + sidecars</text>
+  <rect x="690" y="145" width="150" height="40" rx="5" class="bx-r"/><text x="765" y="169" text-anchor="middle" class="t-sm">KeyMaster: not available</text>
+  <rect x="520" y="200" width="320" height="40" rx="5" class="bx-p"/><text x="680" y="224" text-anchor="middle" class="t-sm">SuperStar mesh → local deps OR cross-region to DUB</text>
+  <path class="ln" d="M245,72 L220,110"/><path class="ln" d="M245,72 L640,110"/>
+  <path class="ln-d" d="M520,262 L400,262"/><text x="460" y="256" text-anchor="middle" class="t-sm">fallback to DUB</text>
+  <text x="450" y="322" text-anchor="middle" class="t-sm">Higher stages abhi DUB-only; ZAZ pehle alpha mein validate hua, phir progressive rollout.</text>
+</svg>
+<figcaption>Fig 4.1 – Parallel multi-region deployment</figcaption>
+</figure>
+
+<h3>4.4 Kya kya badla (7 workstreams)</h3>
+
+<h4>(1) CDK common constructs ko ZAZ-aware banana</h4>
+<ul>
+  <li>EU-SOUTH-2 ke liye region constants, <b>availability zones</b> definitions, aur VPC configs add kiye.</li>
+  <li>ZAZ ke liye region-specific infra provision ki: VPC (10.0.0.0/16 CIDR), ECS cluster, security groups, CloudWatch log groups.</li>
+  <li><b>Kyun common constructs mein:</b> kyunki ye 3 repositories mein shared the. Ek jagah fix karne se baaki services bhi ZAZ-ready ho jati hain.</li>
+</ul>
+
+<h4>(2) Parallel deployment pipeline (deployment groups)</h4>
+<p>Pipeline pehle sequential thi: ek stage, ek region. Maine <b>deployment groups</b> use kiye, jisme ek hi stage (Alpha) DUB aur ZAZ dono par saath deploy karta hai, bina stage duplicate kiye.</p>
+<table>
+<tr><th>Stage</th><th>Regions</th><th>Kyun</th></tr>
+<tr><td>Alpha</td><td>DUB + ZAZ (parallel)</td><td>ZAZ ko safe environment mein validate karna</td></tr>
+<tr><td>Beta, Gamma, OneBox, Prod</td><td>DUB only (initially)</td><td>Staged rollout: pehle alpha mein confidence, phir aage badhna</td></tr>
+</table>
+<p><b>Staged rollout ka reason:</b> ek hi baar mein prod mein ZAZ khol dena risky hai. Alpha mein dono regions parallel chalte hain, issues wahin pakde jaate hain, aur baaki stages ko dheere-dheere ZAZ-enabled kiya jata hai. Har region ke liye alag AWS account ID map hai, jisse cross-account misconfiguration ka risk kam hota hai.</p>
+
+<h4>(3) Service mesh integration (SuperStar)</h4>
+<p>ZAZ mein kai dependencies locally nahi thi. <b>SuperStar</b> (Amazon ka service mesh) cross-region service discovery aur communication deta hai. Maine <b>12+ dependent services</b> ke SuperStar paths map kiye: CloudAuth, Audi, KeyMaster, Sushi, Content Symphony, Media, PCE, Almanac, Rewards, etc.</p>
+<p><b>Cross-region fallback pattern:</b> jo services ZAZ mein nahi (KeyMaster, PCE, Rewards), unke liye SuperStar ke through DUB ke endpoints use hue. Matlab ZAZ ka container request leke DUB ki service ko call karta hai. Trade-off: latency thodi zyada (cross-region), lekin service functional rehti hai. Jaise-jaise dependencies ZAZ mein aati hain, fallback hatao.</p>
+
+<figure>
+<svg viewBox="0 0 900 190" width="900">
+  <rect x="20" y="60" width="150" height="60" rx="6" class="bx-g"/><text x="95" y="86" text-anchor="middle" class="t-b">ZAZ service</text><text x="95" y="104" text-anchor="middle" class="t-sm">calls dependency</text>
+  <rect x="250" y="60" width="150" height="60" rx="6" class="bx-p"/><text x="325" y="86" text-anchor="middle" class="t-b">SuperStar</text><text x="325" y="104" text-anchor="middle" class="t-sm">path resolution</text>
+  <rect x="520" y="10" width="170" height="52" rx="6" class="bx-g"/><text x="605" y="34" text-anchor="middle" class="t-b">ZAZ-local service</text><text x="605" y="50" text-anchor="middle" class="t-sm">CloudAuth, Sushi, Media…</text>
+  <rect x="520" y="118" width="170" height="52" rx="6" class="bx-o"/><text x="605" y="142" text-anchor="middle" class="t-b">DUB endpoint</text><text x="605" y="158" text-anchor="middle" class="t-sm">KeyMaster, PCE, Rewards</text>
+  <path class="ln" d="M170,90 L250,90"/><path class="ln" d="M400,80 L520,38"/><path class="ln-d" d="M400,100 L520,144"/>
+  <text x="780" y="40" class="t-sm">available → local</text><text x="780" y="148" class="t-sm">unavailable → cross-region</text>
+</svg>
+<figcaption>Fig 4.2 – SuperStar routing: local first, DUB as fallback</figcaption>
+</figure>
+
+<h4>(4) Region-aware feature flag: SERVICE_INTEGRATION_ENABLED</h4>
+<p>Har integration ke liye ek region-aware flag banaya. <code>SERVICE_INTEGRATION_ENABLED</code> true/false hota hai region ke hisaab se. Jahan service unavailable hai wahan integration disable, aur code graceful degradation karta hai (crash nahi). Ye wahi cheez hai jo resume mein "feature-flag rollout ensuring zero downtime" kehti hai.</p>
+<ul>
+  <li><b>Almanac:</b> ZAZ mein Alpha/Beta stages full support nahi the, to Alpha/Beta → <b>Gamma</b> ke Almanac par fallback.</li>
+  <li><b>Weblab aur KeyMaster daemon:</b> unavailable, to skip + custom activation overrides.</li>
+</ul>
+
+<h4>(5) Configuration management (Apollo)</h4>
+<ul>
+  <li><b>Region detection:</b> Apollo config mein ECS metadata (V3/V4 endpoints) se region nikalte hain, aur agar wo na mile to EC2 metadata par fallback. Ye isliye ki container mein metadata endpoint environment ke hisaab se alag hota hai.</li>
+  <li><b>Weblab validation override script (<code>901ValidateRodbDownloaded</code>):</b> Weblab (experimentation platform) ka RODB download validation ZAZ mein fail ho raha tha kyunki Weblab wahan hai hi nahi. Maine ek override script likhi jo region detect karke ZAZ mein validation gracefully skip kar deti hai, baaki regions mein pehle jaisa.</li>
+  <li><b>Realm mapping:</b> ZAZ → <code>FRAmazon</code> realm; metrics/logging namespaces ke liye region short code <code>ZAZ</code>.</li>
+  <li><b>Sushi logging agent 2.0 → 5.1:</b> purana agent ZAZ ko support nahi karta tha.</li>
+  <li><b>apollo-shim.json mein marketplace parameter:</b> PubSub aur Streams ki sahi routing ke liye.</li>
+</ul>
+
+<h4>(6) CSRF aur security</h4>
+<ul>
+  <li>CSRF secret management ko <b>region-specific account maps</b> se extend kiya (har region ka secret apne account mein).</li>
+  <li>Secret rotation wala Lambda <b>Python 3.7 (deprecated) se 3.11</b> par upgrade kiya.</li>
+</ul>
+
+<h4>(7) Logging aur observability</h4>
+<ul>
+  <li>Har container (service, network sidecar, metric aggregation) ke liye <b>alag log group</b>. Debugging mein ek container ka noise doosre mein nahi aata.</li>
+  <li>Log region <b>dynamic</b> kiya (pehle hardcoded <code>AP_SOUTH_1</code> tha, jo ZAZ mein galat region mein logs bhejta).</li>
+</ul>
+
+<h3>4.5 Difficulties aur unko kaise solve kiya</h3>
+
+<div class="box bad"><b>Problem 1: Weblab activation fail ho raha tha ZAZ mein</b>
+Container start hi nahi ho raha tha kyunki <code>901ValidateRodbDownloaded</code> Weblab RODB ko dhundh raha tha jo ZAZ mein hai hi nahi.
+<br><b>Fix:</b> ek custom override script jo region detect karke validation skip karti hai (ZAZ), baaki regions mein normal validation. <b>Seekh:</b> "unavailable dependency" ko crash banane ke bajay explicit region-aware skip banao.</div>
+
+<div class="box bad"><b>Problem 2: Health check timeouts first deployment par</b>
+ECS tasks health check fail hone ki wajah se baar-baar restart ho rahe the.
+<br><b>Debug:</b> pehle ek temporary <code>exit 0</code> health check lagaya taaki pata chale ki asli problem health check hai ya service start. Service start hui, to dekha ki SuperStar mesh initialization mein kuch time lagta hai.
+<br><b>Fix:</b> <code>startPeriod: 180s</code>, <code>interval: 30s</code>, <code>retries: 3</code>. <b>Seekh:</b> health-check ko temporarily relax karna debugging tool hai, permanent fix nahi. Observed startup time se parameters tune karo.</div>
+
+<div class="box bad"><b>Problem 3: KeyMaster ZAZ mein nahi hai</b>
+KeyMaster daemon container mein start hona tha, par service hi nahi.
+<br><b>Fix:</b> ZAZ deployment mein us container ko conditionally exclude kiya, aur jahan keys chahiye wahan cross-region SuperStar path.</div>
+
+<div class="box bad"><b>Problem 4: Hardcoded DUB assumptions</b>
+Log region, account IDs, AZ lists, sab DUB-specific nikle. 39 files isi liye badli.
+<br><b>Approach:</b> grep karke har region-specific literal ki list banayi, phir ek region config object mein laya. <b>Seekh:</b> multi-region ka sabse bada kaam "hardcoded region" dhundhna hota hai.</div>
+
+<h3>4.6 Rollout aur rollback plan</h3>
+<ol>
+  <li>Pehle Alpha mein DUB aur ZAZ dono par deploy. DUB behaviour unchanged hona chahiye (regression check).</li>
+  <li>ZAZ Alpha mein integration tests aur health dekhna.</li>
+  <li>Higher stages DUB-only rahe; ZAZ ka expansion alag, controlled step.</li>
+  <li><b>Rollback:</b> ZAZ ko deployment group se hata dena kaafi hai, DUB par koi asar nahi (isolation ka fayda).</li>
+</ol>
+
+<h3>4.7 Resume ka "latency 30–40% kam" ka source</h3>
+<div class="box warn"><b>Number ka honest source</b>
+Is brief mein 30–40% ka figure explicitly nahi hai. Latency improvement ka solid, documented example SIS FE (450 → 180 ms, 60%) hai. Multi-region mein latency isliye kam hoti hai ki customer ko paas ka region serve karta hai. Interview mein agar 30–40% pooche, to apna measurement method ready rakho (kaunsa percentile, kis traffic ke liye, kab se kab tak). Agar tumhare paas dashboard nahi hai, to sabse safe hai ye bolna: "region ke paas serve hone se p50/p90 latency mein 30–40% ki kami dikhi", aur sirf wahi percentile bolo jo tum verify kar sako.</div>
+
+<h3>4.8 Learnings</h3>
+<ul>
+  <li><b>Multi-region = dependency inventory.</b> Pehle list banao ki kaun si service kis region mein hai, phir design.</li>
+  <li><b>Isolation se rollback aasan.</b> Deployment groups ne ZAZ ko DUB se alag rakha.</li>
+  <li><b>Graceful degradation &gt; hard failure.</b> Feature flag + skip scripts ne partial availability ko possible banaya.</li>
+  <li><b>Common constructs mein fix karo.</b> Shared code mein ek fix kai services ko benefit deta hai.</li>
+  <li><b>Debugging approach:</b> variables ko ek-ek karke isolate karo (health check temporarily relax karke pata kiya ki problem kahan hai).</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"INPay Thank You Page service sirf Dublin mein chalti thi. Maine CDK common constructs ko eu-south-2 (Zaragoza) ke liye extend kiya, pipeline ko deployment groups se parallel multi-region banaya (Alpha mein DUB+ZAZ saath), aur SuperStar service mesh se 12+ dependencies map kiye. Jo services ZAZ mein nahi thi (KeyMaster, PCE, Rewards), unke liye cross-region fallback aur region-aware feature flag banaye. Weblab validation aur health-check startup jaise issues debug karke fix kiye. 3 repos, 39 files, +706 lines, aur DUB ke traffic par zero impact."</div>
+
+<hr>
+<h2 id="alarms">5. Monitoring aur alarm tuning</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span> <span class="meta">Resume claim: "false-positive alerts 60–70% kam". Brief mein detail nahi thi, isliye neeche ek realistic method likha hai. Apne actual dashboard se numbers aur alarm names replace karna.</span>
+
+<h3>5.1 Problem: alarm noise</h3>
+<p>On-call ka sabse bada dushman noisy alarm hai. Agar 10 mein se 7 pages ka koi action nahi hota, to engineer unhe ignore karna seekh jata hai, aur ek din asli incident bhi ignore ho jata hai (alarm fatigue). Mera kaam tha INPay/SIS services ke CloudWatch alarms ko tune karna taaki <b>pages sirf tab aaye jab customer impact ho</b>.</p>
+
+<h3>5.2 Method (kaise 60–70% tak pahunche)</h3>
+<ol>
+  <li><b>Baseline lo.</b> Pichhle 30 din ki alarm history export ki: kaunsa alarm kitni baar fire hua, kitni baar ticket/action hua.</li>
+  <li><b>Classify karo.</b> Har firing ko 3 bucket mein: <i>actionable</i> (kisi ne kuch kiya), <i>noise</i> (auto-recover, koi action nahi), <i>unclear</i>.</li>
+  <li><b>Pareto.</b> Dekha ki ~20% alarms 70–80% noise banate hain. Wahi se shuru kiya.</li>
+  <li><b>Root-cause per alarm</b> aur uske hisaab se fix.</li>
+  <li><b>After-measure.</b> 2–4 hafte baad wahi report dobara, false-positive rate compare.</li>
+</ol>
+
+<h3>5.3 Tuning techniques jo use hue</h3>
+<table>
+<tr><th>Noise ka kaaran</th><th>Fix</th><th>Example</th></tr>
+<tr><td>Ek spike pe fire</td><td><b>M-of-N datapoints</b> (e.g. 3 out of 5 periods)</td><td>5xx rate &gt; 2% ke liye 1/1 ke bajay 3/5</td></tr>
+<tr><td>Low traffic mein % galat dikhta hai</td><td><b>Minimum-traffic guard</b> (metric math)</td><td>Error rate alarm tabhi jab requests &gt; 50/min</td></tr>
+<tr><td>Missing data pe alarm</td><td><code>treatMissingData</code> sahi set karna</td><td>Idle service ke liye NOT_BREACHING</td></tr>
+<tr><td>Average latency misleading</td><td>p99 / p95 use</td><td>Avg ke bajay p99</td></tr>
+<tr><td>Threshold galat</td><td>Historical p99 + buffer se data-driven threshold</td><td>Guess ke bajay measured</td></tr>
+<tr><td>Ek issue, 5 alarms</td><td><b>Composite alarm</b></td><td>Symptom + cause alarms ko ek page mein</td></tr>
+<tr><td>Dependency flaky</td><td>Retry/timeout metrics alag, page sirf customer-facing metric par</td><td>Downstream timeout ≠ customer error</td></tr>
+</table>
+
+<h3>5.4 Seekh</h3>
+<ul>
+  <li><b>Alarm ek contract hai:</b> "ye fire hua to koi action karna hai". Jo alarm action nahi maangta, wo dashboard metric hai, page nahi.</li>
+  <li><b>Page karne wale alarm kam, par sachche.</b> Warning-level ko ticket/Slack par bhejo.</li>
+  <li><b>Measure karo.</b> "60–70%" tabhi credible hai jab before/after count ho (alarm firings, pages per week).</li>
+</ul>
+
+<div class="box"><b>GREF mein bhi wahi soch</b> <span class="badge team">📘 TEAM</span>
+GREF ke monitoring CRs mein, rollback composite alarm se kuch noisy signals (first-byte latency, WebSocket invocation alarm) hata diye gaye the taaki rollback sirf tab trigger ho jab sachchi regression ho. Ye "page sirf asli signal pe" wale principle ka ek aur example hai.</div>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"Alarm noise ko maine data se attack kiya: 30 din ki alarm history ko actionable vs noise mein classify kiya, top offenders pakde, aur M-of-N datapoints, minimum-traffic guards, p99 metrics aur composite alarms lagaye. False positives 60–70% kam hue, aur on-call ka signal-to-noise behtar hua."</div>
+
+<div class="box warn"><b>Apne real details se replace karo (checklist)</b>
+Alarm names, kitne alarms tune hue, before/after counts, kaunsi service, aur kya tool use hua (CloudWatch console, dashboards ya internal tool). Jo number tum defend na kar sako, usse "kaafi" jaise phrase se replace karo.</div>
+<hr>
+<h2 id="gref">6. GREF AZA Plugin: architecture aur request lifecycle</h2>
+<span class="badge real">✅ REAL</span> <span class="badge team">📘 TEAM-STUDIED (infra pieces)</span>
+<span class="meta">Content tumhare Learnings notes aur code trace se hai. Infra pieces (WebSocket, Hydra) teammates ke CRs hain, jinhe tumne padha aur extend kiya.</span>
+
+<h3>6.1 Product kya hai</h3>
+<p><b>GREF</b> = Global Real Estate &amp; Facilities (Amazon ka facilities department). <b>AZA</b> = AtoZ Assistant, Amazon ka internal AI chatbot platform. <b>Plugin</b> = GREF ka apna AI assistant jo AZA ke andar chalta hai. Employee type karta hai "AC bahut thanda hai", aur system:</p>
+<ul>
+  <li>PhoneTool (internal directory) se uski building, floor, desk, manager chain, level fetch karta hai.</li>
+  <li>Samajhta hai ki ye HVAC issue hai, sahi specialist agent ko route karta hai.</li>
+  <li>Missing details poochta hai, summary confirm karwata hai, aur <b>sahi CTI</b> (Category/Type/Item) ke saath ek ticket file karta hai.</li>
+  <li>Informational sawal ("prayer room kahan hai") ke liye knowledge base se RAG answer deta hai, citations ke saath.</li>
+</ul>
+
+<div class="box story"><b>Mera role</b>
+Maine is system par ~4 mahine mein <b>23 code reviews, 3 coordinated packages</b> mein ship kiye aur <b>~10 specialist conversational flows</b> end-to-end deliver kiye (calendar change, demand/allocation, seat &amp; moves, equipment moves, elevator, IAQ, pest control, window, business cards, door/floor alarm). Saath hi evaluation harness extend kiya (multi-turn, citations, mandatory gate), aur do production bugs ka root-cause nikala. Core platform (WebSocket infra, base orchestration) team ka shared kaam hai, jise maine padha aur uske upar features banaye.</div>
+
+<h3>6.2 Teen packages jo hamesha saath badalte hain</h3>
+<table>
+<tr><th>Package</th><th>Language</th><th>Kya hai</th></tr>
+<tr><td><b>GREFAZAPluginLambda</b></td><td>Python</td><td>Business logic: handlers, orchestrator, agents, prompts, routing rules, CTI mapping, ticket creation</td></tr>
+<tr><td><b>GREFAZAPluginCDK</b></td><td>TypeScript</td><td>Infra (Lambda, API Gateway, DynamoDB, guardrails, monitoring, canary) + <b>tool config</b> (tool descriptions published to AppConfig) + feature flags</td></tr>
+<tr><td><b>GREFAZAPluginTests</b></td><td>Python</td><td>AI-evaluation suite jo live backend ko real prompts bhejti hai aur LLM judge se score karti hai; FAST security tests</td></tr>
+</table>
+<p>Ek feature ka lifecycle: Lambda mein logic + prompt, CDK mein tool config aur flag + dashboard, Tests mein eval case. Teeno green hone par hi ship.</p>
+
+<h3>6.3 High-Level Design</h3>
+<figure>
+<svg viewBox="0 0 920 470" width="920">
+  <rect x="10" y="20" width="110" height="44" rx="6" class="bx"/><text x="65" y="47" text-anchor="middle" class="t-b">AZA chat (WS)</text>
+  <rect x="10" y="80" width="110" height="44" rx="6" class="bx"/><text x="65" y="107" text-anchor="middle" class="t-b">Slack (SQS)</text>
+  <rect x="160" y="30" width="140" height="84" rx="6" class="bx-o"/><text x="230" y="55" text-anchor="middle" class="t-b">API Gateway</text><text x="230" y="72" text-anchor="middle" class="t-sm">WebSocket: $connect (IAM)</text><text x="230" y="86" text-anchor="middle" class="t-sm">$disconnect, context route</text>
+  <rect x="340" y="30" width="150" height="84" rx="6" class="bx-g"/><text x="415" y="55" text-anchor="middle" class="t-b">Context Mode Lambda</text><text x="415" y="72" text-anchor="middle" class="t-sm">Python 3.11 · 2 GB</text><text x="415" y="86" text-anchor="middle" class="t-sm">phases 1 + 2</text>
+  <rect x="530" y="10" width="150" height="44" rx="6" class="bx-p"/><text x="605" y="37" text-anchor="middle" class="t-b">PhoneTool (profile)</text>
+  <rect x="530" y="62" width="150" height="44" rx="6" class="bx-p"/><text x="605" y="89" text-anchor="middle" class="t-b">DynamoDB (history)</text>
+  <rect x="530" y="114" width="150" height="44" rx="6" class="bx-p"/><text x="605" y="141" text-anchor="middle" class="t-b">AppConfig (flags+tools)</text>
+  <rect x="720" y="10" width="180" height="44" rx="6" class="bx-p"/><text x="810" y="37" text-anchor="middle" class="t-b">Strands session (S3)</text>
+  <rect x="720" y="62" width="180" height="44" rx="6" class="bx-p"/><text x="810" y="89" text-anchor="middle" class="t-b">Langfuse tracing</text>
+  <rect x="340" y="190" width="150" height="70" rx="6" class="bx-d"/><text x="415" y="218" text-anchor="middle" class="t-w">Orchestrator</text><text x="415" y="236" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">Haiku 4.5 · tool menu</text>
+  <rect x="140" y="310" width="150" height="56" rx="6" class="bx"/><text x="215" y="334" text-anchor="middle" class="t-b">23+ specialist agents</text><text x="215" y="350" text-anchor="middle" class="t-sm">HVAC, access, cleaning…</text>
+  <rect x="340" y="310" width="150" height="56" rx="6" class="bx"/><text x="415" y="334" text-anchor="middle" class="t-b">general_queries (RAG)</text><text x="415" y="350" text-anchor="middle" class="t-sm">gref_content tool</text>
+  <rect x="540" y="310" width="150" height="56" rx="6" class="bx"/><text x="615" y="334" text-anchor="middle" class="t-b">create_tickets tool</text><text x="615" y="350" text-anchor="middle" class="t-sm">3 gates → ticket API</text>
+  <rect x="740" y="310" width="160" height="56" rx="6" class="bx-o"/><text x="820" y="334" text-anchor="middle" class="t-b">Amazon Bedrock</text><text x="820" y="350" text-anchor="middle" class="t-sm">Claude + guardrails</text>
+  <rect x="340" y="405" width="150" height="46" rx="6" class="bx-g"/><text x="415" y="432" text-anchor="middle" class="t-b">generate_response</text>
+  <path class="ln" d="M120,42 L160,60"/><path class="ln" d="M120,102 L160,88"/><path class="ln" d="M300,72 L340,72"/>
+  <path class="ln" d="M490,60 L530,36"/><path class="ln" d="M490,72 L530,84"/><path class="ln" d="M490,85 L530,136"/>
+  <path class="ln" d="M415,114 L415,190"/>
+  <path class="ln" d="M380,260 L260,310"/><path class="ln" d="M415,260 L415,310"/><path class="ln" d="M450,260 L580,310"/>
+  <path class="ln-d" d="M690,338 L740,338"/>
+  <path class="ln" d="M215,366 L350,410"/><path class="ln" d="M415,366 L415,405"/><path class="ln" d="M615,366 L480,410"/>
+  <path class="ln-d" d="M340,428 L120,428 L120,110"/>
+  <text x="230" y="446" class="t-sm">stream/SQS reply</text>
+</svg>
+<figcaption>Fig 6.1 – GREF AZA Plugin HLD</figcaption>
+</figure>
+
+<h3>6.4 Design ke 5 bade faisle (aur kyun)</h3>
+<table>
+<tr><th>Faisla</th><th>Kyun</th><th>Trade-off</th></tr>
+<tr><td><b>WebSocket streaming</b> (AZA)</td><td>LLM answers lambe hote hain; REST timeout aur "dead" feel deta. Tokens stream karna UX behtar karta hai.</td><td>Connection state, 410 (connection gone) handling, buttons ko alag metadata event se bhejna</td></tr>
+<tr><td><b>Lambda</b>, ECS nahi</td><td>Bursty chat traffic, pay-per-use, simple deploy</td><td>15-min cap (isliye long tests Fargate par), cold start, per-container module state</td></tr>
+<tr><td><b>Orchestrator + specialist agents</b></td><td>Har issue type ka apna prompt/tools/fields; ek bada prompt unreliable hota</td><td>Routing mistakes ek naya failure mode</td></tr>
+<tr><td><b>Config-driven tool menu</b> (AppConfig)</td><td>Redeploy ke bina tool on/off, per-user/building targeting</td><td>Config drift, CDK aur fallback JSON ko sync rakhna</td></tr>
+<tr><td><b>Do conversation stores</b> (DynamoDB + Strands S3)</td><td>DDB product history/UI ke liye, Strands session LLM context ke liye</td><td>Dono diverge ho sakte hain, isliye reconciliation metric</td></tr>
+</table>
+
+<h3>6.5 Request lifecycle: ek message ka safar</h3>
+
+<h4>Hop 0–1: Lambda handler, do phases</h4>
+<p><code>context_mode_handler</code> par <code>@tracer.capture_lambda_handler</code>, <code>@timed()</code> aur <code>@logger.inject_lambda_context</code> hain, aur module load par Langfuse tracing init hota hai (spans <code>finally</code> mein flush hote hain, taaki container freeze se pehle drain ho jayein).</p>
+
+<table>
+<tr><th>Phase</th><th>Kaam</th><th>Failure par</th></tr>
+<tr><td><b>Phase 1</b> (channel init, 6 micro-steps)</td><td>event body parse → conversation_id/person_id/prompt → source (AZA ya Slack) → channel strategy → connection id → ws helper bind</td><td><b>Exception re-raise</b>: channel hi nahi bana, user ko batane ka raasta nahi, invocation fail</td></tr>
+<tr><td><b>Phase 2</b> (business)</td><td>payload validate, <code>chat_intent == "GREF"</code> → <code>asyncio.run(gref_plugin(...))</code></td><td><b>Catch</b>, <code>channel.deliver_error()</code>, <b>return 200</b>: friendly message deliver, Lambda ko fail mat batao</td></tr>
+</table>
+<div class="box"><b>Philosophy (interview-worthy)</b>
+"User ko kabhi silence mat do, lekin jhooti success bhi mat do." Phase 1 mein user tak pahunchne ka raasta hi nahi, to fail loud. Phase 2 mein channel ready hai, to graceful error message do.</div>
+
+<h4>Hop 2–3: Plugin setup aur config load</h4>
+<ol>
+  <li><code>BedrockGREFPlugin</code> construct hota hai; PhoneToolAPI ka STS session banta hai. Fail hone par metric emit karke raise: PhoneTool down = turn dead (hard dependency).</li>
+  <li><code>StrandsSessionManager().initialize(conversationId)</code>: Strands ka S3-backed session.</li>
+  <li>Attachments: per-file failure notify; agar <b>sab</b> fail ho gaye to early return with canned response.</li>
+  <li><code>process_chat</code>: DDB se history, user message build, <code>_build_user_context</code> (PhoneTool details + building service se region; region na mile to default AMER).</li>
+  <li><code>_initialize_session_context</code>: ye poore request ka sabse important function hai. Yahan per-user <b>feature flags evaluate</b> hote hain (cache har turn pe clear), <b>tool registry</b> AppConfig se aati hai, aur <code>SystemPrompts.initialise()</code> registry ke <i>baad</i> chalta hai. Matlab prompts config ka function hain, static file nahi.</li>
+</ol>
+
+<h4>Hop 4: Tool config kahan se aati hai</h4>
+<pre><code>get_tool_registry()
+  └─ _get_raw_config()
+       ├─ _fetch_from_appconfig()   GET http://localhost:2772/applications/{app}/environments/{env}/configurations/{profile}
+       │                            (AppConfig Lambda extension layer)
+       ├─ fail?  → emit ToolConfigFetchFailure metric
+       ├─ _load_fallback()          config/fallback_tool_config.json
+       └─ fail?  → RuntimeError
+  └─ _build_registry()              per-tool feature-flag filter
+  └─ _check_cti_consistency()       WARN only, never reject</code></pre>
+<ul>
+  <li>Flag ka naam <b>derive</b> hota hai: <code>enable + PascalCase(tool_key)</code>, e.g. <code>hvac_issue → enableHvacIssue</code>. <code>default_value=True</code> hai, yaani flag missing ho to tool enabled.</li>
+  <li>Raw JSON container ki life tak cache hota hai (singleton), lekin <b>flag filtering har call par</b>, kyunki wo user-dependent hai.</li>
+  <li>Gotcha: <code>_check_cti_consistency</code> mismatched enums par sirf <code>warning</code> deta hai, reject nahi karta. Naya enum add karke <code>cti.py</code> update bhool gaye to silent failure.</li>
+</ul>
+
+<h4>Hop 5: Parallel fan-out (latency ke liye speculative work)</h4>
+<figure>
+<svg viewBox="0 0 900 200" width="900">
+  <rect x="10" y="20" width="170" height="40" rx="6" class="bx"/><text x="95" y="45" text-anchor="middle" class="t-b">Commute classification</text>
+  <rect x="10" y="80" width="170" height="40" rx="6" class="bx"/><text x="95" y="105" text-anchor="middle" class="t-b">Query rewrite</text>
+  <rect x="230" y="80" width="170" height="40" rx="6" class="bx"/><text x="315" y="105" text-anchor="middle" class="t-b">Query/location extractor</text>
+  <rect x="450" y="45" width="180" height="50" rx="6" class="bx-p"/><text x="540" y="68" text-anchor="middle" class="t-b">Prefetch RAG</text><text x="540" y="84" text-anchor="middle" class="t-sm">(unless commute-gated)</text>
+  <rect x="10" y="140" width="390" height="40" rx="6" class="bx-d"/><text x="205" y="165" text-anchor="middle" class="t-w">Orchestrator (run_in_executor), RAG ka wait nahi karta</text>
+  <rect x="690" y="80" width="200" height="50" rx="6" class="bx-g"/><text x="790" y="103" text-anchor="middle" class="t-b">gref_content tool</text><text x="790" y="119" text-anchor="middle" class="t-sm">prefetched result use</text>
+  <path class="ln" d="M180,40 L450,62"/><path class="ln" d="M180,100 L230,100"/><path class="ln" d="M400,100 L450,80"/><path class="ln" d="M630,70 L690,100"/>
+</svg>
+<figcaption>Fig 6.2 – ThreadPoolExecutor(max_workers=5): 3 futures + orchestrator</figcaption>
+</figure>
+<ul>
+  <li>Query rewrite ke liye model <b>attachments</b> par depend karta hai: Claude Haiku 4.5 (agar attachments), warna Nova Micro. Chhota model jab kaam simple hai.</li>
+  <li><b>Speculative RAG:</b> RAG tab bhi chalta hai jab LLM ne decide nahi kiya ki RAG chahiye. Agar orchestrator kisi ticket agent ko route kare to wo kaam waste hai. Ye <i>latency ke liye cost</i> ka jaan-bujh ke liya gaya trade-off hai.</li>
+  <li>Gate hone par <code>rag_retrieval_ready.set()</code> zaroor call hota hai. Warna <code>enable_rag</code> wale specialists 8 second timeout tak baithe rehte. Ye classic "early return mein waiters ko release karna bhool jana" bug hai, jo pakda gaya.</li>
+</ul>
+
+<h4>Hop 6–7: Orchestrator aur agents</h4>
+<ul>
+  <li><b>Import time par:</b> factory se saare agents ek baar banaye jaate hain (<code>_factory_agents</code>) per container.</li>
+  <li><b>Request time par:</b> <code>_get_filtered_tools()</code> sirf wohi tools orchestrator ko dikhata hai jinki key registry mein hai. <b>Registry mein key nahi = tool LLM ko dikhta hi nahi, koi error nahi.</b> Naya tool add karke <code>toolConfig.ts</code> mein entry bhool gaye to "kuch nahi hota".</li>
+  <li><code>access_issue</code> factory-generated agent ko hand-written se override kiya gaya (location-based routing chahiye thi): sanctioned escape hatch.</li>
+  <li><b>Agent caching</b> per request. Streaming ka detail: orchestrator <code>callback_handler</code> se stream karta hai, child agents <code>process_streaming</code> se. Do mechanisms, do jagah.</li>
+  <li><b>Throttling:</b> <code>throttlingexception</code> mile to <code>FALLBACK_MODEL</code> par ek retry.</li>
+</ul>
+
+<div class="box warn"><b>Ek line ka order jo 25 agents ka fate decide karta hai</b>
+<code>_agent_tool_impl.__name__ = agent_id</code> ko <code>tool(...)</code> wrap karne se <i>pehle</i> set karna zaroori hai. Strands tool ko <code>__name__</code> se register karta hai. Order galat hota to saare 25 agents ek hi naam (<code>_agent_tool_impl</code>) se register hote aur ek-doosre ko overwrite karte.</div>
+
+<h4>Hop 8–9: Response generation aur delivery</h4>
+<ul>
+  <li><code>generate_response</code> mein ek <b>idempotency latch</b> hai: <code>is_response_generated</code>. Request mein sirf ek response deliver hota hai. Jo pehle pahunche wo jeeta, baaki chup-chaap no-op.</li>
+  <li><b>4-step pipeline:</b> PostProcessText → ExtractActionItems (URL → buttons) → ExtractFormButtons (prompt phrase → buttons) → PredictCitations.</li>
+  <li><b>Delivery:</b> Slack (no streaming) → SQS; AZA → WebSocket. HTTP 410 par <code>response_sent = False</code>.</li>
+  <li><code>PersistMessageStep</code> <b>hamesha</b> chalta hai: delivery fail ho ya na ho, message DDB mein save hota hai.</li>
+</ul>
+
+<h3>6.6 Prompt output aur UI button ka hidden coupling</h3>
+<pre><code># response_generator.py : extract_form_buttons
+"submit": {
+    "pattern":   r"Would you like me to submit this (?:request|ticket|issue)",
+    "title":     "Submit Ticket",
+    "action_id": "Submit Ticket",
+}</code></pre>
+<p>Agent ka prompt ek exact sentence nikalta hai, regex use match karta hai, aur UI mein button ban jata hai. <b>Teen layers ek string se bandhe hain.</b> Prompt mein wo sentence badalna UI-breaking change hai, jise unit tests ya type checker nahi pakadte; sirf eval harness ya manual test pakadta hai. Regex <code>(?:request|ticket|issue)</code> isliye flexible hai kyunki LLM in words ko interchangeably use karta hai; aur location-confirmed pattern confirmation question ko bhi match karta hai kyunki agent aksar trailing line drop kar deta hai. Ye dono defensive patterns real production failures se aaye hain.</p>
+
+<h3>6.7 Ticket creation ke 3 gates</h3>
+<p>Ticket banne se pehle <code>create_tickets_assistant</code> teen checks karta hai (per notes, line ~303 se):</p>
+<ol>
+  <li><b>Rate/loop guard:</b> <code>ticket_created_cnt &gt; 5</code> to refuse + failure metric. LLM loop ya duplicate tickets se bachata hai.</li>
+  <li><b>Deterministic redirect gate</b> (<code>_TICKET_REDIRECTS</code>): region/policy ke hisaab se "ticket nahi banega, ye redirect karo" (e.g., calendar change non-NAMER).</li>
+  <li><b>Payload validation + CTI resolution</b> jo enum value se ticket category/type/item nikalta hai.</li>
+</ol>
+<p>Ye gates <b>code</b> mein hain, prompt mein nahi. Isi par Chapter 7 ki poori philosophy tiki hai.</p>
+
+<h3>6.8 Error handling ki 4 layers</h3>
+<table>
+<tr><th>Layer</th><th>Kya karta hai</th></tr>
+<tr><td>1. Phase 1 re-raise</td><td>Channel nahi bana to invocation fail (sahi hai)</td></tr>
+<tr><td>2. Phase 2 canned message</td><td><code>deliver_error</code> + return 200</td></tr>
+<tr><td>3. <code>gref_plugin</code> outer except</td><td><code>fallback_rag_handler</code>: agents ke bina plain RAG. Pehle check: <code>is_response_generated</code> already true to doosra reply mat bhejo</td></tr>
+<tr><td>4. Throttle retry</td><td>Fallback model par ek retry</td></tr>
+</table>
+<p>Aur ek chhoti detail: G15 reconciliation block (DDB message count vs Strands session count) apne try/except mein hai, comment ke saath ki "consistency counters must never break a turn". Conversation id sha256-hash hoke EMF <b>property</b> ke roop mein jaata hai, <b>dimension</b> nahi, taaki cardinality na phate.</p>
+
+<h3>6.9 WebSocket infra (teammate CR, jise maine samjha)</h3>
+<span class="badge team">📘 TEAM-STUDIED</span>
+<ul>
+  <li>WebSocket API Gateway: <code>$connect</code> (IAM authorizer), <code>$disconnect</code>, <code>$default</code> aur custom <code>context</code> route. <code>routeSelectionExpression: '$request.body.action'</code> se route decide hota hai.</li>
+  <li>Connect/Disconnect Lambdas bahut halke (128 MB, 30s), kyunki sirf handshake/cleanup karte hain; context Lambda 2 GB. Ek hi Brazil package se 3 alag Lambdas.</li>
+  <li>Context Lambda ko <code>execute-api:ManageConnections</code> permission chahiye taaki wo WebSocket par response post kar sake.</li>
+  <li>DynamoDB tables chat sessions ke liye; Bedrock guardrails alag stack mein.</li>
+</ul>
+
+<h3>6.10 Difficulties jo is system mein aati hain</h3>
+<ol>
+  <li><b>Shared mutable global.</b> <code>session_context</code> ek module-level singleton hai jise 5-worker ThreadPoolExecutor, asyncio loop aur Strands callbacks sab padhte/likhte hain. Isliye tests mein patch karne ke bajay <code>session=</code> parameter pass karna preferred hai. Bug fix mein bhi yahi pattern: explicit parameter &gt; timing reorder.</li>
+  <li><b>Silent config failures.</b> Missing registry key, CDK vs fallback JSON mismatch, CTI enum warn-only. Isliye debugging checklist banayi: logs mein "Orchestrator filtered tools (N)" line dekho.</li>
+  <li><b>LLM non-determinism.</b> Same prompt, alag output. Isliye important decisions code mein, aur testing LLM-judge se with thresholds.</li>
+  <li><b>Local testing.</b> Local harness hardcoded India profile use karta hai, to NAMER flows ke liye profile temporarily edit karna padta tha. Fresh conversation_id har run mein, warna stored history corrupt hoke Bedrock reject karta hai.</li>
+</ol>
+
+<h3>6.11 Learnings</h3>
+<ul>
+  <li>LLM system mein "prompt engineering" 20% hai; baaki <b>config, gates, observability aur tests</b> hain.</li>
+  <li>Latency optimizations (speculative RAG) ke saath <b>waiters ko release karna</b> zaroori hota hai, warna timeout bugs aate hain.</li>
+  <li>Hidden couplings (prompt string ↔ regex ↔ button) ko tests ya comments se explicit karo.</li>
+  <li>Availability vs correctness: RAG chunk timeout par empty list return, kyunki ticket creation block nahi hona chahiye (conscious choice).</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (2 min)</b>
+"GREF AZA Plugin ek multi-agent RAG chatbot hai jo facilities requests handle karta hai. Request WebSocket se Lambda mein aati hai, wahan profile aur history fetch hoti hai, per-user feature flags evaluate hote hain, aur ek Haiku-based orchestrator 23+ specialist agents mein se route karta hai. Latency ke liye RAG speculative parallel chalta hai. Ticket gates code mein hain, prompt mein nahi. Maine ~10 flows ship kiye aur eval harness extend kiya. System mein 4 layers ka error handling hai aur har delivered response ek idempotency latch se guard hota hai."</div>
+<hr>
+<h2 id="flows">7. Specialist flows aur deterministic policy</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Source: tumhara Deep Dive (23 shipped CRs). Numbers aur CR ids notes se hain.</span>
+
+<h3>7.1 Sabse badi idea: policy code mein, prompt mein nahi</h3>
+<p>Pehle flows mein har branch prompt mein likhi hoti thi: "agar AMER hai to ye, EMEA to wo, contractor ho to teesra". LLM ko choose karne dena unreliable hai: kabhi branch miss, kabhi galat branch. Mera pattern:</p>
+<ol>
+  <li><b>Ek resolver</b> (plain Python, unit-tested) employee profile se <b>ek outcome</b> nikalta hai.</li>
+  <li>Prompt mein sirf <b>wohi ek branch</b> inject hoti hai jo us user ko lagu hai.</li>
+  <li><b>Ticket gate</b> wahi resolver dobara chalata hai aur decide karta hai ki ticket banna chahiye ya nahi.</li>
+</ol>
+<figure>
+<svg viewBox="0 0 900 230" width="900">
+  <rect x="10" y="85" width="130" height="56" rx="6" class="bx-p"/><text x="75" y="110" text-anchor="middle" class="t-b">Employee profile</text><text x="75" y="126" text-anchor="middle" class="t-sm">building, level, type</text>
+  <rect x="190" y="75" width="170" height="76" rx="6" class="bx-d"/><text x="275" y="104" text-anchor="middle" class="t-w">Resolver</text><text x="275" y="122" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">pure Python, unit-tested</text><text x="275" y="138" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">returns ONE outcome</text>
+  <rect x="440" y="20" width="200" height="60" rx="6" class="bx"/><text x="540" y="46" text-anchor="middle" class="t-b">Prompt builder</text><text x="540" y="62" text-anchor="middle" class="t-sm">sirf applicable branch inject</text>
+  <rect x="440" y="150" width="200" height="60" rx="6" class="bx-r"/><text x="540" y="176" text-anchor="middle" class="t-b">Ticket gate</text><text x="540" y="192" text-anchor="middle" class="t-sm">same resolver, can BLOCK</text>
+  <rect x="710" y="20" width="170" height="60" rx="6" class="bx-g"/><text x="795" y="48" text-anchor="middle" class="t-b">Conversation shape</text><text x="795" y="64" text-anchor="middle" class="t-sm">LLM words</text>
+  <rect x="710" y="150" width="170" height="60" rx="6" class="bx-g"/><text x="795" y="178" text-anchor="middle" class="t-b">Action (ticket)</text><text x="795" y="194" text-anchor="middle" class="t-sm">deterministic</text>
+  <path class="ln" d="M140,113 L190,113"/><path class="ln" d="M360,100 L440,55"/><path class="ln" d="M360,126 L440,180"/><path class="ln" d="M640,50 L710,50"/><path class="ln" d="M640,180 L710,180"/>
+  <text x="450" y="124" text-anchor="middle" class="t-sm">same source, isliye disagree nahi kar sakte</text>
+</svg>
+<figcaption>Fig 7.1 – Prompt aur gate ek hi resolver se padhte hain</figcaption>
+</figure>
+<p><b>Faida:</b> assistant ke words aur uske actions kabhi contradict nahi karte, aur prompt regress ho jaye tab bhi policy ke bahar ticket nahi banta. Ye "defence in depth" hai: LLM conversation chalata hai, code decide karta hai.</p>
+<p><b>Dusri idea: "Never guess".</b> Signal missing ho (building nahi, region unknown, job level nahi) to resolver <code>UNKNOWN</code>/out-of-scope return karta hai aur assistant user se <i>poochta</i> hai. Koi silent default nahi, jo galat ticket file kar de.</p>
+
+<h3>7.2 Calendar Change flow (CR-304207536 + hardening CR-308909258)</h3>
+<h4>Problem</h4>
+<p>Room calendar change ya booking error ke liye AZA mein koi raasta nahi tha. GREF ko ye tickets lagbhag sirf AMER se milte hain; EMEA/APAC ka local process hai. Employee ko khud SIM-T template dhundhna padta tha aur aksar fail hota tha. Aur "room calendar badlo" vs "event ke liye room book karo" confuse hote the.</p>
+<h4>Maine kya banaya</h4>
+<ul>
+  <li><b>Dedicated agent</b> <code>calendar_change_assistant</code>: ek ticket category, lekin lamba branching workflow, to apna agent justify hota tha.</li>
+  <li><b>Country check code mein:</b> <code>_create_calendar_change_prompt</code> profile building se country resolve karta hai. US/Canada → full flow; koi aur <i>resolved</i> country → out-of-scope; <i>unresolved</i> → user se poocho.</li>
+  <li><b>Detail jo care dikhati hai:</b> <code>NAMER_ELIGIBLE_COUNTRY_CODES = {USA, CAN}</code>, jaan-bujh ke "AMER" nahi, kyunki AMER mein LATAM bhi aata hai jo scope se bahar hai.</li>
+  <li><b>3 intent branches</b> (create/delete, modification, booking error), har ek sirf apne options dikhata hai; context questions error branch par skip.</li>
+  <li><b>Ek ticket, ek CTI</b> har branch par, ek enum value se.</li>
+  <li><b>Deterministic NAMER gate</b> ticket creation par, wahi profile country use karta hai jo prompt. Payload building ka fallback tabhi jab profile mein building bilkul na ho. Net effect: US/CA payload ek genuine non-NAMER profile ko bypass nahi kar sakta.</li>
+  <li><b>4 metrics:</b> conversations, tickets created, out-of-scope, event-flow; CDK monitoring dashboard mein wired.</li>
+</ul>
+<h4>Hardening (CR-308909258)</h4>
+<ul>
+  <li>Non-USA/Canada ya unresolved country par <code>create_tickets_assistant</code> tool agent ko <b>diya hi nahi</b> jata (<code>withhold_ticket_tool</code>). "Capability hata dena" "model ko mana karna" se strong hai.</li>
+  <li><code>can_decline=False</code> taaki chhote out-of-scope replies khud decline hoke reroute na hon.</li>
+  <li>Unreachable payload-building fallback hataya; redundant <code>changeDescription</code> field hataya.</li>
+</ul>
+<h4>Difficulty aur learning</h4>
+<ul>
+  <li>Prompt aur gate ka <b>same field</b> (profile building → country) padhna zaroori tha, warna "out of scope bola par ticket bana diya" wala bug aata.</li>
+  <li>Honest edge: confirmation gate hataane ke baad confirmation prompt par depend karta hai; ek US booking-error run mein agent ne summary dikhaye bina ticket bana diya. Maine ise CR mein <b>known risk</b> likha (test ticket, auto-resolved), chhupaya nahi.</li>
+</ul>
+
+<h3>7.3 Demand/Allocation Change flow (CR-307632548)</h3>
+<h4>Problem</h4>
+<p>Growing team ko bulk seats, visitor seating ya cabin + team seats chahiye hoti thi; ye requests existing flows mein fit nahi hoti thi aur generic answers milte the.</p>
+<h4>Design</h4>
+<table>
+<tr><th>Cheez</th><th>Decision</th></tr>
+<tr><td>Fields</td><td>location, group size, business justification, additional details, <b>2 independent approvals</b> (business aur finance)</td></tr>
+<tr><td>Approvals</td><td>Ticket approvals ke jawab se <i>independent</i> file hota hai, note ke saath ki dono complete hone tak kaam shuru nahi. User approvals ke wait mein atka nahi.</td></tr>
+<tr><td>Routing by group size</td><td>10+ → Occupancy Planning; &lt;10 → building FM team; unknown → Occupancy Planning</td></tr>
+<tr><td>Scope</td><td>≥5 (growing team, bulk seats, joiners, cabin+seats) yahin; &lt;5 move/onboarding ko; visitor seating <i>kisi bhi</i> count par yahin</td></tr>
+<tr><td>Out of scope</td><td>existing employees ka move, record correction, space change, nayi location: orchestrator ko wapas</td></tr>
+<tr><td>"Kaunsi seat free hai?"</td><td>Seedha jawab, no ticket, no decline. AZA ke paas live occupancy data nahi, to building FM team ki taraf point karo</td></tr>
+</table>
+<p><b>Product soch:</b> "decline" karna system ko broken feel karata hai, "ticket" banana galat hai. Teesra option (answer) sahi hai.</p>
+<ul>
+  <li>Routing taxonomy ko ek registry-guarded jagah (<code>prompts.py</code>) mein consolidate kiya; move aur onboarding hints mein duplicate pointers hataye.</li>
+  <li>Per-agent metric <code>DemandAllocationConversation</code> (Count/FailureCount/Latency) + feature flag <code>enableDemandAllocationChange</code>.</li>
+  <li>Ticket-creation metric emission ek shared helper mein nikali (repeat hataya).</li>
+</ul>
+<p><b>Testing:</b> conversation flow, scope boundaries, CTI mapping, ticket metric ke unit tests; full suite 2847 passed, 3 skipped; 8 routing scenarios live backend par verify.</p>
+<p><b>Sabse mushkil:</b> scope boundaries. Demand/allocation, move aur onboarding ke beech ki line dhundhli hai. Explicit, testable rules likhe aur ambiguous cases ko <i>orchestrator ko wapas</i> diya.</p>
+
+<h3>7.4 Seat &amp; Moves routing: L8+, contractors, L3-and-below (CR-306724508)</h3>
+<h4>Problem</h4>
+<p>L4–L7 blue-badge employees self-serve karte hain. Baaki sab dead-end par: L8+ executives (support ka option hi AZA mein nahi tha), yellow/green badge contractors (bas self-service link, jo unke liye kaam nahi karta), aur L3-and-below (manager ya Space POC ko change karna hota hai).</p>
+<h4>Solution: <code>utils/seat_move_rules.py</code> (single policy owner)</h4>
+<table>
+<tr><th>Requester</th><th>Outcome</th><th>Ticket?</th></tr>
+<tr><td>Yellow/Green badge (contractor)</td><td>CONTRACTOR_GUIDANCE</td><td>blocked</td></tr>
+<tr><td>L8+ aur Space POC hai</td><td>SEAT_ADMIN (Seat Admin link)</td><td>blocked</td></tr>
+<tr><td>L8+, org ka POC hai</td><td>SHOW_SPACE_POC (POC ka naam)</td><td>blocked</td></tr>
+<tr><td>L8+, POC nahi</td><td>L8_EXECUTIVE_TICKET</td><td><b>allowed</b></td></tr>
+<tr><td>L3 ya neeche</td><td>L3_MANAGER_GUIDANCE</td><td>blocked</td></tr>
+<tr><td>baaki (L4–L7, L1, UNKNOWN)</td><td>PROCEED</td><td>allowed, unchanged</td></tr>
+</table>
+<p>First match wins. Ek hi outcome prompt aur gate dono ko feed karta hai.</p>
+<h4>Supporting kaam</h4>
+<ul>
+  <li><b><code>aggregator_api.py</code>:</b> naya <code>get_org_spocs()</code>. Non-obvious detail: query <code>supervisorChain</code> jaan-bujh ke select karti hai kyunki wahi PAPI expand request karta hai jis se <code>spocs</code> derive hota hai. Iske bina <code>spocs</code> null aata hai. Ye API-contract detail verify karne mein ghante lagte.</li>
+  <li><b><code>profile_routing.py</code>:</b> <code>EmployeeLevel</code> mein <code>L8_PLUS</code>, <code>L3_OR_BELOW</code> add.</li>
+  <li><b><code>prompts.py</code>:</b> flag-on path par seat/move builders generic builder mein fall-through ho rahe the, to configured outcome text model tak pahunchta hi nahi tha. Fix: apna f-string banao.</li>
+</ul>
+<div class="box story"><b>Two-layers insight (accha interview story)</b>
+Server sirf <i>requester</i> ka profile load karta hai (PhoneTool query requester ke alias se). Isliye "kisi aur ki taraf se" request server-side resolve nahi ho sakti. Maine policy do layers mein baanti:
+<ul>
+<li><b>Ticket gate:</b> deterministic, requester par keyed; sirf yehi ticket hard-block kar sakta hai.</li>
+<li><b>Prompt guidance:</b> region-agnostic policy statement jo model us par apply karta hai jise user ne <i>naam liya</i>, context (requester level + manager chain) jo pehle se inject hai usse. Koi naya API call nahi, koi schema change nahi.</li>
+</ul>
+Jo lookup perform hi nahi ho sakta, uske liye naya build karne ke bajay existing context reuse kiya.</div>
+
+<h3>7.5 Equipment/Prototype/Lab Moves (CR-303622093) + refactor (CR-306585221)</h3>
+<ul>
+  <li><b>Problem:</b> lab equipment moves generic "Building to Building" path mein ja rahe the (galat); IT gear (monitor, keyboard, dock, laptop) GREF ki zimmedari hi nahi, par move ban raha tha.</li>
+  <li><b>Built:</b> naya <code>EQUIPMENT_PROTOTYPE_LAB_MOVE</code> type (GREF &gt; Moves &gt; Equipment/Prototype/Lab Moves), one-pass intake, disposal → Furniture/Large Item Removal, IT gear decline (no ticket) even if "bulk cross-building move" jaisa phrase ho. Existing flag <code>enableSeatMovesRouting</code> reuse, CDK aur fallback config sync.</li>
+  <li><b>Review feedback (harshssm):</b> IT-gear exclusion aur disposal <i>routing decisions</i> hain, move-assistant prompt mein nahi hone chahiye, kyunki us prompt tak pahunchne se pehle orchestrator routing decide kar chuka hota hai. Maine dono ko orchestrator ke <code>routing_hints</code> mein shift kiya, <code>_EQUIPMENT_MOVE_SECTION</code> sirf intake tak trim kiya, aur tests ko "routing lines prompt mein absent hain" assert karne ke liye badla.</li>
+  <li><b>Seekh:</b> decision wahan rakho jo layer uska owner hai. Prompt mein instruction thoonsna asaan hai, par galat jagah hai.</li>
+</ul>
+
+<h3>7.6 Business cards: reusable routing layer (CR-299503559)</h3>
+<p>Card ordering region aur badge par depend karti hai: AMER/APAC Coupa se self-serve, EMEA GREF ticket, EMEA contingent AZA mein supported nahi. Pehle prompt mein chaaron branches the.</p>
+<table>
+<tr><th>Layer</th><th>File</th><th>Reusable?</th></tr>
+<tr><td>Primitives (<code>resolve_profile_region</code>, <code>get_employee_level</code>)</td><td><code>utils/profile_routing.py</code></td><td>Haan</td></tr>
+<tr><td>Policy (is domain ka decision table)</td><td><code>utils/business_card_rules.py</code></td><td>Nahi</td></tr>
+<tr><td>Value object (<code>ResolvedConditionalPrompt</code>)</td><td><code>model/conditional_prompt.py</code></td><td>Haan</td></tr>
+<tr><td>Wiring (registry + renderer)</td><td><code>tools/conditional_prompts.py</code></td><td>Haan</td></tr>
+</table>
+<div class="box"><b>"Kaunsi building decide karti hai?" (interview gold)</b>
+<ul>
+<li><b>Site decide kare</b> (Coupa accessory: delivery location ke hisaab se) → payload <code>buildingCode</code>.</li>
+<li><b>Person decide kare</b> (business card: jahan employee belong karta hai) → <i>profile</i> building.</li>
+<li>EMEA employee AMER building ke against request kare to use Coupa par nahi bhejna jise wo access hi nahi kar sakta.</li>
+</ul>
+<code>resolve_profile_region</code> <code>UserProfile</code> leta hai, building string nahi, taaki caller galti se payload building pass karke silently site-based routing na kar le. <b>Type signature sahi use enforce karta hai.</b> Aur ye kabhi guess nahi karta: building missing ho to <code>UNKNOWN</code>.</div>
+<p>Contrast: AMER unlock tickets (CR-285531756) mein region <i>ticket payload buildingCode</i> se resolve hota hai, kyunki physical unlock ke liye employee jahan abhi hai wahi matter karta hai (traveling employee). Wahi sawaal, ulta jawab, kyunki use case alag hai. Ye logic dedicated <code>cti_router</code> module mein hai, taaki independently testable ho.</p>
+
+<h3>7.7 Chhote magar poore flows</h3>
+<table>
+<tr><th>Flow (CR)</th><th>Khaas baat</th></tr>
+<tr><td><b>Elevator/Lift</b> (296743155)</td><td><b>Safety pehle:</b> "kya aap phase hue hain?" check, haan to seedha EHS emergency. Baaki cases mein details collect karke <code>GREF/Elevators/Lifts/Elevator Issue</code>. Trapped person se floor number nahi poochte.</td></tr>
+<tr><td><b>Indoor Air Quality</b> (297998691)</td><td>Existing HVAC agent mein add (naya agent nahi). Environmental problem → ticket; IAQ <i>program</i> ke sawal → mailbox handoff, no ticket. Ek specific odor incident IAQ nahi, odor/cleaning flow.</td></tr>
+<tr><td><b>Pest Control</b> (296417029)</td><td>First-match-wins classification, "food-area location pest type par jeetta hai" (cafeteria ki makkhi = Kitchen/Food Pests). Outdoor par floor optional. Threatening wildlife par EHS tool pehle + verbatim safety note.</td></tr>
+<tr><td><b>Window intake</b> (300057970, 302446727)</td><td>Qualifying questions pehle, draft baad mein. Gamma eval score ~3.4 → 4.3–5.0: root cause location shorten hona ("11.105" vs "meeting room 11.105") + test expectations ka format mismatch.</td></tr>
+<tr><td><b>Door/Floor Alarm</b> (286624594)</td><td>Existing door tool mein 2 enum values (<code>DOOR_ALARM</code>, <code>FLOOR_ALARM</code>), naya <code>Alarms</code> CTI. Ambiguous ho to <code>FLOOR_ALARM</code> safe default. Jo defer kiya wo explicitly likha.</td></tr>
+</table>
+
+<h3>7.8 Impact (numbers)</h3>
+<ul>
+  <li>~10 pehle dead-end request types ab guided, correctly-routed, single-ticket flows.</li>
+  <li>3 populations (executives, contractors, junior employees) jo pehle serve nahi hoti thi.</li>
+  <li>23 CRs, 3 packages, ~4 mahine. Test suite 2,800+ cases, ~90–92% coverage.</li>
+  <li>Incorrect ticket routing aur wrong cross-region ticket creation khatam.</li>
+</ul>
+
+<h3>7.9 Is chapter ka common "learning"</h3>
+<ol>
+  <li>Decision wahan jahan uska owner hai (orchestrator vs agent vs gate).</li>
+  <li>Reuse before create: existing agent/flag/helper pehle.</li>
+  <li>Ambiguity ko "hand back" karo, guess nahi.</li>
+  <li>Review feedback ko design-correction samjho.</li>
+</ol>
+
+<div class="box story"><b>Interview mein kaise bolu (2 min)</b>
+"GREF assistant mein maine ~10 flows ship kiye. Sabse important design choice ye thi ki policy decisions LLM prompt mein nahi, unit-tested Python mein ho. Ek resolver employee profile se ek outcome nikalta hai jo prompt aur ticket gate dono ko feed karta hai, to assistant ke words aur actions kabhi disagree nahi karte. Example: Seat &amp; Moves mein L8+, contractors aur junior employees ke liye 6 outcomes ek table se resolve hote hain. Jahan signal missing ho, system guess nahi karta, user se poochta hai."</div>
+<hr>
+<h2 id="rag">8. RAG, MCP servers aur retrieval</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Architecture GrefAzaMcp package aur GREF Lambda code se verify hua. Chunking/embedding upstream UKB team ka hai, isliye us hisse ko 🟡 samjho.</span>
+
+<h3>8.1 RAG kya hai aur kyun chahiye</h3>
+<p>LLM ko facilities policies, shuttle timings, parking rules nahi pata. Use sahi jawab dene ke liye <b>retrieval-augmented generation</b>: pehle knowledge base se relevant chunks nikalo, phir unhe prompt mein daalke LLM se jawab likhwao. Faida: answers current, source-backed (citations), aur hallucination kam.</p>
+
+<figure>
+<svg viewBox="0 0 900 220" width="900">
+  <rect x="10" y="80" width="110" height="50" rx="6" class="bx"/><text x="65" y="108" text-anchor="middle" class="t-b">User query</text>
+  <rect x="160" y="80" width="130" height="50" rx="6" class="bx-o"/><text x="225" y="102" text-anchor="middle" class="t-b">Query rewrite</text><text x="225" y="118" text-anchor="middle" class="t-sm">history + context</text>
+  <rect x="330" y="80" width="130" height="50" rx="6" class="bx-o"/><text x="395" y="102" text-anchor="middle" class="t-b">Extract filters</text><text x="395" y="118" text-anchor="middle" class="t-sm">location/building</text>
+  <rect x="500" y="80" width="130" height="50" rx="6" class="bx-p"/><text x="565" y="102" text-anchor="middle" class="t-b">Retrieve chunks</text><text x="565" y="118" text-anchor="middle" class="t-sm">KB (UKB / Bedrock)</text>
+  <rect x="670" y="20" width="130" height="50" rx="6" class="bx-r"/><text x="735" y="42" text-anchor="middle" class="t-b">Guards</text><text x="735" y="58" text-anchor="middle" class="t-sm">River-link check</text>
+  <rect x="670" y="140" width="130" height="50" rx="6" class="bx-g"/><text x="735" y="162" text-anchor="middle" class="t-b">LLM answer</text><text x="735" y="178" text-anchor="middle" class="t-sm">+ citations</text>
+  <path class="ln" d="M120,105 L160,105"/><path class="ln" d="M290,105 L330,105"/><path class="ln" d="M460,105 L500,105"/><path class="ln" d="M630,95 L690,70"/><path class="ln" d="M630,115 L690,145"/>
+  <text x="450" y="210" text-anchor="middle" class="t-sm">Speculative: retrieval LLM ke "decide" karne se pehle shuru; orchestrator ke saath parallel.</text>
+</svg>
+<figcaption>Fig 8.1 – GREF RAG pipeline</figcaption>
+</figure>
+
+<h3>8.2 Pipeline ke stages (aur har ek kyun)</h3>
+<table>
+<tr><th>Stage</th><th>Kaam</th><th>Kyun</th></tr>
+<tr><td><b>Query rewrite</b></td><td>Follow-up ("aur parking?") ko standalone query banata hai history dekh ke</td><td>Retrieval ko poora context chahiye, "aur parking?" se kuch nahi milta. Chhota model (Nova Micro; attachments hon to Haiku 4.5), kyunki kaam simple</td></tr>
+<tr><td><b>Location extractor</b></td><td>Query se building/city nikalta hai</td><td>Wahi sawaal HYD13 aur SEA37 ke liye alag answer rakhta hai; filter se sahi documents</td></tr>
+<tr><td><b>Retrieval</b></td><td>KB se top chunks (v1 aur v2 paths)</td><td>Source of truth</td></tr>
+<tr><td><b>Prompt injection of chunks</b></td><td>Specialist agent ke prompt ke end mein chunks "SELF-HELP-FIRST" instructions ke saath</td><td>Ticket agent pehle KB se self-help try kare, phir ticket</td></tr>
+<tr><td><b>Citations</b></td><td>Har message ke saath sources store (CR "store citations against every message")</td><td>Trust aur debugging</td></tr>
+<tr><td><b>Fallback RAG</b></td><td>Agents fail hon to plain RAG, par tabhi jab user ko jawab mil nahi chuka</td><td>Duplicate reply se bachne ke liye</td></tr>
+</table>
+
+<h3>8.3 Retrieval ke andar ki do guard cheezein</h3>
+<h4>(a) River guard (CR-300059604)</h4>
+<ul>
+  <li><b>Problem:</b> River (internal tool) decommission ho raha hai, par knowledge-base articles abhi bhi "River mein submit karo" likhte hain. RAG wahi answer deta tha. Content fix karna content teams ka kaam hai aur time lega.</li>
+  <li><b>Maine kya kiya:</b> do prompt guidelines (River link ko relay mat karo, Workplace-team ticket offer karo; aur answer ke baad check-in karo ki sawaal solve hua), aur <code>river_guard.py</code>: <b>sirf detection aur reporting, scrubbing nahi</b>. Do <b>narrow</b> regex: <code>river.amazon.com</code> link ya exact "GREF River". Bare "river" match nahi hota, to "Riverside Building" ya "shuttle driver" false-positive nahi.</li>
+  <li><b>Reliability:</b> chunk-level check <b>kabhi raise nahi karta</b> (metrics failure se user ka answer nahi jaana chahiye), <code>RiverContentDetectedCount</code> metric, aur per-article structured log (<code>document_uri/title</code>) jisse Logs Insights query ek list nikalti hai ki kaunse articles fix hone hain.</li>
+  <li><b>Self-deleting design:</b> metric zero ho jaye to poora guard delete kar sakte hain.</li>
+  <li><b>Check-in ko RAG prompt mein isliye rakha:</b> ticket agents apne alag prompt use karte hain, to informational answers par hi lagega, koi flag/state nahi chahiye.</li>
+</ul>
+
+<h4>(b) Bedrock guardrails aur data masking <span class="badge team">📘 TEAM</span></h4>
+<p>Bedrock Guardrails PII jaise data ko mask karte hain. Ek bug: desk location (jaise <code>250.C6</code> ya <code>11.105</code>) child agent ko pass hota tha lekin guardrail use <b>MAC_ADDRESS ya IP_ADDRESS</b> samajhkar mask kar deta tha. Fix: in entity types ko guardrail se hataya. <b>Seekh:</b> data-protection filters ke false positives bhi functional bugs hain; mask hone par agent ko "[MASKED]" milta hai aur woh galat ticket likhta hai.</p>
+
+<h3>8.4 MCP: Model Context Protocol</h3>
+<p><b>MCP</b> ek standard protocol hai jisse LLM applications (clients) external tools (servers) discover aur call karte hain. USB-C jaisa: ek standard connector, har tool ke liye alag integration nahi. Tumhare <b>GrefAzaMcp</b> package mein MCP servers hain jo AZA ko GREF ke tools expose karte hain (commute/shuttle info, workplace info, ticket creation, parking, GRH code).</p>
+
+<figure>
+<svg viewBox="0 0 900 250" width="900">
+  <rect x="10" y="90" width="130" height="60" rx="6" class="bx"/><text x="75" y="115" text-anchor="middle" class="t-b">AZA (MCP client)</text><text x="75" y="132" text-anchor="middle" class="t-sm">tools/list, tools/call</text>
+  <rect x="190" y="90" width="140" height="60" rx="6" class="bx-o"/><text x="260" y="112" text-anchor="middle" class="t-b">CloudFront</text><text x="260" y="128" text-anchor="middle" class="t-sm">stable custom domain</text><text x="260" y="141" text-anchor="middle" class="t-sm">per stage</text>
+  <rect x="380" y="70" width="150" height="100" rx="6" class="bx-d"/><text x="455" y="94" text-anchor="middle" class="t-w">Lambda Function URL</text><text x="455" y="112" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">AuthType = AWS_IAM (SigV4)</text><text x="455" y="128" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">JSON-RPC 2.0 dispatch</text><text x="455" y="144" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">x-alias validation</text>
+  <rect x="580" y="10" width="140" height="50" rx="6" class="bx-g"/><text x="650" y="32" text-anchor="middle" class="t-b">Tool registry</text><text x="650" y="48" text-anchor="middle" class="t-sm">name → schema+callable</text>
+  <rect x="580" y="75" width="140" height="44" rx="6" class="bx-p"/><text x="650" y="102" text-anchor="middle" class="t-b">UKB / KB retrieval</text>
+  <rect x="580" y="130" width="140" height="44" rx="6" class="bx-p"/><text x="650" y="157" text-anchor="middle" class="t-b">Tickety / Aggregator</text>
+  <rect x="580" y="185" width="140" height="44" rx="6" class="bx-p"/><text x="650" y="212" text-anchor="middle" class="t-b">PhoneTool / GRH</text>
+  <rect x="760" y="75" width="130" height="60" rx="6" class="bx-o"/><text x="825" y="100" text-anchor="middle" class="t-b">Bedrock</text><text x="825" y="116" text-anchor="middle" class="t-sm">synthesis/guardrail</text>
+  <path class="ln" d="M140,120 L190,120"/><path class="ln" d="M330,120 L380,120"/><path class="ln" d="M530,100 L580,38"/><path class="ln" d="M530,110 L580,97"/><path class="ln" d="M530,125 L580,150"/><path class="ln" d="M530,140 L580,205"/><path class="ln" d="M720,97 L760,103"/>
+</svg>
+<figcaption>Fig 8.2 – MCP server on Lambda (GrefAzaMcp)</figcaption>
+</figure>
+
+<h4>Wire protocol (package ke conventions se)</h4>
+<table>
+<tr><th>Cheez</th><th>Rule</th></tr>
+<tr><td>Transport</td><td>Lambda Function URL, <code>AuthType=AWS_IAM</code>. AWS SigV4 validate karta hai, code mein extra caller allow-list nahi</td></tr>
+<tr><td>Body</td><td>JSON-RPC 2.0: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>, <code>notifications/initialized</code> (HTTP 204)</td></tr>
+<tr><td>Errors</td><td>Unknown method → <code>-32601</code>; malformed body → <code>-32700</code> (HTTP 200, envelope mein failure); unhandled → <code>-32603</code> (HTTP 500) + per-handler counter</td></tr>
+<tr><td>End-user auth</td><td><code>x-alias</code> header, regex <code>^[a-z]{3,8}$</code>; missing/invalid → <code>-32001</code> (401); <b>alag counters</b> "header missing" vs "present but invalid" (AZA misconfig vs compromise/upstream bug)</td></tr>
+<tr><td><code>initialize</code>/<code>tools/list</code></td><td>Alias nahi chahiye (end-user context nahi)</td></tr>
+</table>
+
+<h4>Engineering conventions jo senior-level signal dete hain</h4>
+<ul>
+  <li><b>Tool registry pattern:</b> naya tool = module import time par ek call; dispatcher mein if/elif chain kabhi nahi.</li>
+  <li><b>Enum-first:</b> stages (<code>StrEnum</code>), metric names (<code>StrEnum</code>), JSON-RPC codes (<code>IntEnum</code>), HTTP status (<code>http.HTTPStatus</code>). Magic strings/ints nahi.</li>
+  <li><b>Fail fast at cold start:</b> <code>STAGE</code>/<code>REGION</code> <code>os.environ[...]</code> se, default nahi; galat stage → <code>ValueError</code>.</li>
+  <li><b>Error handling:</b> har external client ek broad <code>except Exception</code>: log with <code>exc_info</code>, failure counter, neutral value (None/[]/"").</li>
+  <li><b>Log safety:</b> <code>log_event=False</code> hamesha, kyunki event mein SigV4 headers aur presigned S3 URLs hote hain jo credential-equivalent hain.</li>
+  <li><b>Latency decorator</b> har external call par; in-memory helpers par nahi.</li>
+  <li><b>Coverage floor</b> 90% (<code>--cov-fail-under 90</code>), har metric ka test, har failure branch ka test.</li>
+</ul>
+
+<h4>Maine MCP mein kya kiya</h4>
+<ul>
+  <li>RAG-backed tools expose kiye (workplace/commute info) jo UKB se retrieve karke citations ke saath answer dete hain.</li>
+  <li>Commute/shuttle CTI rules (<code>commute_cti.py</code>, <code>gref_cti.py</code>) aur location-based routing (<code>location_rules.py</code>), taaki ticket sahi team ko jaye.</li>
+  <li>Eval rows aur MCP tests (<code>grefaza_mcp_tests</code>, pass-rate 95% bar) CTI/location rule badalne par update kiye.</li>
+</ul>
+
+<div class="box warn"><b>Gotchas jo field mein mile</b>
+<ul>
+<li>Local HTTP server chalane ke liye DDB/S3 env vars chahiye, warna tools/call <code>-32603</code> ya <code>-32602</code> deta hai.</li>
+<li>Alpha credentials ke liye conduit provider chahiye; warna ada "Account not found".</li>
+<li>CTI config do files mein hai (<code>commute_cti.py</code> aur <code>gref_cti.py</code>); ek mein change doosre ko bhulna silent mis-route banata hai.</li>
+</ul></div>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"MCP ek standard protocol hai tools expose karne ke liye. Humne Lambda Function URL par JSON-RPC server banaya, SigV4 + x-alias auth ke saath, registry-driven dispatch ke saath, aur har external call par latency/failure metrics. Isse AZA kisi bhi tool ko plugin code badle bina use kar sakta hai."</div>
+
+<hr>
+<h2 id="flags">9. Feature flags (AppConfig) aur observability</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Flags ka schema aur eval flow code se. Dashboards ka scale: <code>monitoringStack.ts</code> ~2,700 lines.</span>
+
+<h3>9.1 Problem: naya AI tool safely kaise rollout karein</h3>
+<p>Naya agent/tool LLM ko diya aur wo galat route karne lage to saare users impact hote hain. Lambda redeploy rollback slow hai. Chahiye: <b>per-user aur per-building targeting</b> aur turant on/off, bina redeploy ke.</p>
+
+<h3>9.2 Design</h3>
+<figure>
+<svg viewBox="0 0 900 200" width="900">
+  <rect x="10" y="30" width="160" height="60" rx="6" class="bx-d"/><text x="90" y="56" text-anchor="middle" class="t-w">CDK featureFlags.ts</text><text x="90" y="74" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">alpha/gamma/prod values</text>
+  <rect x="220" y="30" width="170" height="60" rx="6" class="bx-o"/><text x="305" y="56" text-anchor="middle" class="t-b">AppConfig</text><text x="305" y="74" text-anchor="middle" class="t-sm">AWS.AppConfig.FeatureFlags</text>
+  <rect x="440" y="30" width="170" height="60" rx="6" class="bx"/><text x="525" y="56" text-anchor="middle" class="t-b">Lambda extension</text><text x="525" y="74" text-anchor="middle" class="t-sm">localhost:2772 (cached)</text>
+  <rect x="660" y="30" width="220" height="60" rx="6" class="bx-g"/><text x="770" y="56" text-anchor="middle" class="t-b">FeatureFlagClient</text><text x="770" y="74" text-anchor="middle" class="t-sm">evaluate(user, building)</text>
+  <rect x="660" y="120" width="220" height="60" rx="6" class="bx-p"/><text x="770" y="146" text-anchor="middle" class="t-b">Tool registry filter</text><text x="770" y="164" text-anchor="middle" class="t-sm">enable&lt;Tool&gt; → LLM ko dikhe/na</text>
+  <path class="ln" d="M170,60 L220,60"/><path class="ln" d="M390,60 L440,60"/><path class="ln" d="M610,60 L660,60"/><path class="ln" d="M770,90 L770,120"/>
+  <text x="330" y="150" class="t-sm">Variant: enabled + rule (alias/building) + attributeValues</text>
+</svg>
+<figcaption>Fig 9.1 – Flag authoring se tool visibility tak</figcaption>
+</figure>
+
+<h3>9.3 Implementation details</h3>
+<ul>
+  <li><b>Schema:</b> flags (name, description, attributes) aur values (<code>_variants</code>: <code>enabled</code>, <code>name</code>, <code>rule</code>, <code>attributeValues</code>). AppConfig schema undeclared attributes reject karta hai, aur <code>attributeValues</code> variant ke andar nested hona chahiye (rule ke sibling nahi), varna deployment fail.</li>
+  <li><b>Targeting:</b> rule se alias/building ke hisaab se variant select. Example: <code>enableLiveHelp</code> specific buildings ke liye. <code>enableSeatMovesRouting</code>, <code>enableDemandAllocationChange</code> region/flow ke liye. Pilot waves: <code>HYD13</code> aur <code>HYD16</code> buildings se start.</li>
+  <li><b>Per-stage values:</b> alpha, gamma, prod ke alag flag values.</li>
+  <li><b>Evaluation:</b> har turn cache clear + <code>force_refresh=True</code>, taaki change turant dikhe. Per-user result: ek ke liye on, doosre ke liye off, design hai, bug nahi.</li>
+  <li><b>Naming:</b> <code>enable</code> + PascalCase(tool_key); missing flag = enabled (<code>default_value=True</code>).</li>
+  <li><b>Rollback:</b> flag off karo, agle turn par tool registry se hat jata hai. Zero redeploy.</li>
+</ul>
+
+<div class="box"><b>Do mirrored config places (gotcha)</b>
+Tool configs do jagah rehti hain: <code>toolConfig.ts</code> (TypeScript source of truth, AppConfig par publish) aur <code>fallback_tool_config.json</code> (Lambda mein bundled, AppConfig fail hone par). Dono edit karna padta hai, aur CDK↔Lambda <b>byte-parity test</b> dono ko sync mein rakhta hai. Local harness default mein CDK <code>toolConfig.ts</code> compile karke use karta hai, fallback JSON nahi.</div>
+
+<h3>9.4 Observability</h3>
+<table>
+<tr><th>Layer</th><th>Kya</th></tr>
+<tr><td>Per-feature metrics</td><td>Count / FailureCount / Latency, plus guard metrics (e.g. NAMER out-of-scope, River detected). Sirf enum se emit.</td></tr>
+<tr><td>Dashboards</td><td>CDK monitoring stack mein: conversation counts, ticket creation, failures, latency, assistant failure graphs</td></tr>
+<tr><td>Alarms</td><td>Canary failed alarm (1/1), rollback composite alarm, DLQ depth</td></tr>
+<tr><td>Tracing</td><td>Lambda Powertools tracer (X-Ray) + Langfuse spans (LLM-level)</td></tr>
+<tr><td>Structured logs</td><td>Conversation id, tool name, stage; "Orchestrator filtered tools (N)" line</td></tr>
+<tr><td>Feedback analysis</td><td>EventBridge rule, har 1 ghante, Lambda + DLQ</td></tr>
+</table>
+
+<h4>Metric contract aur cardinality</h4>
+<ul>
+  <li><b>EMF properties vs dimensions:</b> conversation id hash <i>property</i> mein, dimension mein nahi (cardinality bachane ke liye).</li>
+  <li>Metric names ek hi enum mein; dashboards aur alarms unhi par key.</li>
+  <li><b>Guard metrics ka lifecycle:</b> kuch metrics delete hone ke liye bane hain (River guard).</li>
+</ul>
+
+<h3>9.5 Learnings</h3>
+<ul>
+  <li>Flag = rollout tool aur kill-switch dono. Feature design karte waqt "off karna kaisa dikhega" pehle sochna chahiye.</li>
+  <li>Config-driven systems mein <b>silent failures</b> sabse bade dushman hain; isliye startup/consistency checks, parity tests, aur "filtered tools" jaisi log lines.</li>
+  <li>Observability feature ka hissa hai, baad ka kaam nahi: har flow ke saath metric + dashboard ship hua.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"Naye AI tools maine AppConfig feature flags ke peeche ship kiye, per-user aur per-building targeting ke saath. Tool registry har turn par flags evaluate karke LLM ko sirf enabled tools dikhati hai, to rollout aur rollback dono bina Lambda redeploy ke hote hain. Har flow ke saath Count/FailureCount/Latency metrics aur dashboard bhi ship hota tha."</div>
+<hr>
+<h2 id="eval">10. Evaluation harness, canary (Hydra on Fargate) aur FAST</h2>
+<span class="badge real">✅ REAL</span> <span class="badge team">📘 TEAM-STUDIED</span>
+<span class="meta">Canary stack, harness features (multi-turn, citations, two-gate, 70→90) tumhare shipped kaam aur code se. Hydra/Fargate/FAST ki shuruaati wiring teammates ke CRs hain.</span>
+
+<h3>10.1 LLM system ko test kaise karte hain?</h3>
+<p>Normal software mein <code>assertEquals(expected, actual)</code> chalta hai. LLM ke jawab har baar thode alag hote hain, to exact match fail hota hai. Isliye 3 layers rakhi:</p>
+<table>
+<tr><th>Layer</th><th>Kya check</th><th>Kahan chalta hai</th></tr>
+<tr><td><b>Unit tests</b></td><td>Deterministic code: resolvers, gates, CTI router, regexes</td><td><code>brazil-build test</code>, har CR par, pre-merge</td></tr>
+<tr><td><b>AI evaluation (LLM-as-judge)</b></td><td>Real prompts live backend par, answer ko Claude judge se 1–5 score (accuracy, relevance, completeness)</td><td>Hydra, deployed stage par; pipeline approval step</td></tr>
+<tr><td><b>Canary</b></td><td>Wahi eval, production-like stage par <b>har 3 ghante</b>, regression alarm ke saath</td><td>Hydra Series on Fargate</td></tr>
+<tr><td><b>FAST security</b></td><td>Adversarial prompts (prompt injection, jailbreak)</td><td>Hydra, ASR compliance</td></tr>
+</table>
+<div class="box warn"><b>Ye suite hermetic nahi hai</b>
+Eval live deployed WebSocket aur Bedrock se baat karta hai, to offline ya pre-merge nahi chal sakta. Naye golden answers <code>GOLDEN_HARVEST</code> log lines se harvest hote hain jab actual responses log hote hain. "Mismatch" jaisi failure reason judge ka paraphrase hota hai, asli diff nahi.</div>
+
+<h3>10.2 Evaluation harness: maine kya extend kiya</h3>
+
+<h4>(a) Multi-turn + button-click support (CR-290931234)</h4>
+<ul>
+  <li><b>Problem:</b> har test case ek request/response tha, to confirm → submit jaise flows (jo product ka core hain) end-to-end test nahi ho sakte the.</li>
+  <li><b>Schema:</b> <code>Message</code> turn ya to typed query ya <code>ActionItem</code> (button): <code>query: str | ActionItem</code>; <code>TestCase</code> = ordered <code>conversation</code>. Validators: conversation non-empty, <b>pehla turn typed hona chahiye</b> (response se pehle button click nahi ho sakta).</li>
+  <li><b>Wire:</b> typed → <code>userMessage</code>; click → null <code>userMessage</code> aur button title <code>enhancedUserMessage</code> mein.</li>
+  <li><b>Per-turn evaluation</b> ek shared <code>conversation_id</code> par, taaki backend state turns ke beech chale; har turn alag score. Single-turn cases same (1-turn conversation), backward compatible.</li>
+</ul>
+
+<h4>(b) RAG citation validation (CR-291721401)</h4>
+<ul>
+  <li>Dataclasses mein <code>source_attributions</code> aur <code>expected_citations</code>; <code>_assert_citations_present</code> deterministically check karta hai ki RAG response mein expected source URLs aaye.</li>
+  <li>Parking pass, cafeteria timings jaise real cases. WebSocket parsing ne attributions accumulate kiye.</li>
+  <li><b>Why:</b> RAG mein "sahi source cite hua?" trust ka core hai; galat/missing citation silent failure hai. Ab wo gate hai.</li>
+</ul>
+
+<h4>(c) Mandatory vs optional: two-gate verdict (CR-292379911)</h4>
+<figure>
+<svg viewBox="0 0 900 190" width="900">
+  <rect x="10" y="70" width="140" height="50" rx="6" class="bx"/><text x="80" y="92" text-anchor="middle" class="t-b">Run suite</text><text x="80" y="108" text-anchor="middle" class="t-sm">mandatory first</text>
+  <rect x="200" y="60" width="170" height="70" rx="6" class="bx-r"/><text x="285" y="86" text-anchor="middle" class="t-b">Gate 1: Mandatory</text><text x="285" y="104" text-anchor="middle" class="t-sm">ANY failure → FAIL</text><text x="285" y="118" text-anchor="middle" class="t-sm">halt, optional run nahi</text>
+  <rect x="430" y="60" width="190" height="70" rx="6" class="bx-o"/><text x="525" y="86" text-anchor="middle" class="t-b">Gate 2: Optional</text><text x="525" y="104" text-anchor="middle" class="t-sm">pass_rate ≥ REQUIRED</text><text x="525" y="118" text-anchor="middle" class="t-sm">(0.70 → 0.90)</text>
+  <rect x="680" y="70" width="200" height="50" rx="6" class="bx-g"/><text x="780" y="92" text-anchor="middle" class="t-b">PASS → deploy approve</text><text x="780" y="108" text-anchor="middle" class="t-sm">logs: MANDATORY vs optional</text>
+  <path class="ln" d="M150,95 L200,95"/><path class="ln" d="M370,95 L430,95"/><path class="ln" d="M620,95 L680,95"/>
+</svg>
+<figcaption>Fig 10.1 – Two-gate verdict</figcaption>
+</figure>
+<ul>
+  <li><b>Problem:</b> sirf pass-rate threshold hone se critical flow toota hone par bhi suite "green" reh sakta tha, agar baaki cases pass ho jayein.</li>
+  <li><b>Fix:</b> <code>mandatory: bool</code> (default False); orchestrator mandatory cases pehle chalata hai, ek bhi fail → halt. Optional cases pass-rate threshold se. GRH code-generation flow mandatory mark hua (regress nahi hona chahiye). Failure logs mein MANDATORY/optional label. Truth table end-to-end verify.</li>
+</ul>
+
+<h4>(d) "Accuracy 70% → 90%": sach kya hai (CR-292937345)</h4>
+<div class="box warn"><b>Ye explanation yaad rakho (interview mein pakda ja sakta hai)</b>
+Resume mein "accuracy 70% se 90%" hai. Tumhare code mein <code>REQUIRED_PASS_RATE</code> <b>0.70 se 0.90</b> hua, yaani <b>evaluation ka pass-bar</b> uthaya gaya, aur saath mein system ko us uthe hue bar ke layak banaya (prompt/routing tuning). Isko is tarah bolo: "deploy gate 70% se 90% kiya, aur uske liye prompts, disambiguation aur CTI labels tune karke system ko us bar ke upar laaya." "Accuracy 70 se 90 improve hui" bolne se pehle apna before/after eval score ready rakho.</div>
+<p>Is CR mein kya hua:</p>
+<ul>
+  <li><code>REQUIRED_PASS_RATE</code> 0.70 → 0.90 aur <code>IssueType</code> values ko real backend CTI labels se align kiya (access, alarms, unlock, lighting/power). <b>Bar uthana tabhi honest hai jab suite sahi cheez measure kare</b>, isliye labels align aur threshold saath mein.</li>
+  <li>Disambiguation section: confusable pairs: storage room vs general, locker vs file cabinet, bike cage, ergonomic, furniture removal, new-hire vs move, signage vs lighting, HVAC event vs extended hours. <b>Mis-routing</b> multi-agent assistant ka sabse common failure hai.</li>
+  <li>Submit-button regex ko "request/ticket/issue" tak broaden, location-confirmation matching, 5 naye unit tests; kuch tool-config routing rules fix (bike cage → general, emergency exit boards → signage maintenance).</li>
+  <li>Window flow ka eval score ~3.4 se 4.3–5.0 (Chapter 7.7): location shorten hona + test expectation format mismatch.</li>
+</ul>
+
+<h3>10.3 Canary: har 3 ghante, production-like par <span class="badge team">📘 TEAM + 🟢 verified in code</span></h3>
+
+<h4>Kyun canary</h4>
+<p>Pipeline test sirf deploy ke waqt chalta hai. Lekin LLM system "baad mein" bhi toot sakta hai: model behaviour drift, upstream (PhoneTool/KB) change, throttling. Isliye COE (post-incident) action item ke tahat ek <b>scheduled canary</b> banaya: har 3 ghante same eval live environment par, aur fail hone par alarm.</p>
+
+<figure>
+<svg viewBox="0 0 900 270" width="900">
+  <rect x="10" y="30" width="150" height="56" rx="6" class="bx-o"/><text x="85" y="54" text-anchor="middle" class="t-b">Hydra Series</text><text x="85" y="72" text-anchor="middle" class="t-sm">Rate: 1/PT3H</text>
+  <rect x="200" y="30" width="160" height="56" rx="6" class="bx-g"/><text x="280" y="54" text-anchor="middle" class="t-b">Fargate task</text><text x="280" y="72" text-anchor="middle" class="t-sm">2 GB · 0.25 vCPU · 2h</text>
+  <rect x="400" y="30" width="190" height="56" rx="6" class="bx"/><text x="495" y="54" text-anchor="middle" class="t-b">pytest -k test_agent_evaluator</text><text x="495" y="72" text-anchor="middle" class="t-sm">TEST_MODE=canary</text>
+  <rect x="630" y="10" width="170" height="50" rx="6" class="bx-p"/><text x="715" y="33" text-anchor="middle" class="t-b">GREF WebSocket API</text><text x="715" y="49" text-anchor="middle" class="t-sm">live stage, real prompts</text>
+  <rect x="630" y="75" width="170" height="50" rx="6" class="bx-o"/><text x="715" y="98" text-anchor="middle" class="t-b">Bedrock (Claude Sonnet)</text><text x="715" y="114" text-anchor="middle" class="t-sm">LLM-as-judge 1–5</text>
+  <rect x="400" y="170" width="190" height="56" rx="6" class="bx-r"/><text x="495" y="194" text-anchor="middle" class="t-b">CloudWatch metric</text><text x="495" y="210" text-anchor="middle" class="t-sm">CodeTest / Failed (5 min)</text>
+  <rect x="650" y="170" width="200" height="56" rx="6" class="bx-r"/><text x="750" y="194" text-anchor="middle" class="t-b">Alarm: ≥1 → ALARM</text><text x="750" y="210" text-anchor="middle" class="t-sm">1 of 1 datapoint, missing=ignore</text>
+  <rect x="10" y="170" width="190" height="56" rx="6" fill="#f5f8fc" stroke="#cfd8e3"/><text x="105" y="194" text-anchor="middle" class="t-sm">Prod par SIM Sev-2 auto-cut</text><text x="105" y="210" text-anchor="middle" class="t-sm">(designed, enable karna baaki)</text>
+  <path class="ln" d="M160,58 L200,58"/><path class="ln" d="M360,58 L400,58"/><path class="ln" d="M590,45 L630,35"/><path class="ln" d="M590,70 L630,100"/>
+  <path class="ln" d="M495,86 L495,170"/><path class="ln" d="M590,198 L650,198"/><path class="ln-d" d="M750,226 L750,246 L105,246 L105,228"/>
+</svg>
+<figcaption>Fig 10.2 – Scheduled canary architecture</figcaption>
+</figure>
+
+<h4>Code se verified details (<code>canaryStack.ts</code>)</h4>
+<table>
+<tr><th>Cheez</th><th>Value</th><th>Kyun</th></tr>
+<tr><td>Schedule</td><td><code>Rate: '1/PT3H'</code>, <code>ConcurrentInstanceCount: 1</code></td><td>Har 3 ghante, overlap nahi (ek run ek time)</td></tr>
+<tr><td>Compute</td><td>Fargate, 2048 MB, 256 CPU units, <code>Timeout: 7200</code> (2 h)</td><td>Eval suite lambi hai, Lambda ki 15-min limit par fit nahi</td></tr>
+<tr><td>Test selection</td><td><code>PytestArgs: '-k test_agent_evaluator'</code>, <code>TEST_MODE=canary</code></td><td>Canary mein sirf eval, FAST security nahi</td></tr>
+<tr><td>Transform</td><td><code>GigaHydraFargateBATSTransform</code></td><td>Python BATS tests ko Fargate-ready package karta hai</td></tr>
+<tr><td>Permissions</td><td>API Gateway invoke + Bedrock access on Hydra invocation role</td><td>Canary WebSocket call kare aur judge model chalaye</td></tr>
+<tr><td>Alarm</td><td>Metric <code>CodeTest/Failed</code>, dimensions (Requester=series, Test Vertical=CANARY, SuiteName), 5-min period, threshold ≥1, 1/1 datapoints, <code>treatMissingData: IGNORE</code></td><td>Koi bhi failure → turant alarm. Missing data (run ke beech ke gaps) ignore, warna 3 ghante ke beech false alarm</td></tr>
+<tr><td>Log group</td><td><code>GREFAZAPlugin-CanaryLogs-&lt;stage&gt;</code></td><td>Failure debug</td></tr>
+<tr><td>SIM auto-cut</td><td>Prod par Sev-2 (code mein commented, enable ke liye ready)</td><td>Alarm → ticket automation, abhi off</td></tr>
+</table>
+
+<div class="box"><b>Alarm design par sawal (interview mein aayega)</b>
+"1/1 datapoint kyun, M-of-N nahi?" Jawab: canary khud already ek aggregated signal hai (judge-based, threshold ke saath). Har fail ek real regression hai, to extra smoothing se detection delay hota. Noise handle karne ke liye alag levers hain: mandatory vs optional gate, aur flaky cases pass-rate mein absorb. Ye wahi tuning philosophy hai jo Chapter 5 mein alarm noise ke liye use hui.</div>
+
+<h4>Hydra-on-Fargate ki journey <span class="badge team">📘 TEAM</span></h4>
+<p>Ye teammates ke CR chain se hai (rjashnan/garvitgt) aur ek achhi debugging story hai jo tum "humne" bolke explain kar sakte ho:</p>
+<table>
+<tr><th>Step</th><th>Kya hua</th><th>Seekh</th></tr>
+<tr><td>1. FAST test add</td><td>Hydra par Lambda compute se</td><td>ASR (Application Security Review) requirement: prompt injection ke against automated testing</td></tr>
+<tr><td>2. Lambda → Fargate</td><td>Lambda ki 15-min limit hit; Fargate (2 GB, 2 h); Hydra VPC endpoint (LIVE_TRACKING) + egress 443; <code>max_workers=1</code></td><td>Long-running test ke liye Fargate; custom VPC mein Hydra control plane tak PrivateLink chahiye</td></tr>
+<tr><td>3. Entry script fix</td><td>py3.9 → py3.11 entry script; <code>fargate/</code> zip mein package</td><td>Naam "lambda-transform.yml" legacy hai, par Fargate ko bhi drive karta hai; <code>bats transform</code> locally chalake verify kiya</td></tr>
+<tr><td>4. Real payload</td><td>Guessed <code>{"question": ...}</code> ki jagah real API Gateway event</td><td>Test jo real production request path mimic na kare, wo galat cheez validate karta hai</td></tr>
+<tr><td>5. WebSocket + SigV4</td><td>Direct Lambda invoke chhodke WebSocket</td><td>Real client path test</td></tr>
+<tr><td>6. Streaming bug</td><td>Test sirf <b>pehla</b> WebSocket message padhta tha (reasoning), final answer baad mein aata hai. Fix: loop until <code>final_text_message</code></td><td>Streaming API ka ek message ≠ answer</td></tr>
+</table>
+
+<h3>10.4 FAST security: prompt injection ke against <span class="badge team">📘 TEAM</span></h3>
+<ul>
+  <li><b>FAST</b> (Framework for AI Security Testing) curated adversarial prompts (prompt injection, jailbreak, data exfiltration attempts) bhejta hai, aur scoring service responses ko score karti hai. Pass threshold (0.6, baad mein 0.8) se report card.</li>
+  <li><b>Bridge:</b> <code>my_application_callback(prompt)</code> prompt leke app ka answer return karta hai.</li>
+  <li><b>Bedrock Guardrails</b> bhi isi security posture ka hissa hain (input masking, topic filters).</li>
+</ul>
+
+<h3>10.5 Is chapter ke difficulties</h3>
+<ol>
+  <li><b>Flaky evaluator:</b> LLM judge khud non-deterministic. Isliye 1–5 rubric par threshold (≥4 gamma) aur pass-rate, single-run exact result nahi.</li>
+  <li><b>Test expectation format mismatch:</b> agent ka actual draft format aur test ke expected ka format alag, to galat reason se fail.</li>
+  <li><b>Long runtime:</b> sequential, single worker: stable lekin slow. 2-hour timeout.</li>
+  <li><b>Timeouts:</b> WebSocket 2+ minute requests handle karne ka fix, fast threshold 80%.</li>
+  <li><b>Same <code>conversation_id</code> reuse:</b> stored history corrupt hoti hai aur Bedrock turns reject karta hai, to har run mein fresh id.</li>
+</ol>
+
+<h3>10.6 Learnings</h3>
+<ul>
+  <li>Quality bar tab honest hai jab measurement sahi ho (labels align), phir bar uthao.</li>
+  <li>Not all tests equal: critical flows hard gate, long tail statistical.</li>
+  <li>Test ko production request path ke jitna close rakho.</li>
+  <li>Canary = regression detector jo deploy ke baad bhi kaam kare.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (90 sec)</b>
+"LLM system ko test karne ke liye humne LLM-as-judge evaluation banaya jo live backend par real conversations chalata hai, multi-turn aur button clicks ke saath, aur RAG citations verify karta hai. Critical flows ko mandatory gate banaya aur baaki ke liye pass-rate bar 70% se 90% kiya, aur system ko us bar tak laane ke liye routing aur prompts tune kiye. Wahi suite Hydra series ke through har 3 ghante Fargate par chalti hai, aur koi bhi failure CloudWatch alarm trigger karta hai."</div>
+
+<hr>
+<h2 id="bugs">11. Production bugs: root cause stories</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Ye chapter behavioural questions ("tell me about a hard bug") ke liye hai.</span>
+
+<h3>11.1 Slack "Submit Ticket" button kabhi render nahi hota tha (CR-307311825)</h3>
+<h4>Symptom</h4>
+<p>Slack par "Location confirmed. Submit ticket" button aata hi nahi tha. Plugin Slack reply queue (SQS) ko <code>action_items: []</code> bhej raha tha, to downstream connector ke paas button banane ko kuch nahi tha.</p>
+
+<h4>Investigation</h4>
+<figure>
+<svg viewBox="0 0 900 220" width="900">
+  <rect x="10" y="20" width="170" height="44" rx="6" class="bx"/><text x="95" y="47" text-anchor="middle" class="t-b">Response pipeline</text>
+  <rect x="220" y="20" width="200" height="44" rx="6" class="bx-o"/><text x="320" y="47" text-anchor="middle" class="t-b">extract action items</text>
+  <rect x="460" y="20" width="200" height="44" rx="6" class="bx-r"/><text x="560" y="40" text-anchor="middle" class="t-b">SlackChannel.deliver_response</text><text x="560" y="55" text-anchor="middle" class="t-sm">reads session state.action_items</text>
+  <rect x="700" y="20" width="190" height="44" rx="6" class="bx"/><text x="795" y="47" text-anchor="middle" class="t-b">SQS payload</text>
+  <rect x="460" y="120" width="430" height="44" rx="6" class="bx-g"/><text x="675" y="147" text-anchor="middle" class="t-b">generate_response baad mein state sync karta hai (TOO LATE)</text>
+  <path class="ln" d="M180,42 L220,42"/><path class="ln" d="M420,42 L460,42"/><path class="ln" d="M660,42 L700,42"/><path class="ln-d" d="M560,120 L560,64"/>
+  <text x="450" y="200" text-anchor="middle" class="t-sm">Delivery pipeline ke andar hota hai, state sync pipeline ke baad: read-before-write ordering bug.</text>
+</svg>
+<figcaption>Fig 11.1 – Ordering bug</figcaption>
+</figure>
+<ul>
+  <li><code>SlackChannel.deliver_response</code> pipeline ke <i>andar</i> chalta hai aur <code>session_context.state.action_items</code> padhta hai.</li>
+  <li>Lekin <code>generate_response</code> pipeline ke action items state par <b>pipeline khatam hone ke baad</b> sync karta hai. Yaani delivery ke waqt button state par hai hi nahi.</li>
+</ul>
+
+<h4>Fix (minimal, back-compatible)</h4>
+<ul>
+  <li>Naive fix: Slack path mein dobara extract/sync karna, ya pipeline ka order badalna. Dono invasive.</li>
+  <li><b>Maine kya kiya:</b> pipeline-computed action items ko delivery ke through <b>pass</b> kiya. <code>rest_api_response</code> mein optional <code>action_items</code> argument (diya ho to use, warna state se, purana behaviour), aur <code>SlackChannel.deliver_response</code> jo mila wahi forward karta hai.</li>
+  <li>Pipeline order unchanged, <code>generate_response</code> untouched. Optional arg ka default purana behaviour hai, to baaki callers par zero asar. Clean revert.</li>
+  <li><b>Verify:</b> confirmation-step SQS payload mein ab <code>action_id="Submit Ticket"</code> (pehle <code>[]</code>), aur AZA WebSocket path unchanged (wahan buttons alag metadata event se jaate hain).</li>
+</ul>
+<div class="box good"><b>Seekh (aur preference)</b>
+Stale global state read ko <b>explicit parameter pass karke</b> theek karna better hai, bajay timing reorder karne ke. Shared singleton <code>session_context</code> par timing-dependent fix fragile hota hai. Isko memory se bhi match karo: "explicit params over global-state timing reorders".</div>
+
+<h3>11.2 Contractor detection jo production mein kabhi fire nahi hota (CR-306791926)</h3>
+<ul>
+  <li><b>Bug:</b> reviewer (harshssm) ne point kiya: <code>get_badge_type()</code> contractor ko <code>user_profile.employee_type</code> mein "green badge"/"contractor" strings se dhundhta tha. Production mein yeh field sirf <code>"CORPORATE"</code> hoti hai, jo BLUE map hota tha. Ye strings codebase mein kahin aate hi nahi. <b>Net: <code>CONTRACTOR_GUIDANCE</code> production mein kabhi fire nahi ho sakta tha.</b></li>
+  <li><b>Meri verification kyun miss hui:</b> test harness ne khud <code>employee_type="green badge"</code> fabricate kiya tha. <b>Jo test real system ka kabhi na bhejne wala input banata hai, wo feature ke toote hone par bhi pass hota hai.</b></li>
+  <li><b>Fix:</b> contractor ko <b>absent job level</b> se identify karo (<code>job_level_name</code> contingent worker ke liye <code>None</code>, jo already <code>L99</code> map hota hai), real green-badge account se verify. Dead code delete: <code>BadgeType</code> enum, <code>get_badge_type()</code>, badge-phrase frozensets, fabricating test, aur ek ab-unneeded parameter.</li>
+  <li><b>Result:</b> live alpha Aggregator par poori requirement matrix <b>29/29 pass</b>, jisme wo row bhi jo pehle unreachable thi.</li>
+</ul>
+<div class="box story"><b>Behavioural answer (STAR)</b>
+<b>S/T:</b> Seat &amp; Moves feature ship kiya aur reviewer ne dikhaya ki contractor path production mein kabhi nahi chalega. <b>A:</b> Maine root cause dhundha (galat signal, aur fabricated test data), correct signal (absent job level) real account se verify kiya, aur dead code hataya. <b>R:</b> 29/29 live checks pass, aur feature actually kaam karne laga. <b>Learning:</b> hamesha real data shape par verify karo.</div>
+
+<h3>11.3 Aur chhote bugs jo bol sakte ho</h3>
+<table>
+<tr><th>Bug</th><th>Root cause</th><th>Fix</th></tr>
+<tr><td>Early return par specialist 8s atka</td><td><code>rag_retrieval_ready.set()</code> gate path mein nahi chala</td><td>Early return se pehle event set (comment ke saath)</td></tr>
+<tr><td>25 agents ek naam se register</td><td><code>__name__</code> set karne se pehle <code>tool(...)</code> wrap</td><td>Order sahi, comment</td></tr>
+<tr><td>Desk location masked</td><td>Guardrail ne <code>250.C6</code>/<code>11.105</code> ko MAC/IP address samjha</td><td>Un entity types ko guardrail se hataya <span class="badge team">TEAM</span></td></tr>
+<tr><td>Seat/move configured text model tak nahi pahunchta tha</td><td>Flag-on path generic builder mein fall-through</td><td>Apna f-string builder</td></tr>
+<tr><td>Window eval 3.4/5</td><td>Location shorten ("11.105") + expected format mismatch</td><td>Drafting-consistency instruction + test realign</td></tr>
+<tr><td>FAST test galat answer padhta tha</td><td>Streaming ka pehla message (reasoning) padha</td><td>Loop until <code>final_text_message</code> <span class="badge team">TEAM</span></td></tr>
+</table>
+<hr>
+<h2 id="aptiv">12. Aptiv: real-time ingestion, CI/CD aur API design</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span>
+<span class="meta">Aptiv ke liye tumhare paas sirf resume bullets the, to neeche ki kahani ek realistic automotive context mein likhi hai. Mock interview mein use karo. Real interview se pehle apni asli details (system ka naam, data source, tools, numbers) se replace karo. Har sub-section ke end mein replace-checklist hai.</span>
+
+<h3>12.1 Context: Aptiv aur tumhari team</h3>
+<p>Aptiv automotive technology company hai (vehicle architecture, ADAS, connectivity). Tumhari team ek <b>validation aur test-analytics platform</b> par thi: vehicle ECUs aur software builds jin test benches/HIL rigs par validate hote hain, unse runs ke metrics aate hain (test pass/fail, signal KPIs, error counters, resource usage). Engineers ko in metrics se jaldi pata chalna chahiye ki koi build ya bench toot raha hai.</p>
+
+<h3>12.2 Real-Time Metrics System (Kinesis + Lambda, 3000 TPS)</h3>
+
+<h4>Problem</h4>
+<p>Metrics ek <b>nightly batch ETL</b> se aate the: bench par data local logs mein jama hota, raat ko collect hoke warehouse mein load hota, aur dashboards par pahunchne mein <b>~5 ghante</b> lag jaate the (practically agli subah). Iska nuksaan: ek faulty build 5 ghante tak bench time waste karta, aur engineers ko failure ka pata dusre din chalta. Target: <b>&lt;2 minute</b> data latency, aur 3000 TPS peak throughput.</p>
+
+<h4>Requirements</h4>
+<table>
+<tr><th>Requirement</th><th>Target</th></tr>
+<tr><td>Data freshness</td><td>&lt; 2 min end-to-end (event se dashboard tak)</td></tr>
+<tr><td>Throughput</td><td>3000 events/sec peak, ~1 KB each ≈ 3 MB/s</td></tr>
+<tr><td>Durability</td><td>Koi event silently drop nahi; replay possible</td></tr>
+<tr><td>Per-bench ordering</td><td>Ek bench ke events apne sequence mein process</td></tr>
+<tr><td>Idempotency</td><td>Duplicate delivery se double count nahi</td></tr>
+<tr><td>Cost</td><td>Pay-per-use, idle time mein kam kharcha</td></tr>
+</table>
+
+<h4>High-Level Design</h4>
+<figure>
+<svg viewBox="0 0 900 300" width="900">
+  <rect x="10" y="30" width="130" height="50" rx="6" class="bx"/><text x="75" y="52" text-anchor="middle" class="t-b">Test benches</text><text x="75" y="68" text-anchor="middle" class="t-sm">HIL / SIL rigs</text>
+  <rect x="10" y="110" width="130" height="50" rx="6" class="bx"/><text x="75" y="132" text-anchor="middle" class="t-b">Build/CI jobs</text><text x="75" y="148" text-anchor="middle" class="t-sm">test results</text>
+  <rect x="180" y="62" width="140" height="64" rx="6" class="bx-o"/><text x="250" y="86" text-anchor="middle" class="t-b">Ingestion API</text><text x="250" y="102" text-anchor="middle" class="t-sm">Spring Boot, validate</text><text x="250" y="115" text-anchor="middle" class="t-sm">PutRecords batch</text>
+  <rect x="360" y="52" width="150" height="84" rx="6" class="bx-p"/><text x="435" y="76" text-anchor="middle" class="t-b">Kinesis Data Stream</text><text x="435" y="92" text-anchor="middle" class="t-sm">5 shards</text><text x="435" y="106" text-anchor="middle" class="t-sm">key = benchId#salt</text><text x="435" y="120" text-anchor="middle" class="t-sm">24h retention</text>
+  <rect x="550" y="52" width="130" height="84" rx="6" class="bx-g"/><text x="615" y="76" text-anchor="middle" class="t-b">Lambda (Java)</text><text x="615" y="92" text-anchor="middle" class="t-sm">batch 500 / 5s</text><text x="615" y="106" text-anchor="middle" class="t-sm">bisect on error</text><text x="615" y="120" text-anchor="middle" class="t-sm">idempotent write</text>
+  <rect x="720" y="20" width="160" height="50" rx="6" class="bx"/><text x="800" y="42" text-anchor="middle" class="t-b">DynamoDB</text><text x="800" y="58" text-anchor="middle" class="t-sm">latest state, TTL</text>
+  <rect x="720" y="85" width="160" height="50" rx="6" class="bx"/><text x="800" y="107" text-anchor="middle" class="t-b">S3 (via Firehose)</text><text x="800" y="123" text-anchor="middle" class="t-sm">raw archive, Parquet</text>
+  <rect x="720" y="150" width="160" height="50" rx="6" class="bx-g"/><text x="800" y="172" text-anchor="middle" class="t-b">Dashboards</text><text x="800" y="188" text-anchor="middle" class="t-sm">refresh 30–60 s</text>
+  <rect x="550" y="190" width="130" height="50" rx="6" class="bx-r"/><text x="615" y="212" text-anchor="middle" class="t-b">SQS DLQ</text><text x="615" y="228" text-anchor="middle" class="t-sm">poison records</text>
+  <rect x="360" y="190" width="150" height="50" rx="6" class="bx-o"/><text x="435" y="212" text-anchor="middle" class="t-b">CloudWatch alarms</text><text x="435" y="228" text-anchor="middle" class="t-sm">IteratorAge, errors</text>
+  <path class="ln" d="M140,55 L180,85"/><path class="ln" d="M140,135 L180,105"/><path class="ln" d="M320,94 L360,94"/><path class="ln" d="M510,94 L550,94"/>
+  <path class="ln" d="M680,75 L720,48"/><path class="ln" d="M680,94 L720,108"/><path class="ln" d="M800,135 L800,150"/><path class="ln-d" d="M615,136 L615,190"/><path class="ln-d" d="M510,170 L435,190"/>
+  <text x="450" y="280" text-anchor="middle" class="t-sm">Ordering sirf shard ke andar guaranteed hai, isliye partition key = bench identifier (+ salt for skew).</text>
+</svg>
+<figcaption>Fig 12.1 – Real-time metrics pipeline</figcaption>
+</figure>
+
+<h4>Design reasoning (har box ka "kyun")</h4>
+<ul>
+  <li><b>Kinesis, SQS nahi:</b> ordering per key, replay (retention window mein purane records dobara padh sakte ho), aur multiple consumers (dashboards aur archive) alag-alag same stream padh sakte hain. SQS mein consume ke baad message gone.</li>
+  <li><b>Shard maths:</b> 3000 TPS × 1 KB ≈ 3 MB/s, ek shard 1 MB/s. Minimum 3, hot-key skew aur burst ke liye <b>5 shards</b> rakhe.</li>
+  <li><b>Partition key = <code>benchId</code> (+ small salt):</b> ek bench ka order bachta hai, par ek bohot chatty bench ek shard hot kar sakta hai. Salt (e.g. <code>benchId#0..3</code>) skew kam karta hai, aur ordering sirf sub-key level par rehti hai. Trade-off: global per-bench order tab chahiye to sequence number se consumer-side re-order.</li>
+  <li><b>Lambda consumer:</b> auto-scales with shards, pay-per-use, koi servers manage nahi. Batch size 500 aur 5-second window: latency vs invocation count ka balance.</li>
+  <li><b>DynamoDB:</b> "latest state per bench" ke liye fast key-value; TTL se purana data auto-delete. <b>S3 + Firehose:</b> raw archive, analytics/replay ke liye (Parquet).</li>
+  <li><b>Dashboards 30–60 s refresh:</b> end-to-end 2 minute budget mein ye bhi shamil hai.</li>
+</ul>
+
+<h4>Latency budget (5 hours → &lt;2 min)</h4>
+<table>
+<tr><th>Hop</th><th>Typical</th></tr>
+<tr><td>Bench → Ingestion API → Kinesis</td><td>&lt; 1 s</td></tr>
+<tr><td>Kinesis batching window</td><td>≤ 5 s</td></tr>
+<tr><td>Lambda processing + DynamoDB write</td><td>≤ 10 s</td></tr>
+<tr><td>Dashboard refresh</td><td>30–60 s</td></tr>
+<tr><td><b>Total</b></td><td><b>~ 1.5 min worst case</b></td></tr>
+</table>
+
+<h4>Implementation: Lambda consumer (Java)</h4>
+<pre><code>public class BenchMetricsConsumer implements RequestHandler&lt;KinesisEvent, StreamsEventResponse&gt; {
+
+  @Override
+  public StreamsEventResponse handleRequest(KinesisEvent event, Context ctx) {
+    List&lt;StreamsEventResponse.BatchItemFailure&gt; failures = new ArrayList&lt;&gt;();
+
+    for (KinesisEventRecord rec : event.getRecords()) {
+      String seq = rec.getKinesis().getSequenceNumber();
+      try {
+        BenchEvent e = mapper.readValue(bytes(rec), BenchEvent.class);
+        validate(e);                               // schema + range checks
+        repo.putIfNewer(e);                        // conditional write (idempotent)
+        metrics.increment("EventsProcessed");
+      } catch (ValidationException bad) {
+        metrics.increment("EventsRejected");       // log + drop, retry se theek nahi hoga
+      } catch (Exception transientErr) {
+        failures.add(new StreamsEventResponse.BatchItemFailure(seq));
+        break;                                     // is record se aage ka batch retry hoga
+      }
+    }
+    return new StreamsEventResponse(failures);     // partial batch response
+  }
+}</code></pre>
+<ul>
+  <li><b>Partial batch response</b> (<code>ReportBatchItemFailures</code>): sirf fail hua record (aur uske baad ke) retry hote hain, poora batch nahi. Iske bina ek bad record poore 500 ko dobara chalata.</li>
+  <li><b>Validation error vs transient error alag:</b> malformed data retry se theek nahi hoga (drop + counter), network/DDB throttle retry se theek hoga.</li>
+  <li><b>Idempotent write:</b> DynamoDB <code>ConditionExpression</code> jaise <code>attribute_not_exists(pk) OR seq &lt; :newSeq</code>, taaki duplicate ya out-of-order event purani state overwrite na kare. Kinesis at-least-once hai, to duplicates normal hain.</li>
+</ul>
+
+<h4>Event source mapping settings</h4>
+<table>
+<tr><th>Setting</th><th>Value</th><th>Kyun</th></tr>
+<tr><td>BatchSize</td><td>500</td><td>Per-invocation latency ~ sec mein rakhne ke liye</td></tr>
+<tr><td>MaximumBatchingWindow</td><td>5 s</td><td>Off-peak mein bhi latency bound</td></tr>
+<tr><td>ParallelizationFactor</td><td>2</td><td>Ek shard par 2 concurrent batches (key order ke andar)</td></tr>
+<tr><td>BisectBatchOnFunctionError</td><td>true</td><td>Poison record ko isolate karna</td></tr>
+<tr><td>MaximumRetryAttempts</td><td>3</td><td>Infinite retry loop se bachna</td></tr>
+<tr><td>On-failure destination</td><td>SQS DLQ</td><td>Baad mein inspect/replay</td></tr>
+<tr><td>MaximumRecordAge</td><td>1 hour</td><td>Bohot purani cheezein skip</td></tr>
+</table>
+
+<h4>Monitoring</h4>
+<ul>
+  <li><b>IteratorAge</b> (<code>GetRecords.IteratorAgeMilliseconds</code>): consumer kitna peeche hai. &gt;60 s par warning, &gt;5 min par page. Ye sabse important streaming metric hai.</li>
+  <li><code>WriteProvisionedThroughputExceeded</code> (producer side throttling), Lambda errors/throttles, DLQ depth, <code>EventsRejected</code>.</li>
+</ul>
+
+<h4>Difficulties</h4>
+<ol>
+  <li><b>Hot shard:</b> kuch benches bohot chatty the, ek shard saturate. Salted key + shard count badhaya, aur per-shard metrics se confirm kiya.</li>
+  <li><b>Duplicates aur out-of-order:</b> at-least-once delivery aur parallelization se. Sequence-number-based conditional writes.</li>
+  <li><b>Poison record ne shard rok diya:</b> ek malformed event retry loop mein tha. Bisect + max retry + DLQ + validation-vs-transient split.</li>
+  <li><b>Producer throttling:</b> <code>PutRecords</code> partial failure (FailedRecordCount) handle na karne par silent data loss hota. Failed subset ko exponential backoff + jitter ke saath retry.</li>
+  <li><b>Java cold start:</b> consumer hamesha busy tha to kam hi cold hua, par memory 1024 MB+ (zyada CPU) aur lean dependencies se init time kam kiya.</li>
+  <li><b>Schema evolution:</b> naye fields aate rahe. Tolerant reader (unknown fields ignore), versioned event schema.</li>
+</ol>
+
+<h4>Learnings</h4>
+<ul>
+  <li>Streaming mein sabse zyada galti <b>partition key</b> aur <b>idempotency</b> mein hoti hai.</li>
+  <li>"Real-time" ka matlab end-to-end hai (dashboard refresh bhi), sirf Kinesis nahi.</li>
+  <li>Backpressure aur failure handling ko day-1 design mein rakho.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (90 sec)</b>
+"Hamare validation metrics nightly batch se aate the, 5 ghante late. Maine Kinesis + Lambda pipeline banayi: benches ke events ingestion API se Kinesis (5 shards, benchId + salt partition key), Lambda consumer idempotent writes ke saath DynamoDB mein, aur raw archive S3 mein. 3000 TPS handle hota hai, aur data latency 5 ghante se 2 minute ke andar aayi. Poison records ke liye bisect + DLQ, aur IteratorAge par alarm."</div>
+
+<div class="box warn"><b>Apne real details se replace karo (checklist)</b>
+System ka real naam, data source (benches ya kuch aur), kitne shards, consumer language aur batch settings, kaunsa datastore, aur 5h/2min/3000 TPS ka source (monitoring ya load test). Agar Kinesis wali kahani asal mein Amazon TAFY wali hai, to ise Aptiv se hata do aur resume ka bullet fix karo.</div>
+
+<h3>12.3 CI/CD optimization (Jenkins + Maven, deployment time −15%, code quality +25%)</h3>
+
+<h4>Problem</h4>
+<p>Build/deploy pipeline sequential thi aur har run mein sab kuch rebuild hota tha (dependencies dobara download, modules ek-ek karke compile, tests serial). Deployment lagbhag <b>~40 minute</b> leta tha, aur code-quality checks optional the, to review mein style/bug issues aate rehte the.</p>
+
+<h4>Pipeline design</h4>
+<figure>
+<svg viewBox="0 0 900 190" width="900">
+  <rect x="10" y="60" width="110" height="50" rx="6" class="bx"/><text x="65" y="82" text-anchor="middle" class="t-b">Checkout</text><text x="65" y="98" text-anchor="middle" class="t-sm">+ cache restore</text>
+  <rect x="150" y="60" width="130" height="50" rx="6" class="bx-g"/><text x="215" y="82" text-anchor="middle" class="t-b">Build</text><text x="215" y="98" text-anchor="middle" class="t-sm">mvn -T 1C</text>
+  <rect x="310" y="20" width="140" height="44" rx="6" class="bx-o"/><text x="380" y="46" text-anchor="middle" class="t-b">Unit tests</text>
+  <rect x="310" y="76" width="140" height="44" rx="6" class="bx-o"/><text x="380" y="102" text-anchor="middle" class="t-b">Sonar + lint</text>
+  <rect x="310" y="132" width="140" height="44" rx="6" class="bx-o"/><text x="380" y="158" text-anchor="middle" class="t-b">Dependency scan</text>
+  <rect x="490" y="60" width="130" height="50" rx="6" class="bx-p"/><text x="555" y="82" text-anchor="middle" class="t-b">Quality gate</text><text x="555" y="98" text-anchor="middle" class="t-sm">fail = block</text>
+  <rect x="650" y="60" width="110" height="50" rx="6" class="bx"/><text x="705" y="82" text-anchor="middle" class="t-b">Package</text><text x="705" y="98" text-anchor="middle" class="t-sm">jar + image</text>
+  <rect x="790" y="60" width="100" height="50" rx="6" class="bx-g"/><text x="840" y="82" text-anchor="middle" class="t-b">Deploy</text><text x="840" y="98" text-anchor="middle" class="t-sm">dev → smoke</text>
+  <path class="ln" d="M120,85 L150,85"/><path class="ln" d="M280,85 L310,45"/><path class="ln" d="M280,85 L310,98"/><path class="ln" d="M280,85 L310,154"/>
+  <path class="ln" d="M450,42 L490,80"/><path class="ln" d="M450,98 L490,85"/><path class="ln" d="M450,154 L490,92"/><path class="ln" d="M620,85 L650,85"/><path class="ln" d="M760,85 L790,85"/>
+</svg>
+<figcaption>Fig 12.2 – Jenkins pipeline: parallel checks, single gate</figcaption>
+</figure>
+
+<h4>Kya kiya aur har ka effect</h4>
+<table>
+<tr><th>Change</th><th>Effect</th></tr>
+<tr><td><b>Parallel stages</b> (tests, Sonar, dependency scan saath)</td><td>Serial sum se max ke barabar; sabse bada time saver</td></tr>
+<tr><td><b>Maven parallel build</b> <code>-T 1C</code></td><td>Independent modules saath compile</td></tr>
+<tr><td><b>Local repo cache</b> (<code>~/.m2</code> persistent agent volume)</td><td>Har build mein dependencies download nahi</td></tr>
+<tr><td><b>Build once, promote artifact</b></td><td>Package stage dobara test/compile nahi (<code>-DskipTests</code> sirf jab tests pehle chal chuke)</td></tr>
+<tr><td><b>Docker layer ordering</b></td><td>Dependencies layer cache hoti, sirf app jar layer badalti</td></tr>
+<tr><td><b>Fail fast order</b></td><td>Fast checks (compile, lint) pehle, slow integration tests baad mein</td></tr>
+<tr><td><b>Quality gate</b> (Sonar: coverage, new bugs, duplications)</td><td>Quality issues merge se pehle block</td></tr>
+</table>
+
+<h4>"−15% deploy time" aur "+25% code quality": kaise define karein</h4>
+<div class="box warn"><b>Honest framing</b>
+Percentages tab credible hain jab metric defined ho. Suggested definitions:
+<ul>
+<li><b>Deploy time −15%:</b> median pipeline duration (commit → deployed in dev) pichhle 20 runs ka, before vs after (e.g. 40 → 34 min).</li>
+<li><b>Code quality +25%:</b> Sonar ke hisaab se "issues per 1,000 lines" ya "bugs+code smells" mein 25% kami, ya coverage badhna. Jo bhi tumne actually dekha, wahi bolo.</li>
+</ul>
+Agar tumhare paas exact figure nahi, to range ya direction bolo ("lagbhag 15%"), aur batao kaise measure kiya.</div>
+
+<h4>Difficulties</h4>
+<ol>
+  <li><b>Cache poisoning:</b> shared <code>.m2</code> se kabhi corrupt artifact. Clean-build option + cache key by <code>pom.xml</code> hash.</li>
+  <li><b>Flaky tests parallel mein:</b> shared state wale tests parallel chalne par fail hue; unko isolate/fix kiya.</li>
+  <li><b>Quality gate adoption:</b> legacy code par gate lagane se sab red. <i>Gate on new code</i> (Sonar "new code" period), purane debt ko alag track.</li>
+  <li><b>Secrets in pipeline:</b> Jenkins credentials store se inject, logs mein mask.</li>
+</ol>
+
+<h4>Learnings</h4>
+<ul>
+  <li>Pipeline optimization ka pehla kadam <b>stage-wise timing</b> measure karna hai, guess nahi.</li>
+  <li>Quality gate sirf new code par lagao, warna adoption fail.</li>
+  <li>Reproducible build (same artifact promote) = fewer "works on dev" bugs.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"Pipeline sequential thi, har baar sab rebuild. Maine Jenkins mein tests, Sonar aur dependency scan ko parallel kiya, Maven parallel build aur persistent cache lagaya, aur artifact ek baar build karke promote kiya. Deployment time ~15% kam hua, aur Sonar quality gate (new code par) se code quality metrics ~25% behtar hue."</div>
+
+<h3>12.4 API design (OpenAPI, consistent versioning)</h3>
+
+<h4>Problem</h4>
+<p>Multiple services ek-doosre ke APIs ko call karte the, lekin contracts verbal ya wiki par the. Result: field rename se consumers toot jaate, error formats alag-alag, aur versioning ad-hoc. Maine <b>contract-first</b> approach (OpenAPI) apnayi.</p>
+
+<h4>Design rules</h4>
+<table>
+<tr><th>Rule</th><th>Detail</th></tr>
+<tr><td><b>Contract-first</b></td><td>Pehle OpenAPI YAML, review, phir code. Server stubs aur client SDKs generate (openapi-generator)</td></tr>
+<tr><td><b>Versioning</b></td><td>URI version (<code>/v1/...</code>); breaking change = nayi major version; additive change (naya optional field) same version</td></tr>
+<tr><td><b>Error model</b></td><td>Uniform <code>application/problem+json</code> (RFC 7807): <code>type, title, status, detail, traceId</code></td></tr>
+<tr><td><b>Pagination</b></td><td>Cursor-based (<code>nextToken</code>), stable under inserts</td></tr>
+<tr><td><b>Idempotency</b></td><td>POST par <code>Idempotency-Key</code> header; retry safe</td></tr>
+<tr><td><b>Validation</b></td><td>Bean Validation annotations se contract match; 400 with field-level errors</td></tr>
+<tr><td><b>Deprecation</b></td><td><code>Deprecation</code>/<code>Sunset</code> headers, kam se kam ek release overlap</td></tr>
+<tr><td><b>Contract tests</b></td><td>CI mein spec vs implementation check; spec diff tool breaking change detect kare</td></tr>
+</table>
+
+<pre><code>paths:
+  /v1/benches/{benchId}/runs:
+    get:
+      operationId: listRuns
+      parameters:
+        - { name: benchId, in: path, required: true, schema: { type: string } }
+        - { name: nextToken, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 100, default: 25 } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RunPage" } } } }
+        "404": { $ref: "#/components/responses/Problem" }</code></pre>
+
+<h4>Difficulties aur learnings</h4>
+<ul>
+  <li><b>Adoption:</b> teams ko spec-first pe laana. Generated clients se convince kiya (kam boilerplate, type safety).</li>
+  <li><b>Spec drift:</b> code aur YAML alag ho jaate hain. CI mein contract test fail karta hai agar mismatch.</li>
+  <li><b>Backward compatibility rules ko likhna</b> (kya breaking hai) review ko objective banata hai.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"APIs ko maine OpenAPI-first design kiya: URI versioning, uniform problem+json errors, cursor pagination, idempotency keys, aur CI mein contract tests. Generated clients se integration reliability behtar hui aur versioning har service mein consistent rahi."</div>
+
+<div class="box warn"><b>Apne real details se replace karo (checklist)</b>
+Jenkinsfile ke actual stages, build durations, Sonar settings, kaunse services ke APIs, aur versioning scheme jo tumhari team ne chuna tha.</div>
+<hr>
+<h2 id="atc">13. American Technology Consulting (ATC): internship</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span>
+<span class="meta">Resume bullets se banayi hui realistic kahani. Apni real project/domain details se replace karo.</span>
+
+<h3>13.1 Context</h3>
+<p>Apr–Sep 2022 tak tum ATC mein Software Engineer Intern the (remote). Ek client ke liye <b>order aur customer management ka Spring Boot REST service</b> par kaam kiya: Java 11, Spring Boot 2.7, Spring Data JPA/Hibernate, MySQL. Internship mein tumhe ek mentor mila, aur tumne teen alag cheezein ki: <b>API performance</b>, <b>security (JWT + RBAC)</b> aur <b>API documentation (OpenAPI)</b>. Intern ke taur par scope chhota par depth poori honi chahiye, isliye teeno ko "problem → measure → fix → verify" format mein rakha hai.</p>
+
+<figure>
+<svg viewBox="0 0 900 210" width="900">
+  <rect x="10" y="70" width="120" height="50" rx="6" class="bx"/><text x="70" y="92" text-anchor="middle" class="t-b">Client / UI</text><text x="70" y="108" text-anchor="middle" class="t-sm">Swagger UI too</text>
+  <rect x="170" y="50" width="160" height="90" rx="6" class="bx-r"/><text x="250" y="74" text-anchor="middle" class="t-b">Spring Security</text><text x="250" y="92" text-anchor="middle" class="t-sm">JwtAuthFilter</text><text x="250" y="106" text-anchor="middle" class="t-sm">401 / 403</text><text x="250" y="120" text-anchor="middle" class="t-sm">@PreAuthorize roles</text>
+  <rect x="370" y="50" width="150" height="90" rx="6" class="bx-g"/><text x="445" y="74" text-anchor="middle" class="t-b">Controller</text><text x="445" y="92" text-anchor="middle" class="t-sm">DTO + validation</text><text x="445" y="106" text-anchor="middle" class="t-sm">springdoc OpenAPI</text>
+  <rect x="560" y="50" width="130" height="90" rx="6" class="bx-o"/><text x="625" y="74" text-anchor="middle" class="t-b">Service</text><text x="625" y="92" text-anchor="middle" class="t-sm">@Transactional</text><text x="625" y="106" text-anchor="middle" class="t-sm">cache (reads)</text>
+  <rect x="730" y="50" width="150" height="90" rx="6" class="bx-p"/><text x="805" y="74" text-anchor="middle" class="t-b">JPA / Hibernate</text><text x="805" y="92" text-anchor="middle" class="t-sm">HikariCP → MySQL</text><text x="805" y="106" text-anchor="middle" class="t-sm">indexes, projections</text>
+  <path class="ln" d="M130,95 L170,95"/><path class="ln" d="M330,95 L370,95"/><path class="ln" d="M520,95 L560,95"/><path class="ln" d="M690,95 L730,95"/>
+  <text x="450" y="185" text-anchor="middle" class="t-sm">Request path: security filter → controller → service → repository → DB</text>
+</svg>
+<figcaption>Fig 13.1 – Service layers jahan teeno kaam hue</figcaption>
+</figure>
+
+<h3>13.2 API performance optimization (avg latency −20%)</h3>
+
+<h4>Problem</h4>
+<p>Kuch endpoints (order list, customer search) slow the: p95 ~480 ms, load ke time par seconds tak. Mentor ne bola "pehle measure karo, phir fix."</p>
+
+<h4>Step 1: Measure</h4>
+<ul>
+  <li><b>Actuator + Micrometer</b> se endpoint-wise timers (p50/p95).</li>
+  <li><b>Hibernate SQL logging</b> (<code>spring.jpa.show-sql</code> + <code>hibernate.generate_statistics</code>) se ek request mein kitni queries chali.</li>
+  <li>MySQL <b>slow query log</b> aur <code>EXPLAIN</code> se query plans.</li>
+  <li>JMeter/Postman collection se repeatable load test (same data, same concurrency), taaki before/after comparable ho.</li>
+</ul>
+
+<h4>Step 2: Bottlenecks mile</h4>
+<table>
+<tr><th>Bottleneck</th><th>Symptom</th><th>Fix</th></tr>
+<tr><td><b>N+1 queries</b></td><td>Order list mein 1 query + har order ke liye items ki query (50 orders = 51 queries)</td><td><code>JOIN FETCH</code> / <code>@EntityGraph</code>, ya batch fetching (<code>hibernate.default_batch_fetch_size</code>)</td></tr>
+<tr><td><b>Missing index</b></td><td><code>WHERE customer_id = ? ORDER BY created_at</code> pe full table scan</td><td>Composite index <code>(customer_id, created_at)</code>; <code>EXPLAIN</code> se type ALL → ref</td></tr>
+<tr><td><b>Over-fetching</b></td><td>Poori entity (bade text/blob columns) list API mein</td><td>DTO projection (sirf zaroori columns)</td></tr>
+<tr><td><b>No pagination</b></td><td>Search poora result set return karta</td><td><code>Pageable</code> with max page size</td></tr>
+<tr><td><b>Connection pool</b></td><td>Default Hikari settings par threads wait</td><td>Pool size DB capacity ke hisaab se tune</td></tr>
+<tr><td><b>Repeated reference reads</b></td><td>Static lookup data har request par DB se</td><td>Spring Cache (in-memory) with TTL</td></tr>
+</table>
+
+<pre><code>// Pehle: N+1
+@OneToMany(mappedBy = "order", fetch = FetchType.LAZY)
+private List&lt;OrderItem&gt; items;
+
+// Fix: ek hi query mein items
+@Query("select distinct o from Order o left join fetch o.items where o.customerId = :cid")
+List&lt;Order&gt; findWithItemsByCustomerId(@Param("cid") Long cid);
+
+// Index
+CREATE INDEX idx_orders_customer_created ON orders (customer_id, created_at);</code></pre>
+
+<div class="box warn"><b>Join fetch aur pagination ka trap</b>
+Collection par <code>JOIN FETCH</code> ke saath <code>Pageable</code> use karne par Hibernate memory mein paginate karta hai (warning: "firstResult/maxResults specified with collection fetch"). Is case mein ya to IDs ki page query pehle karo phir fetch, ya <code>default_batch_fetch_size</code> use karo. Ye interview mein achha follow-up hai.</div>
+
+<h4>Step 3: Verify</h4>
+<p>Same load test dobara: average response latency <b>~20% kam</b> (aur DB queries per request 51 se 2–3). Index aur N+1 fix se sabse zyada fayda mila; caching ka chhota hissa.</p>
+
+<h4>Learnings</h4>
+<ul>
+  <li><b>Measure → hypothesis → fix → re-measure.</b> Bina measurement ke optimization guess hai.</li>
+  <li>ORM convenience ka cost hota hai; SQL dekhna seekho.</li>
+  <li>Cache invalidation sabse mushkil hai; sirf read-heavy, rarely-changing data cache karo.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"Hamare order APIs slow the. Maine Actuator aur Hibernate statistics se dekha ki ek list call 50+ queries chala rahi thi (N+1), aur ek filter column par index nahi tha. JOIN FETCH, composite index aur DTO projection se queries ~51 se 2 par aayi aur average latency ~20% kam hui, same load test se verify karke."</div>
+
+<h3>13.3 Security: JWT authentication + role-based authorization (Spring Security)</h3>
+
+<h4>Problem</h4>
+<p>APIs open the (ya basic auth). Requirement: login karke token mile, har request par token verify ho, aur roles (USER, ADMIN) ke hisaab se access.</p>
+
+<figure>
+<svg viewBox="0 0 900 250" width="900">
+  <rect x="10" y="20" width="110" height="44" rx="6" class="bx"/><text x="65" y="47" text-anchor="middle" class="t-b">Client</text>
+  <rect x="190" y="20" width="170" height="44" rx="6" class="bx-o"/><text x="275" y="47" text-anchor="middle" class="t-b">POST /auth/login</text>
+  <rect x="420" y="20" width="200" height="44" rx="6" class="bx-g"/><text x="520" y="40" text-anchor="middle" class="t-b">AuthenticationManager</text><text x="520" y="55" text-anchor="middle" class="t-sm">BCrypt password check</text>
+  <rect x="680" y="20" width="200" height="44" rx="6" class="bx-p"/><text x="780" y="40" text-anchor="middle" class="t-b">JwtService.generate()</text><text x="780" y="55" text-anchor="middle" class="t-sm">sub, roles, exp (15m)</text>
+  <path class="ln" d="M120,42 L190,42"/><path class="ln" d="M360,42 L420,42"/><path class="ln" d="M620,42 L680,42"/>
+  <rect x="10" y="130" width="110" height="44" rx="6" class="bx"/><text x="65" y="157" text-anchor="middle" class="t-b">Client</text>
+  <rect x="190" y="130" width="200" height="44" rx="6" class="bx-r"/><text x="290" y="150" text-anchor="middle" class="t-b">JwtAuthFilter</text><text x="290" y="165" text-anchor="middle" class="t-sm">Bearer token verify</text>
+  <rect x="450" y="130" width="200" height="44" rx="6" class="bx-g"/><text x="550" y="150" text-anchor="middle" class="t-b">SecurityContext</text><text x="550" y="165" text-anchor="middle" class="t-sm">authorities set</text>
+  <rect x="710" y="130" width="170" height="44" rx="6" class="bx-o"/><text x="795" y="150" text-anchor="middle" class="t-b">@PreAuthorize</text><text x="795" y="165" text-anchor="middle" class="t-sm">hasRole('ADMIN')</text>
+  <path class="ln" d="M120,152 L190,152"/><path class="ln" d="M390,152 L450,152"/><path class="ln" d="M650,152 L710,152"/>
+  <text x="450" y="215" text-anchor="middle" class="t-sm">Upar: login flow. Neeche: har protected request. Token invalid → 401, role kam → 403.</text>
+</svg>
+<figcaption>Fig 13.2 – JWT login aur per-request verification</figcaption>
+</figure>
+
+<h4>Implementation (Spring Boot 2.7 style)</h4>
+<pre><code>@Configuration
+@EnableMethodSecurity   // @PreAuthorize ke liye (Boot 2.7: @EnableGlobalMethodSecurity(prePostEnabled = true))
+public class SecurityConfig {
+
+  @Bean
+  SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtFilter) throws Exception {
+    http.csrf(csrf -&gt; csrf.disable())                         // stateless token API, cookie session nahi
+        .sessionManagement(s -&gt; s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -&gt; auth
+            .requestMatchers("/auth/**", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+            .anyRequest().authenticated())
+        .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+    return http.build();
+  }
+
+  @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
+}
+
+@Component
+public class JwtAuthFilter extends OncePerRequestFilter {
+  @Override
+  protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+      throws ServletException, IOException {
+    String header = req.getHeader("Authorization");
+    if (header != null &amp;&amp; header.startsWith("Bearer ")) {
+      try {
+        Claims claims = jwtService.parse(header.substring(7));        // signature + exp verify
+        var auth = new UsernamePasswordAuthenticationToken(
+            claims.getSubject(), null, authoritiesFrom(claims.get("roles", List.class)));
+        SecurityContextHolder.getContext().setAuthentication(auth);
+      } catch (JwtException e) {
+        SecurityContextHolder.clearContext();                          // invalid → authenticated nahi
+      }
+    }
+    chain.doFilter(req, res);
+  }
+}
+
+@RestController
+class AdminController {
+  @PreAuthorize("hasRole('ADMIN')")
+  @DeleteMapping("/v1/customers/{id}")
+  void delete(@PathVariable Long id) { ... }
+}</code></pre>
+<p>Note: <code>requestMatchers</code> naye Spring Security (5.8/6) mein hai; Boot 2.7 par <code>antMatchers</code> hota hai. Interview mein version ke hisaab se wahi bolo jo tumne use kiya.</p>
+
+<h4>Decisions aur security reasoning</h4>
+<table>
+<tr><th>Decision</th><th>Reason</th></tr>
+<tr><td>Stateless JWT</td><td>Server-side session store nahi, horizontal scaling aasan</td></tr>
+<tr><td>Short expiry (15 min) + refresh token</td><td>Stolen token ka window chhota; JWT revoke nahi hota, isliye expiry hi defence hai. Refresh token rotation + DB mein store</td></tr>
+<tr><td>BCrypt</td><td>Salted, adaptive hash; MD5/SHA se bachna</td></tr>
+<tr><td>Secret key environment/secret store se</td><td>Code ya repo mein nahi. Production mein RS256 (asymmetric) behtar: verify karne walon ko private key nahi chahiye</td></tr>
+<tr><td>401 vs 403</td><td>401 = authenticated nahi (token missing/invalid), 403 = authenticated par permission nahi</td></tr>
+<tr><td>CSRF disable</td><td>Header-based bearer token, browser cookie nahi, to CSRF vector nahi. Cookie mein token store karo to CSRF wapas on karna padega</td></tr>
+<tr><td>Roles ko claim mein</td><td>Har request par DB hit nahi; trade-off: role change token expiry tak reflect nahi</td></tr>
+</table>
+
+<h4>Pitfalls jo seekhe</h4>
+<ul>
+  <li><code>alg: none</code> aur algorithm confusion: library ko explicitly expected algorithm par lock karo.</li>
+  <li>Token logs mein print mat karo.</li>
+  <li>Filter ordering: JWT filter <code>UsernamePasswordAuthenticationFilter</code> se pehle.</li>
+  <li>Method security tabhi kaam karta hai jab annotation enable ho; warna <code>@PreAuthorize</code> silently ignore.</li>
+</ul>
+
+<div class="box story"><b>Interview mein kaise bolu</b>
+"Maine REST APIs ko Spring Security se JWT-based stateless auth aur role-based authorization se secure kiya: BCrypt password, 15 minute access token plus refresh token, custom OncePerRequestFilter jo token verify karke SecurityContext set karta hai, aur <code>@PreAuthorize</code> se endpoint-level roles. 401 aur 403 ka farq clear rakha."</div>
+
+<h3>13.4 OpenAPI/Swagger documentation (integration issues −30%)</h3>
+
+<h4>Problem</h4>
+<p>Internal consumers (doosri teams ke services aur front-end) ko pata hi nahi hota tha ki request body kya hai, errors kya aate hain. Roz Slack par "ye field required hai?" jaise sawal aate, aur integration mein galat payload se bugs.</p>
+
+<h4>Kya kiya</h4>
+<ul>
+  <li><b>springdoc-openapi</b> add kiya: code se spec auto-generate, Swagger UI <code>/swagger-ui.html</code> par.</li>
+  <li>Annotations: <code>@Operation(summary…)</code>, <code>@ApiResponse(responseCode…)</code>, <code>@Schema(description, example)</code> DTO fields par, validation constraints (<code>@NotNull</code>, <code>@Size</code>) spec mein dikhte hain.</li>
+  <li><b>Security scheme</b> (bearerAuth) define kiya, to Swagger UI mein "Authorize" karke protected endpoints try ho sakte hain.</li>
+  <li>Standard error response schema (<code>400/401/403/404</code>) har endpoint par document.</li>
+  <li>Spec ko JSON/YAML export karke consumers ko diya (client generation ke liye).</li>
+</ul>
+<pre><code>@Operation(summary = "Create order", description = "Creates an order for the authenticated customer")
+@ApiResponses({
+  @ApiResponse(responseCode = "201", description = "Created"),
+  @ApiResponse(responseCode = "400", description = "Validation failed"),
+  @ApiResponse(responseCode = "401", description = "Missing or invalid token")
+})
+@PostMapping("/v1/orders")
+ResponseEntity&lt;OrderDto&gt; create(@Valid @RequestBody CreateOrderRequest req) { ... }</code></pre>
+
+<h4>"−30% integration issues" kaise measure</h4>
+<div class="box warn">Suggested definition: integration-related Slack queries ya bug tickets (consumer ki galti se, e.g. galat payload) ka count pehle 6 hafte vs docs ke baad 6 hafte. Agar tum exact count nahi bata sakte to bolo "lagbhag 30% kam, tracker aur support threads ke hisaab se".</div>
+
+<h4>Learnings</h4>
+<ul>
+  <li>Docs code ke saath generate ho to stale nahi hote.</li>
+  <li>Examples spec ka sabse kaam ka hissa hai.</li>
+  <li>Documentation onboarding speed badhata hai: naya consumer bina puchhe integrate karta hai.</li>
+</ul>
+
+<div class="box warn"><b>Apne real details se replace karo (checklist)</b>
+Project ka domain aur entities, Spring Boot/Java versions, kaunsi library (springfox ya springdoc), exact before/after latency aur query counts, kaun consumers the, aur mentor ka feedback.</div>
+
+<hr>
+<h2 id="wrap">14. Cross-cutting themes, numbers ka source, glossary</h2>
+
+<h3>14.1 Das themes jo har story mein dohrate hain</h3>
+<p>Interview ke "how do you think / engineering philosophy" sawalon ke liye ye 10 threads hain. Har thread ke saath ek story anchor hai.</p>
+<table>
+<tr><th>#</th><th>Theme</th><th>Anchor story</th></tr>
+<tr><td>1</td><td><b>Measure pehle, decide baad mein</b></td><td>TAFY 6-option table; ATC N+1 profiling; CI/CD stage timing</td></tr>
+<tr><td>2</td><td><b>Deterministic gate, probabilistic assistant</b></td><td>Calendar NAMER gate; Seat &amp; Moves 6-outcome resolver</td></tr>
+<tr><td>3</td><td><b>Never guess, UNKNOWN return karo</b></td><td>Business-card region resolver, unresolved country ask</td></tr>
+<tr><td>4</td><td><b>Decision apne layer mein</b></td><td>Equipment move routing → orchestrator <code>routing_hints</code></td></tr>
+<tr><td>5</td><td><b>Root cause, symptom nahi</b></td><td>Slack button ordering bug; contractor signal bug</td></tr>
+<tr><td>6</td><td><b>Reality par verify karo</b></td><td>29/29 live Aggregator checks; <code>supervisorChain</code> quirk</td></tr>
+<tr><td>7</td><td><b>Minimal, reversible, back-compatible</b></td><td>Optional-arg fix; SIS default NA; flag off = rollback</td></tr>
+<tr><td>8</td><td><b>Observability feature ka hissa</b></td><td>Per-flow metrics; River guard (self-deleting); SIS routing dashboard</td></tr>
+<tr><td>9</td><td><b>Graceful degradation</b></td><td>ZAZ cross-region fallback; RAG chunk timeout empty list; 4-layer error handling</td></tr>
+<tr><td>10</td><td><b>Review feedback = design correction</b></td><td>Equipment refactor; contractor fix</td></tr>
+</table>
+
+<h3>14.2 Numbers ka source (mock se pehle zaroor padho)</h3>
+<p>SDE-2 interview mein har number ke peeche "kaise measure kiya" aata hai. Neeche har resume number ka source aur confidence hai.</p>
+<table>
+<tr><th>Number</th><th>Kahan se</th><th>Confidence / kya karo</th></tr>
+<tr><td>22+ sub-agents</td><td>Notes: "23 specialized child agents"</td><td>✅ solid</td></tr>
+<tr><td>8,000+ queries/day</td><td>Notes mein nahi mila</td><td>⚠ CloudWatch/EMF conversation count se verify karo; exact period bolo</td></tr>
+<tr><td>70% → 90%</td><td><code>REQUIRED_PASS_RATE</code> 0.70 → 0.90 (CR-292937345)</td><td>✅ par "pass-bar" bolo, "model accuracy" nahi (Chapter 10.2)</td></tr>
+<tr><td>Canary har 3h</td><td><code>canaryStack.ts</code>: <code>Rate: '1/PT3H'</code></td><td>✅ code-verified</td></tr>
+<tr><td>Per-user/per-building AppConfig flags</td><td><code>featureFlags.ts</code> variants + rules</td><td>✅</td></tr>
+<tr><td>TAFY 3h → &lt;5 min, 1,000 TPS, $204.86</td><td>Tumhara brief</td><td>✅</td></tr>
+<tr><td>SIS FE 450 → 180 ms (60%)</td><td>Tumhara brief</td><td>✅</td></tr>
+<tr><td>100% notification coverage</td><td>Brief: 4 channels, 100% backward compat</td><td>🟡 phrasing: "4 channels × 3 regions" bolo</td></tr>
+<tr><td>Multi-region latency 30–40%</td><td>Brief mein nahi</td><td>⚠ apna measurement ready rakho (percentile, window)</td></tr>
+<tr><td>Alerts −60–70%</td><td>Brief mein nahi</td><td>⚠ before/after alarm counts</td></tr>
+<tr><td>Aptiv 3000 TPS, 5h → 2m</td><td>Resume only; TAFY se conflict</td><td>⚠ decide: Aptiv ya Amazon</td></tr>
+<tr><td>CI/CD −15% time, +25% quality</td><td>Resume only</td><td>⚠ metric define karo (Chapter 12.3)</td></tr>
+<tr><td>ATC −20% latency, −30% issues</td><td>Resume only</td><td>⚠ metric define karo (Chapter 13)</td></tr>
+<tr><td>23 CRs, ~10 flows, 2,800+ tests, 90–92% coverage</td><td>Tumhara Deep Dive</td><td>✅</td></tr>
+</table>
+
+<h3>14.3 Jahan interviewer dig karega</h3>
+<ul>
+  <li><b>"Aapka personal contribution kya tha?"</b> Team-studied chapters (WebSocket infra, Fargate/FAST wiring) mein exact scope bolo: kya design kiya, kya padha/extend kiya.</li>
+  <li><b>"Why not X?"</b> Har design ke saath alternatives table ready: TAFY (6), SIS (if/else vs factory), flags (redeploy vs AppConfig), Fargate vs Lambda.</li>
+  <li><b>"What would you do differently?"</b> Examples: SIS mein fallback metric day-1 se; TAFY mein payload size ko plan mein shamil karna; contractor feature ko real account se pehle hi verify karna.</li>
+</ul>
+
+<h3>14.4 Glossary</h3>
+<table>
+<tr><th>Term</th><th>Matlab</th></tr>
+<tr><td>GREF / AZA / Plugin</td><td>Global Real Estate &amp; Facilities / AtoZ Assistant platform / GREF ka AZA ke andar assistant</td></tr>
+<tr><td>CTI</td><td>Category / Type / Item: ticket classification jo sahi team tak route karta hai</td></tr>
+<tr><td>Strands Agents</td><td>Agent framework: LLM + tools ka ReAct loop (Reason → Act → Observe)</td></tr>
+<tr><td>Orchestrator / specialist agent</td><td>Router agent / ek issue type ka expert agent</td></tr>
+<tr><td>RAG</td><td>Retrieve relevant chunks, phir LLM se answer likhwana (citations ke saath)</td></tr>
+<tr><td>MCP</td><td>Model Context Protocol: tools expose karne ka standard (JSON-RPC)</td></tr>
+<tr><td>AppConfig</td><td>AWS service: config aur feature flags runtime par bina redeploy</td></tr>
+<tr><td>Hydra</td><td>Amazon ka test platform; Series = scheduled runs</td></tr>
+<tr><td>FAST</td><td>Framework for AI Security Testing (prompt injection etc.)</td></tr>
+<tr><td>LLM-as-judge</td><td>Ek LLM jo doosre LLM ke answer ko rubric par score karta hai</td></tr>
+<tr><td>Bedrock Guardrails</td><td>Input/output filtering aur PII masking policies</td></tr>
+<tr><td>EMF</td><td>Embedded Metric Format: logs se CloudWatch metrics</td></tr>
+<tr><td>Kinesis shard</td><td>Stream ki capacity unit: 1 MB/s ya 1000 rec/s write</td></tr>
+<tr><td>IteratorAge</td><td>Consumer stream se kitna peeche hai (Kinesis health metric)</td></tr>
+<tr><td>Sushi / iGraph / CSM</td><td>Amazon internal: log ingestion / metrics graphing / metrics library</td></tr>
+<tr><td>SuperStar</td><td>Service mesh for cross-region discovery</td></tr>
+<tr><td>Apollo / Brazil / CDK</td><td>Deployment system / build system / infra-as-code</td></tr>
+<tr><td>SIS</td><td>Data-localized notification service (Email/SMS/Push/WhatsApp)</td></tr>
+</table>
+
+<h3>14.5 Mock interview ke liye plan</h3>
+<ol>
+  <li>Har chapter ka "Interview mein kaise bolu" box timer lagakar bolo (60 sec, phir 3 min).</li>
+  <li>Har 🟡 section ko apni real details se replace karo (checklists).</li>
+  <li>Numbers ka source table (14.2) ke ⚠ items fix karo.</li>
+  <li>Phir agla step: <b>follow-up questions file</b>: har project par "why X", "what broke", "what number", "what would you change" ke Q&amp;A, aur har answer ke peeche explanation.</li>
+</ol>
+
+</body>
+</html>

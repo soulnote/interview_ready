@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prateek Singh – Interview Q&A Bank (Hinglish)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 10.2pt; line-height: 1.5; color: #1b1f24; margin: 0 auto; max-width: 900px; padding: 0 14px; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6px; color: #0b2545; }
+  h2 { font-size: 16.5pt; color: #0b2545; border-bottom: 3px solid #1f6feb; padding-bottom: 4px; margin: 24px 0 10px; break-after: avoid; }
+  h3 { font-size: 12.5pt; color: #12355b; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 5px 0 7px; }
+  ul, ol { margin: 4px 0 9px; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: #eef2f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.5pt; line-height: 1.4; background: #0f1b2d; color: #e6edf3; padding: 9px 11px; border-radius: 6px; white-space: pre-wrap; margin: 7px 0 10px; }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.3pt; }
+  tr { break-inside: avoid; }
+  th { background: #0b2545; color: #fff; text-align: left; padding: 5px 8px; }
+  td { border: 1px solid #cfd8e3; padding: 4px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fc; }
+  .box { border-left: 5px solid #1f6feb; background: #f1f6ff; padding: 8px 12px; margin: 10px 0 12px; border-radius: 0 6px 6px 0; }
+  .box.warn { border-color: #d97706; background: #fff7ea; }
+  .box.story { border-color: #8250df; background: #f7f2ff; }
+  .box.good { border-color: #1a7f37; background: #effaf2; }
+  .box > b:first-child { display: block; margin-bottom: 2px; }
+  .badge { display: inline-block; font-size: 8.6pt; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-right: 4px; }
+  .real { background: #d6f5e0; color: #0f5a26; }
+  .team { background: #dbe9ff; color: #0b3d91; }
+  .illu { background: #fff0c2; color: #7a4b00; }
+  .meta { color: #55606e; font-size: 9.3pt; }
+  .pill { font-size: 9pt; background:#0b2545; color:#fff; padding:2px 8px; border-radius: 10px; }
+  .toc a { color: #1f6feb; text-decoration: none; }
+  /* Q&A blocks */
+  .qa { border: 1px solid #d5deea; border-radius: 8px; margin: 9px 0 12px; overflow: hidden; break-inside: avoid; }
+  .q { background: #eaf2ff; padding: 6px 10px; font-weight: 700; color: #0b2545; }
+  .tag { display: inline-block; font-size: 7.8pt; font-weight: 700; padding: 0 6px; border-radius: 8px; margin-right: 4px; background: #0b2545; color: #fff; vertical-align: 1px; }
+  .tag.why { background: #1f6feb; } .tag.broke { background: #cf222e; } .tag.num { background: #1a7f37; }
+  .tag.trade { background: #8250df; } .tag.beh { background: #d97706; } .tag.scale { background: #0969da; } .tag.trap { background: #6e7781; }
+  .a, .w, .t { padding: 5px 10px; }
+  .a { border-bottom: 1px dashed #d5deea; }
+  .w { background: #fafbfd; }
+  .t { background: #fff7ea; border-top: 1px dashed #f0cf9b; font-size: 9.6pt; }
+  .a b:first-child, .w b:first-child, .t b:first-child { color: #1f6feb; }
+  .t b:first-child { color: #b45309; }
+</style>
+</head>
+<body>
+
+<span class="pill">Interview Q&amp;A bank · Hinglish · Backing explanations</span>
+<h1>Prateek Singh – Follow-up Questions aur Answers</h1>
+<p class="meta">Companion file: <i>Experience Deep Dive</i>. Har sawaal ke saath: spoken answer, uske peeche ki explanation, aur follow-up trap. Focus: <b>why X</b>, <b>what broke</b>, <b>what number</b>, <b>trade-off</b>, aur SDE-2 level ownership.</p>
+
+<h2 id="how">0. Is file ko kaise use karna hai</h2>
+
+<h3>Har Q&amp;A block ka structure</h3>
+<table>
+<tr><th style="width:120px">Part</th><th>Matlab</th></tr>
+<tr><td><b>Q</b> + tag</td><td>Sawaal, aur uska type: <span class="tag why">WHY X</span> <span class="tag broke">WHAT BROKE</span> <span class="tag num">NUMBER</span> <span class="tag trade">TRADE-OFF</span> <span class="tag scale">SCALE</span> <span class="tag beh">BEHAVIOURAL</span> <span class="tag trap">TRAP</span></td></tr>
+<tr><td><b>Answer</b></td><td>Wo jo tum <i>bolte</i> ho: 30–60 second ka spoken jawab, Hinglish ya English mein.</td></tr>
+<tr><td><b>Backing</b></td><td>Jawab ke peeche ki reasoning. Interviewer ne ek level aur dig kiya to yahan se bolo.</td></tr>
+<tr><td><b>Follow-up</b></td><td>Agla sawaal jo aksar aata hai, aur uska short jawab.</td></tr>
+</table>
+
+<h3>Provenance badges (Deep Dive wale hi)</h3>
+<p><span class="badge real">✅ REAL</span> tumhare notes/code/briefs se. <span class="badge team">📘 TEAM-STUDIED</span> teammates ke CRs. <span class="badge illu">🟡 ILLUSTRATIVE</span> mock ke liye banaya (Aptiv, ATC, alarm tuning, kuch internals). Illustrative sections ke answers ko apne real facts se replace karo.</p>
+
+<div class="box warn"><b>Mock aur real ka farq</b>
+Mock mein illustrative answers practice ke liye chalenge. Real interview mein sirf wahi bolo jo tumne kiya ho. Jahan tumhe pata nahi, wahan "mujhe exact number yaad nahi, par approach ye thi" bolna acceptable hai aur credible bhi.</div>
+
+<h3>5 answering frameworks (yaad rakho)</h3>
+
+<h4>1) 60-second project story: C-P-O-D-R-L</h4>
+<p><b>C</b>ontext (system kya hai) → <b>P</b>roblem (number ke saath) → <b>O</b>ptions (2–3 alternatives) → <b>D</b>ecision (kyun) → <b>R</b>esult (number) → <b>L</b>earning. Example: "TAFY metrics 3 ghante late (C/P). Maine 6 approaches compare kiye (O). Kinesis+Lambda chuna kyunki cost $205 vs $2,700 aur SLA 2.5 min (D). Result: &lt;5 min (R). Seekh: limits pehle padho (L)."</p>
+
+<h4>2) "Why X?" ka jawab: Constraint → Alternatives → Cost</h4>
+<p>"Hamara constraint C tha. Alternatives A aur B the. A mein Z problem thi, B mein W. Isliye X chuna, aur uska cost ye hai: …" Cost batana zaroori hai, kyunki trade-off ka matlab yahi hai.</p>
+
+<h4>3) Numbers ka rule: Metric, Window, Baseline, Method</h4>
+<p>Koi bhi number bolo to saath mein: kaunsa metric (p95? average?), kis window mein, baseline kya tha, aur kaise measure kiya. Jo number defend nahi kar sakte, usse range ya direction mein bolo.</p>
+
+<h4>4) Failure story: STAR + "kya badla"</h4>
+<p>Situation → Task → Action (root cause, fix) → Result → <b>Process change</b> (jo tumne future mein prevent karne ke liye badla). Last wala hissa SDE-2 signal hai.</p>
+
+<h4>5) Jab answer nahi pata</h4>
+<p>"Mujhe exact value yaad nahi. Mera assumption X hai, aur main ise Y se verify karta." Phir approach batao. Guess ko fact bana ke mat bolo.</p>
+
+<h3>Contents</h3>
+<div class="toc">
+<ol type="A">
+  <li><a href="#secA">Intro, resume aur level questions</a></li>
+  <li><a href="#secB">TAFY real-time metrics</a></li>
+  <li><a href="#secC">SIS Far East expansion</a></li>
+  <li><a href="#secD">INPay DUB → ZAZ migration</a></li>
+  <li><a href="#secE">Monitoring aur alarm tuning</a></li>
+  <li><a href="#secF">GREF AZA Plugin: architecture aur agents</a></li>
+  <li><a href="#secG">Flows, deterministic policy, tool config</a></li>
+  <li><a href="#secH">RAG aur MCP</a></li>
+  <li><a href="#secI">Feature flags aur observability</a></li>
+  <li><a href="#secJ">Evaluation, canary, FAST</a></li>
+  <li><a href="#secK">Bugs aur behavioural stories</a></li>
+  <li><a href="#secL">Aptiv</a></li>
+  <li><a href="#secM">ATC internship</a></li>
+  <li><a href="#secN">Java, concurrency aur system design extensions</a></li>
+  <li><a href="#secO">SDE-2 leadership aur rapid-fire</a></li>
+</ol>
+</div>
+<h2 id="secA">A. Intro, resume aur level questions</h2>
+<p class="meta">Ye sawaal har round mein aate hain. In 14 ke jawab sabse zyada practice karo.</p>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> A1. Apne baare mein bataiye (2 minute).</div>
+<div class="a"><b>Answer:</b> "Main Prateek hoon, Amazon mein SDE-1, backend engineer. Mera background Java aur AWS distributed systems ka hai. Amazon mein pehle maine Java services par kaam kiya: ek real-time metrics pipeline (Kinesis + Lambda) jisse metric delay 3 ghante se 5 minute ke andar aayi, Far East region support jisse FE customers ki latency 450 se 180 ms hui, aur ek service ko Dublin se Zaragoza multi-region banana. Pichhle 8 mahine se main Python mein GenAI platform par hoon: ek multi-agent facilities assistant jo AZA par chalta hai, 23+ agents, RAG, MCP servers, feature flags aur ek automated canary ke saath. Ab main aisi team dhundh raha hoon jahan scale aur ownership dono zyada ho."</div>
+<div class="w"><b>Backing:</b> Structure: present role → do phases → 3 proof points (number ke saath) → why now. Isse interviewer ko 3 follow-up threads milte hain jinke jawab tumhare paas ready hain (TAFY, SIS, GREF).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> A2. Java se Python aur GenAI mein 8 mahine mein kaise transition kiya? Itni jaldi kaise seekha?</div>
+<div class="a"><b>Answer:</b> "Teen cheezein: pehle ek codebase ko end-to-end trace kiya (ek query lekar Lambda handler se response tak, har hop likha). Dusra, chhote shippable CRs se shuru kiya (prompt wording, fix) phir flows tak gaya. Teesra, har cheez ke liye test pehle likha. 8 mahine mein 23 CRs aur ~10 flows ship hue."</div>
+<div class="w"><b>Backing:</b> Request trace (Deep Dive Ch.6) ek real example hai: tumne <code>session_context</code>, tool registry, speculative RAG, idempotency latch jaise internals samjhe. Backend fundamentals (concurrency, retries, idempotency, observability) language-independent hain, isliye Java se Python transfer aasan tha.</div>
+<div class="t"><b>Follow-up:</b> "Python mein kya alag laga?" → Dynamic typing ki wajah se type hints + mypy ka discipline, GIL ki wajah se CPU-bound ke bajay I/O-bound concurrency (ThreadPool/asyncio), aur Lambda mein module-level state jo container reuse mein persist hoti hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> A3. SDE-2 ke liye aap ready kyun hain? SDE-1 aur SDE-2 mein farq kya hai?</div>
+<div class="a"><b>Answer:</b> "SDE-1 se expectation hai ki clearly defined kaam sahi se deliver ho. SDE-2 se ye ki ambiguous problem ko khud define karna, options compare karna, aur production mein safely chalana. Mere examples: TAFY mein 6 approaches ka cost/SLA comparison karke decision, INPay mein multi-region plan jisme dependency inventory aur staged rollout tha, aur GREF mein policy decisions ko LLM se code mein le jaana. Aur review feedback se do designs badle: equipment routing aur contractor detection."</div>
+<div class="w"><b>Backing:</b> SDE-2 signals: (1) <b>design ownership</b> (options + trade-offs), (2) <b>operational ownership</b> (alarms, rollout, rollback), (3) <b>quality ownership</b> (test strategy, gates), (4) <b>raising the bar</b> (reusable layers like <code>profile_routing</code>, shared helpers). Har ek ke liye ek concrete story ready rakho.</div>
+<div class="t"><b>Follow-up:</b> "SDE-2 ke level pe kya cheez abhi kamzor hai?" → Honest: cross-team influence aur mentoring ka formal experience kam hai; abhi doosre engineers ke code reviews aur onboarding docs se build kar raha hoon.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> A4. Aapka sabse impactful project kaunsa tha aur kyun?</div>
+<div class="a"><b>Answer:</b> "Do options hain, context ke hisaab se. Metrics ke liye TAFY: 3 ghante se 5 minute, aur cost $205/month vs $2,700. Product impact ke liye GREF flows: ~10 request types jo pehle dead-end the, ab guided single-ticket flows hain, aur 3 populations (executives, contractors, junior employees) ko pehli baar sahi answer mila."</div>
+<div class="w"><b>Backing:</b> Impact ko 3 axes par bolo: customer/user impact, operational impact (MTTD, on-call), cost. TAFY operational + cost hai, GREF user impact hai. Role ke hisaab se jo relevant ho wahi chuno (platform role → TAFY; product role → GREF).</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> A5. Resume mein hai "accuracy 70% se 90%". Ye kaise measure kiya?</div>
+<div class="a"><b>Answer:</b> "Humare AI evaluation suite mein har test turn ko ek Claude judge 1–5 par accuracy, relevance aur completeness mein score karta hai. Deploy gate pehle 70% pass-rate tha, maine use 90% kiya, aur uske liye routing disambiguation, CTI label alignment aur prompt fixes kiye taaki system us bar ke upar rahe. Window flow ka score alone 3.4 se 4.3–5.0 gaya."</div>
+<div class="w"><b>Backing:</b> Code mein <code>REQUIRED_PASS_RATE</code> 0.70 → 0.90 hai, yaani gate ka bar. Ye "model accuracy 70 se 90 improve hui" se alag claim hai. Isliye "maine pass-bar uthaya aur system ko uske layak banaya" bolna honest hai, aur interviewer ko dikhata hai ki tum measurement ko samajhte ho. Test set size aur judge rubric ready rakho.</div>
+<div class="t"><b>Follow-up:</b> "Judge khud galat ho to?" → Isliye judge ke saath deterministic checks (citations, mandatory cases, regex/button presence) bhi hain, aur judge ko rubric + threshold (≥4) se constrain kiya. Judge ki bias ko spot-check se calibrate karna possible hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> A6. Aptiv ke neeche Kinesis wala 3000 TPS project hai, aur Amazon wale TAFY mein 1,000 TPS. Dono kya same cheez hain?</div>
+<div class="a"><b>Answer (sirf tab jab sach ho):</b> "Do alag projects hain: Aptiv mein vehicle-validation metrics ka pipeline, aur Amazon mein TAFY widgets ka. Dono mein Kinesis + Lambda pattern use hua, par scale (3000 vs 1000 TPS), data aur constraints alag the."</div>
+<div class="w"><b>Backing:</b> Ye sawaal tumhari resume ki sabse badi consistency-risk hai. Agar asal mein ek hi project hai (TAFY, Amazon), to resume se Aptiv wala bullet hatao ya numbers fix karo. <b>Interviewer cross-check karta hai</b>: ek hi pattern ka dusri company mein do baar claim karna red flag lagta hai. Jo sach ho wahi bolo; mock mein bhi pehle decide karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> A7. Resume mein Aptiv (Mar 2024) aur Amazon (Nov 2025) ke beech gap hai. Us time kya kiya?</div>
+<div class="a"><b>Answer:</b> Sach bolo, short aur confident. Template: "[Reason: e.g. notice period/relocation/preparation/freelance]. Is dauraan maine [kuch concrete: DSA 700+ LeetCode, AWS/system design study, open-source/projects]."</div>
+<div class="w"><b>Backing:</b> Gap par defensive hona ya bachna negative impression deta hai. 2 line mein reason + productive cheez + "phir Amazon join kiya" kaafi hai. Agar dates galat hain (e.g. Amazon pehle se join kiya) to resume ke dates theek karo, kyunki background check dates match karta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> A8. Amazon chhodke product company mein kyun jaana chahte ho?</div>
+<div class="a"><b>Answer:</b> "Amazon ne mujhe scale, operational discipline aur ownership sikhayi. Ab main aisi team chahta hoon jahan product ka ek bada hissa end-to-end own kar sakoon (design se production tak), aur SDE-2 scope par kaam karoon. Is company mein [specific: product domain/tech/scale] mujhe isliye excite karta hai."</div>
+<div class="w"><b>Backing:</b> Negative (manager, work-life) mat bolo. "Pulled towards" format use karo, push nahi. Company-specific ek line zaroor jodo, warna generic lagta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> A9. Aapki sabse badi strength aur weakness?</div>
+<div class="a"><b>Answer:</b> "Strength: main behaviour ko reality par verify karta hoon, sirf green build par nahi. Jaise contractor detection ko real account se 29/29 checks se verify kiya. Weakness: main kabhi-kabhi ek problem ko zyada gehra investigate karta hoon, jisse speed kam hoti hai. Ab main time-box lagata hoon: 2 ghante mein root cause nahi mila to help maangta hoon."</div>
+<div class="w"><b>Backing:</b> Weakness real honi chahiye par disqualifying nahi, aur saath mein mitigation. Strength ke liye hamesha concrete evidence.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> A10. WebSocket infra aur Fargate/FAST wiring aapne banaya?</div>
+<div class="a"><b>Answer:</b> "Core WebSocket aur Hydra wiring teammates ne banayi. Maine usse samjha aur uske upar kaam kiya: evaluation harness mein multi-turn, citations aur mandatory gate add kiya, aur canary alarm/stack ke paas kaam kiya." (Apna exact contribution jo sach ho wahi bolo.)</div>
+<div class="w"><b>Backing:</b> Team ke kaam ko apna bolna sabse tezi se credibility khatam karta hai. "Humne" aur "maine" ka clear farq rakho: <i>"humne"</i> team design ke liye, <i>"maine"</i> jo tumne personally likha/decide kiya.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> A11. Aap apne kisi project mein kya alag karte (what would you do differently)?</div>
+<div class="a"><b>Answer:</b> "Teen examples: SIS mein routing fallback ka metric day-1 se lagata (Singapore issue hafton tak chhupa reh sakta tha). TAFY mein Lambda payload size ko batch plan mein pehle se count karta. GREF contractor detection ko real account se pehle hi verify karta, fabricated test data par depend nahi."</div>
+<div class="w"><b>Backing:</b> Ye sawaal self-awareness check hai. Har example mein "kya hua → kya seekha → ab kya karta hoon" aana chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> A12. Kab LLM par rely karna chahiye aur kab code par?</div>
+<div class="a"><b>Answer:</b> "Jo kaam language samajhne ka hai (intent, summarising, drafting) wo LLM. Jo decision galat hone par nuksan karta hai (ticket banana/rokna, region/policy, permissions) wo deterministic code. Aur dono ek hi source se padhein, taaki assistant ke words aur actions disagree na karein."</div>
+<div class="w"><b>Backing:</b> Calendar NAMER gate aur Seat&amp;Moves resolver iske examples. "Defence in depth": prompt regress ho tab bhi gate ticket rok deta hai. Capability hata dena (<code>withhold_ticket_tool</code>) "model ko mana karna" se strong hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> A13. Naye domain mein ramp-up kaise karte ho?</div>
+<div class="a"><b>Answer:</b> "Pehle ek real request trace, phir code mein 'silent failure' points ki list (jaise registry mein key na ho to tool invisible), phir ek chhota fix ship, phir bada kaam. Aur apne notes likhta hoon taaki dobara dhundhna na pade."</div>
+<div class="w"><b>Backing:</b> Tumhare Learnings notes (request flow, gotchas) iska proof hain. Document-driven learning ek SDE-2 habit hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> A14. Java vs Python: aapke experience se kab kya?</div>
+<div class="a"><b>Answer:</b> "Java: strong typing, mature concurrency, long-running high-throughput services (SIS, Kinesis consumers). Python: fast iteration, AI/LLM ecosystem (Strands, Bedrock SDK), I/O-bound Lambda. Mere liye rule: agent/LLM glue Python, throughput-critical ya type-safe heavy service Java."</div>
+<div class="w"><b>Backing:</b> Dono ka cost: Python mein runtime type errors (mypy se mitigate), Lambda cold start/packaging; Java mein verbose, slower iteration, bhari cold start. Cold start ke liye SnapStart ya provisioned concurrency options.</div></div>
+
+<hr>
+<h2 id="secB">B. TAFY real-time metrics</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara. 🟡 jahan likha hai wahan reasoning/analysis extrapolated hai.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> B1. Ye project kyun zaroori tha? Business impact kya tha?</div>
+<div class="a"><b>Answer:</b> "TAFY widget ke metrics CSM se ~3 ghante late dikhte the. Matlab release ke baad widget break ho jaye to team ko 3 ghante baad pata chalta. Target tha ≤5 minute, taaki incident detection aur response customer-impact ke andar ho."</div>
+<div class="w"><b>Backing:</b> MTTD (mean time to detect) ka seedha asar MTTR par. 3h → &lt;5min = ~98% reduction. Widget 4 pages (APD, BOLP, LPDP, UTYP) aur Web+Native par tha, to blast radius bada tha.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> B2. Kinesis kyun, SQS kyun nahi?</div>
+<div class="a"><b>Answer:</b> "SQS ka batch limit 10 messages hai, to 1,000 TPS par bahut zyada Fargate/Lambda work, aur SQS+Fargate $588/month tha. Kinesis mein ek Lambda invocation 10,000 records tak le sakta hai, replay 7 din tak possible, aur $205/month. Metrics ko per-message ack nahi, bulk aggregation chahiye."</div>
+<div class="w"><b>Backing:</b> Kinesis: ordered shards, multiple consumers, retention replay, high-throughput batching. SQS: per-message visibility timeout, simple fan-out, best for task queues. Metrics = aggregation workload → stream behtar. SQS ka plus: per-message DLQ aur simpler ops; wo hum ne lose kiya.</div>
+<div class="t"><b>Follow-up:</b> "SQS standard + Lambda batching 10,000 ka option?" → Lambda + SQS batch window ke saath bhi max batch 10,000 (naye limit mein), par us time comparison SQS+Fargate ka tha; aur Kinesis ka durable replay window ek extra fayda.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> B3. CloudWatch RUM kyun reject kiya? Wo to ready-made hai.</div>
+<div class="a"><b>Answer:</b> "Do wajah: native mobile support nahi tha (P0 requirement), aur cost ~$2,700/month, yaani Kinesis solution se ~13x. Ready-made hone ka fayda tha, par hamare constraints fail hote the."</div>
+<div class="w"><b>Backing:</b> Build vs buy ka rule: buy tab jab fit ho. Yahan hard constraint (mobile) ne option eliminate kiya, cost ne confirm kiya.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> B4. 3 shards kaise decide kiye?</div>
+<div class="a"><b>Answer:</b> "1,000 TPS × ~1 KB = ~1 MB/s, ek shard ka write limit 1 MB/s ya 1,000 records/s. Peak 2,000 TPS = 2 MB/s, to minimum 2 shards. Hot partition skew aur burst ke liye 3 shards. Daily 86.4M events = 86.4 GB."</div>
+<div class="w"><b>Backing:</b> Capacity planning = peak throughput / per-shard limit + headroom (typically 30–50%). Dono limits (MB/s aur records/s) check karo, jo pehle hit ho.</div>
+<div class="t"><b>Follow-up:</b> "Shards badhane par kya?" → Resharding (split) ho sakti hai, on-demand capacity mode bhi option; Lambda concurrency shards ke saath badhti hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> B5. Batch window 60s aur 10,000 records kyun? Chhota kyun nahi?</div>
+<div class="a"><b>Answer:</b> "'Jo pehle ho' rule: busy time mein 10,000 pe pehle trigger, to latency kam; off-peak mein 60s tak wait. Chhota window = zyada Lambda invocations aur CloudWatch calls (cost), badi window = SLA risk. 60s SLA budget (5 min) ke andar fit hota tha."</div>
+<div class="w"><b>Backing:</b> Throughput vs latency vs cost triangle. SLA breakdown: ingest ~1s + window ~60s + Lambda ~30s + CloudWatch ~60s = ~151s.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> B6. 2.5 minute SLA worst-case hai ya typical?</div>
+<div class="a"><b>Answer:</b> "Ye budget estimate hai jisme batch window maximum (60s) maani gayi. Busy time par batch jaldi bhar jata hai, to typical latency kam hogi. Production mein maine isse synthetic event ke timestamp vs metric-visible time se verify karna chaha." (🟡 verify method)</div>
+<div class="w"><b>Backing:</b> SLA ke liye percentile bolo (p95/p99), average nahi. Verify: ek canary event har minute bhejo aur CloudWatch mein dikhne ka time measure karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> B7. 10,000 batch size sach mein milta hai? Lambda ke payload limit ka kya?</div>
+<div class="a"><b>Answer:</b> "10,000 upper bound hai. Lambda ki invocation payload limit 6 MB hai; 1 KB events ko Base64 aur JSON envelope ke saath bhejne par ek batch mein ~4,000–5,000 records hi aate hain. To size pehle hit hoti hai. SLA par asar nahi, par '~6 invocations/min' idealised number hai; practically 10–15/min." (🟡 analysis)</div>
+<div class="w"><b>Backing:</b> Documentation ka max number production behaviour nahi hota. Isliye observed batch size (Lambda logs mein <code>records.length</code>) dekhna chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> B8. Partition key kya rakha? Ordering chahiye thi?</div>
+<div class="a"><b>Answer:</b> "Metrics ke liye per-key ordering zaroori nahi, to key high-cardinality ya random rakhna chahiye taaki shards evenly load lein. Page/widget jaisi low-cardinality key hot shard banati." (🟡 design reasoning)</div>
+<div class="w"><b>Backing:</b> Partition key ka kaam distribution. Ordering chahiye tabhi key meaningful (e.g. benchId). Yahan sum/count/percentile aggregation order-independent hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> B9. Duplicates aur retries se metrics double count ho sakte hain?</div>
+<div class="a"><b>Answer:</b> "Haan, Kinesis at-least-once hai. Lambda fail ho aur batch retry ho, to kuch datapoints dobara jaa sakte hain. Operational metrics ke liye small overcount acceptable hai. Strict accuracy chahiye to event-id based dedupe (e.g. DynamoDB) lagana padta, jo cost aur latency add karta."</div>
+<div class="w"><b>Backing:</b> Exactly-once ka cost hota hai. Business billing data ke liye dedupe zaroori, dashboards ke liye "good enough". Retry window chhota (max retries, bisect) rakhna overcount kam karta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> B10. Ek malformed ya poison record aaye to?</div>
+<div class="a"><b>Answer:</b> "Per-record try/catch: bad record count karke skip, baaki process. Agar batch level par bar-bar fail ho to bisect-on-error aur max retry, phir on-failure destination (DLQ). Poison record shard ko block nahi karta."</div>
+<div class="w"><b>Backing:</b> Stream consumers mein sabse khatarnak pattern "infinite retry on bad record" hai. MaximumRecordAge aur MaximumRetryAttempts set karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> B11. CloudWatch PutMetricData throttle kare to?</div>
+<div class="a"><b>Answer:</b> "Pehle call count kam karo: 1,000 MetricDatum per call batch karte hain, aur same dimension+timestamp wale datapoints ko StatisticSet mein aggregate kar sakte hain. Phir bhi throttle ho to exponential backoff with jitter, aur Lambda exception se Kinesis retry (data stream pe safe)."</div>
+<div class="w"><b>Backing:</b> PutMetricData par per-region API rate limits hain. Aggregation (Sum/Min/Max/SampleCount) 1,000 raw datapoints ko 1 datum bana deta hai. (🟡 aggregation implementation detail apne code se confirm karo.)</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> B12. $204.86 ka breakdown aur 10x scale par cost?</div>
+<div class="a"><b>Answer:</b> "Kinesis $87.57, Lambda $12.53, CloudWatch metrics $104.76 (IMR discounts ke baad). Sabse bada hissa CloudWatch metrics ka hai, jo data volume se nahi, unique metric series ki ginti se badhta hai. 10x TPS par Kinesis shards linear badhenge, Lambda sublinear (bade batches), aur CloudWatch series sirf tab badhengi jab dimensions badhein."</div>
+<div class="w"><b>Backing:</b> Cost drivers: Kinesis = shards + PUT units, Lambda = invocations × duration, CloudWatch = unique metric series. Isliye "cardinality hi cost hai".</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> B13. Dimensions kaise decide kiye? Customer ID dimension kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Har unique dimension combination ek alag billable metric hai. Customer ID dimension banate to lakhon series aur bill kai guna. Low-cardinality dimensions rakhe (page, widget, use case, marketplace, flavour, version bucket). High-cardinality identifiers logs mein."</div>
+<div class="w"><b>Backing:</b> Metrics = aggregates, logs/traces = individual events. Per-customer debugging ke liye logs (CloudWatch Logs Insights).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> B14. High-resolution (1-second) metrics kyun?</div>
+<div class="a"><b>Answer:</b> "Taaki alarms jaldi evaluate ho sakein (10/30 second period tak) aur short spikes chhupen nahi. Trade-off: 1-second data sirf kuch ghante (3 hours) retain hota hai, phir 1-minute par aggregate ho jata hai."</div>
+<div class="w"><b>Backing:</b> Agar sirf 1-minute dashboards chahiye to standard resolution kaafi hota. High-res tab jab alarm latency matter kare.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> B15. Is project mein sabse badi difficulties kya thi?</div>
+<div class="a"><b>Answer:</b> "Chaar: (1) 6 options ke beech cost/SLA balance, (2) Lambda payload limit vs batch size, (3) metric dimension cardinality, (4) Web aur Native clients ka consistent schema aur unreliable delivery (tab close, flaky mobile network)."</div>
+<div class="w"><b>Backing:</b> Client-side metrics lossy hote hain. Isliye ye operational telemetry ke liye hai, billing ke liye nahi. sendBeacon jaisi mechanisms tab close par help karti hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> B16. Pipeline ko khud monitor kaise karte ho?</div>
+<div class="a"><b>Answer:</b> "Kinesis IteratorAge (consumer kitna peeche hai), Lambda errors/throttles/duration, DLQ depth, PutMetricData failures, aur ek synthetic heartbeat metric jiska end-to-end delay hum measure karte hain. Heartbeat gayab ho to pipeline toot gayi."</div>
+<div class="w"><b>Backing:</b> "Monitoring ko monitor karna" SDE-2 level soch hai. Heartbeat alarm tab bhi pakadta hai jab sab components 'healthy' dikh rahe hon par data nahi aa raha (silent failure).</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> B17. 10x scale (10,000 TPS) par kya badalta?</div>
+<div class="a"><b>Answer:</b> "Shards ~10x ya on-demand mode, Lambda parallelization factor, aur sabse important: Lambda mein per-minute aggregation taaki CloudWatch calls raw event count ke proportional na rahein. Dusra option EMF ya time-series store (jaise Timestream) agar series count badhe."</div>
+<div class="w"><b>Backing:</b> Bottleneck hamesha last stage hota hai; yahan CloudWatch API aur series count. Isliye aggregation sabse bada lever.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> B18. Public ingestion endpoint par abuse/security kaise handle hoga?</div>
+<div class="a"><b>Answer:</b> "Schema validation (unknown/oversized fields reject), payload size limit, rate limiting aur per-client throttling at the ingestion edge, aur Lambda mein dimensions ko allow-list se validate (taaki attacker nayi dimension values se metric cardinality aur cost na phulaye)."</div>
+<div class="w"><b>Backing:</b> Cardinality explosion ek cost-attack vector hai. Client-controlled strings ko dimension mein bina allow-list ke kabhi mat daalo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> B19. Alternatives jo consider kiye: Firehose, EMF, log metric filters?</div>
+<div class="a"><b>Answer:</b> "Log-based metric filters aur EMF dono logs ke through jaate hain, to latency aur volume cost zyada. Firehose buffering 60s+ aur direct CloudWatch metrics nahi deta. Kinesis+Lambda ne custom aggregation aur dimension control diya."</div>
+<div class="w"><b>Backing:</b> Har option ka constraint: buffering interval, per-event cost, control. (🟡 ye comparison design doc ke 6 options ka extension hai; apni doc ke hisaab se bolo.)</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> B20. Design doc review mein kya pushback aaya aur kaise handle kiya?</div>
+<div class="a"><b>Answer:</b> "Typical pushback: 'SQS simple hai, Kinesis kyun?' aur 'cost'. Maine comparison table (cost, SLA, batch size, mobile) se answer kiya. Decision data se hua, opinion se nahi, isliye review jaldi close hui." (Apni real review comments se replace karo.)</div>
+<div class="w"><b>Backing:</b> Options table "pehle se sawaal ka jawab" hota hai. Tum disagreements ko data se resolve karte ho.</div></div>
+<hr>
+<h2 id="secC">C. SIS Far East (FE) region expansion</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara. Java code snippets Deep Dive mein 🟡 representative hain.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C1. FE client kyun chahiye tha? Kya problem thi?</div>
+<div class="a"><b>Answer:</b> "Australia aur Singapore ki notifications NA endpoint (us-east-1) par jaati thi. 3 problems: ~450 ms latency, data residency compliance, aur ek cross-ocean path par reliability dependency. FE client (us-west-2) lagane se FE latency ~180 ms hui, yaani ~60% kam."</div>
+<div class="w"><b>Backing:</b> Data-localized service ka matlab hai customer ka data apne region mein process ho. NA par bhejna requirement ke khilaf tha, sirf slow nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> C2. Factory pattern kyun? Har aggregator mein if/else kyun nahi?</div>
+<div class="a"><b>Answer:</b> "4 channels (Email, SMS, Push, WhatsApp) ko same routing chahiye. If/else 4 jagah copy hota, aur naya region add karte waqt kisi jagah miss hone ka risk. Factory mein routing ek jagah hai, unit-testable hai, aur config se marketplace lists aati hain."</div>
+<div class="w"><b>Backing:</b> DRY + single responsibility. Naya region = factory + config change, aggregators untouched. Open/Closed principle ka practical example.</div>
+<div class="t"><b>Follow-up:</b> "Isse zyada simple Map&lt;marketplace, client&gt; nahi chalta?" → Chalta, aur actually simpler hota. Humne priority-order (FE → EU → NA default) aur list-based config rakhi, jisme default fallthrough ek feature hai. Map sirf tab behtar jab har marketplace explicitly listed ho.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C3. Guice <code>@Named</code> aur singleton kyun?</div>
+<div class="a"><b>Answer:</b> "Teeno clients ek hi class ke instances hain, bas endpoint alag. Guice mein same type ke multiple bindings ko <code>@Named</code> se alag karte hain. Singleton isliye ki client ke andar HTTP connection pool hai; har request pe naya banate to connections leak aur latency badhti. Client thread-safe hai."</div>
+<div class="w"><b>Backing:</b> DI ka dusra fayda: test mein mock inject karke 'FE marketplace par FE client call hua' assert. Constructor injection + <code>Preconditions.checkNotNull</code> = misconfiguration par startup fail (fail-fast).</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> C4. SISAdapter sach mein Adapter pattern hai ya Facade?</div>
+<div class="a"><b>Answer:</b> "Strictly bolein to ye adapter aur thin facade ka mix hai. Adapter isliye ki 4 alag aggregator payload shapes ko SIS client ke ek uniform interface mein badalta hai. Facade element ye ki client lookup aur error/metrics mapping bhi chhupata hai. Naam se zyada kaam ka reason important hai: duplication hatana."</div>
+<div class="w"><b>Backing:</b> Pattern ke naam par bahas mein mat phaso; intent batao. Interviewer dekhta hai ki tumne patterns ko cargo-cult nahi kiya.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C5. Routing order FE → EU → NA aur default NA kyun?</div>
+<div class="a"><b>Answer:</b> "FE sabse naya aur specific hai, to pehle check. EU (IN/AMET) doosra. Default NA isliye ki jo marketplace kisi list mein nahi, wo purane behaviour par rahe. Isse backward compatibility 100% rehti hai."</div>
+<div class="w"><b>Backing:</b> Safe default = existing behaviour. Downside: silent mis-routing (Singapore incident). Isliye fallback par metric lagana.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> C6. HashSet O(1) lookup se kya fark padta hai? Premature optimization nahi?</div>
+<div class="a"><b>Answer:</b> "Honestly list chhoti hai, to performance gain negligible. Fayda correctness aur clarity: set semantics (duplicates nahi), immutable set thread-safe, aur <code>contains</code> intent clear. High-QPS path par har notification par lookup hota hai, to O(n) list scan avoid karna free hai."</div>
+<div class="w"><b>Backing:</b> Trade-offs ko over-claim mat karo. "Cost nahi, aur intent clear" achha reason hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> C7. Singapore wala production issue: kya hua, root cause, prevention?</div>
+<div class="a"><b>Answer:</b> "Deployment ke baad monitoring mein Singapore marketplace ka traffic NA par ja raha tha. Root cause: Singapore ke IDs <code>FE_MARKETPLACE_ID_LIST</code> mein the hi nahi, to factory ne default NA return kiya. Fix: IDs sabhi environments mein add kiye (Beta/Gamma/Prod ke IDs alag hain), parameterized regression test har FE marketplace par, aur routing metrics dashboard jo per-region count dikhata hai."</div>
+<div class="w"><b>Backing:</b> 5 whys: default NA → ID kisi list mein nahi → Singapore config miss → requirement mein 'Australia aur Singapore' tha par sirf Australia cover hua → test ek hi ID check karta tha. <b>Process change:</b> fallback-hit counter, parameterized tests.</div>
+<div class="t"><b>Follow-up:</b> "Customer impact kya tha?" → Notifications deliver hui (NA ne bhi serve kiya), par higher latency aur residency violation. Isliye 'zero incidents' ka claim careful bolo: "iske baad koi incident nahi".</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C8. Zero downtime aur backward compatibility kaise ensure kiya?</div>
+<div class="a"><b>Answer:</b> "Change additive tha: naya client aur naya list. NA/EU ka code path touch nahi hua, aur default NA. Regression suite NA/EU behaviour check karta tha. Beta mein real SIS endpoints se integration test, phir staged rollout aur dashboards par dekha."</div>
+<div class="w"><b>Backing:</b> Rollback plan: FE list empty kar do (config), traffic automatic NA par wapas. Config-driven design se rollback = config revert.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> C9. Brazil Config ke hierarchical overrides kaise use kiye? Risk kya hai?</div>
+<div class="a"><b>Answer:</b> "Wildcard defaults + environment-specific overrides: Beta dev marketplace IDs, Prod prod IDs. Risk: galat environment mein sahi ID paste ho jana, ya override miss ho jana. Mitigation: per-environment diff review aur tests jo environment-wise lists validate karte hain."</div>
+<div class="w"><b>Backing:</b> Config bugs = code bugs. Config ko bhi review aur test chahiye. Singapore incident config bug tha.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> C10. 95%+ coverage ka matlab kya? Kya sirf number se confidence aata hai?</div>
+<div class="a"><b>Answer:</b> "Coverage new code par thi. Real confidence in cheezon se: 3 routing paths × 4 channels ke tests, null/blank marketplace edge cases, regression suite, aur Beta mein integration test. Coverage ek floor hai, quality ka proof nahi."</div>
+<div class="w"><b>Backing:</b> Singapore bug bhi coverage ke bawajood hua, kyunki test ek ID check karta tha. Isliye parameterized tests aur 'behaviour per input class'.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> C11. 450 → 180 ms kaise measure kiya? Kaunsa percentile?</div>
+<div class="a"><b>Answer:</b> "Per-region latency <code>ServiceMetric</code> se, FE marketplace traffic ke liye before vs after. Gain mostly network RTT se: trans-Pacific hop hatna. Percentile aur window apne dashboard se confirm karke bolo (p50/p90 aur kitne din)."</div>
+<div class="w"><b>Backing:</b> Latency improvement attribute karo: kaun sa hissa network, kaun sa service. RTT hi dominant tha, to 60% kami plausible hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C12. Data residency kaise guarantee hoti hai? Kya routing kaafi hai?</div>
+<div class="a"><b>Answer:</b> "Routing pehla step hai: FE marketplaces ke requests FE SIS endpoint (us-west-2) par. Poori guarantee ke liye downstream storage/logging bhi region mein hone chahiye aur kuch failover cross-region na ho. Mera scope routing layer tha; baaki SIS FE deployment ki zimmedari."</div>
+<div class="w"><b>Backing:</b> Boundary clear rakho: apna scope kya, kya assume. Compliance mein 'sirf routing' kabhi complete nahi hota.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> C13. FE client fail ho jaye to NA par fallback karoge?</div>
+<div class="a"><b>Answer:</b> "Residency requirement ke hisaab se nahi: FE data ko NA par fallback karna compliance violate karta. Isliye FE ke liye circuit breaker + retry with backoff + queue/DLQ, aur availability alarm. Fallback tab jab policy allow kare."</div>
+<div class="w"><b>Backing:</b> Availability vs compliance conflict: yahan compliance jeeta. Ye ek achha trade-off story hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> C14. 10M se 50M+ notifications/day par kya hoga?</div>
+<div class="a"><b>Answer:</b> "Factory stateless hai, to horizontal scaling seedha. Bottleneck downstream SIS aur client connection pools: pool size, timeouts, aur backpressure. Retry storm se bachne ke liye jitter, aur per-channel rate limits."</div>
+<div class="w"><b>Backing:</b> 50M/day ≈ 580/sec average, peak 5–10x ≈ 3–6k/sec. Ye math ready rakho.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> C15. Retry se duplicate notifications ka risk?</div>
+<div class="a"><b>Answer:</b> "Haan, agar timeout ke baad retry ho aur pehla call actually succeed hua ho. Mitigation: idempotency key per notification (SIS side dedupe) aur sirf idempotent ya safe-to-retry errors par retry. (Apne SIS contract se confirm karo.)"</div>
+<div class="w"><b>Backing:</b> Notifications mein duplicate nuisance hai, par payments mein dangerous. Retry policy ka nature use-case se decide hota hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> C16. Chautha region (jaise India) aaye to kitna kaam?</div>
+<div class="a"><b>Answer:</b> "Ideally config + ek client binding: naya endpoint, naya <code>@Named</code> client, marketplace list. Agar har region ke liye factory mein naya if-branch likhna pade, to design ko ek registry (region → client, marketplace → region) mein refactor karta."</div>
+<div class="w"><b>Backing:</b> Teen regions par if-chain theek hai; 5+ par registry. YAGNI vs scale: abhi refactor mat karo, par plan batao.</div></div>
+
+<hr>
+<h2 id="secD">D. INPay DUB → ZAZ migration</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Brief tumhara: 3 repos, 39 files, +706 lines.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D1. Multi-region kyun? Dublin kya kam pad raha tha?</div>
+<div class="a"><b>Answer:</b> "Goal parallel multi-region deployment enable karna tha: ek region ka issue poori service ko na girae (fault isolation/availability), aur Europe ke customers ko paas ke region se serve karna (latency). Ye DUB band karke ZAZ move karna nahi tha."</div>
+<div class="w"><b>Backing:</b> Single-region = single failure domain. Multi-region ka cost: dependency availability, config drift, operational complexity. (Business reason ke exact trigger apne context se confirm karo.)</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> D2. Deployment groups kyun? Separate stages kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Separate stages se pipeline lambi aur sequential hoti, aur har stage duplicate. Deployment groups mein ek stage ke andar DUB aur ZAZ parallel deploy hote hain. Pipeline definition chhoti rehti, rollout time kam, aur regions independent."</div>
+<div class="w"><b>Backing:</b> Trade-off: parallel deploy mein ek region fail hone par doosra deploy ho chuka hota hai; isliye Alpha mein hi parallel, higher stages DUB-only.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D3. Staged rollout (Alpha pehle) ka reason aur rollback plan?</div>
+<div class="a"><b>Answer:</b> "ZAZ naya region hai aur dependencies unknown: pehle Alpha mein validate. Higher stages DUB-only rahe, ZAZ ka expansion alag controlled step. Rollback: ZAZ ko deployment group se hata do, DUB par koi asar nahi."</div>
+<div class="w"><b>Backing:</b> Blast radius control. Isolation hi rollback ko aasan banata hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> D4. SuperStar cross-region fallback ke risk kya hain?</div>
+<div class="a"><b>Answer:</b> "Teen: latency (cross-region hop), coupling (ZAZ ki availability ab DUB par depend karti hai KeyMaster/PCE/Rewards ke liye, to true isolation nahi), aur data/compliance (kya cross-region call allowed hai). Isliye ye temporary bridge hai; dependencies ZAZ mein aate hi fallback hatao."</div>
+<div class="w"><b>Backing:</b> Honest framing: 'multi-region' tab hota hai jab dependencies bhi regional hon. Abhi hum partial isolation par hain; ek DUB outage ZAZ ko degrade karega.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D5. <code>SERVICE_INTEGRATION_ENABLED</code> flag ka design?</div>
+<div class="a"><b>Answer:</b> "Per-integration, region-aware boolean: jahan service unavailable, wahan integration disable aur code graceful degrade (crash nahi). Isse same artifact har region mein chal sakta hai, sirf config alag."</div>
+<div class="w"><b>Backing:</b> Build once, configure per region. Code mein <code>if region == ZAZ</code> hardcode karne se behtar.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> D6. Weblab validation script: kya problem thi aur risk?</div>
+<div class="a"><b>Answer:</b> "Container start nahi ho raha tha: <code>901ValidateRodbDownloaded</code> Weblab RODB dhundh raha tha jo ZAZ mein exist nahi karta. Maine override script likhi jo ZAZ detect karke validation skip karti hai. Risk: ZAZ mein experiments (weblab) default treatment par chalte hain; isliye doosre regions se behaviour differ kar sakta hai."</div>
+<div class="w"><b>Backing:</b> 'Skip' ek explicit, region-scoped decision hai, global bypass nahi. Document karo ki ZAZ mein weblab off hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> D7. Health check timeouts: debug kaise kiya?</div>
+<div class="a"><b>Answer:</b> "ECS tasks restart ho rahe the. Variables isolate kiye: temporarily <code>exit 0</code> health check lagaya; service start ho gayi, to problem startup time thi (SuperStar mesh init). Parameters tune kiye: <code>startPeriod 180s</code>, interval 30s, retries 3."</div>
+<div class="w"><b>Backing:</b> Health check relax karna debugging tool hai, fix nahi. Observed startup time se tune karo, guess se nahi. Zyada startPeriod ka cost: bad deploy detect karne mein deri.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D8. KeyMaster ZAZ mein nahi tha: kya kiya aur security concern?</div>
+<div class="a"><b>Answer:</b> "KeyMaster daemon container ZAZ deployment se conditionally exclude kiya, aur jahan keys chahiye wahan SuperStar ke through DUB. Security concern: keys cross-region fetch ho rahi hain; isliye TLS/mesh auth aur least-privilege access, aur ye temporary."</div>
+<div class="w"><b>Backing:</b> Secrets ka cross-region movement audit mein flag hota hai. Long-term fix: regional KeyMaster availability.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D9. 39 files kyun badli? Hardcoded region assumptions kaise dhundhe?</div>
+<div class="a"><b>Answer:</b> "Log region, account IDs, AZ lists, realm, metric namespaces sab DUB-specific the. Maine repo mein region literals ki list banayi (grep + code review), phir sabko ek region-config object mein laya. Common CDK constructs mein fix isliye ki 3 repos share karte hain."</div>
+<div class="w"><b>Backing:</b> Multi-region migration ka sabse bada kaam 'hidden single-region assumption' dhundhna hota hai. Ek checklist banao: endpoints, accounts, log/metric regions, IAM ARNs, certificates, quotas.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D10. CSRF secrets aur Lambda Python 3.7 → 3.11 upgrade kyun?</div>
+<div class="a"><b>Answer:</b> "CSRF secrets region-specific accounts mein hone chahiye, to region-wise account maps. Rotation Lambda ka Python 3.7 deprecated tha (security patches nahi), to 3.11 par upgrade; new region deploy ke saath hi kiya taaki deprecated runtime naye region mein na jaaye."</div>
+<div class="w"><b>Backing:</b> Naye region mein purana tech debt copy mat karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> D11. "Latency 30–40% kam": kaise measure kiya? (trap)</div>
+<div class="a"><b>Answer:</b> Jo number measure kar sako wahi bolo: "Region ke paas serve hone se p50/p90 latency mein [X]% kami dikhi, [window] mein [dashboard] se." Agar measure nahi kiya, to bolo ki ye expected improvement hai aur SIS FE (450→180 ms) ek verified example hai.</div>
+<div class="w"><b>Backing:</b> Resume ke is number ka source brief mein nahi tha. Isliye prepared raho ya resume line soften karo ("improved latency for regional customers").</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> D12. Ek region fail ho to traffic kaise shift hoga?</div>
+<div class="a"><b>Answer:</b> "Mera scope infra aur deployment enablement tha. Traffic shifting DNS/health-check based (latency ya failover routing) ka next step hai, aur higher stages ke ZAZ expansion ke baad enable hoga. Design mein services stateless hain, to failover state migration nahi maangta." (Apne real traffic-routing ownership ke hisaab se adjust karo.)</div>
+<div class="w"><b>Backing:</b> Scope clearly bolo: kya tumne kiya, kya next phase. Overclaim = pakda jaoge.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> D13. 3 repositories mein changes ka coordination aur merge/deploy order?</div>
+<div class="a"><b>Answer:</b> "Pehle shared CDK common constructs (region support add, backward compatible), phir service repo (region-aware config/pipeline), phir third repo. Har change backward compatible rakha taaki order mein ek gadbad ho to DUB na toote."</div>
+<div class="w"><b>Backing:</b> Multi-repo changes mein compat rule: producer pehle, consumer baad mein; additive changes.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> D14. Config drift between regions kaise rokoge?</div>
+<div class="a"><b>Answer:</b> "Same artifact, per-region config via code (CDK) aur region constants ek jagah. Drift detect karne ke liye infra-as-code diff aur alarms/dashboards per region same templates se generate."</div>
+<div class="w"><b>Backing:</b> Click-ops banned; sab IaC mein. Template-generated dashboards 'ek region mein alarm hai, doosre mein nahi' bug rokte hain.</div></div>
+
+<hr>
+<h2 id="secE">E. Monitoring aur alarm tuning</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span> <span class="meta">Brief mein detail nahi thi. Apne real alarms aur numbers se replace karo.</span>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> E1. 60–70% false positives kam hue: kaise measure kiya?</div>
+<div class="a"><b>Answer:</b> "30 din ki alarm history se actionable vs noise classify kiya (action liya gaya ya auto-recover), top offenders tune kiye, aur 2–4 hafte baad wahi report: noisy firings ki count pehle vs baad mein."</div>
+<div class="w"><b>Backing:</b> Metric: false-positive rate = non-actionable firings / total firings, ya pages per week. Before/after same window length par.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> E2. M-of-N datapoints kab? Kya risk hai?</div>
+<div class="a"><b>Answer:</b> "Single spike par fire hone wale alarms ke liye 3-of-5 jaise settings. Risk: detection delay. Isliye severe symptoms (5xx rate bahut high) par kam smoothing, aur warning-level par zyada."</div>
+<div class="w"><b>Backing:</b> Precision vs recall trade-off. Har alarm ka 'time to detect' target likh ke smoothing choose karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> E3. Low traffic mein error-rate alarm kaise handle?</div>
+<div class="a"><b>Answer:</b> "Metric math se minimum-traffic guard: error rate alarm tabhi jab requests &gt; threshold. Warna 1 request mein 1 error = 100% error rate aur false page."</div>
+<div class="w"><b>Backing:</b> Percent metrics low-volume par misleading hote hain. Absolute count aur rate dono dekho.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> E4. Tuning ke baad real incident miss na ho, ye kaise ensure kiya?</div>
+<div class="a"><b>Answer:</b> "Past incidents par backtest: naye thresholds un incidents par fire hote ya nahi. Aur canary/synthetic checks alag layer hain jo user-visible failure pakadte hain, chahe internal alarm quiet ho."</div>
+<div class="w"><b>Backing:</b> Sirf noise kam karna kaafi nahi; recall maintain karna zaroori. Backtest aur synthetic monitoring dono.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> E5. Page kis par karte ho: symptom ya cause?</div>
+<div class="a"><b>Answer:</b> "Symptom par (customer-facing error rate/latency, canary fail). Cause-level signals (CPU, downstream timeouts) dashboard ya ticket par, page nahi. Composite alarm se symptom + cause ek hi page mein."</div>
+<div class="w"><b>Backing:</b> Google SRE principle: symptom-based alerting. CPU 80% har baar problem nahi hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> E6. <code>treatMissingData</code> ka effect?</div>
+<div class="a"><b>Answer:</b> "Idle service ya batch jobs mein data points nahi hote; <code>missing</code> ko breaching maanne se false alarm. Isliye NOT_BREACHING ya IGNORE. Canary alarm mein IGNORE kyunki run ke beech gaps normal hain (3 ghante ke beech)."</div>
+<div class="w"><b>Backing:</b> Opposite risk: agar metric emitter hi toot gaya to missing-data ignore karne se alarm chup. Isliye heartbeat alarm alag se.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> E7. SLO aur burn-rate alerts ke baare mein kya jaante ho?</div>
+<div class="a"><b>Answer:</b> "SLO = target (e.g. 99.9% success). Error budget = 0.1%. Burn-rate alert tab jab budget tezi se khatam ho raha ho (fast burn: short window high threshold; slow burn: long window low threshold). Isse threshold-based noise kam hota hai. Mere kaam mein abhi threshold+composite tak tha; burn-rate next step hota."</div>
+<div class="w"><b>Backing:</b> Aspirational answer; honest rakho ki implement nahi kiya to bolo.</div></div>
+<hr>
+<h2 id="secF">F. GREF AZA Plugin: architecture aur agents</h2>
+<span class="badge real">✅ REAL</span> <span class="badge team">📘 TEAM-STUDIED (WebSocket/infra)</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F1. System ka architecture 2 minute mein samjhaiye.</div>
+<div class="a"><b>Answer:</b> "Employee AZA ya Slack se message bhejta hai. WebSocket API Gateway (ya Slack ke liye SQS) se Context Mode Lambda trigger hota hai. Lambda PhoneTool se profile aur DynamoDB se history laata hai, AppConfig se per-user feature flags aur tool registry. Phir ek Haiku-based orchestrator 23+ specialist agents ya RAG tool mein route karta hai. RAG speculative parallel chalta hai. Ticket banne se pehle code-level gates. Response stream hota hai aur message DynamoDB mein persist."</div>
+<div class="w"><b>Backing:</b> Diagram: Deep Dive Fig 6.1. Is jawab mein 5 keywords zaroor: WebSocket, per-user flags, orchestrator + specialists, speculative RAG, deterministic gates.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> F2. Lambda kyun? ECS/Fargate kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Chat traffic bursty hai, aur Lambda pay-per-use, simple deploy aur auto-scale deta hai. Cost: 15-minute cap (isliye lambe tests Fargate par gaye), cold start, aur container-reuse mein module-level state ka dhyan. Hamare request ek turn ke hain (seconds), to fit hai."</div>
+<div class="w"><b>Backing:</b> Persistent connections (WebSocket) API Gateway handle karta hai, Lambda stateless. Agar long-running streaming ya heavy in-memory model chahiye hota to Fargate/ECS.</div>
+<div class="t"><b>Follow-up:</b> "Cold start kitna?" → Python Lambda 2 GB memory, heavy imports ke saath cold start noticeable (~seconds); mitigation: lean packaging, numpy strip, provisioned concurrency option. (Apna measured number bolo.)</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F3. WebSocket kyun, REST nahi? Slack ka kya?</div>
+<div class="a"><b>Answer:</b> "LLM answers lambe hote hain; REST mein timeout aur 'dead' feel. WebSocket se tokens stream hote hain aur buttons metadata event se aate hain. Slack mein streaming/buttons nahi: wahan response SQS ke through downstream renderer ko jaata hai."</div>
+<div class="w"><b>Backing:</b> Channel strategy pattern: <code>supports_streaming()</code>, <code>deliver_response</code>. Alag delivery per surface, same core pipeline. HTTP 410 = connection gone, handle karna padta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> F4. Multi-agent kyun? Ek bada prompt kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Har issue type ke alag fields, rules aur CTIs hain. Ek bada prompt context bhi badhata hai aur instructions ek-doosre se conflict karte hain. Specialist agents focused prompts, limited tools aur independent tests dete hain. Cost: routing mistakes ek naya failure mode, aur orchestrator ka extra LLM hop."</div>
+<div class="w"><b>Backing:</b> Isliye disambiguation guidance (storage vs locker, signage vs lighting) aur routing_hints; aur eval mein routing-focused cases.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> F5. Orchestrator mein Haiku jaisa chhota model kyun?</div>
+<div class="a"><b>Answer:</b> "Routing ek classification-jaisa task hai jo latency-sensitive hai (har turn par chalta hai). Chhota model fast aur sasta. Complex reasoning specialist agents ya answer step mein. Query rewrite jaise simple kaam ke liye aur chhota (Nova Micro)."</div>
+<div class="w"><b>Backing:</b> Model-per-task. Risk: chhota model complex multi-intent mein galat route; mitigation: clear tool descriptions, disambiguation, eval.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F6. Strands agent loop aur 'agent as tool' pattern samjhao.</div>
+<div class="a"><b>Answer:</b> "Strands ReAct loop chalata hai: LLM reason karta hai, tool call karta hai, result dekhta hai, repeat. Specialist agents orchestrator ke liye tools hain. Factory se 25 agents ek generic function (<code>_agent_tool_impl</code>) share karte hain, aur har ka <code>__name__</code> agent id set hota hai taaki LLM ko alag tool names dikhein."</div>
+<div class="w"><b>Backing:</b> <code>__name__</code> set karna <code>@tool</code> wrap se pehle zaroori, warna sab ek naam se register hoke overwrite. Ye ek real gotcha hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> F7. Speculative RAG: waste hone par cost kya?</div>
+<div class="a"><b>Answer:</b> "RAG orchestrator ke saath parallel chalta hai, to jab LLM kisi ticket agent ko route kare tab RAG compute waste. Latency ke liye cost chuna. Gate (commute classification) se kuch cases mein skip. Mitigation: chunks ticket agents ke prompt mein 'self-help first' ke liye bhi use hote hain, to poora waste nahi."</div>
+<div class="w"><b>Backing:</b> Waiters ko release karna zaroori: skip par bhi <code>rag_retrieval_ready.set()</code>, warna specialist 8s timeout tak atke. Timeout par empty list return (ticket block nahi).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F8. Do conversation stores kyun (DynamoDB aur Strands S3)?</div>
+<div class="a"><b>Answer:</b> "DynamoDB product history (UI, citations, persistence). Strands session LLM ke agent state/messages ke liye. Dono ka purpose alag, par diverge ho sakte hain. Isliye reconciliation metric: DDB message count vs Strands count, conversation id hashed property ke roop mein (dimension nahi)."</div>
+<div class="w"><b>Backing:</b> Dual-write consistency problem ka monitoring-based mitigation. Ideal: single source of truth; yahan framework constraint.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> F9. <code>session_context</code> global singleton: thread-safety?</div>
+<div class="a"><b>Answer:</b> "Ye module-level mutable singleton hai jise 5-worker ThreadPool, asyncio loop aur Strands callbacks use karte hain. Coordination ad-hoc events/futures se. Risk: races aur stale reads. Mitigation: naye code mein explicit parameter pass karna (jaise Slack action items fix), aur tests mein <code>session=</code> param use karna, singleton patch karna nahi."</div>
+<div class="w"><b>Backing:</b> Lambda mein ek time par ek request per container, to cross-request leak nahi (reset har turn). Par ek request ke andar threads ke beech races ho sakte hain. Long-term: request-scoped context object.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F10. <code>is_response_generated</code> latch kya karta hai?</div>
+<div class="a"><b>Answer:</b> "Idempotency latch: ek request mein sirf ek response deliver ho. Orchestrator ya child, jo pehle pahunche. Multi-intent guard bhi hai. Baaki calls no-op. Outer safety-net <code>generate_response</code> call is liye hai ki orchestrator khud answer de to bhi delivery ho jaye."</div>
+<div class="w"><b>Backing:</b> Race condition ka simple solution flag, par thread-safe hona chahiye (check-and-set). Ye agar atomic nahi to double delivery possible; threading lock ya single-thread delivery se.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F11. Error handling ki philosophy?</div>
+<div class="a"><b>Answer:</b> "User ko kabhi silence mat do, par jhooti success bhi nahi. Phase 1 (channel init) fail: re-raise, kyunki user tak pahunchne ka raasta nahi. Phase 2 fail: friendly error deliver aur 200 return. Uske upar fallback RAG aur throttle par fallback model. 4 layers."</div>
+<div class="w"><b>Backing:</b> Consistency counters (G15 reconciliation) try/except mein: 'metrics must never break a turn'. Observability code business flow ko kabhi nahi todta.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> F12. Naya tool add kiya par kuch nahi ho raha. Kahan dekhoge?</div>
+<div class="a"><b>Answer:</b> "Silent failure chain: <code>toolConfig.ts</code> mein entry nahi → AppConfig mein key nahi → registry mein key nahi → orchestrator ke <code>_get_filtered_tools</code> ne tool skip kiya → LLM ko dikhta hi nahi. Pehle log 'Orchestrator filtered tools (N)' dekho, phir user ke flag (<code>enable&lt;Tool&gt;</code>), phir config."</div>
+<div class="w"><b>Backing:</b> Ye debugging checklist 30 second mein root cause deti hai. Fix: config consistency test aur CDK↔fallback JSON parity test.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> F13. Har turn par flags force-refresh: performance cost?</div>
+<div class="a"><b>Answer:</b> "AppConfig local extension (localhost:2772) cached hai, to network call har turn nahi. Cache clear + force_refresh isliye ki flag change turant dikhe aur per-user result sahi ho. Cost chhota; correctness (instant kill-switch) zyada important."</div>
+<div class="w"><b>Backing:</b> Trade-off: freshness vs latency. Agar latency issue ho to short TTL (30s) rakhte.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F14. ThreadPool aur asyncio ek saath: pitfalls?</div>
+<div class="a"><b>Answer:</b> "Handler <code>asyncio.run</code> se async plugin chalata hai; blocking kaam (orchestrator, RAG prefetch) <code>run_in_executor</code>/ThreadPool mein. Pitfalls: event loop block karna, thread-safety, aur thread mein exception swallow ho jana. Futures result par timeout aur exception propagate karna zaroori."</div>
+<div class="w"><b>Backing:</b> Python GIL: CPU-bound ke liye threads help nahi karte, par yahan I/O-bound (network, Bedrock) hai, to threads kaam karte hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> F15. Bedrock throttling kaise handle hoti hai?</div>
+<div class="a"><b>Answer:</b> "<code>throttlingexception</code> par ek retry <code>FALLBACK_MODEL</code> ke saath, session re-init ke baad. Agar phir bhi fail to error layer (friendly message). Long-term: quota increase, lower-stage par sasta model (Sonnet 4 for lower stages), aur prod Lambda concurrency cap taaki Bedrock quota na khaye."</div>
+<div class="w"><b>Backing:</b> Throttle storm se bachne ke liye concurrency limit ek protection hai (reserved concurrency). Retry mein jitter.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> F16. Latency kahan jaati hai aur kaise kam karoge?</div>
+<div class="a"><b>Answer:</b> "Main hops: Lambda init, PhoneTool call, flags/config, query rewrite, orchestrator LLM, specialist LLM, RAG. Optimizations jo hain: parallel fan-out, speculative RAG, chhota model for rewrite/routing, streaming (TTFT). Aage: caching profile, prompt caching, aur parallel PhoneTool + DDB."</div>
+<div class="w"><b>Backing:</b> Time-to-first-token user perception ke liye total latency se zyada important. Tracing (Langfuse/X-Ray) se per-hop breakdown.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> F17. Cost control: tokens aur models?</div>
+<div class="a"><b>Answer:</b> "Model-per-task (Haiku/Nova Micro for light, bigger for heavy), conditional prompt injection (sirf applicable branch), tool menu filter (kam tools = chhota prompt), aur per-tool call limits. Lower stages par sasta model."</div>
+<div class="w"><b>Backing:</b> Resolver se sirf ek branch inject karna prompt tokens bhi bachata hai (dual benefit: reliability + cost).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F18. Prompt injection aur safety kaise?</div>
+<div class="a"><b>Answer:</b> "Layers: Bedrock Guardrails (input/output filters, PII masking), tool gating (agent ko ticket tool diya hi nahi jab policy allow nahi), deterministic ticket gates, loop guard (ticket_created_cnt), aur FAST security tests (prompt injection prompts). LLM par bharosa nahi, capability ko limit karte hain."</div>
+<div class="w"><b>Backing:</b> Principle: assume model can be tricked, limit blast radius. Gate code mein hai, to jailbreak se bhi policy ke bahar ticket nahi banta.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F19. Context window aur lambi conversations?</div>
+<div class="a"><b>Answer:</b> "History DDB/Strands se aati hai. Lambi conversations ke liye truncation/summarization chahiye; ek issue yeh ki same conversation_id reuse karne se corrupt history Bedrock reject karwa deti hai (local testing mein). Production mein limits aur validation."</div>
+<div class="w"><b>Backing:</b> Context window bhar jaye to oldest turns summarise ya drop. Apni real handling (agar nahi kiya) to honest bolo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> F20. numpy wala <code>sys.modules["numpy"] = None</code> hack kya hai?</div>
+<div class="a"><b>Answer:</b> "numpy Lambda ZIP se strip hota hai (size ke liye), par runtime se partial numpy leak ho sakta hai, jisse openpyxl 'numpy has no attribute short' par crash. Isliye har import se pehle numpy ko None kar diya. Comment mein reason hai; ise 'cleanup' karna prod toda dega."</div>
+<div class="w"><b>Backing:</b> Packaging scars comments ke saath document karne chahiye. Lambda package size limits (250 MB unzipped) se aise tricks aate hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F21. Multi-intent queries kaise handle hote hain?</div>
+<div class="a"><b>Answer:</b> "State mein <code>is_multi_intent</code>; child agents ke response ko latch aur multi-intent guard control karte hain (child, non-orchestrator response skip ho sakta hai taaki orchestrator ek combined answer de). Cost: complexity; edge cases eval mein."</div>
+<div class="w"><b>Backing:</b> Multi-intent ek known weak area; honest rakho aur eval cases ka mention.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> F22. "Assistant ne galat team ko route kiya": debug steps?</div>
+<div class="a"><b>Answer:</b> "1) Conversation id se Langfuse trace/logs, 2) filtered tools line (kya tools available the), 3) user ka flag state (building/alias), 4) tool config description/routing_hints, 5) eval case likho jo fail reproduce kare, 6) disambiguation fix aur eval re-run."</div>
+<div class="w"><b>Backing:</b> Reproduce-first: bug ko test case banao, phir fix. Mis-routing aksar description overlap hota hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> F23. PII aur logging safety?</div>
+<div class="a"><b>Answer:</b> "Raw events log nahi karte, SigV4/presigned URLs credential-equivalent hain. Conversation id hashed. Log group par data-protection policy. Guardrail PII mask karta hai (par false positives dhyan: desk location MAC/IP samjha gaya tha, entity types hataye)."</div>
+<div class="w"><b>Backing:</b> Defence: minimal logging + masking + least privilege IAM. Debuggability aur privacy ka balance.</div></div>
+
+<hr>
+<h2 id="secG">G. Flows, deterministic policy, tool config</h2>
+<span class="badge real">✅ REAL</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> G1. Policy prompt mein kyun nahi, code mein kyun?</div>
+<div class="a"><b>Answer:</b> "LLM branches ko inconsistent choose karta hai. Jo decision ticket ko file ya block karta hai wo deterministic hona chahiye. Resolver se ek outcome nikalta hai; prompt mein sirf wahi branch inject hoti hai; aur ticket gate wahi resolver dobara chalata hai. Isse prompt regress ho to bhi policy ke bahar ticket nahi."</div>
+<div class="w"><b>Backing:</b> Test: resolver ke unit tests (fast, deterministic), prompts ke eval tests (LLM). Responsibility separation.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G2. Calendar flow mein 'NAMER' kyun, 'AMER' kyun nahi?</div>
+<div class="a"><b>Answer:</b> "AMER mein LATAM bhi hai, jo scope se bahar. Isliye <code>NAMER_ELIGIBLE_COUNTRY_CODES = {USA, CAN}</code>. Shortcut 'AMER' galat tickets deta."</div>
+<div class="w"><b>Backing:</b> Domain precision: region names marketing-level hote hain, policy country-level. Hamesha explicit allow-list.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G3. <code>withhold_ticket_tool</code>: tool hata dena prompt se strong kyun?</div>
+<div class="a"><b>Answer:</b> "Prompt mein 'ticket mat banao' bolne par model kabhi-kabhi phir bhi call kar sakta hai. Tool agent ko diya hi nahi to call possible hi nahi. Capability removal ek hard guarantee hai."</div>
+<div class="w"><b>Backing:</b> Least privilege principle LLM agents ke liye: sirf wahi tools jo is request ke liye allowed hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> G4. Prompt aur gate disagree kab kar sakte hain aur kaise roka?</div>
+<div class="a"><b>Answer:</b> "Jab dono alag data padhein (prompt profile building se, gate payload building se). Maine dono ko profile building se bandh diya; payload building sirf tab jab profile mein building hi na ho. Test: US payload + non-NAMER profile par ticket block."</div>
+<div class="w"><b>Backing:</b> 'Single source of truth' ka direct example. Contrast: AMER unlock mein payload building (site decides) kyunki use case alag.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G5. Seat&amp;Moves mein 'first match wins' table kyun? Order kyun important?</div>
+<div class="a"><b>Answer:</b> "Outcomes mutually exclusive hone chahiye. Contractor check sabse pehle (job level absent), phir L8+ (POC cases), phir L3-, warna PROCEED. Order galat ho to ek contractor L8+ jaisa treat ho sakta. Table se 6 outcomes ek lookup mein."</div>
+<div class="w"><b>Backing:</b> Decision table + tests har row ke liye (29/29 matrix). Explicit precedence document karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> G6. 'Kisi aur ki taraf se request' server-side kyun resolve nahi hui?</div>
+<div class="a"><b>Answer:</b> "Server sirf requester ka profile PhoneTool se load karta hai. Target alias ke liye extra lookup nahi hai. Naya lookup banate to API, latency aur failure modes. Isliye two layers: ticket gate requester par (hard block), aur prompt guidance us par jo user ne naam liya, existing context (level + manager chain) se."</div>
+<div class="w"><b>Backing:</b> Constraint ke saath design karo. Naya API call ki cost vs existing context reuse: second chuna.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G7. Demand/Allocation: out-of-scope cases orchestrator ko wapas kyun?</div>
+<div class="a"><b>Answer:</b> "Boundary fuzzy hai (move vs onboarding vs demand). Specialist guess karta to galat ticket. Handback explicit hai, aur routing hints mein carve-outs. Rule: ≥5 growing team yahin, &lt;5 move/onboarding, visitor seating kisi bhi count par yahin."</div>
+<div class="w"><b>Backing:</b> Ambiguity ko 'hand back' karna guess se behtar. Metrics se count kar sakte hain kitni baar handback hua.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G8. "Kaunsi seat free hai?" par ticket nahi aur decline nahi: kyun?</div>
+<div class="a"><b>Answer:</b> "AZA ke paas live occupancy data nahi. Decline karna system ko broken lagata, ticket galat. Teesra option: seedha jawab aur building FM team ki taraf point."</div>
+<div class="w"><b>Backing:</b> Product thinking: har 'no' ko useful pointer chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G9. Equipment move: routing decisions orchestrator mein kyun shift kiye?</div>
+<div class="a"><b>Answer:</b> "Reviewer ne point kiya ki IT-gear exclusion aur disposal routing decisions hain. Move assistant ke prompt tak pahunchne se pehle orchestrator routing decide kar chuka hota hai. Prompt mein re-litigate karna galat layer. Maine <code>routing_hints</code> mein shift kiya, prompt sirf intake tak trim kiya, tests ko 'routing lines prompt mein absent' assert karne ke liye badla."</div>
+<div class="w"><b>Backing:</b> Decision apne layer mein. Prompt mein pile karna asaan, par galat jagah. Review feedback ko design correction samjha.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G10. Business cards mein 'site decides vs person decides' ka matlab?</div>
+<div class="a"><b>Answer:</b> "Coupa accessory delivery location se jaati hai, to payload building. Business card person ke liye printed, to profile building. EMEA employee AMER building par request kare to use Coupa par nahi bhejna jise wo access nahi kar sakta. <code>resolve_profile_region</code> <code>UserProfile</code> leta hai, string nahi, taaki galat building pass karna type-level se rok jaye."</div>
+<div class="w"><b>Backing:</b> API design jo galat use ko mushkil banaye. Unlock tickets mein ulta (payload building) kyunki traveling employee jahan abhi hai wahi matter.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G11. Reusable layers (<code>profile_routing</code>, rules, value object, wiring) over-engineering nahi?</div>
+<div class="a"><b>Answer:</b> "Pehle business cards, phir seat/move: do callers ke baad primitives reuse hue. Policy file domain-specific rakhi (reusable nahi). Abstraction tabhi jab doosra caller aaya (YAGNI follow kiya)."</div>
+<div class="w"><b>Backing:</b> Rule of three ke aaspaas. Primitives pure (<code>resolve_</code>) vs service-reading (<code>get_</code>): naming convention intent batati hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G12. Tool config do jagah (CDK TS aur fallback JSON): risk aur mitigation?</div>
+<div class="a"><b>Answer:</b> "AppConfig fail ho to Lambda fallback JSON use karta hai. Risk: dono drift. Mitigation: CDK↔Lambda byte-parity test, aur local harness default CDK config compile karta hai. Fallback fail ho to RuntimeError."</div>
+<div class="w"><b>Backing:</b> Redundancy ka cost sync hai. Generate ek se doosra (build step) better ho sakta, par parity test practical tha.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G13. Tool description mein kya nahi likhna chahiye (reviewer rules)?</div>
+<div class="a"><b>Answer:</b> "Shared ticket workflow boilerplate (auto-appended) repeat nahi. Taxonomy sirf ek jagah (description ya routing_hints). Country checks code mein, trigger keywords list nahi (LLM infer kare), Taskei ke exact options 'do not invent others' ke saath."</div>
+<div class="w"><b>Backing:</b> Duplicate text drift karta hai aur tokens khata hai. Single home for each rule.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G14. Elevator flow mein 'trapped?' pehle kyun?</div>
+<div class="a"><b>Answer:</b> "Safety pehle, paperwork baad mein. Trapped person se floor number nahi poochte; seedha EHS emergency. Baaki cases mein details collect aur ticket."</div>
+<div class="w"><b>Backing:</b> Conversation ordering ek product/safety decision hai, prompt detail nahi. Test: trapped case mein no ticket + EHS path.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G15. Pest control mein 'first-match-wins' aur food-area rule?</div>
+<div class="a"><b>Answer:</b> "Cafeteria ki makkhi Insects nahi, Kitchen/Food Pests hai. Rule explicit: food-area location pest type par jeetti hai. Keyword list ek jagah (examples), rule use reference karta hai (DRY). Outdoor mein floor optional; threatening wildlife par EHS safety note."</div>
+<div class="w"><b>Backing:</b> Classification ambiguity ko precedence rules se resolve. Wrong CTI = wrong team ko ticket.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G16. Naya agent banate ho ya existing mein add (IAQ on HVAC, alarms on door)?</div>
+<div class="a"><b>Answer:</b> "Close-cousin intent ho to existing agent mein add: agent surface chhota, routing confusion kam, existing flag reuse. Naya agent tab jab workflow lamba/alag ho (calendar change). Decision criteria: workflow length, fields, routing overlap."</div>
+<div class="w"><b>Backing:</b> Har naya agent routing aur eval ka bojh badhata hai. Reuse before create.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> G17. Naya flow end-to-end kaise ship karte ho? (checklist)</div>
+<div class="a"><b>Answer:</b> "1) Behaviour contract (inputs, outputs, CTI). 2) Resolver/gate (code) + unit tests. 3) Prompt/tool config (CDK + fallback JSON, parity test). 4) Feature flag. 5) Metrics (Count/FailureCount/Latency) + dashboard. 6) Eval cases (single + multi-turn, mandatory ya optional). 7) Live backend verify. 8) Staged rollout (alpha → gamma → prod) with rollback."</div>
+<div class="w"><b>Backing:</b> Yeh checklist SDE-2 'operational ownership' ka proof hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> G18. Prompt change se button gaayab: kaise hota hai?</div>
+<div class="a"><b>Answer:</b> "'Would you like me to submit this request/ticket/issue' phrase regex se match hoke Submit button banta hai. Prompt mein ye sentence badla to button toot jata hai. Unit tests nahi pakadte; eval harness ya manual test pakadta hai. Isliye RAG prompt mein warn hai ki ye sentence reword mat karo."</div>
+<div class="w"><b>Backing:</b> Hidden coupling prompt ↔ regex ↔ UI. Mitigation: structured output (tool call) long-term, abhi regex flexible aur eval mandatory case.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> G19. Flow-wise metrics kaise design kiye?</div>
+<div class="a"><b>Answer:</b> "Per-flow Count/FailureCount/Latency + guard metrics (e.g. NAMER out-of-scope, tickets created). Shared helper se emission, enum names. Dashboards CDK monitoring stack mein. Cardinality control: conversation id property, dimension nahi."</div>
+<div class="w"><b>Backing:</b> Metric ko decision-useful banao: 'kitne users out-of-scope mile' product ko batata hai ki scope badhana chahiye ya nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> G20. 23 CRs, ~10 flows, 2,800+ tests, 90–92% coverage: breakdown?</div>
+<div class="a"><b>Answer:</b> "~4 mahine mein 23 CRs: ~6 flagship/new flows, ~5 chhote flows, ~4 bug fixes/root-cause, ~5 test-framework/quality bar, baaki housekeeping. Tests unit, byte-parity, aur AI-eval layers mein; suite 2,847 passed, 3 skipped (ek CR par)."</div>
+<div class="w"><b>Backing:</b> CR table (Deep Dive appendix) ready rakho: har CR ek line mein. Numbers ko CR ids se tie karo.</div></div>
+<hr>
+<h2 id="secH">H. RAG aur MCP</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Chunking/embedding upstream UKB ka hai; us hisse ke answers mein scope honest rakho.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H1. RAG pipeline ke stages aur query rewrite kyun?</div>
+<div class="a"><b>Answer:</b> "Rewrite follow-up ('aur parking?') ko standalone query banata hai history dekh ke, warna retrieval ko context nahi milta. Phir location extractor building/city filter nikalta hai, retrieval chunks laata hai, chunks prompt mein jaate hain, aur citations store hote hain. Rewrite chhote model (Nova Micro, ya attachments par Haiku) se."</div>
+<div class="w"><b>Backing:</b> Retrieval quality query quality par depend karti hai. Rewrite ek sasta step hai jo recall bahut badhata hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H2. Location-specific answers kaise sahi aate hain?</div>
+<div class="a"><b>Answer:</b> "Wahi sawal HYD13 aur SEA37 ke liye alag answer rakhta hai. Location extractor query se building nikalta hai (ya profile se), aur retrieval ko filter/context milta hai. Agar location unresolved ho to assistant poochta hai, assume nahi karta."</div>
+<div class="w"><b>Backing:</b> 'Never guess' principle. Galat-city policy dena wrong-answer-confidently se zyada bura hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H3. RAG quality kaise measure karte ho?</div>
+<div class="a"><b>Answer:</b> "Do layers: (1) LLM-judge ka accuracy/relevance/completeness score, (2) deterministic citation check: expected source URLs response mein aaye ya nahi (parking pass, cafeteria cases). Citation galat ya missing = quiet failure, isliye gate."</div>
+<div class="w"><b>Backing:</b> Retrieval aur generation alag evaluate karne chahiye. Citation check retrieval correctness ka proxy hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H4. Hallucination kaise kam karte ho?</div>
+<div class="a"><b>Answer:</b> "Grounding (chunks + 'answer only from provided content'), citations, never-guess policy (unknown par poochna), deterministic gates action ke liye, aur eval jo galat answers pakadta hai. Plus River guard jaise content-level guards."</div>
+<div class="w"><b>Backing:</b> Zero hallucination possible nahi; blast radius limit karo: informational answer galat ho to harm kam, ticket action galat ho to zyada, isliye action code-gated.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H5. River guard: scrubbing kyun nahi, sirf detection?</div>
+<div class="a"><b>Answer:</b> "Content ka owner content team hai; scrub karne se hum source of truth se alag ho jaate. Maine prompt guideline se link relay rokna, aur guard se detection + per-article log taaki content teams ko exact list mile. Regex narrow: <code>river.amazon.com</code> ya 'GREF River'; 'Riverside Building' ya 'shuttle driver' match nahi hote."</div>
+<div class="w"><b>Backing:</b> Guard kabhi raise nahi karta (metrics failure se user ka answer nahi jaana chahiye). Metric zero hone par poora guard delete. Self-deleting design.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H6. Answer check-in RAG prompt mein kyun, state/flag mein nahi?</div>
+<div class="a"><b>Answer:</b> "Ticket agents apne prompts use karte hain, to RAG prompt mein check-in sirf informational answers par lagta hai. Koi flag ya state carry nahi karni padti. Minimal change."</div>
+<div class="w"><b>Backing:</b> Right layer par change = kam risk. Existing ticket confirmation flow untouched.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> H7. Chunking, embeddings, vector store: aapne kya choose kiya?</div>
+<div class="a"><b>Answer:</b> "Ingestion/chunking upstream UKB/UCIP team ka pipeline hai, humare scope se bahar. Hamara control retrieval-time par tha: query rewrite, filters, kitne chunks prompt mein, guardrails, citations. Agar ek chunk lost links wala mile to hum upstream ko feedback dete hain."</div>
+<div class="w"><b>Backing:</b> Scope honesty. Phir bhi general knowledge ready rakho: chunk size/overlap trade-off, hybrid search (BM25 + vector), reranking, metadata filters.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H8. MCP kya hai aur REST/function-calling se alag kaise?</div>
+<div class="a"><b>Answer:</b> "MCP ek standard protocol hai (JSON-RPC) jisme client <code>tools/list</code> se tools discover aur <code>tools/call</code> se call karta hai. Function-calling model-specific schema hoti hai; REST resource-oriented. MCP ek tool-contract hai jo kisi bhi MCP client (AZA) ko bina custom integration ke milta hai."</div>
+<div class="w"><b>Backing:</b> Benefit: decoupling. Tool badalne par plugin code change nahi. Cost: ek aur network hop aur auth surface.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H9. MCP server Lambda Function URL + IAM auth kyun? API Gateway kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Function URL simple, sasta, SigV4 AWS_IAM auth (AWS signature validate karta hai code se pehle). CloudFront + custom domain stage-wise stable DNS deta hai. API Gateway ke features (usage plans, WAF) chahiye hote to wo; hamare liye extra layer ki zarurat nahi thi."</div>
+<div class="w"><b>Backing:</b> Auth model: IAM (caller AZA role) + end-user alias header. Code mein extra caller allow-list nahi (AWS validate kar chuka).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H10. x-alias validation aur do alag counters kyun?</div>
+<div class="a"><b>Answer:</b> "Alias format <code>^[a-z]{3,8}$</code>; missing/invalid par 401. 'Header missing' (AZA misconfig) aur 'present but invalid' (compromise ya upstream bug) alag root causes hain, to alag counters aur alarms."</div>
+<div class="w"><b>Backing:</b> Observability root-cause ke hisaab se design. <code>initialize</code> aur <code>tools/list</code> par alias nahi chahiye (end-user context nahi).</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> H11. Registry pattern aur enum-first ka fayda?</div>
+<div class="a"><b>Answer:</b> "Naya tool = ek registry call, dispatcher mein if/elif nahi. Metric names, stages, error codes enums: typo-proof, grep-able, aur wire values stable (alarms/peers key karte hain). Tests wire values freeze karte hain."</div>
+<div class="w"><b>Backing:</b> Magic strings production bugs ka common source. Enum values change = alarm silent break; test unko pakadta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H12. Fail-fast cold start aur <code>log_event=False</code>?</div>
+<div class="a"><b>Answer:</b> "STAGE/REGION <code>os.environ[...]</code> se, default nahi: galat config par cold start KeyError/ValueError, silently galat stage par boot nahi. <code>log_event=False</code> kyunki event mein SigV4 headers aur presigned URLs hote hain jo credential-equivalent hain."</div>
+<div class="w"><b>Backing:</b> Loud failure early > silent misconfig. Log safety: kabhi raw event/headers/body nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> H13. MCP Lambda concurrency aur failure handling?</div>
+<div class="a"><b>Answer:</b> "Handlers concurrent-safe: koi request-scoped mutable module state nahi. External clients (Bedrock, UKB, PhoneTool) ek broad except: log with exc_info, failure counter, neutral return. Entry point par outer try/except <code>-32603</code> + unhandled counter. Latency decorator har external call par."</div>
+<div class="w"><b>Backing:</b> Neutral value (None/[]/"") callers already accept karte hain, to ek client down hone se poora tool nahi girta.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> H14. Agar AZA compromise ho jaye ya x-alias spoof ho to?</div>
+<div class="a"><b>Answer:</b> "SigV4 IAM auth AZA role ko hi allow karta hai. x-alias user-identity header hai jise AZA set karta hai; hum format validate karte hain, par trust AZA par hai. Mitigation: tool-level least privilege (per-user data fetch alias ke andar), audit logs, aur invalid-alias counter par alarm."</div>
+<div class="w"><b>Backing:</b> Honest threat model: trust boundary AZA hai. Defence in depth, par perfect isolation nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> H15. MCP tests mein 95% pass-rate bar kyun?</div>
+<div class="a"><b>Answer:</b> "Retrieval/LLM-based tools mein kuch cases flaky ho sakte hain, to ek-do failure se poora step na fail ho. Par <code>MandatoryOnly</code> mode mein critical cases hard gate. CTI/location rule badalne par eval rows update karna zaroori."</div>
+<div class="w"><b>Backing:</b> Statistical bar + hard gate combination. Same two-gate idea jo plugin eval mein hai.</div></div>
+
+<hr>
+<h2 id="secI">I. Feature flags aur observability</h2>
+<span class="badge real">✅ REAL</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> I1. AppConfig kyun? Env vars ya DB kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Env var change = redeploy. DB flag = apna infra aur caching sambhalo. AppConfig managed hai: validated schema, gradual deployment, Lambda extension caching, aur per-user/building variants rules. Isse tool rollout/rollback bina redeploy."</div>
+<div class="w"><b>Backing:</b> Validators (schema) galat config deploy hone se rokte hain (undeclared attributes reject).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I2. Per-user/per-building targeting kaise implement hui?</div>
+<div class="a"><b>Answer:</b> "Flag variants mein <code>rule</code> (alias/building attributes par) aur <code>enabled</code>. Lambda har turn user context (alias, building) se evaluate karta hai. Pilot waves: HYD13, HYD16 pehle."</div>
+<div class="w"><b>Backing:</b> Gotcha: <code>attributeValues</code> variant ke andar nested hona chahiye, rule ke sibling nahi, warna schema reject.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> I3. Flag missing ho to default enabled (fail-open): risk?</div>
+<div class="a"><b>Answer:</b> "Naye tool ke liye flag deploy se pehle config mein na ho to tool automatic on ho jata. Ye intentional tha taaki existing tools flag ke bina chalein. Risk: kisi unfinished tool ka accidental exposure. Mitigation: nayi tools ke liye explicit off flag aur review checklist."</div>
+<div class="w"><b>Backing:</b> Fail-open vs fail-closed: existing behaviour preserve karne ke liye open; risky new features ke liye closed behtar. Honest trade-off.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I4. Flag cleanup aur tech debt?</div>
+<div class="a"><b>Answer:</b> "Purane flags (GA ke baad) code se remove karne chahiye. Practice: har flag ka owner aur removal ticket. River guard jaisa 'self-deleting' design: metric zero hone par delete."</div>
+<div class="w"><b>Backing:</b> Flags permanent if-branches ban jaate hain. Release flags vs ops flags alag treat karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I5. Rollout strategy: waves, alpha → gamma → prod?</div>
+<div class="a"><b>Answer:</b> "Code stage-wise promote (alpha → gamma → prod), aur flag se user-wise exposure: pehle UAT/pilot users (HYD13/HYD16), phir expand. Har step par metrics aur eval/canary green hona chahiye. Rollback = flag off."</div>
+<div class="w"><b>Backing:</b> Deploy aur release alag karna (decoupling) = safer.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I6. Metrics design: EMF property vs dimension?</div>
+<div class="a"><b>Answer:</b> "Dimension har unique value par alag metric series banata hai (cost + cardinality). Conversation id jaisi high-cardinality value property mein jaati hai (log mein searchable), dimension mein nahi."</div>
+<div class="w"><b>Backing:</b> TAFY wala same principle: cardinality hi cost hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I7. Rollback composite alarm ka kya role hai?</div>
+<div class="a"><b>Answer:</b> "Deployment ke baad automatic rollback tab trigger hota hai jab composite alarm (multiple signals ka AND/OR) fire kare. Noisy signals (first-byte latency, WebSocket invocation alarm) hata diye taaki rollback sirf asli regression par ho." (Team change; tumne samjha.)</div>
+<div class="w"><b>Backing:</b> Bad rollback bhi incident hai. Precision important.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I8. Langfuse tracing kyun jab X-Ray hai?</div>
+<div class="a"><b>Answer:</b> "X-Ray service-level (Lambda, DynamoDB) trace deta hai. Langfuse LLM-level: prompts, tool calls, tokens, latency per span. Debugging 'agent ne kyun ye tool chuna' ke liye LLM traces chahiye. Spans finally block mein flush hote hain taaki container freeze se pehle drain ho."</div>
+<div class="w"><b>Backing:</b> Observability stack = metrics (kitna) + logs (kya) + traces (kahan). LLM par traces prompt-level.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> I9. Flag-driven behaviour ko test kaise karte ho?</div>
+<div class="a"><b>Answer:</b> "Unit tests flag on/off dono paths; tool registry filter test; CDK↔Lambda parity; aur eval cases jo flag-on environment mein chalte hain. Per-user behaviour ke liye explicit test: user A (on) vs user B (off)."</div>
+<div class="w"><b>Backing:</b> Flag matrix explode na ho: sirf risky combinations test karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> I10. Kill-switch kitne time mein kaam karta hai?</div>
+<div class="a"><b>Answer:</b> "Flag evaluation har turn par force-refresh, to next user turn par effect (seconds). AppConfig deployment/propagation time alag (config deploy strategy). Isliye emergency ke liye fast deployment strategy."</div>
+<div class="w"><b>Backing:</b> End-to-end kill-switch latency = AppConfig deploy + extension poll + turn boundary. Apna measured number bolo.</div></div>
+
+<hr>
+<h2 id="secJ">J. Evaluation, canary, FAST</h2>
+<span class="badge real">✅ REAL</span> <span class="badge team">📘 TEAM-STUDIED (Hydra/FAST wiring)</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J1. LLM-as-judge pe kitna bharosa? Biases?</div>
+<div class="a"><b>Answer:</b> "Judge noisy ho sakta hai (verbosity bias, position bias, self-preference). Mitigation: fixed rubric (accuracy, relevance, completeness 1–5), threshold ≥4, deterministic checks saath mein (citations, button presence, mandatory cases), aur samples ka human spot-check calibration."</div>
+<div class="w"><b>Backing:</b> Judge ek proxy hai. Isliye gate multi-signal hai, sirf judge nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J2. Multi-turn aur button-click support kyun zaroori tha?</div>
+<div class="a"><b>Answer:</b> "Product ke core flows (confirm → submit ticket, GRH code, meeting room booking) multi-turn aur button-driven hain. Single request/response suite unko test nahi kar sakti thi. Schema: turn = typed query ya ActionItem; pehla turn typed; shared conversation_id."</div>
+<div class="w"><b>Backing:</b> Click wire par null userMessage + button title enhancedUserMessage. Single-turn = 1-turn conversation (back-compat).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J3. Two-gate verdict ka logic aur truth table?</div>
+<div class="a"><b>Answer:</b> "Mandatory cases pehle; ek bhi fail → FAIL aur optional run nahi. Mandatory sab pass → optional ka pass-rate ≥ REQUIRED (0.90) to PASS. Failure logs MANDATORY vs optional label. GRH code generation mandatory."</div>
+<div class="w"><b>Backing:</b> Pass-rate akela critical regression chhupa sakta hai (95 pass, 5 critical fail). Isliye mandatory hard gate.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> J4. Pass-bar 90% se zyada (95/100%) kyun nahi?</div>
+<div class="a"><b>Answer:</b> "LLM outputs non-deterministic; 100% par flakiness se false fails. 90% mein kuch flaky cases absorb hote hain. Critical flows mandatory (100%) hain. Bar aur flakiness ka balance."</div>
+<div class="w"><b>Backing:</b> Bar uthane se pehle measurement honest karo (labels align), phir uthao; aur flaky cases ko track/fix karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J5. Canary har 3 ghante kyun? 1 ghante ya 24 ghante kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Balance: detection time vs cost (Bedrock judge tokens + Fargate). 3h par worst-case detection ~3h + run time; critical outage ke liye alag alarms (error rate) hain. Canary regression detector hai, real-time outage detector nahi."</div>
+<div class="w"><b>Backing:</b> Cost = runs × cases × judge tokens. Frequency badhane se linear cost. Config: <code>Rate: '1/PT3H'</code>, concurrency 1.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J6. Canary Fargate par kyun? Lambda par kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Suite lambi chalti hai (sequential, LLM calls); Lambda ki 15-minute cap par fit nahi. Fargate: timeout 2 ghante, 2 GB/0.25 vCPU configurable. History: FAST test Lambda par shuru hua, 15-min limit hit hui, Fargate par shift."</div>
+<div class="w"><b>Backing:</b> Cost: Fargate task sirf run ke time chalta hai (per-second billing), to 3-hourly pe sasta.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J7. Canary alarm 1/1 datapoint aur treatMissingData=IGNORE kyun?</div>
+<div class="a"><b>Answer:</b> "Canary khud aggregated signal hai (threshold ke saath), to har failure real regression; extra smoothing detection delay deta. Missing data ignore kyunki 3 ghante ke beech gaps normal hain. Flaky ko mandatory/optional gate absorb karta hai."</div>
+<div class="w"><b>Backing:</b> Metric <code>CodeTest/Failed</code>, 5-min period, threshold ≥1. Prod par SIM Sev-2 auto-cut designed (commented): policy decision pending.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> J8. SIM auto-cut commented kyun hai?</div>
+<div class="a"><b>Answer:</b> "Pehle canary ka noise level dekhna tha: har fail par Sev-2 ticket alarm fatigue bana sakta. Plan: stability dekhkar enable. Code ready hai, sirf switch baaki." (Apni real reason se match karo.)</div>
+<div class="w"><b>Backing:</b> Automation tab on karo jab signal trustworthy ho.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J9. Canary kya pakadta hai jo unit tests nahi?</div>
+<div class="a"><b>Answer:</b> "Model behaviour drift, upstream changes (PhoneTool, knowledge base content), config/flag/AppConfig mistakes, throttling, aur integration failures. Unit tests deterministic code check karte hain; canary live system end-to-end."</div>
+<div class="w"><b>Backing:</b> Test pyramid LLM systems ke liye: unit (deterministic) → eval (pre-deploy) → canary (post-deploy).</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J10. FAST kya hai aur kyun?</div>
+<div class="a"><b>Answer:</b> "Framework for AI Security Testing: adversarial prompts (prompt injection, jailbreak) bhejta hai aur scoring service responses score karta hai. Application Security Review ka requirement tha. Hydra par chalta hai, pass threshold 0.6 (baad mein 0.8)."</div>
+<div class="w"><b>Backing:</b> Ye team ka wiring tha; tumhara contribution ye samajh aur eval harness mein security-adjacent cases ka dhyan.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> J11. FAST test streaming response ko galat padh raha tha: kya hua?</div>
+<div class="a"><b>Answer:</b> "WebSocket ek stream bhejta hai: pehla message intermediate (reasoning) aur final answer baad mein. Test pehla message padhta tha. Fix: loop until <code>final_text_message</code>, aur <code>_process_response</code> helper. Pehle dict vs list response crash bhi tha (dict.strip)."</div>
+<div class="w"><b>Backing:</b> Streaming API ka ek message ≠ answer. Test ko production client behaviour mimic karna chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> J12. Test fail ho raha hai: prompt galat hai ya test? Kaise decide?</div>
+<div class="a"><b>Answer:</b> "Pehle actual vs expected format compare: agar agent ka output reasonable hai par expected format alag, to test fix (window case: expected ne draft format match nahi kiya). Agar behaviour galat (location shorten), to prompt fix. Dono kabhi-kabhi (window mein dono kiye)."</div>
+<div class="w"><b>Backing:</b> Triage rule: same symptom kai cases mein → shared prompt/config issue; ek case mein → test expectation.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> J13. Golden answers kaise banate ho aur stale kaise na hon?</div>
+<div class="a"><b>Answer:</b> "Actual responses log karke (<code>GOLDEN_HARVEST</code>) harvest, human review, phir expected set. Stale na ho: flow change par cases update, aur CDK/prompts ke saath eval CRs same PR mein."</div>
+<div class="w"><b>Backing:</b> Eval data bhi code hai: versioned, reviewed.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> J14. Eval suite ka cost aur runtime kaise manage?</div>
+<div class="a"><b>Answer:</b> "Mandatory subset (<code>MandatoryOnly</code>) PR/alpha par, full suite gamma aur canary. Sequential single worker stable par slow, to 2h timeout; parallelism Bedrock throttle karti hai. Judge ke liye mid-size model, aur flows ke hisaab se cases."</div>
+<div class="w"><b>Backing:</b> Test selection strategy = cost control.</div></div>
+
+<hr>
+<h2 id="secK">K. Bugs aur behavioural stories</h2>
+<span class="badge real">✅ REAL</span>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> K1. Slack Submit Ticket button wala bug (STAR).</div>
+<div class="a"><b>Answer:</b> "<b>S:</b> Slack par button render nahi hota tha, payload mein <code>action_items: []</code>. <b>A:</b> Root cause ordering: <code>deliver_response</code> pipeline ke andar state padhta tha, par action items state par pipeline ke baad sync hote. Maine computed items delivery ke through pass kiye (optional arg, default purana behaviour); pipeline order aur shared function untouched. <b>R:</b> SQS payload mein <code>action_id='Submit Ticket'</code>; AZA path unchanged. <b>Process:</b> stale global read ko explicit parameter se fix karna."</div>
+<div class="w"><b>Backing:</b> Naive fix (re-sync/reorder) invasive hota. Minimal, back-compatible, easy revert. Dono surfaces check kiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> K2. Contractor detection bug (STAR).</div>
+<div class="a"><b>Answer:</b> "<b>S:</b> Reviewer ne dikhaya ki <code>get_badge_type()</code> <code>employee_type</code> mein 'green badge' dhundhta hai, jabki production mein sirf 'CORPORATE'. Contractor guidance kabhi fire nahi ho sakta tha. Mera test harness khud 'green badge' fabricate karta tha. <b>A:</b> Contractor ko absent job level se identify kiya (contingent worker ka level None → L99), real account se verify, dead code delete. <b>R:</b> 29/29 live checks, feature actually kaam karta. <b>Learning:</b> fabricated test inputs feature ke toote hone par bhi pass hote hain."</div>
+<div class="w"><b>Backing:</b> Process change: real-account verification, aur 'kya ye input production mein kabhi aata hai?' check.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K3. Reviewer se disagreement ya pushback kaise handle karte ho?</div>
+<div class="a"><b>Answer:</b> "Reviewer feedback ko pehle samajhta hoon, data se check karta hoon. Equipment routing mein reviewer sahi tha (decision orchestrator ka), to refactor kiya. Jahan main sahi hota hoon (jaise reuse of existing flag instead of new), wahan reasoning aur tradeoff likhta hoon. Goal: design correct ho, jeetna nahi."</div>
+<div class="w"><b>Backing:</b> Do examples ready: ek jahan feedback maana, ek jahan data se respectfully alag raay.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K4. Ambiguous requirement ka example?</div>
+<div class="a"><b>Answer:</b> "Demand/Allocation: move, onboarding aur demand ki boundaries fuzzy thi. Maine explicit scope rules likhe (≥5, &lt;5, visitor seating), ambiguous cases orchestrator ko hand-back, aur 8 routing scenarios live verify kiye. Requirements ko testable rules mein badla."</div>
+<div class="w"><b>Backing:</b> Ambiguity → assumptions list → stakeholder confirm → test cases.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K5. Known risk ya imperfection ko kaise communicate karte ho?</div>
+<div class="a"><b>Answer:</b> "Calendar flow CR mein maine likha ki confirmation gate hataane ke baad confirmation prompt par depend karti hai, aur ek US booking-error run mein agent ne summary dikhaye bina ticket banaya (test ticket, auto-resolved). Reviewers ko risk pehle se pata tha, surprise nahi."</div>
+<div class="w"><b>Backing:</b> Transparency trust banati hai. Risk + impact + mitigation ek line mein.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K6. Time pressure mein trade-off ka example?</div>
+<div class="a"><b>Answer:</b> "Door/floor alarm change mein EHS safety note aur photo invite jaan-bujh ke defer kiye aur CR mein explicitly likha ki ye conscious scope decision hai. Core classification fix jaldi ship hui."</div>
+<div class="w"><b>Backing:</b> Scope cut ko hide mat karo; document aur follow-up banao.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K7. Aapne apne scope se bahar jaake kuch kiya?</div>
+<div class="a"><b>Answer:</b> "River guard: content fix content teams ka kaam tha, par maine per-article structured log banaya jisse unhe exact list mile. Isse unka kaam asaan hua aur guard khud delete ho sakta hai jab metric zero ho."</div>
+<div class="w"><b>Backing:</b> Ownership = problem solve karna, sirf apna ticket nahi. Par scope creep nahi: minimal aur self-deleting.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K8. Do priorities conflict hon to kaise decide karte ho?</div>
+<div class="a"><b>Answer:</b> "Impact × urgency × reversibility. Production bug (user-visible) > new flow. Aur jo chhota aur reversible hai use pehle ship karta hoon. Stakeholder ko trade-off bata ke align."</div>
+<div class="w"><b>Backing:</b> Ek real example: Slack bug ko flow work se pehle uthana.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K9. Mentoring ya doosron ki madad ka example?</div>
+<div class="a"><b>Answer:</b> "Mere notes aur request-flow traces teammates ke liye reference bane (gotchas list, debugging checklist). Code reviews mein dusron ke CRs par comments. (Agar tumne formally mentor kiya ho to wo specific bolo; warna honest raho.)"</div>
+<div class="w"><b>Backing:</b> SDE-2 expects force-multiplier behaviour. Documentation aur reviews valid evidence hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> K10. Aapne kab 'no' kaha ya scope push back kiya?</div>
+<div class="a"><b>Answer:</b> "Seat&Moves mein on-behalf-of resolution ke liye naya server-side lookup banane ki jagah existing context reuse ka proposal diya, kyunki naya API, latency aur failure modes add hote. Constraint explain karke simpler solution ko align kiya."</div>
+<div class="w"><b>Backing:</b> 'No' ke saath alternative do.</div></div>
+<hr>
+<h2 id="secL">L. Aptiv</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span> <span class="meta">Deep Dive ke Chapter 12 par based. Mock ke liye use karo; real details se replace karo.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L1. Real-time metrics system kya tha aur problem kya thi?</div>
+<div class="a"><b>Answer:</b> "Validation benches ke metrics nightly batch ETL se aate the, ~5 ghante late. Maine Kinesis + Lambda pipeline banayi: events ingestion API se Kinesis, Lambda consumer idempotent writes ke saath DynamoDB, raw archive S3. 3000 TPS peak, data latency &lt;2 minute."</div>
+<div class="w"><b>Backing:</b> Target freshness &lt;2 min end-to-end; budget: ingest &lt;1s + batch ≤5s + Lambda ≤10s + dashboard refresh 30–60s.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY X</span> L2. Kinesis kyun? Kafka (MSK) kyun nahi, jab aap Kafka jaante ho?</div>
+<div class="a"><b>Answer:</b> "Team AWS-native tha aur serverless chahiye tha: Kinesis + Lambda mein broker manage nahi karna padta. Kafka zyada flexibility (consumer groups, ecosystem, higher throughput) deta hai, par ops overhead aur cost. 3000 TPS ke liye Kinesis kaafi tha."</div>
+<div class="w"><b>Backing:</b> Kafka tab jab: bahut high throughput, multiple consumers with replay, ecosystem (Connect, Streams), ya multi-cloud. Trade-off yahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> L3. 5 shards kaise decide kiye?</div>
+<div class="a"><b>Answer:</b> "3000 TPS × 1 KB ≈ 3 MB/s; shard 1 MB/s, to minimum 3. Hot-key skew aur bursts ke liye headroom: 5 shards."</div>
+<div class="w"><b>Backing:</b> Capacity = peak / per-shard limit × (1 + headroom). Per-shard metrics (IncomingBytes) se hot shard detect.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L4. Partition key kya rakha? Hot shard kaise handle?</div>
+<div class="a"><b>Answer:</b> "benchId + salt (0..3). benchId order preserve karta hai; salt chatty bench ko 4 shards mein baant ke skew kam karta. Trade-off: ordering ab sub-key level par; global per-bench order sequence number se consumer-side."</div>
+<div class="w"><b>Backing:</b> Hot shard symptoms: <code>WriteProvisionedThroughputExceeded</code>, ek shard ka IncomingBytes bahut zyada.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> L5. Duplicates aur out-of-order events kaise handle kiye?</div>
+<div class="a"><b>Answer:</b> "Kinesis at-least-once hai. DynamoDB conditional write: <code>attribute_not_exists(pk) OR seq &lt; :newSeq</code> ya 'put if newer'. Isse duplicate aur purana event latest state overwrite nahi karte."</div>
+<div class="w"><b>Backing:</b> Idempotent consumer = at-least-once ko effectively-once banata hai. Sequence number producer-side monotonic hona chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> L6. Poison record ne shard rok diya tha?</div>
+<div class="a"><b>Answer:</b> "Haan, ek malformed event retry loop mein tha. Fixes: validation error vs transient error alag (validation: drop + counter; transient: retry), partial batch response (<code>ReportBatchItemFailures</code>), bisect on error, max retry 3, max record age 1h, on-failure SQS DLQ."</div>
+<div class="w"><b>Backing:</b> Stream processing mein head-of-line blocking sabse bada risk. Har shard ka ek hi checkpoint hota hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> L7. 5 ghante se 2 minute: breakdown aur verify kaise?</div>
+<div class="a"><b>Answer:</b> "Batch ETL hataya: nightly collect + load ki jagah continuous stream. Ab: ingest &lt;1s, batching ≤5s, Lambda+DDB ≤10s, dashboard refresh 30–60s ≈ ~1.5 min worst case. Verify: synthetic event timestamp vs dashboard mein dikhne ka time."</div>
+<div class="w"><b>Backing:</b> Dashboard refresh ko budget mein count karna zaroori; 'Kinesis real-time' ≠ 'user ko real-time'.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> L8. 3000 TPS kaise validate kiya?</div>
+<div class="a"><b>Answer:</b> "Load test: synthetic producers se ramp-up 500 → 3000 TPS aur burst 2x. Observe: IteratorAge, Lambda throttles/duration, DDB throttling, DLQ depth. Pass criteria: IteratorAge &lt;30s sustained."</div>
+<div class="w"><b>Backing:</b> Load test ke bina TPS claim defend nahi hota. Peak vs sustained dono.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> L9. Lambda consumer vs KCL consumer (EC2/ECS)?</div>
+<div class="a"><b>Answer:</b> "Lambda: no servers, auto-scale per shard, simple, par per-invocation overhead aur 15-minute/6MB limits. KCL: fine control (checkpointing, batching), efficient at very high throughput, par fleet manage. 3000 TPS par Lambda."</div>
+<div class="w"><b>Backing:</b> Throughput badhne ya complex stateful processing par KCL/Flink.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L10. DynamoDB kyun? Timestream/Elasticsearch kyun nahi?</div>
+<div class="a"><b>Answer:</b> "Use-case 'latest state per bench' point lookups tha: DynamoDB fast key-value, TTL se auto-expire. Time-series analytics ke liye raw data S3 (Parquet) mein, query Athena se. Timestream/ES tab jab time-range aggregations hot path ho."</div>
+<div class="w"><b>Backing:</b> Access pattern se store choose karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag scale">SCALE</span> L11. Backpressure aur producer failures?</div>
+<div class="a"><b>Answer:</b> "<code>PutRecords</code> partial failure (FailedRecordCount) ko handle: sirf failed subset exponential backoff + jitter se retry, warna silent data loss. Producer side buffer limit, aur Kinesis throttle par dropping policy documented."</div>
+<div class="w"><b>Backing:</b> Producer ko retry/backoff nahi aaya to stream healthy hone par bhi data lose hota.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L12. Monitoring: kya alarm lagaye?</div>
+<div class="a"><b>Answer:</b> "IteratorAge (&gt;60s warn, &gt;5 min page), Lambda errors/throttles, DLQ depth, producer throttling, <code>EventsRejected</code> rate, aur DynamoDB throttles. IteratorAge sabse important kyunki wo user-visible freshness ka proxy hai."</div>
+<div class="w"><b>Backing:</b> Freshness SLO = IteratorAge + dashboard refresh.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L13. Schema evolution aur replay/backfill?</div>
+<div class="a"><b>Answer:</b> "Tolerant reader (unknown fields ignore), schema version field. Backfill: S3 raw archive se replay job; Kinesis retention 24h short-term replay ke liye."</div>
+<div class="w"><b>Backing:</b> Raw immutable archive = reprocess ka safety net.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L14. Jenkins pipeline ka design aur 15% time kaise kam hua?</div>
+<div class="a"><b>Answer:</b> "Stage timing measure ki, phir: tests/Sonar/dependency scan parallel, Maven <code>-T 1C</code>, persistent <code>.m2</code> cache, build once promote artifact, Docker layer ordering. Median deploy ~40 → ~34 min (apni real values)."</div>
+<div class="w"><b>Backing:</b> Critical path = parallel stages ka max. Pehle slowest stage optimize.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> L15. "Code quality +25%" ka matlab?</div>
+<div class="a"><b>Answer:</b> Metric define karke bolo: "Sonar issues per 1,000 lines 25% kam" ya "new-code coverage X% → Y%". Quality gate sirf new code par lagaya taaki legacy debt adoption na roke."</div>
+<div class="w"><b>Backing:</b> Vague 'quality' claim par interviewer turant poochta hai 'kaise measure?'.</div></div>
+
+<div class="qa"><div class="q"><span class="tag broke">WHAT BROKE</span> L16. Pipeline optimization mein kya galat gaya?</div>
+<div class="a"><b>Answer:</b> "Shared cache se corrupt artifact (cache key ko <code>pom.xml</code> hash banaya), parallel tests mein shared-state flakiness (tests isolate kiye), aur legacy code par quality gate se sab red (gate ko new-code par limit kiya)."</div>
+<div class="w"><b>Backing:</b> Optimization ke side effects expect karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L17. Contract-first API aur versioning policy?</div>
+<div class="a"><b>Answer:</b> "OpenAPI spec pehle, review, phir code/clients generate. URI versioning (/v1); breaking change = nayi major; additive optional field same version. Deprecation headers aur ek release overlap. CI mein spec diff breaking changes pakadta hai."</div>
+<div class="w"><b>Backing:</b> Breaking: field remove/rename, type change, required add, status code meaning change.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> L18. Error model, pagination, idempotency?</div>
+<div class="a"><b>Answer:</b> "Errors <code>application/problem+json</code> (type, title, status, detail, traceId). Pagination cursor-based (stable under inserts). POST par <code>Idempotency-Key</code> taaki retry safe ho."</div>
+<div class="w"><b>Backing:</b> Offset pagination mein inserts se duplicates/skips; cursor stable.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> L19. Ye Aptiv project aur Amazon TAFY project same pattern hain. Kya copy kiya?</div>
+<div class="a"><b>Answer (honestly):</b> "Pattern (stream + batch consumer + cardinality discipline) reuse hua, par context aur numbers alag the. Aptiv: idempotent state store; Amazon: CloudWatch metrics emission."</div>
+<div class="w"><b>Backing:</b> Agar real mein ek hi project hai to ye answer mat do. Pehle resume consistent karo (Deep Dive Ch.1 note).</div></div>
+
+<hr>
+<h2 id="secM">M. ATC internship</h2>
+<span class="badge illu">🟡 ILLUSTRATIVE</span> <span class="meta">Deep Dive Chapter 13 par based.</span>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> M1. API latency 20% kaise kam ki?</div>
+<div class="a"><b>Answer:</b> "Measure pehle: Actuator timers, Hibernate statistics, slow query log, repeatable load test. Bottlenecks: N+1 queries, missing composite index, over-fetching entities, no pagination. Fixes: <code>JOIN FETCH</code>/<code>@EntityGraph</code>, <code>(customer_id, created_at)</code> index, DTO projection, Pageable. Queries per request ~51 → 2–3; average latency ~20% kam."</div>
+<div class="w"><b>Backing:</b> Same load test before/after. Index aur N+1 se sabse zyada fayda; cache chhota hissa.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M2. N+1 problem kya hai aur kaise detect?</div>
+<div class="a"><b>Answer:</b> "1 query parent list ke liye + har parent ke children ke liye 1 query. Lazy associations iterate karne par. Detect: <code>hibernate.generate_statistics</code> ya SQL logs mein repeated similar queries. Fix: fetch join, entity graph, ya batch fetching."</div>
+<div class="w"><b>Backing:</b> ORM ka convenience cost: SQL dekhna padta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> M3. JOIN FETCH ke saath pagination?</div>
+<div class="a"><b>Answer:</b> "Collection fetch join + Pageable par Hibernate memory mein paginate karta hai (warning 'firstResult/maxResults specified with collection fetch'). Fix: pehle ID page query, phir fetch; ya <code>default_batch_fetch_size</code>."</div>
+<div class="w"><b>Backing:</b> Cartesian product se rows multiply hoti hain, isliye DB-level limit safe nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M4. Index design: composite index kyun aur column order?</div>
+<div class="a"><b>Answer:</b> "Query <code>WHERE customer_id = ? ORDER BY created_at</code>: equality column pehle, sort column baad mein; isse filter aur sort dono index se. EXPLAIN mein type ALL → ref, filesort hata. Trade-off: write overhead aur storage."</div>
+<div class="w"><b>Backing:</b> Leftmost prefix rule. Har index write ko slow karta hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> M5. Caching kab sahi aur risk?</div>
+<div class="a"><b>Answer:</b> "Read-heavy, rarely-changing reference data par Spring Cache with TTL. Risk: staleness aur invalidation. User-specific ya frequently-updated data par cache nahi."</div>
+<div class="w"><b>Backing:</b> Cache invalidation sabse mushkil hai; TTL simple strategy.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M6. HikariCP pool size kaise tune kiya?</div>
+<div class="a"><b>Answer:</b> "DB capacity aur concurrent requests se: bahut bada pool DB ko overload karta, bahut chhota threads wait. Formula ka starting point (cores × 2 + spindles), phir load test se tune. Metrics: pool active/pending, connection acquire time."</div>
+<div class="w"><b>Backing:</b> Pool chhota hona aksar behtar; contention se bachne ke liye queries tez karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M7. JWT auth flow samjhao.</div>
+<div class="a"><b>Answer:</b> "Login par credentials BCrypt se verify, phir JWT (sub, roles, exp 15m) issue. Har request par <code>OncePerRequestFilter</code> Bearer token verify karke <code>SecurityContext</code> set karta. <code>@PreAuthorize('hasRole(...)')</code> endpoint par roles check. Token invalid → 401, role kam → 403."</div>
+<div class="w"><b>Backing:</b> Stateless: server session nahi, horizontally scalable.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trade">TRADE-OFF</span> M8. HS256 vs RS256?</div>
+<div class="a"><b>Answer:</b> "HS256 symmetric: ek shared secret sign aur verify dono; chhote systems mein simple par secret sabko share. RS256 asymmetric: private key sirf issuer ke paas, verify public key se; multi-service ke liye behtar. Production mein RS256 prefer."</div>
+<div class="w"><b>Backing:</b> Secret environment/secret store se, code mein nahi. Key rotation plan.</div></div>
+
+<div class="qa"><div class="q"><span class="tag trap">TRAP</span> M9. JWT revoke kaise karte hain?</div>
+<div class="a"><b>Answer:</b> "Stateless JWT revoke nahi hota; isliye short expiry (15 min) + refresh token (rotation, DB mein store, revoke possible). Emergency ke liye denylist (jti) ya key rotation."</div>
+<div class="w"><b>Backing:</b> Trade-off: statelessness vs revocation. Sessions revoke aasan hote hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M10. 401 vs 403 aur CSRF disable kyun?</div>
+<div class="a"><b>Answer:</b> "401 = authenticated nahi (token missing/invalid). 403 = authenticated par permission nahi. CSRF disable kyunki header-based Bearer token hai, browser cookie auto-send nahi hoti; cookie mein token rakhte to CSRF wapas on."</div>
+<div class="w"><b>Backing:</b> Cookie-based auth mein SameSite + CSRF token chahiye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M11. BCrypt kyun, SHA-256 nahi?</div>
+<div class="a"><b>Answer:</b> "BCrypt salted aur adaptive (cost factor) hai, brute-force slow. SHA-256 fast hash hai, GPU attack easy. Password ke liye slow hash chahiye."</div>
+<div class="w"><b>Backing:</b> Alternatives: Argon2, PBKDF2. Cost factor time ke saath badhao.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M12. <code>@PreAuthorize</code> vs URL-based rules?</div>
+<div class="a"><b>Answer:</b> "URL rules coarse-grained (path-level). Method security fine-grained (business-rule: 'sirf owner ya ADMIN'). Dono layer: URL par authenticated, method par role. Method security enable karna zaroori, warna annotation silently ignore."</div>
+<div class="w"><b>Backing:</b> Defence in depth.</div></div>
+
+<div class="qa"><div class="q"><span class="tag num">NUMBER</span> M13. Swagger docs se integration issues 30% kam: kaise?</div>
+<div class="a"><b>Answer:</b> "Springdoc se code se spec generate, examples aur error responses documented, bearerAuth scheme, Swagger UI try-it-out. Measure: consumer-side payload galtiyon se aaye tickets/Slack threads ka count 6 hafte before vs after."</div>
+<div class="w"><b>Backing:</b> Docs generated hon to stale nahi. Examples sabse zyada kaam ke.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> M14. <code>LazyInitializationException</code> kya hai?</div>
+<div class="a"><b>Answer:</b> "Lazy association ko transaction/session ke bahar access karna. Fix: service layer mein <code>@Transactional</code> ke andar fetch, DTO map, ya fetch join. Open-Session-In-View anti-pattern hai."</div>
+<div class="w"><b>Backing:</b> DTO boundaries entity leakage rokte hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> M15. Intern ke taur par sabse bada seekh aur mentor se feedback?</div>
+<div class="a"><b>Answer:</b> "Measure pehle: mentor ne 'guess mat karo' sikhaya; profiling se bottleneck mila, aur wahi mindset baad ke projects mein (TAFY options table). Feedback: documentation aur small, reviewable PRs."</div>
+<div class="w"><b>Backing:</b> Real feedback se replace karo.</div></div>
+<hr>
+<h2 id="secN">N. Java, concurrency aur system design extensions</h2>
+<span class="badge real">✅ REAL</span> <span class="meta">Ye woh sawaal hain jo tumhare projects se nikalte hain aur fundamentals check karte hain. Java tumhara headline skill hai, to yahan strong rehna zaroori hai.</span>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N1. "Real-time metrics pipeline design karo" (whiteboard).</div>
+<div class="a"><b>Answer (structure):</b> "Requirements (SLA, TPS, dimensions, mobile) → estimate (1,000 TPS × 1 KB = 1 MB/s, 86 GB/day) → HLD (client → ingestion edge → stream → batch consumer → metrics store/alarms) → deep dives (partition key, batch window, idempotency, cardinality) → failure modes (poison, throttling, replay) → monitoring (IteratorAge, heartbeat) → cost → trade-offs."</div>
+<div class="w"><b>Backing:</b> Ye TAFY ka direct template hai. 5 minute mein requirements aur estimates, 25 mein design, 10 mein failure/scale.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N2. "Multi-channel, multi-region notification service design karo."</div>
+<div class="a"><b>Answer:</b> "API → validation → router (region by marketplace, factory/registry) → per-channel queue/worker (Email/SMS/Push/WhatsApp) → provider adapters → delivery status store. Data residency: region-local processing. Reliability: idempotency key, retry with backoff + jitter, DLQ, circuit breaker per provider. Observability: per-region/channel success, latency, timeout. Scale: stateless routers, queues per channel."</div>
+<div class="w"><b>Backing:</b> SIS FE ka extension. Dikhana: routing config-driven, compliance-aware, failure isolation per channel/region.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N3. "Multi-agent customer-support chatbot design karo."</div>
+<div class="a"><b>Answer:</b> "Gateway (WebSocket) → session/profile load → orchestrator (intent routing, small model) → specialist agents (tools, limited) + RAG (query rewrite, filters, citations) → deterministic action gates → response streaming → persistence. Cross-cutting: feature flags, guardrails, eval/canary, metrics, tracing, fallback layers."</div>
+<div class="w"><b>Backing:</b> GREF ka architecture. Differentiators: gates in code, speculative RAG, 4-layer fallback, eval gates.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N4. "Feature flag system design karo (per-user targeting)."</div>
+<div class="a"><b>Answer:</b> "Flag definitions (schema, variants, rules) versioned config; evaluation SDK with local cache + background refresh; targeting attributes (user, building, region), percentage rollouts via stable hashing; audit log; kill-switch fast path; metrics per flag; cleanup lifecycle. Fail-open vs fail-closed per flag."</div>
+<div class="w"><b>Backing:</b> AppConfig experience. Edge: consistency across instances, cache TTL, and flag explosion.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N5. "Multi-region active-active service kaise banate hain?"</div>
+<div class="a"><b>Answer:</b> "Stateless compute per region, regional dependencies (ya cross-region fallback with explicit risk), data layer: replicated (e.g. global tables) ya region-partitioned, traffic routing (latency/geo + health checks), config as code, independent deploy with staged rollout, failover drills. INPay mein rendering service stateless thi, to compute multi-region aasan; dependencies asli challenge thi."</div>
+<div class="w"><b>Backing:</b> Hard parts: data consistency, dependency regionality, config drift, testing failover.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N6. HashMap vs ConcurrentHashMap: kab kya?</div>
+<div class="a"><b>Answer:</b> "HashMap non-thread-safe; concurrent writes se data loss ya corruption. ConcurrentHashMap: Java 8+ mein CAS + per-bin synchronization, reads lock-free; atomic <code>computeIfAbsent</code>/<code>merge</code>. Null keys/values allowed nahi. Compound operations ke liye atomic methods use karo."</div>
+<div class="w"><b>Backing:</b> Chat project mein session state ke liye ConcurrentHashMap. Trap: <code>get</code> then <code>put</code> atomic nahi; <code>putIfAbsent</code>/<code>compute</code>.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N7. Producer-Consumer BlockingQueue aur thread pool sizing?</div>
+<div class="a"><b>Answer:</b> "BlockingQueue producer ko block karta jab full (backpressure) aur consumer ko jab empty. Bounded queue zaroori: unbounded se OOM. Pool size: CPU-bound ≈ cores+1; I/O-bound ≈ cores × (1 + wait/compute). ExecutorService ka rejection policy (CallerRuns) backpressure ke liye."</div>
+<div class="w"><b>Backing:</b> Order Management project ka direct. Little's law se sizing.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N8. Singleton thread-safe kaise banate hain? Guice scope?</div>
+<div class="a"><b>Answer:</b> "Enum singleton ya holder idiom (lazy, thread-safe). Double-checked locking mein <code>volatile</code> zaroori. Guice mein <code>@Singleton</code> container-managed, testable (mock replace). Hand-rolled singleton testing mushkil banata hai."</div>
+<div class="w"><b>Backing:</b> SIS clients singleton kyunki connection pool.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N9. <code>volatile</code>, <code>synchronized</code>, happens-before?</div>
+<div class="a"><b>Answer:</b> "<code>volatile</code>: visibility + ordering, atomicity nahi (<code>i++</code> safe nahi). <code>synchronized</code>: mutual exclusion + visibility (monitor release → acquire). Happens-before JMM ka rule jo guarantee deta hai ki ek thread ke writes dusre ko dikhein: lock, volatile, thread start/join."</div>
+<div class="w"><b>Backing:</b> Atomic classes (CAS) simple counters ke liye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N10. Deadlock kaise hota hai, detect aur prevent?</div>
+<div class="a"><b>Answer:</b> "4 conditions: mutual exclusion, hold-and-wait, no preemption, circular wait. Prevent: lock ordering, tryLock with timeout, kam locks. Detect: thread dump (jstack) 'Found one Java-level deadlock'."</div>
+<div class="w"><b>Backing:</b> Immutable objects aur message passing locks kam karte hain.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N11. Immutability aur <code>equals/hashCode</code> contract (HashSet keys)?</div>
+<div class="a"><b>Answer:</b> "Equal objects ka hashCode equal hona chahiye. Mutable key ko set mein daalke badalne se lookup toot jata. Immutable value objects thread-safe aur set keys ke liye safe. SIS mein <code>ImmutableSet</code> marketplace IDs."</div>
+<div class="w"><b>Backing:</b> Records/Lombok <code>@Value</code> se boilerplate kam.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N12. Spring Boot internals: auto-config, bean lifecycle, <code>@Transactional</code>?</div>
+<div class="a"><b>Answer:</b> "Auto-config classpath aur properties ke hisaab se conditional beans (<code>@ConditionalOn…</code>). Bean lifecycle: instantiate → inject → <code>@PostConstruct</code> → ready → <code>@PreDestroy</code>. <code>@Transactional</code> AOP proxy hai: self-invocation (same class ka method call) par proxy bypass hota hai, to transaction nahi lagti."</div>
+<div class="w"><b>Backing:</b> Common trap: private ya self-invoked <code>@Transactional</code> methods.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N13. Idempotency patterns jo tum jaante ho?</div>
+<div class="a"><b>Answer:</b> "Idempotency key (client-generated) + dedupe store; conditional writes (put-if-newer, put-if-absent); natural idempotency (PUT/DELETE semantics); sequence numbers; exactly-once = at-least-once + idempotent consumer. Examples: Aptiv conditional write, API Idempotency-Key, SIS retry."</div>
+<div class="w"><b>Backing:</b> Retry safe hone ki shart idempotency hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N14. DynamoDB consistency aur conditional writes?</div>
+<div class="a"><b>Answer:</b> "Default eventually consistent reads; strongly consistent read option (single region). Conditional writes (<code>ConditionExpression</code>) atomic check-and-set, optimistic locking ke liye. Partition key design hot partition rokne ke liye."</div>
+<div class="w"><b>Backing:</b> Chat sessions table aur Aptiv latest-state dono mein use.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N15. SQS vs SNS vs Kinesis vs Kafka?</div>
+<div class="a"><b>Answer:</b> "SQS: queue, per-message ack, no ordering (FIFO optional), simple. SNS: pub/sub fan-out. Kinesis: ordered shards, retention replay, multiple consumers, AWS-managed. Kafka: partitioned log, consumer groups, ecosystem, ops heavy. Mere use-cases: SQS (Slack delivery), Kinesis (metrics)."</div>
+<div class="w"><b>Backing:</b> Selection: ordering/replay/throughput/ops.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N16. Lambda: cold start, concurrency, provisioned concurrency?</div>
+<div class="a"><b>Answer:</b> "Cold start = nayi execution environment init + code load. Concurrency = parallel executions; account/region limit, reserved concurrency per function. Provisioned concurrency warm environments rakhta hai (cost). Java mein SnapStart. Hamare yahan prod concurrency cap Bedrock quota protect karne ke liye."</div>
+<div class="w"><b>Backing:</b> Module-level init reuse hota hai warm containers mein; per-request state module mein mat rakho.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N17. Retry, backoff, jitter, circuit breaker: kab kya?</div>
+<div class="a"><b>Answer:</b> "Retry sirf transient aur idempotent errors par. Exponential backoff + jitter retry storm rokta hai. Circuit breaker failing dependency ko temporarily bypass karke cascading failure rokta (closed/open/half-open). Timeouts har call par."</div>
+<div class="w"><b>Backing:</b> SIS client mein ye teeno design considerations the. Coral/internal retry guidance follow karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag why">WHY</span> N18. Python GIL aur threads vs asyncio?</div>
+<div class="a"><b>Answer:</b> "GIL ek time par ek thread Python bytecode chalata. CPU-bound parallelism ke liye multiprocessing; I/O-bound ke liye threads ya asyncio fine. GREF mein I/O-bound (Bedrock, PhoneTool, RAG), to ThreadPool + asyncio."</div>
+<div class="w"><b>Backing:</b> asyncio mein blocking call event loop block karta; executor mein bhejo.</div></div>
+
+<hr>
+<h2 id="secO">O. SDE-2 leadership aur rapid-fire</h2>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O1. Design review kaise lete/dete ho?</div>
+<div class="a"><b>Answer:</b> "Pehle requirements aur constraints, phir options + trade-offs table. Reviewer ke roop mein: failure modes, rollback, observability, aur 'jo simple option reject kiya wo kyun' puchta hoon. TAFY ka 6-option table review ka format hai."</div>
+<div class="w"><b>Backing:</b> Good design doc = decision aur uska reasoning, sirf solution nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O2. On-call mein incident kaise handle karte ho?</div>
+<div class="a"><b>Answer:</b> "Mitigate pehle (rollback/flag off/failover), root cause baad mein. Communicate status regularly. Phir post-incident: timeline, root cause (5 whys), action items (prevention, detection, alarm tuning). Singapore incident aur alarm tuning example."</div>
+<div class="w"><b>Backing:</b> COE (correction of errors) culture: canary stack ek COE action item tha.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O3. Technical debt kaise manage karte ho?</div>
+<div class="a"><b>Answer:</b> "Debt ko visible aur prioritized rakho. Boy-scout rule: jis code ko chhoo raha hoon use thoda behtar chhodna (dead code delete: BadgeType). Flags aur guards ke removal tickets. Bada refactor business value se justify."</div>
+<div class="w"><b>Backing:</b> Dead code delete karna ek real example (contractor fix).</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O4. Estimation aur deadline slip?</div>
+<div class="a"><b>Answer:</b> "Task ko chhote verifiable steps mein todta hoon, risks (unknown dependencies) pehle spike se kam karta hoon, aur 20–30% buffer unknown ke liye. Slip dikhne par jaldi stakeholder ko batata hoon options ke saath (scope cut, date move)."</div>
+<div class="w"><b>Backing:</b> ZAZ migration: dependency inventory pehle isi liye.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O5. Cross-team dependency ya blocker?</div>
+<div class="a"><b>Answer:</b> "River content: content team ka kaam, par humne apni taraf se guard + owner list di. ZAZ: dependencies unavailable thi, to workaround (cross-region fallback) aur dependency team ko ask clearly likha. Blocker ko visible aur time-boxed rakha."</div>
+<div class="w"><b>Backing:</b> Workaround + escalation dono, sirf wait nahi.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O6. Aap kaise decide karte ho ki build karna hai ya buy/reuse?</div>
+<div class="a"><b>Answer:</b> "Constraints se: kya ready-made fit hota hai (cost, feature, support)? CloudWatch RUM mobile fail hua. Codebase mein reuse: existing agent/flag/helper pehle. Naya build tabhi jab reuse se gadbad zyada."</div>
+<div class="w"><b>Backing:</b> Ponytail ladder (necessity → built-in → platform → existing → one-liner → custom) isi soch ka formal rupa hai.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O7. Quality aur speed mein balance?</div>
+<div class="a"><b>Answer:</b> "Reversible changes tezi se, irreversible dhyan se. Feature flag aur canary se speed safe banta hai. Tests: deterministic logic par bahut, LLM output par statistical gate. Speed ke naam par observability ya rollback plan nahi chhodta."</div>
+<div class="w"><b>Backing:</b> Two-way doors vs one-way doors framework.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O8. 3–5 saal mein kya karna chahte ho?</div>
+<div class="a"><b>Answer:</b> "SDE-2 mein ek bade system ka technical owner banna, phir senior level par cross-team design aur mentoring. Domain: distributed systems + applied AI reliability."</div>
+<div class="w"><b>Backing:</b> Company ke growth ladder se tie karo.</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O9. Aapne apne code mein kab galti ki aur kya seekha?</div>
+<div class="a"><b>Answer:</b> "Contractor detection: maine fabricated test data par bharosa kiya. Seekh: real account se verify aur 'kya ye input production mein aata hai' check. Aur Singapore: fallback ka metric day-1 se."</div>
+<div class="w"><b>Backing:</b> Galti + root cause + process change (SDE-2 pattern).</div></div>
+
+<div class="qa"><div class="q"><span class="tag beh">BEHAVIOURAL</span> O10. Ownership ka matlab aapke liye?</div>
+<div class="a"><b>Answer:</b> "Feature merge hone par kaam khatam nahi: metrics, alarms, rollback plan, aur 'kya ye production mein sach mein chal raha hai' verify. River guard ko delete hone layak banana bhi ownership hai."</div>
+<div class="w"><b>Backing:</b> Per-flow metrics aur dashboards har CR mein.</div></div>
+
+<h3>Rapid-fire: numbers cheat sheet</h3>
+<table>
+<tr><th>Project</th><th>Number</th><th>Meaning</th></tr>
+<tr><td>TAFY</td><td>3 h → &lt;5 min (98%)</td><td>Metric availability</td></tr>
+<tr><td>TAFY</td><td>1,000 TPS, 2,000 peak, 86.4 GB/day</td><td>Scale (1 KB/event)</td></tr>
+<tr><td>TAFY</td><td>$204.86 vs $588 vs $2,700</td><td>Selected vs SQS+Fargate vs RUM</td></tr>
+<tr><td>TAFY</td><td>2.5 min (151 s)</td><td>SLA budget: 1+60+30+60</td></tr>
+<tr><td>TAFY</td><td>3 shards; 60 s / 10,000</td><td>Capacity; batch window</td></tr>
+<tr><td>SIS FE</td><td>450 → 180 ms (60%)</td><td>FE customers latency</td></tr>
+<tr><td>SIS FE</td><td>4 channels, 3 regions, 3 patterns</td><td>Email/SMS/Push/WhatsApp; NA/EU/FE</td></tr>
+<tr><td>SIS FE</td><td>95%+ coverage, +8% load</td><td>New code; overall system</td></tr>
+<tr><td>INPay ZAZ</td><td>3 repos, 39 files, +706 lines</td><td>Footprint</td></tr>
+<tr><td>INPay ZAZ</td><td>12+ SuperStar paths</td><td>Dependencies mapped</td></tr>
+<tr><td>INPay ZAZ</td><td>startPeriod 180 s, interval 30 s, retries 3</td><td>Health check tuning</td></tr>
+<tr><td>INPay ZAZ</td><td>Sushi agent 2.0 → 5.1; Python 3.7 → 3.11</td><td>Upgrades</td></tr>
+<tr><td>GREF</td><td>23 CRs, 3 packages, ~4 months, ~10 flows</td><td>Delivery</td></tr>
+<tr><td>GREF</td><td>2,800+ tests, 90–92% coverage; 2847 passed</td><td>Quality</td></tr>
+<tr><td>GREF</td><td>23+ agents; Haiku 4.5 orchestrator</td><td>Architecture</td></tr>
+<tr><td>GREF</td><td>8 s RAG chunk timeout; ticket loop guard &gt;5</td><td>Safeguards</td></tr>
+<tr><td>GREF eval</td><td>0.70 → 0.90 pass bar; thresholds ≥4; 29/29 matrix</td><td>Quality gates</td></tr>
+<tr><td>Canary</td><td>1/PT3H; 2 GB, 0.25 vCPU, 2 h; alarm ≥1 (1/1)</td><td>Hydra on Fargate</td></tr>
+<tr><td>Window flow</td><td>3.4 → 4.3–5.0</td><td>Eval score</td></tr>
+<tr><td>Aptiv 🟡</td><td>3000 TPS; 5 h → &lt;2 min; 5 shards</td><td>Verify/replace</td></tr>
+<tr><td>Aptiv 🟡</td><td>−15% deploy, +25% quality</td><td>Define metric</td></tr>
+<tr><td>ATC 🟡</td><td>−20% latency; 51 → 2–3 queries; −30% issues</td><td>Verify/replace</td></tr>
+</table>
+
+<h3>Interviewer se kya poochna hai (ask-back questions)</h3>
+<ul>
+  <li>"Team ka on-call aur operational load kaisa hai? Pichhle incident ka example?"</li>
+  <li>"SDE-2 se is team mein design ownership ka kya scope expect karte hain pehle 6 mahine mein?"</li>
+  <li>"Aap deploy aur rollback kaise karte hain? Feature flags, canaries?"</li>
+  <li>"Testing aur quality ka culture: AI/ML components ho to evals kaise?"</li>
+  <li>"Technical debt aur roadmap ka balance kaise hota hai?"</li>
+</ul>
+
+<div class="box good"><b>Interview se pehle din ka checklist</b>
+<ol>
+<li>A5, A6, A7 (trap sawaal) ke jawab 3 baar bolo.</li>
+<li>Har project ka 60-second aur 3-minute version timer ke saath.</li>
+<li>🟡 sections ko real details se replace karo ya unhe na bolo.</li>
+<li>Numbers table (Deep Dive 14.2) ke ⚠ items fix.</li>
+<li>2 failure stories (Slack, contractor) STAR mein.</li>
+<li>2 system design (N1, N3) whiteboard par practice.</li>
+</ol></div>
+
+</body>
+</html>
