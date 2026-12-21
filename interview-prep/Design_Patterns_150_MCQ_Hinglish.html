@@ -847,9 +847,10 @@ let right=0,tried=0;
 function upd(){document.getElementById('score').textContent='Score: '+right+' / '+tried;}
 function pick(b){const q=b.closest('.q');if(q.dataset.done)return;q.dataset.done=1;tried++;
  const a=q.dataset.ans;q.querySelectorAll('.opt').forEach(o=>{if(o.dataset.l===a)o.classList.add('ok');});
- if(b.dataset.l===a)right++;else b.classList.add('no');q.classList.add('open');upd();}
-function reveal(b){b.closest('.q').classList.add('open');}
-function all(open){document.querySelectorAll('.q').forEach(q=>q.classList.toggle('open',open));}
+ if(b.dataset.l===a)right++;else b.classList.add('no');q.classList.add('open');draw(q);upd();}
+function draw(q){const p=[...q.querySelectorAll('pre.mermaid:not([data-processed])')];if(p.length&&window.mm)window.mm.run({nodes:p});}
+function reveal(b){const q=b.closest('.q');q.classList.add('open');draw(q);}
+function all(open){document.querySelectorAll('.q').forEach(q=>{q.classList.toggle('open',open);if(open)draw(q);});}
 </script>
-<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:true,theme:'default',securityLevel:'strict'});</script>
+<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:false,theme:'default',securityLevel:'strict'});window.mm=mermaid;mermaid.run({nodes:document.querySelectorAll('.gallery pre.mermaid')});</script>
 </body></html>
