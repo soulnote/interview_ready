@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amazon DynamoDB - SDE2 Backend Interview Guide</title>
+<style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--text:#d8dee9;--muted:#8b97a7;--accent:#4fc3f7;--accent2:#ffb74d;--good:#81c784;--bad:#e57373;--border:#2a3441;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:290px;min-width:290px;overflow:auto;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px}
+nav h2{font-size:14px;color:var(--accent);margin:0 0 12px;letter-spacing:.5px;text-transform:uppercase}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{flex:1;max-width:1000px;padding:36px 48px 120px;margin:0 auto}
+h1{font-size:34px;margin:0 0 6px;color:#fff}
+.sub{color:var(--muted);margin-bottom:30px}
+h2{font-size:26px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--border);color:var(--accent)}
+h3{font-size:19px;margin:30px 0 8px;color:var(--accent2)}
+h4{font-size:16px;margin:20px 0 6px;color:#fff}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#f8c555}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfe3ff}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+tr:nth-child(even) td{background:#131920}
+.box{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.box b.t{display:block;margin-bottom:4px}
+.analogy{border-color:var(--accent2)}
+.analogy b.t{color:var(--accent2)}
+.tip{border-color:var(--good)}
+.tip b.t{color:var(--good)}
+.warn{border-color:var(--bad)}
+.warn b.t{color:var(--bad)}
+.interview{border-color:#ba68c8}
+.interview b.t{color:#ba68c8}
+.mnemonic{border-color:#f06292}
+.mnemonic b.t{color:#f06292}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:#fff}
+details[open] summary{margin-bottom:8px;color:var(--accent)}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);color:var(--accent);margin-right:6px}
+@media(max-width:900px){nav{display:none}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h2>Contents</h2>
+<a href="#s1">1. DynamoDB kya hai</a>
+<a href="#s2">2. Core concepts</a>
+<a href="#s3">3. Internals: partitions &amp; replication</a>
+<a href="#s4">4. Capacity modes &amp; throttling</a>
+<a href="#s5">5. Consistency model</a>
+<a href="#s6">6. Operations &amp; expressions</a>
+<a href="#s7">7. Secondary indexes (LSI/GSI)</a>
+<a href="#s8">8. Transactions, locking, idempotency</a>
+<a href="#s9">9. TTL</a>
+<a href="#s10">10. Streams &amp; Kinesis</a>
+<a href="#s11">11. Global Tables</a>
+<a href="#s12">12. Backup, PITR, export/import</a>
+<a href="#s13">13. DAX vs ElastiCache</a>
+<a href="#s14">14. Data modeling methodology</a>
+<a href="#s15">15. Single-table vs multi-table</a>
+<a href="#s16">16. Migrations &amp; evolving patterns</a>
+<a href="#s17">17. Security</a>
+<a href="#s18">18. SDK usage (Java v2)</a>
+<a href="#s19">19. Monitoring</a>
+<a href="#s20">20. Performance tips</a>
+<a href="#s21">21. Comparison &amp; CAP/PACELC</a>
+<a href="#s22">22. Case studies</a>
+<a href="#s23">23. When to use / NOT to use</a>
+<a href="#s24">24. Common pitfalls</a>
+<a href="#s25">25. Cheat sheet</a>
+<a href="#s26">26. Most asked questions (40)</a>
+</nav>
+<main>
+<h1>Amazon DynamoDB</h1>
+<div class="sub">SDE2 Backend Interview Guide - Hinglish. Theory + internals + data modeling + 40 interview Q&amp;A.</div>
+
+<h2 id="s1">1. DynamoDB kya hai</h2>
+<p>DynamoDB AWS ka <b>fully managed, serverless NoSQL database</b> hai jo key-value aur document dono data models support karta hai. Aap koi server provision nahi karte, patching nahi, replication setup nahi, failover scripts nahi. Table banao, items daalo, aur AWS ensure karta hai ki <b>single-digit millisecond latency</b> milti rahe chahe table 1 GB ka ho ya 100 TB ka. Interface ek HTTPS API hai (SigV4 signed, IAM se authorize), isliye traditional DB jaisa connection pool ya long-lived TCP connection ka concept nahi hota.</p>
+
+<div class="box analogy"><b class="t">Analogy: Bahut bada godown with numbered racks</b>
+Soch lo ek giant godown hai jisme crores boxes hain. Har box pe ek label (partition key) hai. Godown ka manager label ko ek formula (hash) me daalta hai aur formula batata hai "ye box rack number 47 me hai". Aap label bolte ho, manager seedha rack 47 pe jaata hai, box utha laata hai. Koi pura godown nahi dhundta. Agar aap bologe "mujhe sab laal rang ke boxes do" (koi label nahi), to manager ko har rack check karna padega. Wahi <b>Scan</b> hai: slow aur mehnga. Aur rack ke andar boxes sort kar ke rakhe hain (sort key), isliye "rack 47 me 10 se 20 number tak ke boxes" maangna sasta hai. Ye hi DynamoDB ki poori philosophy hai: <b>key batao, seedha data lo</b>.</div>
+
+<h3>Dynamo paper vs DynamoDB service</h3>
+<p>Naam similar hai, par dono alag cheezein hain. 2007 ka <b>Dynamo paper</b> Amazon ke internal shopping-cart system ka design tha. Usme leaderless replication, consistent hashing ring, vector clocks, sloppy quorum, hinted handoff aur gossip protocol tha. Eventual consistency default thi aur conflicts client ko resolve karne padte the. 2012 me launch hui <b>DynamoDB service</b> ne is idea ko lekar ek managed product banaya, par internals kaafi badal diye:</p>
+<table>
+<tr><th>Aspect</th><th>Dynamo paper (2007)</th><th>DynamoDB service</th></tr>
+<tr><td>Write coordination</td><td>Leaderless, sloppy quorum</td><td>Har partition ka ek leader replica, Multi-Paxos based replication group</td></tr>
+<tr><td>Conflict handling</td><td>Vector clocks, client reconcile</td><td>Single-leader hone se single-region me conflict nahi; global tables me last-writer-wins</td></tr>
+<tr><td>Consistency</td><td>Eventual</td><td>Eventually consistent aur strongly consistent read dono ka option; transactions bhi</td></tr>
+<tr><td>Ops</td><td>Aap cluster chalate ho</td><td>Fully managed, autoscaling partitions, pay per use</td></tr>
+<tr><td>Data model</td><td>Pure key-value blob</td><td>Typed attributes, sort key, secondary indexes, streams</td></tr>
+</table>
+<p>Interview me ye difference batana bonus points deta hai, kyunki bahut log "DynamoDB = Dynamo paper" bol dete hain.</p>
+
+<h3>Kya milta hai, kya chhodna padta hai</h3>
+<ul>
+<li><b>Milta hai:</b> predictable latency at any scale, zero ops, automatic multi-AZ durability, pay-per-request ya provisioned pricing, global tables, streams, TTL, fine-grained IAM.</li>
+<li><b>Chhodna padta hai:</b> joins, ad-hoc queries, flexible GROUP BY aggregation, foreign keys, multi-row transactions at unlimited size, aur "baad me socha jayega ki kaise query karenge" wali luxury. Access patterns <b>pehle</b> pata hone chahiye.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+DynamoDB ko "MySQL jo scale hota hai" samajhna. Log tables normalize karte hain, phir joins ke liye 5 queries lagate hain, ya Scan + filter se kaam chalate hain, aur phir bolte hain "DynamoDB slow hai". Problem DB nahi, data model hota hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"DynamoDB ek line me kya hai aur Dynamo paper se kaise alag hai?" Model answer: fully managed serverless key-value/document store, partition key hash se data distribute karta hai, single-digit ms latency deta hai; paper leaderless eventual-consistent design tha, service me per-partition leader aur Paxos-based replication hai, strongly consistent reads aur transactions available hain.</div>
+
+<h2 id="s2">2. Core concepts</h2>
+<p>Terminology clear rakhna zaroori hai, kyunki interview me har baat in terms pe tiki hoti hai.</p>
+<ul>
+<li><b>Table</b>: items ka collection. Table ka schema sirf primary key define karta hai; baaki attributes schemaless hain.</li>
+<li><b>Item</b>: ek row jaisa record. Max size <b>400 KB</b>, aur ye size me attribute <i>names</i> ki length bhi count hoti hai (UTF-8 bytes). Isliye bahut lambe attribute names har item me paise aur space khate hain.</li>
+<li><b>Attribute</b>: name-value pair. Nested attributes 32 levels tak.</li>
+<li><b>Primary key</b>: item ki unique identity. Do tarah ki:
+  <ul>
+  <li><b>Simple (partition key only)</b>: sirf hash key. Har item ka PK unique hona chahiye.</li>
+  <li><b>Composite (partition key + sort key)</b>: PK + SK ka combination unique hota hai. Same PK ke saath bahut saare items ho sakte hain, jo SK ke order me sorted store hote hain. Same PK wale items ko <b>item collection</b> kehte hain.</li>
+  </ul></li>
+</ul>
+
+<h3>Data types</h3>
+<table>
+<tr><th>Category</th><th>Types</th><th>Note</th></tr>
+<tr><td>Scalar</td><td>String (S), Number (N), Binary (B), Boolean (BOOL), Null (NULL)</td><td>Number me 38 digits tak precision. Key attributes sirf S, N ya B ho sakte hain.</td></tr>
+<tr><td>Document</td><td>List (L), Map (M)</td><td>Nested JSON jaisa; 32 level depth tak.</td></tr>
+<tr><td>Set</td><td>String Set (SS), Number Set (NS), Binary Set (BS)</td><td>Unordered, unique values, empty set allowed nahi.</td></tr>
+</table>
+<p>Key size limits: partition key value max <b>2048 bytes</b>, sort key value max <b>1024 bytes</b>. Table/index names 3 se 255 characters.</p>
+
+<h3>Item JSON kaisa dikhta hai (low-level format)</h3>
+<pre>{
+  "PK":    {"S": "CUST#c1001"},
+  "SK":    {"S": "PROFILE"},
+  "name":  {"S": "Asha"},
+  "tier":  {"S": "GOLD"},
+  "points":{"N": "1250"},
+  "tags":  {"SS": ["early-adopter", "mobile"]},
+  "addr":  {"M": {"city": {"S": "Pune"}, "pin": {"S": "411001"}}}
+}</pre>
+<p>Enhanced client ya Document API use karoge to ye type descriptors (<code>S</code>, <code>N</code>) aapko dikhte nahi, par wire pe yahi jaata hai. Number hamesha string me bheja jaata hai taaki precision na jaye.</p>
+
+<h3>Single-table vs multi-table design (intro)</h3>
+<p>Multi-table me har entity (Customers, Orders, Products) ki alag table hoti hai, jaise RDBMS. <b>Single-table design</b> me related entities ek hi table me rakhte hain generic keys (<code>PK</code>, <code>SK</code>) ke saath, taaki ek Query me related data aa jaye. Isko detail me section 15 me honestly discuss karenge, kyunki ye topic interview me debate ban jaata hai.</p>
+
+<h3>Important limits ek jagah</h3>
+<table>
+<tr><th>Cheez</th><th>Limit</th></tr>
+<tr><td>Item size</td><td>400 KB (attribute names + values)</td></tr>
+<tr><td>Query / Scan response per page</td><td>1 MB (usse zyada ho to <code>LastEvaluatedKey</code> milti hai)</td></tr>
+<tr><td>Per-partition throughput</td><td>3000 read units/s aur 1000 write units/s</td></tr>
+<tr><td>BatchGetItem</td><td>100 items, 16 MB tak response</td></tr>
+<tr><td>BatchWriteItem</td><td>25 put/delete requests (16 MB total); update nahi chalta</td></tr>
+<tr><td>TransactWriteItems / TransactGetItems</td><td>100 actions, aggregate 4 MB</td></tr>
+<tr><td>GSI per table</td><td>20 (default, increase ho sakta hai)</td></tr>
+<tr><td>LSI per table</td><td>5 (adjustable nahi), sirf table creation par bante hain</td></tr>
+<tr><td>LSI wali table me item collection</td><td>10 GB</td></tr>
+<tr><td>Expression length</td><td>4 KB</td></tr>
+<tr><td>Default table-level throughput quota</td><td>40,000 RCU/WCU (increase request kar sakte ho)</td></tr>
+<tr><td>Tables per account per Region</td><td>2,500 (default)</td></tr>
+</table>
+<div class="box tip"><b class="t">Tip</b>
+BatchGetItem ka limit kai log "4 MB" yaad rakhte hain. Current API reference ke hisaab se BatchGetItem <b>16 MB</b> tak return kar sakta hai, 100 items tak. 4 MB aggregate size limit transactions (TransactGetItems/TransactWriteItems) ka hai. Interview me dono ko alag rakhna.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>
+<b>"400 - 1 - 25/100/100"</b>: 400 KB item, 1 MB page, BatchWrite 25, BatchGet 100, Transact 100.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+Attribute names ko descriptive aur lamba rakhna (jaise <code>customerShippingAddressLine1</code>) jab billions items ho. Har item me ye naam repeat hota hai, storage aur read/write units dono pe asar padta hai. Short but readable names rakho (<code>addr1</code>), aur mapping layer me full naam use karo.</div>
+
+<details><summary>Q. Partition key aur sort key ka roles kya hain?</summary>
+<p>Partition key hash hota hai aur decide karta hai ki item kis partition (physical storage) me jayega. Sort key partition ke andar items ka order decide karti hai, aur range queries (<code>begins_with</code>, <code>BETWEEN</code>, <code>&lt;</code>, <code>&gt;</code>) enable karti hai. Query ke liye PK pe <b>equality</b> mandatory hai, SK pe condition optional.</p></details>
+<details><summary>Q. Schemaless ka matlab kya sach me koi schema nahi?</summary>
+<p>Sirf key attributes ka type table level pe fix hota hai. Baaki attributes har item me alag ho sakte hain. Par application level pe schema hota hi hai (entity classes), aur wahi enforce karna aapki zimmedari hai, DB nahi karega.</p></details>
+
+<h2 id="s3">3. Internals: partitions, hashing, replication</h2>
+<p>Ye section interview ka "differentiator" hai. Jo candidate batata hai ki hot partition kyun hota hai, wo seedha senior-level lagta hai.</p>
+
+<h3>3.1 Partitions aur hash of partition key</h3>
+<p>Table ka data <b>partitions</b> me baanta hota hai. Partition ek storage unit hai jo SSD pe rehta hai (roughly 10 GB tak data aur throughput ki limit ke saath). Jab aap item likhte ho, DynamoDB aapki partition key ko ek <b>internal hash function</b> se guzarta hai (Dynamo paper me MD5 tha; AWS exact function document nahi karta). Hash ka output hash-space me ek point hota hai, aur hash-space ke alag-alag ranges alag partitions ko assigned hain. Isliye random-looking PKs (UUID, user id) data ko evenly bikherte hain.</p>
+
+<svg viewBox="0 0 900 330" role="img" aria-label="Partition hashing and routing">
+<defs><marker id="arA" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fc3f7"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 1: Request routing aur partition hashing</text>
+<rect x="20" y="120" width="120" height="60" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="80" y="145" fill="#d8dee9" font-size="13" text-anchor="middle">Client / SDK</text>
+<text x="80" y="164" fill="#8b97a7" font-size="11" text-anchor="middle">SigV4 + HTTPS</text>
+<line x1="140" y1="150" x2="200" y2="150" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arA)"/>
+<rect x="205" y="95" width="170" height="110" rx="8" fill="#1e2631" stroke="#ffb74d"/>
+<text x="290" y="120" fill="#ffb74d" font-size="14" text-anchor="middle" font-weight="bold">Request Router</text>
+<text x="290" y="141" fill="#d8dee9" font-size="12" text-anchor="middle">1. IAM authn/authz</text>
+<text x="290" y="158" fill="#d8dee9" font-size="12" text-anchor="middle">2. table metadata lookup</text>
+<text x="290" y="175" fill="#d8dee9" font-size="12" text-anchor="middle">3. hash(PK) &#8594; partition</text>
+<text x="290" y="192" fill="#d8dee9" font-size="12" text-anchor="middle">4. throughput admission</text>
+<line x1="375" y1="130" x2="470" y2="70" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arA)"/>
+<line x1="375" y1="150" x2="470" y2="150" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arA)"/>
+<line x1="375" y1="170" x2="470" y2="240" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arA)"/>
+<rect x="475" y="40" width="190" height="60" rx="8" fill="#171d25" stroke="#81c784"/>
+<text x="570" y="63" fill="#81c784" font-size="13" text-anchor="middle" font-weight="bold">Partition P1</text>
+<text x="570" y="82" fill="#8b97a7" font-size="11" text-anchor="middle">hash range 0x00 - 0x55</text>
+<rect x="475" y="120" width="190" height="60" rx="8" fill="#171d25" stroke="#81c784"/>
+<text x="570" y="143" fill="#81c784" font-size="13" text-anchor="middle" font-weight="bold">Partition P2</text>
+<text x="570" y="162" fill="#8b97a7" font-size="11" text-anchor="middle">hash range 0x56 - 0xAA</text>
+<rect x="475" y="210" width="190" height="60" rx="8" fill="#171d25" stroke="#81c784"/>
+<text x="570" y="233" fill="#81c784" font-size="13" text-anchor="middle" font-weight="bold">Partition P3</text>
+<text x="570" y="252" fill="#8b97a7" font-size="11" text-anchor="middle">hash range 0xAB - 0xFF</text>
+<text x="780" y="75" fill="#d8dee9" font-size="12" text-anchor="middle">PK=CUST#7</text>
+<text x="780" y="155" fill="#d8dee9" font-size="12" text-anchor="middle">PK=CUST#42</text>
+<text x="780" y="245" fill="#d8dee9" font-size="12" text-anchor="middle">PK=CUST#9</text>
+<line x1="740" y1="70" x2="668" y2="70" stroke="#8b97a7" stroke-dasharray="4 3"/>
+<line x1="740" y1="150" x2="668" y2="150" stroke="#8b97a7" stroke-dasharray="4 3"/>
+<line x1="740" y1="240" x2="668" y2="240" stroke="#8b97a7" stroke-dasharray="4 3"/>
+<text x="450" y="310" fill="#8b97a7" font-size="12" text-anchor="middle">Hash ranges sirf illustration hain. Sort key hash me hissa nahi leti; wo partition ke andar ordering ke liye hoti hai.</text>
+</svg>
+
+<h3>3.2 Partition ke andar: sorted storage</h3>
+<p>Partition ke andar data ek <b>B-tree</b> jaisi sorted structure me hota hai, (PK, SK) ke order me. Isliye same PK ke items physically paas-paas hote hain aur <code>Query</code> ek sequential range read ban jaata hai. Ye wahi reason hai ki Query tez aur sasta hai, jabki Scan har partition ke saare items touch karta hai.</p>
+<p>Ek important detail: jis table pe LSI nahi hai, wahan ek item collection (same PK) bahut bada ho jaaye to multiple partitions me split ho sakti hai. LSI wali table me collection ek hi partition me rehni chahiye, isliye <b>10 GB item-collection limit</b> aati hai.</p>
+
+<h3>3.3 Replication: 3 copies, 3 AZs, leader + Paxos</h3>
+<p>Har partition ke <b>3 replicas</b> hote hain, alag-alag Availability Zones me. Ye teeno milkar ek <i>replication group</i> banate hain. Group me ek replica <b>leader</b> hota hai, jise Paxos-based leader election se choose kiya jata hai. Saari writes leader ke paas aati hain. Leader write ko apne write-ahead log me likhta hai, dusre replicas ko bhejta hai, aur jab <b>2 out of 3</b> (quorum) ne durably log kar liya, tab client ko success deta hai. Teesra replica thoda late ho sakta hai, isi liye eventually consistent read stale ho sakta hai.</p>
+<ul>
+<li><b>Strongly consistent read</b> hamesha leader se serve hoti hai, to latest committed data milta hai.</li>
+<li><b>Eventually consistent read</b> kisi bhi replica se ho sakti hai (aur isiliye half cost).</li>
+<li><b>Leader down ho jaye</b> to bache hue replicas Paxos se naya leader chunte hain, usually kuch seconds me. Is dauraan us partition pe writes thodi der ke liye slow ya fail ho sakti hain, SDK retry handle karta hai.</li>
+<li>Ek AZ poora chala jaye tab bhi quorum (2 replicas) bacha rehta hai, isliye durability aur availability bani rehti hai.</li>
+</ul>
+
+<svg viewBox="0 0 900 330" role="img" aria-label="Three AZ replication">
+<defs><marker id="arB" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb74d"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 2: Ek partition ke 3 replicas across 3 AZs</text>
+<rect x="20" y="50" width="260" height="210" rx="10" fill="#131920" stroke="#2a3441"/>
+<text x="150" y="72" fill="#8b97a7" font-size="13" text-anchor="middle">AZ-a</text>
+<rect x="320" y="50" width="260" height="210" rx="10" fill="#131920" stroke="#2a3441"/>
+<text x="450" y="72" fill="#8b97a7" font-size="13" text-anchor="middle">AZ-b</text>
+<rect x="620" y="50" width="260" height="210" rx="10" fill="#131920" stroke="#2a3441"/>
+<text x="750" y="72" fill="#8b97a7" font-size="13" text-anchor="middle">AZ-c</text>
+<rect x="55" y="105" width="190" height="110" rx="8" fill="#1e2631" stroke="#81c784" stroke-width="2"/>
+<text x="150" y="132" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">LEADER replica</text>
+<text x="150" y="154" fill="#d8dee9" font-size="12" text-anchor="middle">WAL + B-tree</text>
+<text x="150" y="172" fill="#d8dee9" font-size="12" text-anchor="middle">writes + strong reads</text>
+<text x="150" y="190" fill="#d8dee9" font-size="12" text-anchor="middle">eventual reads</text>
+<rect x="355" y="105" width="190" height="110" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="450" y="132" fill="#4fc3f7" font-size="14" text-anchor="middle" font-weight="bold">Follower replica</text>
+<text x="450" y="154" fill="#d8dee9" font-size="12" text-anchor="middle">WAL + B-tree</text>
+<text x="450" y="172" fill="#d8dee9" font-size="12" text-anchor="middle">eventual reads</text>
+<text x="450" y="190" fill="#8b97a7" font-size="12" text-anchor="middle">can become leader</text>
+<rect x="655" y="105" width="190" height="110" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="750" y="132" fill="#4fc3f7" font-size="14" text-anchor="middle" font-weight="bold">Follower replica</text>
+<text x="750" y="154" fill="#d8dee9" font-size="12" text-anchor="middle">WAL + B-tree</text>
+<text x="750" y="172" fill="#d8dee9" font-size="12" text-anchor="middle">eventual reads</text>
+<text x="750" y="190" fill="#8b97a7" font-size="12" text-anchor="middle">can become leader</text>
+<line x1="245" y1="150" x2="353" y2="150" stroke="#ffb74d" stroke-width="2" marker-end="url(#arB)"/>
+<path d="M150,105 C150,80 750,80 750,103" fill="none" stroke="#ffb74d" stroke-width="2" marker-end="url(#arB)"/>
+<text x="450" y="285" fill="#d8dee9" font-size="13" text-anchor="middle">Write ack tab milta hai jab leader + kam se kam 1 follower ne log kar liya (2 of 3 quorum).</text>
+<text x="450" y="306" fill="#8b97a7" font-size="12" text-anchor="middle">Leader fail hua to followers Paxos se naya leader elect karte hain.</text>
+</svg>
+
+<h3>3.4 Partition splits</h3>
+<p>Partitions do wajah se split hote hain: <b>size</b> (data ~10 GB ke aas-paas pahunche) ya <b>throughput</b> (partition ko jitna traffic mil raha hai wo uski limit ke paas hai, ya provisioned/on-demand capacity badhne se zyada partitions chahiye). Split me DynamoDB hash range ko do bhaagon me baant deta hai aur data move karta hai, background me, bina downtime ke. Aapko kuch karna nahi padta. Par ek cheez yaad rakho: <b>split se ek single hot key theek nahi hota</b>, kyunki ek hi PK hamesha ek hi hash point pe hota hai.</p>
+
+<h3>3.5 Hot partitions, hot keys aur adaptive capacity</h3>
+<p>Har partition max <b>3000 RCU aur 1000 WCU</b> per second handle kar sakta hai. Table ki total capacity jitni bhi ho, agar saara traffic ek hi key ko ja raha hai to us key ka partition cap ho jayega aur <code>ProvisionedThroughputExceededException</code> aayegi. Isko <b>hot key / hot partition</b> kehte hain.</p>
+<p><b>Adaptive capacity</b> aaj automatically kaam karta hai (provisioned aur on-demand dono me): agar traffic skewed hai to DynamoDB unused capacity ko hot partitions ki taraf shift karta hai, aur zyada heat wale items ko apne partition me isolate karne ke liye split bhi karta hai. Par ye ek jaadu nahi: ek <i>single item</i> ke liye bhi wahi 1000 WCU / 3000 RCU ka hard cap hai. Ek item pe 1 KB writes 1000/s se zyada nahi ho sakti, adaptive capacity ya on-demand kuch nahi badal sakta.</p>
+<p><b>Burst capacity</b>: DynamoDB partition ki unused capacity ka kuch hissa lagbhag 5 minute (300 seconds) tak reserve rakhta hai, jo achanak spike absorb karne me kaam aata hai. Isko plan ka hissa mat banao; ye best-effort hai.</p>
+
+<h3>3.6 Write sharding with suffixes</h3>
+<p>Agar ek logical key sach me bahut hot hai (jaise "aaj ki date" ya "celebrity user"), to aap key ko khud <b>shard</b> karte ho: PK me random ya calculated suffix lagao, taaki writes N partitions me bikhar jaaye. Reads me aapko N queries chalani padti hain aur merge karna padta hai (scatter-gather). Trade-off: write throughput N guna, read complexity N guna.</p>
+
+<svg viewBox="0 0 900 320" role="img" aria-label="Write sharding">
+<defs><marker id="arC" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fc3f7"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 3: Write sharding (PK = date#shard)</text>
+<text x="150" y="70" fill="#e57373" font-size="14" text-anchor="middle" font-weight="bold">Pehle: PK = "2024-06-15"</text>
+<rect x="40" y="90" width="220" height="50" rx="8" fill="#1e2631" stroke="#e57373"/>
+<text x="150" y="120" fill="#d8dee9" font-size="13" text-anchor="middle">Sab writes ek partition pe</text>
+<text x="150" y="170" fill="#e57373" font-size="12" text-anchor="middle">&gt;1000 WCU/s &#8594; throttling</text>
+<text x="620" y="70" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">Baad me: PK = "2024-06-15#" + rand(0..3)</text>
+<rect x="330" y="95" width="130" height="40" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="395" y="120" fill="#d8dee9" font-size="12" text-anchor="middle">Writer app</text>
+<line x1="460" y1="105" x2="535" y2="95" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arC)"/>
+<line x1="460" y1="112" x2="535" y2="150" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arC)"/>
+<line x1="460" y1="120" x2="535" y2="205" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arC)"/>
+<line x1="460" y1="128" x2="535" y2="260" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arC)"/>
+<rect x="540" y="75" width="220" height="40" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="650" y="100" fill="#d8dee9" font-size="12" text-anchor="middle">2024-06-15#0 (partition A)</text>
+<rect x="540" y="130" width="220" height="40" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="650" y="155" fill="#d8dee9" font-size="12" text-anchor="middle">2024-06-15#1 (partition B)</text>
+<rect x="540" y="185" width="220" height="40" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="650" y="210" fill="#d8dee9" font-size="12" text-anchor="middle">2024-06-15#2 (partition C)</text>
+<rect x="540" y="240" width="220" height="40" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="650" y="265" fill="#d8dee9" font-size="12" text-anchor="middle">2024-06-15#3 (partition D)</text>
+<text x="820" y="175" fill="#ffb74d" font-size="12" text-anchor="middle">Read:</text>
+<text x="820" y="192" fill="#ffb74d" font-size="12" text-anchor="middle">4 parallel</text>
+<text x="820" y="209" fill="#ffb74d" font-size="12" text-anchor="middle">Query + merge</text>
+</svg>
+
+<div class="box analogy"><b class="t">Analogy: Ek hi billing counter</b>
+Mall me 10 counters hain par sab log sirf counter number 1 pe line me khade hain. Mall ki capacity 10 counters ki hai par throughput 1 counter ka mil raha hai. Write sharding matlab "customers ko counter 1 se 10 me random bhej do". Par ab agar manager ko "total kitna bika" janna hai, to 10 counters ka hisaab jodna padega.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Date ko partition key banana (<code>PK = 2024-06-15</code>): saari aaj ki writes ek partition pe. (2) Low-cardinality PK jaise <code>status</code> ya <code>country</code>. (3) Soch lena ki "on-demand hai to hot key problem nahi hogi". On-demand table-level scaling karta hai, per-partition 1000 WCU cap wahi rehta hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Table pe 10,000 WCU provisioned hai phir bhi throttling aa rahi hai, kyun?" Answer: capacity partitions me baantti hai; ek partition 1000 WCU se zyada nahi le sakta. Ek hot key pe saara traffic aa raha hoga. CloudWatch Contributor Insights se hot keys dekho aur key ko shard karo ya access pattern badlo.</div>
+
+<details><summary>Q. Strongly consistent read leader se kyun hoti hai aur uska trade-off kya hai?</summary>
+<p>Leader ke paas hi saare committed writes sabse pehle hote hain, isliye uska read latest hota hai. Trade-off: reads ek hi replica pe concentrate hoti hain (leader), isliye availability thodi kam (network partition ya leader failover me strong read fail ho sakti hai) aur cost double (1 RCU = 4 KB strong ya 8 KB eventual).</p></details>
+<details><summary>Q. Partition split ke time kya downtime hota hai?</summary>
+<p>Nahi. Split background operation hai, requests chalti rehti hain. Application ko bas yaad rakhna hai ki split se hot-key problem solve nahi hoti.</p></details>
+<details><summary>Q. Hash function kyun, range partitioning kyun nahi?</summary>
+<p>Hash se keys evenly bikharti hain aur monotonic keys (timestamp, auto-increment) hotspots nahi banati. Cost ye hai ki partition keys ke across range queries nahi ho sakti. Isiliye sort key ka concept hai: range queries ek PK ke andar ho sakti hain.</p></details>
+
+<h2 id="s4">4. Capacity modes, throttling aur pricing</h2>
+<p>DynamoDB me aap "kitna CPU/RAM chahiye" nahi batate, "kitni reads/writes per second chahiye" batate ho. Isko <b>throughput capacity</b> kehte hain aur do tareeke hain.</p>
+
+<h3>4.1 Read/Write units ka gnit</h3>
+<ul>
+<li><b>1 RCU</b> = 1 <b>strongly consistent</b> read per second, item size <b>4 KB tak</b>. Ya 2 <b>eventually consistent</b> reads per second (4 KB tak ke). Transactional read = 2 RCU per 4 KB.</li>
+<li><b>1 WCU</b> = 1 write per second, item size <b>1 KB tak</b>. Transactional write = 2 WCU per 1 KB.</li>
+<li>Size hamesha upar round hota hai: 4.1 KB item ki strong read = 2 RCU. 1.1 KB ki write = 2 WCU.</li>
+<li>On-demand me wahi concept hai par naam <i>read request unit (RRU)</i> aur <i>write request unit (WRU)</i>, aur aap per request pay karte ho.</li>
+</ul>
+
+<table>
+<tr><th>Scenario</th><th>Calculation</th><th>Result</th></tr>
+<tr><td>GetItem, 6 KB item, strong, 100/s</td><td>ceil(6/4)=2 units x 100</td><td><b>200 RCU</b></td></tr>
+<tr><td>Same, eventually consistent</td><td>2 units / 2 x 100</td><td><b>100 RCU</b></td></tr>
+<tr><td>Same, transactional (TransactGetItems)</td><td>2 units x 2 x 100</td><td><b>400 RCU</b></td></tr>
+<tr><td>PutItem, 2.5 KB item, 50/s</td><td>ceil(2.5/1)=3 x 50</td><td><b>150 WCU</b></td></tr>
+<tr><td>Same, transactional</td><td>3 x 2 x 50</td><td><b>300 WCU</b></td></tr>
+<tr><td>GetItem, 200 bytes item, strong, 500/s</td><td>minimum 1 unit x 500</td><td><b>500 RCU</b> (chhota item bhi 1 unit leta hai)</td></tr>
+<tr><td>Query reads 40 items of 1 KB each (eventual)</td><td>total 40 KB / 4 KB = 10 strong, half for eventual</td><td><b>5 RCU</b> for that one call</td></tr>
+<tr><td>Scan, 1 MB page, eventual</td><td>1 MB / 4 KB = 256 strong, half = 128</td><td><b>128 RCU</b> per page</td></tr>
+</table>
+<p>Do subtle rules jo interviewers pasand karte hain:</p>
+<ul>
+<li><b>Query/Scan</b> me items ka total size jodkar phir 4 KB me round hota hai, per-item nahi. <b>BatchGetItem</b> me har item alag round hota hai. Isiliye chhote items ke liye Query, BatchGet se sasta pad sakta hai.</li>
+<li><b>UpdateItem</b> ka WCU item ke <i>before aur after</i> size me jo bada ho, uske hisaab se lagta hai. Chhota sa attribute badalne par bhi poore item ki size matter karti hai (isliye bade items ke liye chhote "hot" attributes alag item me rakho).</li>
+<li><b>Conditional write fail</b> hui to bhi WCU consume hota hai.</li>
+<li><b>FilterExpression</b> se items hataye jaate hain <i>read ke baad</i>, to capacity read hue data par lagti hai, return hue par nahi.</li>
+<li>Item exist na kare tab bhi GetItem minimum read unit (strong 1, eventual 0.5) leta hai.</li>
+<li><b>GSI</b> pe write: base table write ke saath-saath GSI ko bhi WCU lagte hain. Agar GSI key attribute update ho to GSI me delete + insert hota hai (2 writes).</li>
+</ul>
+
+<h3>4.2 Provisioned mode + auto scaling</h3>
+<p>Provisioned me aap RCU/WCU fix karte ho (per table aur per GSI). <b>Application Auto Scaling</b> target tracking se capacity min/max ke beech adjust karta hai, typical target utilization ~70%. Auto scaling CloudWatch alarms pe chalta hai, yaani traffic spike aaye, alarm breach ho (kuch minute), phir scale up. Sudden 10x spike me thodi der throttling ho sakti hai; isliye burst capacity aur retries yaha kaam aate hain. Scale <i>down</i> par bhi limit hai: din me shuru me 4 decreases, phir har ghante 1 aur mil jaata hai (max 27 per day per table/GSI).</p>
+<ul>
+<li><b>Fit hai</b> jab: traffic predictable aur steady ho, ya aap capacity ka commitment (reserved capacity) lekar paise bachana chahte ho.</li>
+<li><b>Risk</b>: under-provision to throttle, over-provision to paisa waste.</li>
+</ul>
+
+<h3>4.3 On-demand mode</h3>
+<p>Capacity planning zero. Aap per request pay karte ho aur DynamoDB traffic ke hisaab se scale karta hai. Nayi on-demand table 4,000 writes/s aur 12,000 reads/s tak turant sustain kar sakti hai, aur traffic <b>previous peak ka double</b> tak instantly accommodate hota hai. Agar aap 30 minute ke andar double se zyada jaoge to throttling ho sakti hai, isliye bade launch se pehle <b>warm throughput</b> set karke table ko pre-warm kar sakte ho. Cost guard ke liye table ya GSI pe <b>maximum throughput</b> configure kar sakte ho. Table-level default quota 40,000 RRU/WRU hai (increase mangwa sakte ho).</p>
+<ul>
+<li><b>Fit hai</b>: naye ya unpredictable workloads, spiky traffic, dev/test, serverless apps jahan ops overhead nahi chahiye.</li>
+<li><b>Pricing intuition</b>: per-request rate provisioned ke fully-utilized unit ke mukable kaafi zyada hota hai (kai guna, exact pricing page aur Region pe depend karta hai). Isliye jo workload 24x7 steady aur high utilization pe chalta ho, uske liye provisioned + autoscaling (aur reserved capacity) sasta padta hai. Jahan utilization low ya bahut spiky ho, on-demand sasta pad jata hai kyunki idle capacity ka paisa nahi lagta.</li>
+<li><b>Switching</b>: provisioned se on-demand ek rolling 24 ghante me 4 baar tak; on-demand se provisioned kabhi bhi (current docs ke hisaab se).</li>
+</ul>
+
+<h3>4.4 Throttling aur retries</h3>
+<p>Jab request kisi partition ya table ki capacity cross kare, DynamoDB <code>ProvisionedThroughputExceededException</code> (HTTP 400) deta hai. On-demand me bhi per-partition cap ya table-level cap par throttle aata hai (<code>ThrottlingException</code> / <code>RequestLimitExceeded</code> ka variation). AWS SDKs ye automatically retry karte hain exponential backoff ke saath. Batch APIs me throttling ka matlab hota hai ki response success hoga par <code>UnprocessedItems</code>/<code>UnprocessedKeys</code> bharenge; unko khud retry karna padta hai.</p>
+<p><b>Exponential backoff with jitter</b> kyun? Agar 1000 clients ek saath fail hue aur sab 100 ms baad retry karen to phir ek saath takrayenge (thundering herd). Jitter randomness lagata hai taaki retries bikhar jaaye.</p>
+<pre>// "full jitter" backoff - pseudo-code
+for attempt in 0..maxAttempts:
+    resp = call()
+    if resp.ok: return resp
+    if not retryable(resp): fail
+    sleepMs = random(0, min(capMs, baseMs * 2^attempt))
+    sleep(sleepMs)
+// retry budget bhi rakho, warna retry storm outage badha deta hai</pre>
+
+<h3>4.5 Reserved capacity aur table classes</h3>
+<ul>
+<li><b>Reserved capacity</b>: provisioned mode ke liye 1 ya 3 saal ka commitment karke discount milta hai. On-demand pe lagu nahi hota.</li>
+<li><b>Table class Standard</b> (default): balanced storage + throughput cost. <b>Standard-IA (Infrequent Access)</b>: storage ka rate kaafi kam (lagbhag 60% tak), par read/write ka rate kuch zyada (lagbhag 25% tak). Jin tables me data bahut bada ho aur access kam (audit logs, purane orders), unke liye sahi. Class kisi bhi time change kar sakte ho (limited frequency me).</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: Taxi vs Monthly cab</b>
+On-demand = Uber jaisa: jitna chale utna paisa, kabhi bhi bula lo, par per-km rate zyada. Provisioned = monthly cab contract: fix rate sasta, par kabhi cab khadi rahe to bhi paisa, aur kabhi zyada log aa gaye to cab kam pad gayi (throttle). Reserved capacity = 3 saal ka corporate contract jisme aur discount.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Retry me bina jitter ke fixed sleep. (2) Application me bhi aur SDK me bhi alag-alag retry logic lagana (retry multiplication). (3) Bulk load ke time table ko provisioned me chhota rakhna aur batch jobs ko unlimited speed se chalana; ya to rate-limit karo ya on-demand/pre-warm karo. (4) Sochna ki GSI ki capacity "base table se share hoti hai". GSI ki apni capacity hoti hai (provisioned me).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"On-demand vs provisioned kab?" Crisp answer: unpredictable ya naya workload to on-demand; steady, predictable, high-utilization traffic to provisioned + auto scaling (+ reserved capacity). Dono me per-partition limit same hai, aur dono me throttling possible hai.</div>
+
+<details><summary>Q. 500 reads/sec, har item 7 KB, eventually consistent. Kitni RCU?</summary>
+<p>ceil(7/4) = 2 units per strong read. Eventual = 1 unit. 500 x 1 = <b>500 RCU</b>. Strong hoti to 1000 RCU.</p></details>
+<details><summary>Q. 200 writes/sec, 3.2 KB items. Kitni WCU?</summary>
+<p>ceil(3.2) = 4 WCU per write. 200 x 4 = <b>800 WCU</b>. Transactional hoti to 1600 WCU.</p></details>
+<details><summary>Q. Table me 40,000 WCU provisioned hai par ek PK pe 3000 writes/s aa rahi hai (1 KB). Kya hoga?</summary>
+<p>Us PK ka partition 1000 WCU se zyada nahi le sakta, to throttling hogi chahe table-level capacity kitni bhi ho. Solution: write sharding, ya batching/aggregation se write count kam karo.</p></details>
+
+<h2 id="s5">5. Consistency model</h2>
+<p>Replicas 3 hain aur ek replica thoda peeche reh sakta hai, isiliye DynamoDB read ke time aapko choice deta hai.</p>
+<table>
+<tr><th></th><th>Eventually consistent (default)</th><th>Strongly consistent</th></tr>
+<tr><td>Kaun serve karta hai</td><td>Koi bhi replica</td><td>Leader replica</td></tr>
+<tr><td>Data freshness</td><td>Recent write miss ho sakta hai (usually ek second ke andar converge)</td><td>Latest committed write dikhta hai</td></tr>
+<tr><td>Cost</td><td>4 KB ke liye 0.5 RCU</td><td>4 KB ke liye 1 RCU (double)</td></tr>
+<tr><td>Parameter</td><td><code>ConsistentRead=false</code></td><td><code>ConsistentRead=true</code></td></tr>
+<tr><td>Kahan available</td><td>GetItem, Query, Scan, BatchGetItem, GSI</td><td>GetItem, Query, Scan, BatchGetItem, <b>sirf base table aur LSI</b>. <b>GSI pe nahi.</b></td></tr>
+<tr><td>Availability</td><td>Zyada (kisi bhi healthy replica se)</td><td>Leader unreachable ho to fail ho sakti hai</td></tr>
+</table>
+<ul>
+<li><b>GSIs sirf eventually consistent</b> hain, kyunki GSI base table se asynchronously update hota hai (section 7).</li>
+<li><b>Transactions</b> serializable isolation dete hain. Transaction ke baad bhi plain eventually consistent read purana state de sakti hai, to turant read-after-write chahiye to strong read use karo.</li>
+<li><b>Global tables (default MREC)</b>: replicas ke beech async replication hota hai aur conflict par last-writer-wins. Strongly consistent read sirf usi Region ka latest dikhati hai jahan last write hua. Naya option <b>MRSC</b> (multi-Region strong consistency) bhi hai; section 11 me.</li>
+<li><b>Streams, DAX</b> bhi eventual consistency ke saath aate hain.</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: WhatsApp group admin vs members</b>
+Strong read = group admin se pooch lena, jisko sabse pehle har update milta hai. Eventual read = kisi bhi member se pooch lena; wo almost latest batayega, par ho sakta hai last message abhi usne dekha na ho. Admin se poochna slow aur costly hai, member se poochna fast aur sasta.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+PutItem karke turant GSI pe Query karna aur item na milne par bug samajhna. GSI eventual hai; ya to read-your-write ki zaroorat base table se strong read karke pura karo, ya UI me optimistic update dikhao. Dusri galti: har read ko strongly consistent bana dena "to be safe", jisse cost double hoti hai aur availability thodi kam.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"User profile update ke baad turant reload par purana data dikha. Fix?" Answer: GetItem me <code>ConsistentRead=true</code>. Agar read GSI se ho rahi hai to ye possible nahi, to base table ke key se read karo ya write response (<code>ReturnValues=ALL_NEW</code>) se UI update karo.</div>
+
+<details><summary>Q. Strongly consistent reads GSI pe kyun nahi?</summary>
+<p>GSI ek alag partitioned structure hai jo base table ke changes ko asynchronously apply karta hai (streams jaisa internal pipeline). Base write ack hone tak GSI update guaranteed nahi hota, to strong read ka koi matlab nahi. LSI same partition me co-located hai isliye strong read allowed hai.</p></details>
+<details><summary>Q. Eventually consistent read kitni der me converge karti hai?</summary>
+<p>Usually ek second ke andar, par koi hard SLA nahi hai, isliye application ko stale read tolerate karne layak design karo.</p></details>
+
+<h2 id="s6">6. Operations aur expressions</h2>
+
+<h3>6.1 Core item operations</h3>
+<table>
+<tr><th>API</th><th>Kaam</th><th>Important baatein</th></tr>
+<tr><td><code>GetItem</code></td><td>Full primary key se ek item</td><td>Default eventual; <code>ConsistentRead</code> option; <code>ProjectionExpression</code> se kuch attributes</td></tr>
+<tr><td><code>PutItem</code></td><td>Item create ya <b>poora replace</b></td><td>Existing item ko overwrite karta hai, jab tak <code>ConditionExpression</code> na ho. ReturnValues: NONE ya ALL_OLD</td></tr>
+<tr><td><code>UpdateItem</code></td><td>Specific attributes badalna; item na ho to <b>upsert</b></td><td>Atomic, update expression, condition. Item na ho to naya bana deta hai (surprise!)</td></tr>
+<tr><td><code>DeleteItem</code></td><td>Primary key se delete</td><td>Idempotent; item na ho tab bhi success. Condition laga sakte ho</td></tr>
+<tr><td><code>Query</code></td><td>Ek PK ke items, SK condition ke saath</td><td>PK equality mandatory; sorted; 1 MB page</td></tr>
+<tr><td><code>Scan</code></td><td>Poori table/index</td><td>Sab items read, 1 MB page, mehnga</td></tr>
+<tr><td><code>BatchGetItem</code></td><td>Multiple keys (100 tak) ek call me</td><td>Partial results, <code>UnprocessedKeys</code>; order guarantee nahi</td></tr>
+<tr><td><code>BatchWriteItem</code></td><td>25 tak put/delete</td><td>Atomic nahi, update nahi, conditions nahi, <code>UnprocessedItems</code></td></tr>
+</table>
+
+<h3>6.2 UpdateExpression: SET, REMOVE, ADD, DELETE</h3>
+<ul>
+<li><code>SET a = :v</code>, <code>SET a = a + :n</code> (arithmetic), <code>SET lst = list_append(lst, :x)</code>, <code>SET a = if_not_exists(a, :default)</code></li>
+<li><code>REMOVE attr</code> (attribute hatana, ya list ka index)</li>
+<li><code>ADD counter :n</code> (number badhana, set me elements add)</li>
+<li><code>DELETE setAttr :elements</code> (set se elements nikalna)</li>
+</ul>
+<pre>aws dynamodb update-item --table-name AppTable \
+  --key '{"PK":{"S":"POST#p9"},"SK":{"S":"META"}}' \
+  --update-expression "SET likes = if_not_exists(likes, :zero) + :one" \
+  --expression-attribute-values '{":zero":{"N":"0"},":one":{"N":"1"}}' \
+  --return-values UPDATED_NEW</pre>
+<p><b>Atomic counter</b>: upar wali update server-side atomic hai, read-modify-write race nahi hoti. Par ye <b>idempotent nahi</b> hai: retry hua (timeout ke baad) to counter 2 baar badh sakta hai. Exact counts chahiye to idempotency-guard (transaction + dedup item) use karo; approximate likes/views ke liye theek hai.</p>
+
+<h3>6.3 ConditionExpression aur ReturnValues</h3>
+<p>Condition fail hone par <code>ConditionalCheckFailedException</code> milta hai aur write nahi hota (par WCU lagta hai). Isse "create only if not exists", "update only if status=PENDING", "optimistic locking" sab banta hai.</p>
+<pre># create-if-absent
+--condition-expression "attribute_not_exists(PK)"
+
+# state-machine guard
+--condition-expression "#s = :expected"   # #s = "status" (reserved word alias)
+
+# failure par old item wapas chahiye
+--return-values-on-condition-check-failure ALL_OLD</pre>
+<table>
+<tr><th>ReturnValues</th><th>Matlab</th></tr>
+<tr><td>NONE</td><td>Kuch return nahi (default)</td></tr>
+<tr><td>ALL_OLD</td><td>Write se pehle ka poora item (Put/Update/Delete)</td></tr>
+<tr><td>UPDATED_OLD</td><td>Sirf update hue attributes ka purana value</td></tr>
+<tr><td>ALL_NEW</td><td>Update ke baad ka poora item</td></tr>
+<tr><td>UPDATED_NEW</td><td>Sirf update hue attributes ka naya value</td></tr>
+</table>
+<p>Reserved words (jaise <code>status</code>, <code>name</code>, <code>size</code>, <code>timestamp</code>) ko expressions me direct nahi likh sakte; <code>ExpressionAttributeNames</code> me alias do (<code>#s</code>). Values hamesha <code>:placeholder</code> se jaate hain.</p>
+
+<h3>6.4 Query vs Scan</h3>
+<p><b>Query</b> ek PK (aur optional SK range) lekar sirf wahi items padhta hai, to cost matched data ke proportional hoti hai. <b>Scan</b> poori table (ya index) padhta hai, chahe aapko 5 items chahiye the. Table 1 TB ki hai to Scan 1 TB padhega aur uska RCU bill bhi dega, saath me production traffic ki capacity khaa lega.</p>
+<pre>aws dynamodb query --table-name AppTable \
+  --key-condition-expression "PK = :pk AND begins_with(SK, :p)" \
+  --expression-attribute-values '{":pk":{"S":"CUST#c1"},":p":{"S":"ORDER#"}}' \
+  --no-scan-index-forward --limit 20</pre>
+<p>SK conditions: <code>=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>BETWEEN</code>, <code>begins_with</code>. <code>ScanIndexForward=false</code> se descending (latest first). PK pe sirf <code>=</code>, koi range ya begins_with nahi.</p>
+<p><b>Scan kab theek hai</b>: chhoti tables, one-off admin jobs, parallel scan se off-peak batch export. Analytics ke liye Scan nahi, <b>Export to S3</b> use karo (RCU consume nahi hota). Parallel scan me <code>Segment</code> aur <code>TotalSegments</code> dekar multiple workers alag hisse padhte hain, par total RCU wahi lagta hai; bas speed badhti hai (aur throttling risk bhi).</p>
+
+<h3>6.5 FilterExpression ka sach</h3>
+<p>FilterExpression Query/Scan ke result pe <b>read ke baad</b> lagta hai. Pehle DynamoDB 1 MB tak data padhta hai (aur uski capacity charge karta hai), phir filter se items hata ke bhejta hai. Matlab filter se <b>cost kam nahi hoti</b>, sirf network payload kam hota hai. Aur <code>Limit</code> bhi filter se pehle apply hota hai: <code>Limit=10</code> + filter ka result 0 items ho sakta hai, phir bhi <code>LastEvaluatedKey</code> aa sakti hai. Filter me primary-key attributes use nahi ho sakte (Query ke case me), unke liye KeyCondition hai.</p>
+<div class="box warn"><b class="t">Common galti</b>
+"Mujhe sirf status=ACTIVE wale chahiye" bolke Query + FilterExpression lagana jab 95% items INACTIVE hain. Aap 100 items ki capacity bharke 5 lete ho. Sahi tareeka: status ko sort key / GSI key ka hissa banao (<code>ACTIVE#date</code>), ya sparse index use karo.</div>
+
+<h3>6.6 Projection aur pagination</h3>
+<ul>
+<li><code>ProjectionExpression</code> sirf response me kuch attributes bhejta hai; capacity phir bhi poore item ki size pe lagti hai (base table pe). Par GSI me projection design se <i>stored</i> attributes hi kam kar sakte ho, jisse index sasta rehta hai.</li>
+<li><b>Pagination</b>: agar result 1 MB se bada ho ya <code>Limit</code> hit ho jaaye, response me <code>LastEvaluatedKey</code> aati hai. Agle call me use <code>ExclusiveStartKey</code> me do. Jab tak LastEvaluatedKey aati rahe, aur data ho sakta hai. Ye na handle karo to silently incomplete data milta hai.</li>
+<li>Offset-based pagination (page 5 dikhao) native nahi hai. API me opaque cursor (LastEvaluatedKey ko encode karke) do.</li>
+</ul>
+
+<h3>6.7 Batch operations aur partial failures</h3>
+<p><b>BatchWriteItem</b> max 25 PutRequest/DeleteRequest deta hai (total 16 MB; har item 400 KB tak). Ye <b>atomic nahi</b> hai: kuch items likhe jaa sakte hain, kuch nahi. Jo fail hue wo response ke <code>UnprocessedItems</code> me aate hain, aur aapko wahi backoff ke saath dubara bhejna hai. Same key ek batch me do baar nahi de sakte. Update, conditions batch me allowed nahi. <b>BatchGetItem</b> ke liye same pattern <code>UnprocessedKeys</code> ke saath. Batch ka fayda network round trips kam karna hai, throughput nahi (capacity wahi lagti hai).</p>
+<pre>do {
+  resp = batchWriteItem(req)
+  req.items = resp.UnprocessedItems
+  if (req.items not empty) sleep(backoffWithJitter())
+} while (req.items not empty and attempts &lt; max)</pre>
+
+<h3>6.8 PartiQL ek note</h3>
+<p>PartiQL SQL-compatible syntax deta hai (<code>ExecuteStatement</code>, <code>BatchExecuteStatement</code>, <code>ExecuteTransaction</code>). Ye sirf ek alag syntax hai, execution model wahi hai. <code>SELECT * FROM T WHERE PK='x'</code> Query ban jaata hai; PK ke bina WHERE clause <b>full Scan</b> ban jaata hai. Yani SQL jaisa dikhne se joins ya ad-hoc queries nahi milte.</p>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>
+<b>Q-S-F</b>: Query = key se, Scan = sab padho, Filter = padhne ke <i>baad</i> chhaanta hai (paisa already kat gaya).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Scan kyun bura hai aur kab chalega?" Answer: Scan pure table ko padhta hai, RCU table size ke proportional lagti hai, throughput production se compete karta hai, aur latency table ke saath badhti hai. Filter se cost nahi ghatti. Theek hai jab table chhoti ho, kabhi-kabhar admin job ho, ya parallel scan off-peak me ho; analytics ke liye export to S3.</div>
+
+<details><summary>Q. PutItem aur UpdateItem me kya fark hai?</summary>
+<p>PutItem poora item replace karta hai (jo attributes aapne nahi bheje wo ud jaate hain). UpdateItem sirf nirdisht attributes badalta hai, aur item na ho to create kar deta hai. Concurrent updates me UpdateItem (ya conditional put) safe hai; read-modify-PutItem lost update de sakta hai.</p></details>
+<details><summary>Q. BatchWriteItem me ek item fail ho jaye to kya hota hai?</summary>
+<p>Baaki items likh jaate hain; failed item <code>UnprocessedItems</code> me wapas aata hai (throttling/internal error). Validation error jaise cases me poori call reject hoti hai. Isliye retry loop with backoff mandatory hai, aur idempotent writes (put/delete) hi batch me chalte hain.</p></details>
+<details><summary>Q. Query ke Limit=10 par 3 items mile aur LastEvaluatedKey bhi mili. Kyun?</summary>
+<p>Limit evaluated items pe lagta hai, filter ke pehle. 10 items padhe, filter ke baad 3 bache. LastEvaluatedKey batati hai ki aur data baki ho sakta hai, to paginate karte raho jab tak key aana band na ho.</p></details>
+<details><summary>Q. Update expression me <code>ADD</code> aur <code>SET x = x + :n</code> me kya fark hai?</summary>
+<p>Dono number badhate hain. ADD attribute na ho to bana deta hai (0 se start), SET me <code>if_not_exists</code> lagana padta hai. ADD sets ke saath bhi chalta hai. AWS ab SET ko prefer karne ko kehta hai kyunki ADD/DELETE legacy-style actions hain, par interview me dono ka behaviour jaana hona chahiye.</p></details>
+
+<h2 id="s7">7. Secondary indexes: LSI aur GSI</h2>
+<p>Base table sirf primary key se efficiently query hoti hai. Dusre access patterns (jaise "email se user dhundo" ya "status se orders") ke liye <b>secondary indexes</b> bante hain. Index ek alag, automatically maintained copy hai jisme alag key schema hoti hai.</p>
+
+<div class="box analogy"><b class="t">Analogy: Kitab ka index</b>
+Kitab ke chapters order me hain (base table). Aapko "DynamoDB" word kis kis page pe hai jaanna hai to peeche ka index dekhte ho, jo alag se maintain hota hai. Kitab edit hui to index bhi update hona padta hai. Jitne zyada index, utna zyada edit ka kaam. Aur index kabhi-kabhi ek page peeche bhi ho sakta hai (eventual consistency).</div>
+
+<h3>7.1 LSI vs GSI</h3>
+<table>
+<tr><th>Feature</th><th>LSI (Local)</th><th>GSI (Global)</th></tr>
+<tr><td>Partition key</td><td>Base table jaisi hi</td><td>Koi bhi attribute (alag)</td></tr>
+<tr><td>Sort key</td><td>Alag attribute (mandatory)</td><td>Optional, koi bhi attribute</td></tr>
+<tr><td>Kab banta hai</td><td><b>Sirf table creation par</b>, baad me add/remove nahi</td><td>Kabhi bhi add/delete (backfill ke saath)</td></tr>
+<tr><td>Limit per table</td><td>5</td><td>20 (default, increase ho sakta hai)</td></tr>
+<tr><td>Throughput</td><td>Base table ke saath shared</td><td>Apni alag RCU/WCU (ya on-demand)</td></tr>
+<tr><td>Consistency</td><td>Eventual ya <b>strong</b> dono</td><td><b>Sirf eventual</b></td></tr>
+<tr><td>Size limit</td><td>Item collection (same PK) total <b>10 GB</b> tak</td><td>Koi collection limit nahi</td></tr>
+<tr><td>Non-projected attribute</td><td>Query me base table se fetch kar leta hai (extra read cost)</td><td>Fetch nahi karta; sirf projected attributes</td></tr>
+<tr><td>Key uniqueness</td><td>PK+SK unique nahi chahiye</td><td>Unique nahi chahiye (duplicates allowed)</td></tr>
+</table>
+
+<h3>7.2 Projection types</h3>
+<ul>
+<li><b>KEYS_ONLY</b>: index keys + base table keys. Sabse sasta; poora item chahiye to baad me GetItem (extra call).</li>
+<li><b>INCLUDE</b>: keys + aapke chune hue attributes. Saare indexes milakar max 100 user-specified projected attributes.</li>
+<li><b>ALL</b>: poora item. Read easy, par storage double aur har write ka index WCU bada.</li>
+</ul>
+
+<h3>7.3 GSI propagation aur back-pressure</h3>
+<p>Base table me write hone ke baad DynamoDB us change ko asynchronously GSI ki partitions me apply karta hai. Isi liye GSI eventually consistent hai. Aur kyunki GSI ki apni partitions aur apni capacity hai, ek GSI ka throttle hona base table ki writes ko bhi rok sakta hai.</p>
+
+<svg viewBox="0 0 900 340" role="img" aria-label="GSI propagation">
+<defs>
+<marker id="arD" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fc3f7"/></marker>
+<marker id="arE" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e57373"/></marker>
+</defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 4: GSI propagation aur back-pressure</text>
+<rect x="30" y="130" width="120" height="50" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="90" y="160" fill="#d8dee9" font-size="13" text-anchor="middle">Client PutItem</text>
+<line x1="150" y1="155" x2="230" y2="155" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arD)"/>
+<rect x="235" y="90" width="240" height="130" rx="8" fill="#171d25" stroke="#81c784"/>
+<text x="355" y="115" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">Base table partition</text>
+<text x="355" y="140" fill="#d8dee9" font-size="12" text-anchor="middle">PK=ORDER#o1  status=SHIPPED</text>
+<text x="355" y="160" fill="#d8dee9" font-size="12" text-anchor="middle">1. write committed (quorum)</text>
+<text x="355" y="180" fill="#d8dee9" font-size="12" text-anchor="middle">2. ack to client</text>
+<text x="355" y="200" fill="#ffb74d" font-size="12" text-anchor="middle">3. change queued for GSI</text>
+<line x1="475" y1="155" x2="560" y2="155" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arD)"/>
+<text x="518" y="145" fill="#8b97a7" font-size="11" text-anchor="middle">async</text>
+<rect x="565" y="90" width="300" height="130" rx="8" fill="#171d25" stroke="#4fc3f7"/>
+<text x="715" y="115" fill="#4fc3f7" font-size="14" text-anchor="middle" font-weight="bold">GSI "status-index" partitions</text>
+<text x="715" y="140" fill="#d8dee9" font-size="12" text-anchor="middle">GSI PK=SHIPPED  SK=date</text>
+<text x="715" y="160" fill="#d8dee9" font-size="12" text-anchor="middle">own RCU / WCU, own partitions</text>
+<text x="715" y="180" fill="#d8dee9" font-size="12" text-anchor="middle">reads: eventual only</text>
+<text x="715" y="200" fill="#8b97a7" font-size="12" text-anchor="middle">lag usually small, but non-zero</text>
+<path d="M715,222 C715,290 355,290 355,225" fill="none" stroke="#e57373" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arE)"/>
+<text x="535" y="300" fill="#e57373" font-size="12" text-anchor="middle">GSI WCU kam / hot GSI key &#8594; GSI throttle &#8594; base table writes bhi throttle</text>
+</svg>
+
+<h3>7.4 GSI patterns</h3>
+<ul>
+<li><b>Inverted index</b>: base (PK=A, SK=B), GSI (PK=B, SK=A). Many-to-many ke dono taraf queries ke liye.</li>
+<li><b>GSI overloading</b>: generic <code>GSI1PK</code>/<code>GSI1SK</code> attributes rakho aur alag entity types ke liye alag meaning bhar do (users ke liye <code>EMAIL#...</code>, orders ke liye <code>CUST#...</code>). 20 GSI ki limit aur cost ke saamne ek index multiple access patterns serve karta hai.</li>
+<li><b>Sparse index</b>: GSI me wahi items aate hain jinme GSI key attributes maujood hon. To "open orders" ka index banane ke liye sirf open orders me <code>GSI2PK="OPEN"</code> set karo; order close hone par REMOVE kar do aur wo index se gayab. Index chhota, sasta, aur scan-friendly.</li>
+<li><b>Write sharding GSI</b>: GSI key bhi hot ho sakti hai (status="PENDING" wale lakhon orders). GSI key ko bhi shard karo.</li>
+<li><b>Index design cost</b>: har GSI = extra storage + extra WCU per write (jab indexed/projected attributes badle) + extra complexity. Ye bhi note karo ki base table ki primary key attributes update nahi ho sakti, par GSI key attributes normal attributes hain, update ho sakti hain (index me move ho jaati hain).</li>
+<li>GSI banane par existing data ka <b>backfill</b> hota hai (online, base table available rehti hai). Bade table me ghante lag sakte hain; <code>OnlineIndexPercentageProgress</code> metric dekho. Backfill ke dauran bhi aapko writes ke liye capacity chahiye.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) GSI pe <code>ProjectionType=ALL</code> by default laga dena: write cost aur storage double. (2) GSI ko provisioned me chhota rakhna; base writes throttle hoti hain, aur team confuse hoti hai kyunki base table ka graph green dikhta hai. (3) Low-cardinality GSI partition key (<code>status</code>, <code>type</code>). (4) LSI shuru me "just in case" bana lena; baad me add nahi ho sakta, aur 10 GB item-collection cap trap ban jaata hai. Jab tak strong consistent alternate sort order ki sach zaroorat na ho, GSI prefer karo.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"GSI throttling base table ko kaise affect karta hai?" Answer: har base write ko GSI me bhi apply hona hai. Agar GSI ki write capacity kam ho ya GSI ki key hot ho aur GSI pe writes throttle ho rahi hon, to base table ka write bhi throttle ho jata hai (DynamoDB unbounded backlog nahi banata). Isliye GSI ki WCU base table ke writes ke barabar plan karo, GSI keys uniformly distributed rakho, aur CloudWatch me index-level throttle events dekho.</div>
+
+<details><summary>Q. GSI me query kar ke non-projected attribute chahiye to?</summary>
+<p>GSI base table se automatic fetch nahi karta. Ya to attribute project karo, ya GSI se keys lekar BatchGetItem/GetItem se base table se item lo (do-step). LSI ye automatically karta hai par har fetch ke liye base table read cost lagti hai.</p></details>
+<details><summary>Q. Existing table me LSI chahiye. Kya karein?</summary>
+<p>LSI sirf creation par ban sakta hai, to ya naya table banao aur data migrate karo, ya GSI use karo (agar strong consistency required nahi). Isiliye LSI aaj kal kam hi use hota hai.</p></details>
+<details><summary>Q. Sparse index ka fayda kya hai?</summary>
+<p>Index me sirf relevant subset hota hai, isliye storage aur write cost kam, aur Query/Scan on index chhote data pe chalta hai. Example: sirf "unprocessed" items ko index karna, process hote hi attribute hata dena. Ye ek efficient work-queue pattern hai.</p></details>
+
+<h2 id="s8">8. Transactions, optimistic locking, idempotency</h2>
+
+<h3>8.1 Transactions</h3>
+<p><b>TransactWriteItems</b> max <b>100 actions</b> (Put, Update, Delete, ConditionCheck) ek all-or-nothing operation me chalata hai, aggregate size <b>4 MB</b>. Items alag tables me ho sakte hain par same account aur same Region me. <b>TransactGetItems</b> bhi 100 items / 4 MB tak, consistent snapshot ke liye. Isolation <b>serializable</b> hai.</p>
+<ul>
+<li><b>Cost 2x</b>: har item ke liye do underlying operations (prepare + commit) hote hain, to transactional write 2 WCU/KB aur transactional read 2 RCU/4 KB.</li>
+<li><b>Same item do baar nahi</b> ek transaction me (ek hi item pe ConditionCheck + Update nahi).</li>
+<li><b>Indexes pe nahi</b>: transaction base table ke keys par chalti hai.</li>
+<li><b>Conflicts</b>: agar do transactions same item pe ek saath chalein ya plain write kisi in-flight transaction ke item pe aaye to <code>TransactionCanceledException</code> (reason: <code>TransactionConflict</code>) ya <code>TransactionConflictException</code> milta hai; retry karna padta hai. Cancel hone par <code>CancellationReasons</code> array har action ka kaaran batati hai (<code>ConditionalCheckFailed</code>, <code>ValidationError</code>, <code>ThrottlingError</code> etc.).</li>
+<li><b>Idempotency token</b>: <code>ClientRequestToken</code> pass karo. Wahi token 10 minute ke andar dobara aaye (retry) to DynamoDB kuch dobara nahi karta aur success return karta hai. Token ke saath parameters badal diye to <code>IdempotentParameterMismatch</code>.</li>
+<li><b>Global tables</b>: transaction sirf us Region me atomic hai jahan chali; replication per-item/async hota hai, dusre Region me partial state dikh sakta hai. (MRSC global tables me transactions supported hi nahi.)</li>
+<li>GSIs, streams, backups tak changes <i>gradually</i> pahunchte hain. Stream consumers transaction ki atomicity assume na karein.</li>
+</ul>
+<pre># Order place + inventory decrement + idempotency
+TransactWriteItems(ClientRequestToken = orderId,
+  [ Put    ORDER#o1/META      cond: attribute_not_exists(PK),
+    Update SKU#s9/STOCK       SET qty = qty - :n   cond: qty &gt;= :n,
+    Put    OUTBOX#o1/EVENT    (stream/outbox ke liye) ])</pre>
+
+<div class="box analogy"><b class="t">Analogy: Ghar ki registry</b>
+Registry me buyer, seller aur sub-registrar sabke sign ek saath hone chahiye; ek bhi sign kam ho to registry nahi hoti. Isme time aur paperwork zyada lagta hai (2x cost) par safety milti hai. Daily sabzi kharidne ke liye registry nahi karte, wahan simple conditional write kaafi hai.</div>
+
+<h3>8.2 Optimistic locking with version attribute</h3>
+<p>Do users same item edit karen to lost update ho sakta hai (last write silently jeet jaata hai). Pessimistic lock DynamoDB me natural nahi hai; optimistic locking natural hai: item me <code>version</code> attribute rakho. Read karte waqt version note karo; write me condition do ki "version abhi bhi wahi hai", aur saath me version +1 karo.</p>
+<pre>UpdateItem
+  Key: {PK:"DOC#d1", SK:"META"}
+  UpdateExpression: "SET body = :b, version = :new"
+  ConditionExpression: "version = :expected"
+  Values: {":b": "...", ":expected": 7, ":new": 8}
+// ConditionalCheckFailedException =&gt; kisi aur ne pehle update kar diya.
+// App: re-read, merge ya user ko dikhao, phir retry.</pre>
+<p>Java Enhanced Client me <code>@DynamoDbVersionAttribute</code> ye automatically kar deta hai. Hot items par conflict zyada hoga, to retry rate monitor karo; wahan counters/ADD ya event-sourcing style (append-only items) behtar hai.</p>
+
+<h3>8.3 Idempotency patterns</h3>
+<p>Network timeouts me client ko pata nahi chalta ki request hui ya nahi, to retry hoti hai. Isliye writes ko idempotent banana padta hai.</p>
+<ol>
+<li><b>Natural idempotent ops</b>: PutItem (same data), DeleteItem, <code>SET x = :v</code> idempotent hain. <code>ADD counter</code> / <code>SET c = c + 1</code> nahi.</li>
+<li><b>Conditional put on request-id</b>: <code>PK=REQ#&lt;requestId&gt;</code>, <code>attribute_not_exists(PK)</code>. Fail ho to duplicate; pehle wale ka stored response return karo. TTL laga do taaki table na bade.</li>
+<li><b>Transaction + dedup item</b>: business update aur dedup record ek hi TransactWriteItems me, taaki dono ya to dono ya koi nahi.</li>
+<li><b>ClientRequestToken</b> (transactions) 10 minute window ke liye.</li>
+<li><b>Stream/queue consumers</b>: event id ko item me "lastProcessedEventId" ya processed-set me rakho; update tab hi karo jab id naya ho (<code>ConditionExpression: lastEventId &lt;&gt; :id</code>).</li>
+</ol>
+
+<h3>8.4 Uniqueness enforce karna</h3>
+<p>DynamoDB me primary key ke alawa koi unique constraint nahi. Email unique chahiye to: ek item <code>PK=EMAIL#a@b.com</code> ko <code>attribute_not_exists(PK)</code> condition ke saath Put karo, aur user item ke saath ek <code>TransactWriteItems</code> me dalo. Dono email aur username unique chahiye to dono "lock items" aur user item ek hi transaction me.</p>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Transaction ko har jagah laga dena: cost double aur conflict failures. Single-item conditional write kaafi ho to wahi use karo. (2) Read-modify-write bina condition ke. (3) Counter retry par double-count. (4) Soch lena ki transaction multi-Region atomic hai. (5) Transaction me 100 items ka limit bhoolna; saga/step approach plan karo.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Two users ek hi seat book karte hain. DynamoDB me kaise prevent karoge?" Answer: seat item pe <code>UpdateItem SET holder=:u</code> with <code>ConditionExpression attribute_not_exists(holder)</code>. Jo pehle aaya wo jeetega, doosre ko <code>ConditionalCheckFailedException</code>. Multiple seats ek saath hon to TransactWriteItems.</div>
+
+<details><summary>Q. Transaction ka cost 2x kyun?</summary>
+<p>DynamoDB two-phase protocol chalata hai: pehle prepare (sab items pe condition check aur lock-like marker) phir commit. Isme har item pe do operations hote hain, isliye 2 units per KB (write) ya per 4 KB (read).</p></details>
+<details><summary>Q. Conditional write ya transaction, kab kya?</summary>
+<p>Ek item par invariant hai (version, existence, status machine) to conditional write. Multiple items ke beech invariant hai (stock + order, transfer between accounts, uniqueness locks) to transaction.</p></details>
+<details><summary>Q. TransactWriteItems timeout hua, retry safe hai?</summary>
+<p>Haan agar same <code>ClientRequestToken</code> use karo (10 minute ke andar). Bina token ke retry me duplicate apply ho sakta hai agar operations idempotent nahi hain.</p></details>
+
+<h2 id="s9">9. TTL (Time To Live)</h2>
+<p>TTL se aap kisi attribute me expiry timestamp rakhte ho, aur DynamoDB expire hue items ko <b>background me, bina WCU consume kiye</b> delete kar deta hai. Sessions, OTPs, idempotency records, temporary timeline entries, aur logs ke liye perfect.</p>
+<ul>
+<li>TTL attribute ka type <b>Number</b> aur value <b>Unix epoch seconds</b> hona chahiye (milliseconds nahi!). Number nahi hai to item ignore hota hai.</li>
+<li>Table level pe TTL enable hota hai aur attribute ka naam aap chunte ho.</li>
+<li><b>Deletion immediate nahi hai</b>: current docs ke hisaab se expired items typically <b>kuch dino ke andar</b> delete hote hain (purani documentation "within 48 hours" kehti thi, to interview me dono yaad rakho). Table ke size/activity pe depend karta hai.</li>
+<li>Jab tak delete nahi hua, item <b>read me dikhta rehta hai</b>. Isliye Query/Scan me FilterExpression se <code>ttl &gt; :now</code> laga ke expired items chhaanna padta hai, agar business correctness expiry par depend karti hai.</li>
+<li>Expired item ko tab tak update kar sakte ho; TTL badha diya (future timestamp) to wo delete nahi hoga. Update karte waqt condition lagana recommended hai.</li>
+<li>TTL deletes <b>Streams me</b> aate hain (user identity me service principal <code>dynamodb.amazonaws.com</code> hota hai), jisse aap pehchan sakte ho ki delete user ne nahi, TTL ne kiya. Archive pattern: TTL delete -&gt; stream -&gt; Lambda -&gt; S3 (Firehose).</li>
+<li>Index se bhi item usi tarah hatata hai jaise normal delete.</li>
+<li>Global tables (MREC) me TTL delete dusre Regions me replicate hota hai aur wahan replicated write units consume karta hai. MRSC global tables TTL support nahi karti.</li>
+</ul>
+<div class="box analogy"><b class="t">Analogy: Fridge ka expiry date</b>
+Doodh ka packet expire hua par safai wali bai (background process) kal ya parso aake hatayegi. Tab tak wo fridge me dikhta rahega. Aap doodh use karne se pehle date check karoge (filter by ttl), bai ke bharose nahi baithoge.</div>
+<div class="box warn"><b class="t">Common galti</b>
+TTL ko precise timer samajhna ("OTP exactly 5 minute baad delete hoga"). Correctness ke liye read path me expiry check karo; TTL sirf storage cleanup hai. Dusri galti: ms epoch store karna (year 50000 jaisi date), to item kabhi expire nahi hoga.</div>
+<details><summary>Q. TTL se delete par WCU lagta hai?</summary>
+<p>Nahi, original Region me TTL delete free hai. Global table ke dusre replicas par replicated delete ka WCU lagta hai.</p></details>
+<details><summary>Q. TTL events pe action kaise lein (e.g., session expire hone par email)?</summary>
+<p>Stream enable karo, Lambda me filter lagao jisme <code>userIdentity.principalId = dynamodb.amazonaws.com</code> ho aur eventName REMOVE ho. Par timing precise nahi hogi; precise reminders ke liye EventBridge Scheduler jaisa scheduler better hai.</p></details>
+
+<h2 id="s10">10. DynamoDB Streams aur Kinesis Data Streams</h2>
+<p><b>DynamoDB Streams</b> table ke item-level changes (insert, modify, remove) ka <b>time-ordered log</b> hai, jo <b>24 ghante</b> tak retain hota hai. Ye change data capture (CDC) ka native tarika hai.</p>
+
+<h3>10.1 Stream view types</h3>
+<table>
+<tr><th>StreamViewType</th><th>Record me kya</th></tr>
+<tr><td>KEYS_ONLY</td><td>Sirf modified item ke key attributes</td></tr>
+<tr><td>NEW_IMAGE</td><td>Change ke baad ka poora item</td></tr>
+<tr><td>OLD_IMAGE</td><td>Change se pehle ka poora item</td></tr>
+<tr><td>NEW_AND_OLD_IMAGES</td><td>Dono (diff nikalne ke liye best)</td></tr>
+</table>
+<p>View type baad me edit nahi hota; badalna ho to stream disable karke naya enable karo.</p>
+
+<h3>10.2 Guarantees</h3>
+<ul>
+<li>Har stream record stream me <b>exactly once</b> aata hai, aur ek hi <b>item ke changes ka order</b> preserve hota hai. Alag items ke beech ya poori partition me global order guarantee nahi hai.</li>
+<li>Stream shards me organized hai; shard parent-child lineage rakhta hai (parent pehle process hota hai). Table ke partitions badhne par shards badhte hain.</li>
+<li>Consumer side par <b>at-least-once</b> processing maanna chahiye: Lambda batch retry karta hai, to handler idempotent hona chahiye.</li>
+<li>No-op updates (jinse data nahi badla) stream record nahi banate.</li>
+<li>Transaction ke records alag-alag time par aur doosre transactions ke saath interleave ho kar aa sakte hain.</li>
+<li>Ek shard ko do se zyada simultaneous readers nahi dene chahiye warna throttle.</li>
+</ul>
+
+<svg viewBox="0 0 900 300" role="img" aria-label="Streams to Lambda flow">
+<defs><marker id="arF" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fc3f7"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 5: Streams &#8594; Lambda &#8594; downstream</text>
+<rect x="20" y="110" width="140" height="70" rx="8" fill="#1e2631" stroke="#81c784"/>
+<text x="90" y="140" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">DynamoDB table</text>
+<text x="90" y="160" fill="#8b97a7" font-size="11" text-anchor="middle">writes / TTL deletes</text>
+<line x1="160" y1="145" x2="215" y2="145" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arF)"/>
+<rect x="220" y="60" width="170" height="170" rx="8" fill="#171d25" stroke="#ffb74d"/>
+<text x="305" y="85" fill="#ffb74d" font-size="14" text-anchor="middle" font-weight="bold">DynamoDB Stream</text>
+<rect x="240" y="100" width="130" height="30" rx="5" fill="#1e2631" stroke="#2a3441"/>
+<text x="305" y="120" fill="#d8dee9" font-size="12" text-anchor="middle">shard-1 (ordered)</text>
+<rect x="240" y="140" width="130" height="30" rx="5" fill="#1e2631" stroke="#2a3441"/>
+<text x="305" y="160" fill="#d8dee9" font-size="12" text-anchor="middle">shard-2 (ordered)</text>
+<text x="305" y="205" fill="#8b97a7" font-size="11" text-anchor="middle">24h retention</text>
+<line x1="390" y1="145" x2="450" y2="145" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arF)"/>
+<rect x="455" y="100" width="160" height="90" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="535" y="125" fill="#4fc3f7" font-size="14" text-anchor="middle" font-weight="bold">Lambda (ESM)</text>
+<text x="535" y="145" fill="#d8dee9" font-size="11" text-anchor="middle">batch, retries, bisect</text>
+<text x="535" y="162" fill="#d8dee9" font-size="11" text-anchor="middle">filter criteria</text>
+<text x="535" y="179" fill="#d8dee9" font-size="11" text-anchor="middle">idempotent handler</text>
+<line x1="615" y1="125" x2="690" y2="70" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arF)"/>
+<line x1="615" y1="145" x2="690" y2="145" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arF)"/>
+<line x1="615" y1="165" x2="690" y2="225" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arF)"/>
+<rect x="695" y="45" width="190" height="45" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="790" y="73" fill="#d8dee9" font-size="12" text-anchor="middle">OpenSearch (search sync)</text>
+<rect x="695" y="123" width="190" height="45" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="790" y="151" fill="#d8dee9" font-size="12" text-anchor="middle">SNS / EventBridge (events)</text>
+<rect x="695" y="203" width="190" height="45" rx="6" fill="#171d25" stroke="#81c784"/>
+<text x="790" y="231" fill="#d8dee9" font-size="12" text-anchor="middle">S3 / materialized view table</text>
+<text x="535" y="260" fill="#e57373" font-size="12" text-anchor="middle">Failure &#8594; on-failure destination (SQS/SNS), warna shard block</text>
+</svg>
+
+<h3>10.3 Lambda trigger ke practical points</h3>
+<ul>
+<li>Lambda ek shard ko ek function instance se process karta hai, order maintain karke. <code>ParallelizationFactor</code> (max 10) se ek shard ko multiple concurrent batches me process kar sakte ho, tab bhi per-item order preserve rehta hai.</li>
+<li><b>Poison pill</b>: ek bad record batch ko fail kare to Lambda retry karta rehta hai aur us shard ka aage ka processing ruk jata hai (kyunki order maintain karna hai). Isliye <code>MaximumRetryAttempts</code>, <code>BisectBatchOnFunctionError</code> aur <b>on-failure destination</b> (SQS/SNS) configure karo.</li>
+<li><b>Event filtering</b> se sirf relevant records function tak pahunchte hain (cost kam).</li>
+<li>Monitoring me Lambda ka <code>IteratorAge</code> dekho: agar badh raha hai to consumer peeche chal raha hai; 24h se zyada hua to data lost ho jayega.</li>
+</ul>
+
+<h3>10.4 Kinesis Data Streams for DynamoDB</h3>
+<p>Alternate: table ke changes ko seedha <b>Kinesis Data Stream</b> me bhejo. Fayde: retention <b>1 saal tak</b> configurable, multiple consumers, Firehose/Flink/analytics integrations, enhanced fan-out. Dikkat: records order me aane ki guarantee nahi aur duplicates ho sakte hain; <code>ApproximateCreationDateTime</code> se sort/dedup karna padta hai. DynamoDB Streams aur Kinesis dono ek saath enable ho sakte hain.</p>
+
+<h3>10.5 Use cases</h3>
+<ul>
+<li><b>CDC / audit log</b>: NEW_AND_OLD_IMAGES se diff nikaal ke audit table ya S3 me.</li>
+<li><b>Transactional outbox</b>: business item aur outbox item ek transaction me likho; stream se outbox event publish karo (SNS/EventBridge/Kafka). Dual-write inconsistency khatam.</li>
+<li><b>Materialized views / aggregations</b>: orders ke stream se customer-level totals ya leaderboard update.</li>
+<li><b>Search sync</b>: DynamoDB (source of truth) &#8594; stream &#8594; OpenSearch (flexible search). Ya zero-ETL integration.</li>
+<li><b>Event-driven workflows</b>: order status change par notifications.</li>
+<li><b>Cross-service replication, cache invalidation.</b></li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Lambda handler non-idempotent (duplicate emails). (2) Poison pill se pura shard atka dena. (3) 24 ghante se zyada outage ke baad stream data khona; replay chahiye to Kinesis ya S3 export plan rakho. (4) Stream pe heavy transform sync karna aur Lambda timeout se retry loop.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"DB update aur Kafka/SNS publish dono atomic kaise karoge?" Answer: transactional outbox. Order item aur outbox item TransactWriteItems me, phir Streams + Lambda outbox ko publish kare (at-least-once, consumers idempotent). Bonus: outbox item par TTL.</div>
+
+<details><summary>Q. DynamoDB Streams vs Kinesis Data Streams for DynamoDB?</summary>
+<p>Streams: native, 24h, per-item ordering, Lambda ke saath seamless, free for Lambda polling. KDS: lambi retention (1 saal), zyada consumers, analytics ecosystem, par ordering/duplicates ka khayal khud rakhna padta hai.</p></details>
+<details><summary>Q. Streams ordering kaise guarantee hota hai?</summary>
+<p>Ek hi item ke changes ek shard me, sequence order me aate hain, kyunki ek partition ke records ek shard me jaate hain. Alag items ke beech order guarantee nahi hai.</p></details>
+
+<h2 id="s11">11. Global Tables (multi-Region)</h2>
+<p><b>Global tables</b> ek table ko multiple AWS Regions me replicate karte hain, <b>multi-active</b>: har Region ke replica pe read aur write dono ho sakte hain. Use cases: low-latency reads/writes users ke paas, aur multi-Region disaster recovery. Current version <b>2019.11.21</b> hai (legacy 2017.11.29 alag hai). Global tables ka availability SLA 99.999% hai (single-Region table ka 99.99%).</p>
+
+<svg viewBox="0 0 900 290" role="img" aria-label="Global tables replication">
+<defs><marker id="arG" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffb74d"/></marker><marker id="arG2" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffb74d"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 6: Global table (MREC) with async replication</text>
+<rect x="40" y="70" width="250" height="130" rx="10" fill="#171d25" stroke="#81c784"/>
+<text x="165" y="95" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">us-east-1 replica</text>
+<text x="165" y="120" fill="#d8dee9" font-size="12" text-anchor="middle">read + write (local)</text>
+<text x="165" y="140" fill="#d8dee9" font-size="12" text-anchor="middle">Streams on (internally used)</text>
+<text x="165" y="165" fill="#8b97a7" font-size="12" text-anchor="middle">users: Americas</text>
+<rect x="610" y="70" width="250" height="130" rx="10" fill="#171d25" stroke="#81c784"/>
+<text x="735" y="95" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">ap-south-1 replica</text>
+<text x="735" y="120" fill="#d8dee9" font-size="12" text-anchor="middle">read + write (local)</text>
+<text x="735" y="140" fill="#d8dee9" font-size="12" text-anchor="middle">Streams on (internally used)</text>
+<text x="735" y="165" fill="#8b97a7" font-size="12" text-anchor="middle">users: India</text>
+<line x1="295" y1="120" x2="605" y2="120" stroke="#ffb74d" stroke-width="2" marker-end="url(#arG)" marker-start="url(#arG2)"/>
+<text x="450" y="108" fill="#ffb74d" font-size="12" text-anchor="middle">async replication, usually ~ 1 second</text>
+<text x="450" y="140" fill="#d8dee9" font-size="12" text-anchor="middle">conflict: last writer wins (per item)</text>
+<text x="450" y="245" fill="#e57373" font-size="12" text-anchor="middle">Dono Region me same item ek saath badla? Latest internal timestamp wala jeetega, doosra write silently lost.</text>
+</svg>
+
+<h3>11.1 Internals aur behaviour</h3>
+<ul>
+<li>Replication <b>asynchronous</b> hai (MREC default): write local Region me commit hota hai, phir baaki replicas tak jaata hai, usually ek second ke aas-paas. CloudWatch <code>ReplicationLatency</code> se monitor karo.</li>
+<li><b>Conflict resolution = last writer wins</b>, per item, latest internal timestamp se. Koi merge nahi, koi vector clock nahi. Isliye cross-Region counters (<code>ADD</code>) risky hain: do Regions ke increments ek-dusre ko overwrite kar sakte hain.</li>
+<li>Strongly consistent read sirf usi Region ka latest data garantee karti hai; agar item last doosre Region me update hua to stale ho sakta hai. Conditional writes bhi local replica ke version ke against evaluate hote hain.</li>
+<li><b>Transactions</b> sirf us Region ke andar atomic hain; replicate hote time doosre Region me partial state dikh sakta hai.</li>
+<li>Replicated writes ka alag cost hota hai (replicated WCU/WRU). Settings (capacity mode, GSI definitions, TTL) sync hoti hain.</li>
+<li><b>MRSC (multi-Region strong consistency)</b> naya mode hai: exactly 3 Regions (3 replicas, ya 2 replicas + 1 witness), write tab ack hota hai jab kam se kam ek aur Region me synchronously persist ho gaya. RPO zero, strongly consistent read kisi bhi replica pe latest. Trade-off: zyada latency, aur limitations (TTL nahi, LSI nahi, transactions nahi), mode baad me badal nahi sakte. Default hamesha MREC hai.</li>
+</ul>
+
+<div class="box tip"><b class="t">Conflict kam karne ke tareeke</b>
+<b>Home-region affinity</b>: har user/tenant ka "home Region" decide karo aur uski writes wahi bhejo; dusre Region sirf read karein. Isse same item par concurrent cross-Region writes bahut kam hoti hain. Ya items ko append-only banao (event items, unique ids) taaki overwrite hi na ho.</div>
+
+<div class="box analogy"><b class="t">Analogy: Do offices ke shared register</b>
+Mumbai aur Dallas ke office me ek hi register ki copy hai, aur dono apne copy me likhte hain; raat ko fax se ek-dusre ko bhejte hain. Agar dono ne ek hi line alag-alag likhi, jo entry baad ke timestamp ki hogi wahi bachegi. Isme data lose hota hai, par har office local speed se kaam karta hai.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Cross-Region transactions expect karna. (2) Global counters. (3) Failover ko "automatic" samajhna; traffic shift (Route 53/app logic) aapko khud karna hota hai. (4) Replica add karne par capacity quotas (write limits) har Region me match na hona. (5) Region-specific stream consumers me duplicate triggering: replicated writes bhi stream me aati hain; items me region attribute rakho aur filter karo.</div>
+
+<details><summary>Q. Global tables me conflict kaise resolve hota hai?</summary>
+<p>Last writer wins by timestamp, per item. Convergence guaranteed hai par losing write silently ud jaata hai. Design aisa karo ki ek item ek time par ek hi Region me likha jaaye.</p></details>
+<details><summary>Q. MREC vs MRSC kab?</summary>
+<p>MREC: low-latency writes, RPO ~ replication lag, stale tolerate ho jaaye. MRSC: RPO zero aur cross-Region strong reads zaroori hon (finance-type), latency aur feature restrictions accept ho.</p></details>
+
+<h2 id="s12">12. Backup, PITR, export aur import</h2>
+<ul>
+<li><b>On-demand backup</b>: full snapshot, table ka performance affect nahi hota, throughput consume nahi karta; aap delete karoge tab tak retain. AWS Backup se cross-account/cross-Region copy aur lifecycle policies.</li>
+<li><b>PITR (Point-in-time recovery)</b>: continuous backups, restore kisi bhi second pe retention window ke andar; retention <b>35 days tak</b> (1 se 35 configurable, default 35). Enable explicitly karna padta hai.</li>
+<li><b>Restore hamesha naye table me</b> hota hai (existing overwrite nahi). Restore time table ke size/partitions pe depend karta hai, instant nahi. Restore ke baad kuch settings manually dobara set karni hoti hain: auto scaling policies, IAM policies, CloudWatch alarms, tags, TTL, Streams settings etc.</li>
+<li><b>Export to S3</b>: PITR enabled table ka snapshot (DynamoDB JSON ya Amazon Ion) ya incremental export, <b>bina RCU use kiye</b>. Athena/Glue se analytics. Ye Scan ka sahi alternative hai.</li>
+<li><b>Import from S3</b>: CSV, DynamoDB JSON ya Ion data se <b>naya table</b> banata hai, aur WCU consume nahi karta (data size ke hisaab se charge). Bulk migration/initial load ke liye ideal.</li>
+<li><b>Deletion protection</b> flag table ko accidentally delete hone se bachata hai; production me on rakho.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+PITR enable na karna ("DynamoDB durable hai"). Durability hardware failure se bachati hai, aapki galat delete ya buggy deployment se nahi. Dusri: restore ke baad TTL/autoscaling re-enable bhoolna.</div>
+<details><summary>Q. DR strategy: RPO/RTO ke options?</summary>
+<p>Same-Region accidental data loss: PITR (RPO ~ seconds, RTO = restore time, minutes se ghante). Regional outage: global tables (RPO ~ replication lag for MREC, zero for MRSC; RTO = traffic shift time). Compliance archives: scheduled AWS Backup + S3 export.</p></details>
+
+<h2 id="s13">13. DAX (DynamoDB Accelerator) vs ElastiCache</h2>
+<p><b>DAX</b> DynamoDB ke liye fully managed, in-memory, <b>write-through cache</b> cluster hai. Reads <b>microseconds</b> me aate hain (cache hit pe), bina application ko cache logic likhe, kyunki DAX client DynamoDB SDK jaisa hi API deta hai. Cluster aapke VPC me chalta hai.</p>
+
+<svg viewBox="0 0 900 250" role="img" aria-label="DAX write-through cache">
+<defs><marker id="arH" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4fc3f7"/></marker></defs>
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 7: DAX read/write path</text>
+<rect x="30" y="90" width="150" height="70" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="105" y="120" fill="#4fc3f7" font-size="14" text-anchor="middle" font-weight="bold">App + DAX client</text>
+<text x="105" y="140" fill="#8b97a7" font-size="11" text-anchor="middle">same API as SDK</text>
+<line x1="180" y1="115" x2="300" y2="115" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arH)"/>
+<rect x="305" y="55" width="270" height="140" rx="8" fill="#171d25" stroke="#ffb74d"/>
+<text x="440" y="80" fill="#ffb74d" font-size="14" text-anchor="middle" font-weight="bold">DAX cluster (primary + replicas)</text>
+<text x="440" y="107" fill="#d8dee9" font-size="12" text-anchor="middle">Item cache (GetItem / BatchGetItem)</text>
+<text x="440" y="127" fill="#d8dee9" font-size="12" text-anchor="middle">Query cache (Query / Scan results)</text>
+<text x="440" y="152" fill="#8b97a7" font-size="12" text-anchor="middle">hit: microseconds (eventual reads only)</text>
+<text x="440" y="172" fill="#8b97a7" font-size="12" text-anchor="middle">miss / strong read / transaction: pass-through</text>
+<line x1="575" y1="125" x2="690" y2="125" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arH)"/>
+<rect x="695" y="90" width="170" height="70" rx="8" fill="#171d25" stroke="#81c784"/>
+<text x="780" y="120" fill="#81c784" font-size="14" text-anchor="middle" font-weight="bold">DynamoDB table</text>
+<text x="780" y="140" fill="#8b97a7" font-size="11" text-anchor="middle">source of truth</text>
+<text x="450" y="225" fill="#d8dee9" font-size="12" text-anchor="middle">Write: app &#8594; DAX &#8594; DynamoDB, success ke baad item cache update (write-through).</text>
+</svg>
+
+<h3>13.1 Behaviour</h3>
+<ul>
+<li><b>Item cache</b> GetItem/BatchGetItem results ko primary key ke basis par rakhta hai. <b>Query cache</b> Query/Scan ke result ko exact request parameters ke key par rakhta hai.</li>
+<li>Default cache TTL kuch minutes (5 min) hota hai, configurable. TTL ke andar cache stale ho sakta hai.</li>
+<li><b>Write-through</b>: DAX ke through ki gayi write pehle DynamoDB me hoti hai, phir item cache me. Par <b>query cache automatic invalidate nahi hota</b>; wo TTL se hi expire hoga. Agar app seedha DynamoDB me likhe (DAX bypass), to DAX tab tak stale reh sakta hai jab tak TTL na ho.</li>
+<li><b>Consistency</b>: DAX sirf eventually consistent reads cache karta hai. <b>Strongly consistent reads aur transactional reads</b> cache bypass karke DynamoDB tak jaate hain (to latency fayda nahi).</li>
+<li>Cluster multi-node, multi-AZ (production me kam se kam 3 nodes recommended) hota hai; node failure pe read replica primary ban jata hai.</li>
+</ul>
+
+<h3>13.2 DAX kab NAHI</h3>
+<ul>
+<li>Strongly consistent reads zaroori hain (cache bypass hoga).</li>
+<li><b>Write-heavy</b> workload: DAX write ko speed nahi deta, extra hop hai; write-through ka overhead milta hai.</li>
+<li>Low cache hit-rate (har request alag key, ya data bahut bada working set).</li>
+<li>Reads already single-digit ms me kaafi hain aur microsecond ki zaroorat nahi; DAX ka cost aur operational complexity justify nahi hota.</li>
+<li>Hot <i>write</i> key problem solve nahi hota.</li>
+</ul>
+<h3>13.3 DAX vs ElastiCache (Redis/Memcached)</h3>
+<table>
+<tr><th></th><th>DAX</th><th>ElastiCache</th></tr>
+<tr><td>Integration</td><td>DynamoDB SDK compatible, almost zero code change</td><td>Cache-aside logic khud likhna padta hai</td></tr>
+<tr><td>Cache kya kar sakta hai</td><td>Sirf DynamoDB API responses</td><td>Koi bhi data: computed results, sessions, joined views, DB-agnostic</td></tr>
+<tr><td>Data structures</td><td>Item + query cache</td><td>Redis: sorted sets (leaderboards), counters, pub/sub etc.</td></tr>
+<tr><td>Invalidation</td><td>TTL + write-through item cache</td><td>Aapke control me (explicit delete, TTL, events)</td></tr>
+<tr><td>Best for</td><td>Read-heavy DynamoDB, hot key reads, microsecond latency</td><td>Multi-source caching, complex invalidation, leaderboards, rate limiting</td></tr>
+</table>
+
+<div class="box analogy"><b class="t">Analogy: Chai-tapri ka rack</b>
+Roz ke sabse bike hue biscuit packets counter pe rakhe hain (DAX/cache). Customer maange to turant mil jaate hain (microseconds). Par naya stock godown (DynamoDB) me aaya aur counter pe rakhna bhool gaye to kuch der purana rate/stock dikhega. Aur jo customer "fresh batch ki guarantee" maange, usko godown se hi dena padega (strong read).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Ek hot product page par 20k reads/s aa rahi hain, single item pe throttle ho raha hai. Kya karoge?" Answer: item 3000 RCU/partition limit pe hai. Reads eventual ho sakte hain to DAX (ya app-level cache) lagao; client side caching/CDN bhi. Strong reads chahiye to item ko replicate karo (copies <code>PRODUCT#1#shard3</code>) aur random copy padho.</div>
+
+<details><summary>Q. DAX se Query results stale kyun dikhte hain?</summary>
+<p>Query cache request parameters ke basis par result store karta hai aur item writes se invalidate nahi hota. TTL expire hone tak purana result milta hai. TTL chhota rakho ya aise reads pe DAX avoid karo jo fresh chahiye.</p></details>
+
+<h2 id="s14">14. Data modeling methodology</h2>
+<p>RDBMS me pehle entities normalize karte hain, phir queries baad me decide hoti hain. DynamoDB me <b>ulta</b>: pehle access patterns, phir keys. Reason ye hai ki joins hain nahi, aur Query sirf partition key se chalti hai, to data ko is tarah rakhna padta hai ki har access pattern ek (ya bahut kam) Query/GetItem me ho jaye.</p>
+
+<h3>14.1 Process</h3>
+<ol>
+<li><b>Access patterns list karo</b>: har pattern ke liye: kaun sa entity, kaun si inputs, kaisa order, kitna volume (reads/s, writes/s), latency/consistency need, result size.</li>
+<li><b>Entity-relationship diagram</b> banao: 1:1, 1:N, M:N, hierarchy.</li>
+<li><b>Primary key choose karo</b>: PK me wo item grouping jo ek saath fetch hoti ho; SK me ordering/filter. Cardinality high rakho, traffic uniform rakho.</li>
+<li><b>Alternate access patterns ke liye GSI</b> (ya sparse GSI).</li>
+<li><b>Validate</b>: har access pattern ko ek Query/GetItem se map karo. Jo map nahi hota, uske liye redesign ya duplicate data.</li>
+<li><b>Capacity estimate</b>: item size x rate = RCU/WCU, hot partitions check.</li>
+</ol>
+
+<div class="box analogy"><b class="t">Analogy: Grocery list se aisle design</b>
+RDBMS me aap pehle godown me saaman category-wise rakhte ho aur phir customer ki list ke hisaab se alag alag aisles se utha te ho (joins). DynamoDB me aap pehle dekhte ho ki log kya-kya saath khareedte hain (chai, doodh, biscuit), aur unko ek hi shelf pe pre-pack kar dete ho. Ek hi jagah se pura order uthta hai. Price: ek item ka duplicate kai shelves pe, aur update karna ho to sab shelves update.</div>
+
+<h3>14.2 Patterns</h3>
+<h4>One-to-many (PK/SK)</h4>
+<p>Parent aur children same PK ke saath, SK se type/order. Example: <code>PK=CUST#c1</code>, <code>SK=PROFILE</code> aur <code>SK=ORDER#2024-05-02#o17</code>. Ek Query me profile + recent orders, ya <code>begins_with(SK,"ORDER#")</code> se sirf orders.</p>
+
+<svg viewBox="0 0 900 330" role="img" aria-label="Item collection PK SK">
+<text x="450" y="24" fill="#fff" font-size="16" text-anchor="middle" font-weight="bold">Diagram 8: Item collection = same PK, SK order me sorted</text>
+<rect x="30" y="45" width="840" height="30" fill="#1e2631" stroke="#2a3441"/>
+<text x="120" y="65" fill="#fff" font-size="13" text-anchor="middle" font-weight="bold">PK</text>
+<text x="360" y="65" fill="#fff" font-size="13" text-anchor="middle" font-weight="bold">SK (sorted asc)</text>
+<text x="700" y="65" fill="#fff" font-size="13" text-anchor="middle" font-weight="bold">attributes</text>
+<rect x="30" y="75" width="840" height="150" fill="#171d25" stroke="#81c784" stroke-width="2"/>
+<text x="40" y="95" fill="#81c784" font-size="11">partition (item collection for CUST#c1)</text>
+<text x="120" y="120" fill="#d8dee9" font-size="13" text-anchor="middle">CUST#c1</text><text x="360" y="120" fill="#d8dee9" font-size="13" text-anchor="middle">ORDER#2024-03-11#o9</text><text x="700" y="120" fill="#8b97a7" font-size="12" text-anchor="middle">total=250, status=DELIVERED</text>
+<text x="120" y="145" fill="#d8dee9" font-size="13" text-anchor="middle">CUST#c1</text><text x="360" y="145" fill="#d8dee9" font-size="13" text-anchor="middle">ORDER#2024-04-20#o14</text><text x="700" y="145" fill="#8b97a7" font-size="12" text-anchor="middle">total=999, status=SHIPPED</text>
+<text x="120" y="170" fill="#d8dee9" font-size="13" text-anchor="middle">CUST#c1</text><text x="360" y="170" fill="#d8dee9" font-size="13" text-anchor="middle">ORDER#2024-05-02#o17</text><text x="700" y="170" fill="#8b97a7" font-size="12" text-anchor="middle">total=499, status=PLACED</text>
+<text x="120" y="195" fill="#d8dee9" font-size="13" text-anchor="middle">CUST#c1</text><text x="360" y="195" fill="#ffb74d" font-size="13" text-anchor="middle">PROFILE</text><text x="700" y="195" fill="#8b97a7" font-size="12" text-anchor="middle">name=Asha, tier=GOLD</text>
+<text x="40" y="217" fill="#8b97a7" font-size="11">("ORDER#..." &lt; "PROFILE" lexicographically, isliye profile last me aata hai)</text>
+<rect x="30" y="235" width="840" height="30" fill="#131920" stroke="#2a3441"/>
+<text x="120" y="255" fill="#d8dee9" font-size="13" text-anchor="middle">CUST#c2</text><text x="360" y="255" fill="#d8dee9" font-size="13" text-anchor="middle">PROFILE ... (alag partition, alag collection)</text>
+<text x="450" y="295" fill="#4fc3f7" font-size="13" text-anchor="middle">Query(PK=CUST#c1, begins_with(SK,"ORDER#"), ScanIndexForward=false, Limit=20) = latest 20 orders</text>
+<text x="450" y="315" fill="#8b97a7" font-size="12" text-anchor="middle">Ek sequential range read, ek partition, ek round trip.</text>
+</svg>
+
+<h4>Many-to-many: adjacency list + inverted index</h4>
+<p>Students-Courses: <code>PK=STUDENT#s1, SK=COURSE#c9</code> item "enrollment". Ye "ek student ke saare courses" deta hai. Ulta ("ek course ke saare students") ke liye GSI jisme <code>GSI1PK=COURSE#c9</code>, <code>GSI1SK=STUDENT#s1</code>. Relationship ke attributes (enrolledOn, grade) enrollment item me.</p>
+
+<h4>Hierarchical data</h4>
+<p>Composite SK: <code>SK = COUNTRY#IN#STATE#MH#CITY#Pune</code>. <code>begins_with(SK,"COUNTRY#IN#STATE#MH")</code> se poore state ka sub-tree. Depth fix ho aur levels kam hon to achha; arbitrary-depth trees (org chart, file system) me path/materialized path ya parent pointer + GSI chahiye.</p>
+
+<h4>Composite sort keys: STATUS#DATE</h4>
+<p>"Pending orders by date" chahiye to SK/GSI-SK = <code>PENDING#2024-05-02T10:15:00Z#o17</code>. Status-wise range query + time-ordered. Status change hone par SK badalni padegi: GSI me ye automatically hota hai (delete + insert), base table SK badli to naya item banana padega (primary key immutable).</p>
+
+<h4>Versioning</h4>
+<p>Current copy <code>SK=v0</code> (hamesha latest) aur history <code>SK=v1, v2, ...</code>. Update par ek transaction me v0 overwrite + naya history item. Reads sasti (v0 GetItem), history Query se.</p>
+
+<h4>Time series: bucketed PK</h4>
+<p>Time ko PK nahi banate (hot partition); entity + time bucket banate hain: <code>PK=DEVICE#d1#2024-06-15</code>, <code>SK=timestamp</code>. Bucket size aisa rakho ki ek partition ka write rate aur size safe rahe, aur typical query 1-2 buckets me aaye. Purana data TTL ya alag table (rolling tables) me.</p>
+
+<h4>Large attributes</h4>
+<p>400 KB limit aur size-based cost ke wajah se bade blobs (images, documents, HTML) S3 me rakho aur item me S3 key/URL + metadata (size, checksum, contentType). Medium text/JSON (50-300 KB) ko compress (gzip) karke Binary attribute me daal sakte ho, par queryability khatam. Ya bade item ko chunks me alag items (PK same, SK=CHUNK#n) me todo.</p>
+
+<h4>Denormalization aur duplication</h4>
+<p>Jo data read pe saath chahiye wo copy karo (order me customer name snapshot, product title). Trade-off: write amplification aur consistency. Snapshot semantics (order ke time ka price) me duplication <i>correct</i> hai; "live" data (customer ka latest address) me copy rakhi to update propagation (Streams se) planning chahiye. Rule: <b>jo data kam badalta hai aur zyada padha jata hai, use duplicate karo</b>.</p>
+
+<h4>Uniqueness aur counters</h4>
+<p>Uniqueness ke liye conditional put/lock items (section 8). Counters: atomic <code>ADD</code> par hot counter ke liye sharded counter (N items, read me sum), ya Streams se aggregate.</p>
+
+<h3>14.3 Item size aur sort key design</h3>
+<ul>
+<li>Timestamps ke liye ISO-8601 UTC string (<code>2024-05-02T10:15:00Z</code>) ya epoch number (sortable). Unique + time ordered ids ke liye ULID/KSUID; random UUID sort me kaam nahi aata.</li>
+<li>Numbers ko string SK me use kar rahe ho to zero-pad karo (<code>000123</code>), warna lexicographic sorting "10" &lt; "9" deti hai.</li>
+<li>Prefix conventions (<code>CUST#</code>, <code>ORDER#</code>) readability aur entity discrimination ke liye.</li>
+<li>Descending order ke liye <code>ScanIndexForward=false</code>; reverse-timestamp trick ki zaroorat nahi.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Pehle entities banana aur "access pattern baad me". (2) Unbounded item collection: ek PK ke andar infinite growth (<code>PK=USER#1</code> me saari activity). LSI wali tables me 10 GB pe <code>ItemCollectionSizeLimitExceededException</code> aa jaati hai; bina LSI ke bhi ek hot partition ban sakta hai. (3) Sab kuch ek hi PK me daalna (<code>PK="ORDERS"</code>). (4) Kitni bhi cheez ko GSI se solve karna, jabki base keys sahi design hoti to GSI ki zaroorat na hoti.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>
+<b>"A-E-K-G-V"</b>: Access patterns, Entities, Keys, GSIs, Validate. Aur: <b>PK = "kaun sa group", SK = "us group me kaunsa order/type"</b>.</div>
+
+<h3>14.4 Single-table layout (sample)</h3>
+<p>Diagram 9: ek table, kai entity types. PK/SK generic, GSI1 inverted/alternate access ke liye overloaded.</p>
+<table>
+<tr><th>PK</th><th>SK</th><th>Entity</th><th>GSI1PK</th><th>GSI1SK</th><th>Attributes</th></tr>
+<tr><td>CUST#c1</td><td>PROFILE</td><td>Customer</td><td>EMAIL#asha@x.com</td><td>CUST#c1</td><td>name, tier</td></tr>
+<tr><td>CUST#c1</td><td>ORDER#2024-05-02#o17</td><td>Order summary</td><td>ORDER#o17</td><td>CUST#c1</td><td>total, status</td></tr>
+<tr><td>ORDER#o17</td><td>META</td><td>Order header</td><td>-</td><td>-</td><td>customerId, address snapshot</td></tr>
+<tr><td>ORDER#o17</td><td>ITEM#sku-9</td><td>Order line</td><td>-</td><td>-</td><td>qty, price</td></tr>
+<tr><td>ORDER#o17</td><td>ITEM#sku-12</td><td>Order line</td><td>-</td><td>-</td><td>qty, price</td></tr>
+<tr><td>SKU#sku-9</td><td>META</td><td>Product</td><td>CAT#shoes</td><td>SKU#sku-9</td><td>title, price</td></tr>
+</table>
+<p>Yahan <code>Query(PK=ORDER#o17)</code> ek call me header + saari lines deta hai (heterogeneous items). <code>Query(GSI1, GSI1PK=EMAIL#asha@x.com)</code> email se customer deta hai. Isko "overloaded GSI1" kehte hain.</p>
+
+<details><summary>Q. Access patterns baad me badal gaye to kya?</summary>
+<p>Naya GSI add karo (backfill automatic agar attributes pehle se item me hain, warna backfill script), ya naya table + dual-write migration. Section 16 dekho. Isi risk ke liye design ke time hi top access patterns pe agree karna aur flexible secondary indexes rakhna sikhaya jaata hai.</p></details>
+<details><summary>Q. Hierarchical data me begins_with kab kaam nahi karta?</summary>
+<p>Jab hierarchy arbitrary depth ya frequently re-parented ho (sub-tree move karne par saari SKs rewrite). Tab parent pointer + GSI, ya closure/path approach, ya graph DB (Neptune) consider karo.</p></details>
+<details><summary>Q. Bade attribute (50 KB JSON) har read pe aata hai par kabhi-kabhi chahiye. Kya?</summary>
+<p>Alag item me rakho (<code>SK=DETAILS</code>) ya S3. Isse "hot" metadata chhota rahta hai, read/write cost kam, aur update par bade item ko rewrite nahi karna padta.</p></details>
+
+<h2 id="s15">15. Single-table design: honest pros aur cons</h2>
+<p>Single-table design DynamoDB community me bahut popular (aur bahut debated) hai. Interviewer ko "dogma" nahi, balanced opinion sunna pasand aata hai.</p>
+<table>
+<tr><th>Pros</th><th>Cons</th></tr>
+<tr><td>Related heterogeneous items ek Query me (kam round trips, kam latency)</td><td>Readability kam: <code>PK/SK</code> generic, naye developer ko model samajhne me time</td></tr>
+<tr><td>Kam tables: kam alarms, kam capacity settings, kam IaC</td><td>Tooling: console, BI/ETL, ORMs aksar "table = entity" assume karte hain; data explore karna mushkil</td></tr>
+<tr><td>Ek hi capacity pool, utilization achha</td><td>Analytics: export me mixed entities; downstream me split karna padta hai</td></tr>
+<tr><td>Transactions across entity types (par ye multi-table me bhi chalta hai)</td><td>Migrations: naya access pattern aaya to sab entity types ke liye backfill, key re-design; mistakes costly</td></tr>
+<tr><td>GSI overloading se kam GSIs</td><td>Table-level settings shared: TTL attribute, stream view, PITR, class, capacity mode har entity ke liye alag nahi</td></tr>
+<tr><td>Predictable single-digit ms patterns</td><td>IAM aur isolation: per-entity permissions ke liye LeadingKeys jaisi conditions chahiye, multi-table me seedha table-level policy</td></tr>
+</table>
+
+<div class="box tip"><b class="t">Practical guideline</b>
+Agar entities ke access patterns <b>independent</b> hain (user table alag, audit log alag, product catalog alag), to <b>multiple tables bilkul theek hain</b> aur simple bhi. Single-table tab chunna jab ek hi request me multiple related entity types fetch karne hain (order + lines + customer summary) aur latency matter karti hai. "Single table zaroor" ek rule nahi hai, ek tool hai. Hybrid common hai: core transactional model single-table, alag lifecycle wale data (logs, sessions, blobs metadata) alag table.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Single-table design kyun, aur kab nahi?" Answer: related items ko ek partition me co-locate karke ek Query me laane ke liye; jab team chhoti ho, access patterns stable hon. Nahi jab entity lifecycles/permissions/analytics alag hon, access patterns evolve ho rahe hon, ya team ko model maintain karna mushkil ho.</div>
+
+<h2 id="s16">16. Migrations aur evolving access patterns</h2>
+<p>NoSQL me "schema change" ka matlab key design ya index change hai. Primary key badal nahi sakte, to tareeke ye hain:</p>
+<ul>
+<li><b>Naya attribute add</b>: free, koi migration nahi. Code me default handle karo. Item me <code>schemaVersion</code> rakho aur reads me <b>lazy migration</b> (read par upgrade karke write back) kar sakte ho.</li>
+<li><b>Naya access pattern, existing attributes se</b>: GSI add karo; DynamoDB backfill karta hai. Backfill ke dauran GSI ki write capacity aur base writes ka dhyan rakho.</li>
+<li><b>Naya access pattern, naye attributes chahiye</b>: pehle backfill script: parallel Scan (ya S3 export se Glue/EMR job) + UpdateItem se GSI key attributes add karo, rate limit karke; phir GSI banao. Ya GSI pehle banao aur attributes aate hi sparse index bharta jayega.</li>
+<li><b>Table redesign / key change</b>: <b>dual-write</b> pattern. (1) Naya table banao. (2) App/stream se dono me write karo. (3) Historical data backfill (S3 export + import, ya parallel Scan + batch write). (4) Verify/shadow-read compare. (5) Reads naye table pe shift (feature flag). (6) Purana table band. Streams + Lambda se dual-write async bhi kar sakte ho (consistency lag ke saath).</li>
+<li>Rollback plan rakho: purane table ko kuch time paas rakho.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+Production me bade table pe full Scan + UpdateItem backfill bina rate limit ke chalana: live traffic throttle ho jaata hai. Backfill ko capacity ka fixed hissa do (parallel segments + token bucket), ya off-peak chalao, ya export-based path lo.</div>
+<details><summary>Q. Zero-downtime me primary key badalni ho to?</summary>
+<p>Naya table (naye keys), dual-write (app ya stream), backfill (export/import ya scan), validation, read switch, cleanup. Primary key in-place edit possible nahi hai.</p></details>
+
+<h2 id="s17">17. Security</h2>
+<ul>
+<li><b>IAM</b>: har request SigV4 signed hoti hai. Identity-based policies (role/user) aur resource-based policies (table/stream) dono hain. Least privilege: sirf zaroori actions (<code>dynamodb:GetItem</code>, <code>Query</code>) aur sirf zaroori table/index ARNs. <code>dynamodb:*</code> aur <code>Scan</code> bina zaroorat ke mat do.</li>
+<li><b>Fine-grained access control</b> condition keys se: <code>dynamodb:LeadingKeys</code> (partition key values restrict), <code>dynamodb:Attributes</code> (attributes restrict), <code>dynamodb:Select</code>, <code>dynamodb:ReturnValues</code>. Multi-tenant SaaS me tenant ko sirf apne PK prefix tak limit karne ke liye useful.</li>
+</ul>
+<pre>{
+  "Effect": "Allow",
+  "Action": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem"],
+  "Resource": "arn:aws:dynamodb:ap-south-1:111122223333:table/AppTable",
+  "Condition": {
+    "ForAllValues:StringLike": {
+      "dynamodb:LeadingKeys": ["TENANT#${aws:PrincipalTag/tenantId}#*"]
+    }
+  }
+}</pre>
+<ul>
+<li><b>Encryption at rest</b> hamesha on hai (table, indexes, streams, backups). Key options: AWS owned key (default), AWS managed key (<code>aws/dynamodb</code>), ya customer managed KMS key (audit/rotation/control ke liye). <b>In transit</b>: HTTPS/TLS.</li>
+<li><b>Network</b>: <b>VPC gateway endpoint</b> se DynamoDB traffic internet ke bina AWS network pe rehta hai (private subnets, NAT cost bachta hai); interface endpoints (PrivateLink) bhi available hain. Endpoint policy se bhi access restrict kar sakte ho.</li>
+<li><b>Connection pooling nahi chahiye</b>: DynamoDB HTTP API hai, DB-style persistent connections ya max_connections ka tension nahi. Lambda se unlimited concurrent invocations bhi chala sakte ho bina "connection exhaustion" ke (jo RDS me bada issue hota hai). Haan, SDK ka apna HTTP client pool hota hai jise tune karna padta hai.</li>
+<li><b>Audit</b>: CloudTrail (control plane by default, data events optional), deletion protection, PITR, tag-based access control.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+Lambda role ko <code>dynamodb:*</code> on <code>*</code> dena. Ya multi-tenant app me tenantId ko sirf application code me check karna; bug aaya to cross-tenant leak. Defense in depth: LeadingKeys ya per-tenant credentials (STS session tags).</div>
+<details><summary>Q. RDS me connection pool exhaustion aata hai, DynamoDB me kyun nahi?</summary>
+<p>DynamoDB request/response HTTP service hai, stateful DB session nahi. Server side par connection state nahi, to max connections ka concept nahi. Throttling capacity pe hoti hai, connections pe nahi.</p></details>
+
+<h2 id="s18">18. SDK usage notes (Java SDK v2)</h2>
+<ul>
+<li><b>Clients</b>: <code>DynamoDbClient</code> (low-level, AttributeValue maps), <code>DynamoDbEnhancedClient</code> (bean/annotation mapping), <code>DynamoDbAsyncClient</code> (non-blocking). Client ko <b>singleton</b> rakho; har request par naya mat banao (HTTP pool aur credentials cache waste hota hai).</li>
+<li><b>Enhanced client mapping</b>: <code>@DynamoDbBean</code>, <code>@DynamoDbPartitionKey</code>, <code>@DynamoDbSortKey</code>, <code>@DynamoDbSecondaryPartitionKey/SortKey(indexNames=...)</code>, <code>@DynamoDbVersionAttribute</code> (optimistic locking), <code>@DynamoDbConvertedBy</code> (custom type converters, jaise <code>Instant</code>, enums). Numbers ke liye <code>BigDecimal</code>/<code>Long</code>; floating point precision dhyan se.</li>
+<li><b>Pagination</b>: Query/Scan <code>PageIterable</code> deta hai; <code>.items()</code> lazily saare pages fetch karta hai (LastEvaluatedKey khud handle karta hai). <code>limit(n)</code> request me per-page evaluated items ka max hai, total results ka nahi. Poori result ko memory me <code>collect</code> karne se savdhan; stream ko <code>limit()</code> do.</li>
+<li><b>Retries</b>: SDK throttling aur 5xx par automatic retry with backoff + jitter karta hai. Retry count/mode SDK version aur retry mode (legacy/standard/adaptive) par depend karta hai, isliye apni SLA ke hisaab se explicitly configure karo. Retry budget aur caller-side retries ko multiply mat karo.</li>
+<li><b>Timeouts</b>: <code>apiCallTimeout</code> (poori call, retries milake) aur <code>apiCallAttemptTimeout</code> (ek attempt) set karo; defaults bahut lambe ho sakte hain aur request threads atka sakte hain. Connection acquisition timeout aur max connections bhi HTTP client me set karo.</li>
+<li><b>Batch/transaction</b>: Enhanced client ka <code>batchWriteItem</code> result me unprocessed items deta hai; unko khud retry karna hota hai. <code>transactWriteItems</code> me <code>TransactionCanceledException.cancellationReasons()</code> inspect karo.</li>
+<li><b>Testing</b>: DynamoDB Local ya Testcontainers se integration tests; mocks par akele depend mat karo, kyunki expressions ki galtiyan sirf real engine me pakdi jaati hain.</li>
+</ul>
+<pre>// Enhanced client - latest 20 orders of a customer (short sketch)
+DynamoDbTable&lt;OrderItem&gt; table =
+    enhanced.table("AppTable", TableSchema.fromBean(OrderItem.class));
+
+QueryEnhancedRequest req = QueryEnhancedRequest.builder()
+    .queryConditional(QueryConditional.sortBeginsWith(
+        Key.builder().partitionValue("CUST#c1").sortValue("ORDER#").build()))
+    .scanIndexForward(false)
+    .limit(20)                       // per-page evaluated items
+    .build();
+
+table.query(req).items().stream().limit(20).forEach(this::handle);</pre>
+<div class="box warn"><b class="t">Common galti</b>
+(1) Har request par <code>DynamoDbClient.create()</code>. (2) Pagination bhool jaana (sirf pehla page padhna). (3) Timeouts default par chhod dena aur dependency slow hone par thread pool khatam. (4) <code>Scan</code> ko repository method me "findAll()" ke naam se expose kar dena.</div>
+<details><summary>Q. Enhanced client me optimistic locking kaise?</summary>
+<p>Bean me <code>@DynamoDbVersionAttribute</code> lagao. Client automatically condition (<code>version = :old</code>) aur increment add karta hai. Conflict par <code>ConditionalCheckFailedException</code>.</p></details>
+
+<h2 id="s19">19. Monitoring (CloudWatch aur Contributor Insights)</h2>
+<p>DynamoDB metrics CloudWatch me automatically aate hain. Production me ye metrics dashboard aur alarm me hone chahiye:</p>
+<table>
+<tr><th>Metric</th><th>Kya batata hai</th><th>Kaise padhein</th></tr>
+<tr><td><code>ConsumedReadCapacityUnits</code> / <code>ConsumedWriteCapacityUnits</code></td><td>Actual use hui capacity</td><td>Period ka Sum / period seconds = average per second. Provisioned se compare karo (80% pe alarm).</td></tr>
+<tr><td><code>ProvisionedRead/WriteCapacityUnits</code></td><td>Aapne kitna provision kiya</td><td>Auto scaling ke behaviour verify karne ke liye</td></tr>
+<tr><td><code>ReadThrottleEvents</code> / <code>WriteThrottleEvents</code> / <code>ThrottledRequests</code></td><td>Throttle hue requests/events</td><td>Non-zero sustained ho to alarm. Operation-wise aur index-wise dimension dekho (GSI throttle pehchanne ke liye).</td></tr>
+<tr><td><code>SystemErrors</code></td><td>5xx errors (service side)</td><td>Rare hone chahiye; badhe to AWS health aur retries dekho</td></tr>
+<tr><td><code>UserErrors</code></td><td>4xx (validation, etc.) account-level</td><td>Code bugs, bad expressions</td></tr>
+<tr><td><code>ConditionalCheckFailedRequests</code></td><td>Condition fail hui writes</td><td>Optimistic lock conflicts ya duplicate requests ka signal</td></tr>
+<tr><td><code>SuccessfulRequestLatency</code></td><td>Server-side latency per operation</td><td>p99 dekho (network/SDK latency isme nahi aati)</td></tr>
+<tr><td><code>ReplicationLatency</code></td><td>Global tables (MREC) lag</td><td>Region pair wise</td></tr>
+<tr><td><code>TimeToLiveDeletedItemCount</code></td><td>TTL se kitne items hue</td><td>TTL kaam kar raha hai ya nahi</td></tr>
+<tr><td>Lambda <code>IteratorAge</code></td><td>Stream consumer lag</td><td>Badhta jaye to 24h ke andar catch-up karo warna data lost</td></tr>
+</table>
+<p><b>CloudWatch Contributor Insights for DynamoDB</b> aapko batata hai ki kaun si partition keys (aur sort keys) sabse zyada accessed ya <b>throttled</b> hain. Hot key diagnose karne ka sabse seedha tareeka ye hai. Extra cost hai, to selective table/GSI par enable karo ya incident ke time on karo.</p>
+<div class="box tip"><b class="t">Throttling debug flow</b>
+1) Kaunsa operation aur kaunsa resource (table ya GSI)? 2) Consumed vs provisioned: table-level capacity kam hai ya sirf ek partition? 3) Contributor Insights: hot key? 4) On-demand me sudden spike (double previous peak se zyada)? 5) Batch jobs/backfill chal rahe hain? 6) Retry storm to nahi? Throttle exception me <code>ThrottlingReasons</code> field resource aur reason batati hai.</div>
+<div class="box warn"><b class="t">Common galti</b>
+Sirf average latency dekhna. p99/p99.9 aur throttle metrics alag se alarm me daalo. Dusri: table ka graph green dekh ke GSI ke throttle ignore karna.</div>
+<details><summary>Q. Latency spike hui, DynamoDB blame karne se pehle kya check karoge?</summary>
+<p><code>SuccessfulRequestLatency</code> normal hai to problem client side (connection pool, GC, timeouts, retries, cross-Region calls, large items serialization). Throttling hui to SDK retries latency badha dete hain, to throttle metrics bhi dekho.</p></details>
+
+<h2 id="s20">20. Performance tips</h2>
+<ul>
+<li><b>Uniform access</b>: high-cardinality partition keys, traffic evenly distributed. Hot key = single bottleneck.</li>
+<li><b>Query, Scan nahi</b>. Scan zaroori hai to parallel scan (<code>Segment</code>/<code>TotalSegments</code>) off-peak me, rate-limited, aur analytics ke liye S3 export.</li>
+<li><b>Projection</b>: sirf zaroori attributes mangao (network kam). GSI me minimal projection (KEYS_ONLY/INCLUDE) rakho.</li>
+<li><b>Items chhote rakho</b>: capacity size ke proportional hai. Bade/rarely-used attributes alag item ya S3 me. Short attribute names. Large text ko compress karo (queryability ka trade-off).</li>
+<li><b>Eventually consistent reads</b> jahan chalein (half cost).</li>
+<li><b>Read-modify-write ki jagah UpdateItem</b> (atomic, ek round trip, sirf delta).</li>
+<li><b>Batch + parallelism</b>: BatchGetItem/BatchWriteItem round-trips kam karte hain; parallel requests se latency kam. Par batch capacity bachata nahi.</li>
+<li><b>Caching</b>: hot reads ke liye DAX ya app cache; reads cheap + microseconds.</li>
+<li><b>Bulk loads</b>: sorted file load karne se ek ek partition par hammer hota hai; data ko shuffle karke ya import-from-S3 se load karo.</li>
+<li><b>Client</b>: same Region me chalao, HTTP keep-alive, singleton client, sensible timeouts, retry budget.</li>
+<li><b>Transactions kam, conditional writes zyada</b>; transaction 2x cost aur conflicts.</li>
+<li><b>Warm throughput</b> / pre-warm bade launch se pehle on-demand table ko.</li>
+</ul>
+<details><summary>Q. Parallel scan kaise kaam karta hai aur risk kya hai?</summary>
+<p>Table ko <code>TotalSegments</code> logical hisso me baantte hain; har worker apne <code>Segment</code> number ko alag scan karta hai. Speed badhti hai par RCU total wahi (ya kabhi zyada concurrency se spike). Production traffic ko starve na kare isliye worker count aur rate limit sochkar rakho.</p></details>
+
+<h2 id="s21">21. DynamoDB vs MongoDB vs Cassandra vs RDBMS; CAP aur PACELC</h2>
+<table>
+<tr><th></th><th>DynamoDB</th><th>MongoDB</th><th>Cassandra</th><th>RDBMS (Postgres/MySQL)</th></tr>
+<tr><td>Model</td><td>Key-value + document, PK/SK</td><td>Document (BSON), rich queries</td><td>Wide-column, partition + clustering keys</td><td>Relational tables, SQL</td></tr>
+<tr><td>Scaling</td><td>Automatic horizontal, serverless</td><td>Sharding (aap/Atlas manage)</td><td>Horizontal, aap cluster operate karte ho (ya managed)</td><td>Vertical + read replicas; sharding manual</td></tr>
+<tr><td>Query flexibility</td><td>Low: key-based, access patterns pehle</td><td>High: ad-hoc queries, aggregation pipeline, secondary indexes</td><td>Medium-low: query-first tables (CQL)</td><td>Highest: joins, aggregation, ad-hoc</td></tr>
+<tr><td>Consistency</td><td>Eventual ya strong read (per request); transactions (limited)</td><td>Tunable (read/write concerns), multi-doc transactions</td><td>Tunable per query (ONE/QUORUM/ALL), LWT limited</td><td>Strong ACID</td></tr>
+<tr><td>Joins</td><td>Nahi</td><td>$lookup (limited)</td><td>Nahi</td><td>Haan</td></tr>
+<tr><td>Ops burden</td><td>Almost none</td><td>Self-managed me high; Atlas me kam</td><td>High (compaction, repair, tuning)</td><td>Medium (backups, upgrades, failover, scaling)</td></tr>
+<tr><td>Latency</td><td>Predictable single-digit ms</td><td>Depends on schema/indexes/cluster</td><td>Low ms, high write throughput</td><td>Depends on query/index/load</td></tr>
+<tr><td>Cost model</td><td>Per request / provisioned units + storage</td><td>Instance-based (or Atlas)</td><td>Instance-based</td><td>Instance-based</td></tr>
+<tr><td>Lock-in</td><td>AWS only</td><td>Portable</td><td>Portable</td><td>Portable</td></tr>
+</table>
+
+<h3>CAP aur PACELC</h3>
+<p><b>CAP</b>: network partition ke time Consistency ya Availability me se ek choose karna padta hai. <b>PACELC</b> usko aage badhata hai: <i>agar Partition hai to A ya C; Else (normal time me) Latency ya Consistency</i>. DynamoDB ko generally <b>PA/EL</b> maana jaata hai default behaviour me: eventually consistent reads availability aur low latency prefer karte hain. Par ye per-request configurable hai: strongly consistent read leader se serve hoti hai (C ko latency/availability se upar), aur MRSC global tables Regions ke across consistency prefer karti hain (leaning CP). Isliye sahi jawab: "DynamoDB ek fixed CAP label nahi hai, per-operation tunable hai". Cassandra bhi generally PA/EL tunable. MongoDB commonly PC/EC (primary-based, majority concerns) maana jaata hai. Single-node RDBMS me partition ka concept hi nahi, replicas ke saath synchronous replication C choose karta hai.</p>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"DynamoDB CP hai ya AP?" Safe answer: default reads eventually consistent hain (AP/EL jaisa), par strongly consistent reads aur transactions available hain; isliye per-request tradeoff. Aur kehna ki CAP accuracy ke liye PACELC behtar framework hai.</div>
+<details><summary>Q. DynamoDB vs MongoDB, kab kaun?</summary>
+<p>Predictable low latency, zero-ops, AWS-native, known access patterns: DynamoDB. Flexible ad-hoc queries, rich aggregation, portability/multi-cloud, evolving schema: MongoDB.</p></details>
+<details><summary>Q. DynamoDB vs Cassandra?</summary>
+<p>Dono partition-key based wide scalability. Cassandra me aap cluster chalate ho, tunable consistency per query aur multi-cloud/on-prem; DynamoDB me fully managed, serverless, secondary index, transactions, streams integrated.</p></details>
+
+<h2 id="s22">22. Worked data-modeling case studies</h2>
+<p>Har case me pehle <b>access patterns</b>, phir PK/SK/GSI, phir sample items. Notation: <code>PK</code>, <code>SK</code>, <code>GSI1PK</code>, <code>GSI1SK</code> generic attribute names.</p>
+
+<h3>22.1 E-commerce: customers, orders, order lines, products</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>Customer by id</td><td>GetItem PK=<code>CUST#id</code>, SK=<code>PROFILE</code></td></tr>
+<tr><td>A2</td><td>Customer by email (login)</td><td>GSI1: GSI1PK=<code>EMAIL#addr</code></td></tr>
+<tr><td>A3</td><td>Order + all lines</td><td>Query PK=<code>ORDER#id</code></td></tr>
+<tr><td>A4</td><td>Customer ke orders, newest first</td><td>GSI1: GSI1PK=<code>CUST#id</code>, GSI1SK=<code>ORDER#date#id</code>, ScanIndexForward=false</td></tr>
+<tr><td>A5</td><td>Ops: PENDING_SHIPMENT orders, oldest first</td><td>Sparse GSI2: GSI2PK=<code>OPEN#PENDING_SHIPMENT#shard</code>, GSI2SK=createdAt</td></tr>
+<tr><td>A6</td><td>Order place + stock decrement</td><td>TransactWriteItems (order put + product stock update with condition)</td></tr>
+<tr><td>A7</td><td>Products by category</td><td>GSI1: GSI1PK=<code>CAT#shoes</code>, GSI1SK=<code>PRICE#0000999#sku</code></td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>GSI1PK</th><th>GSI1SK</th><th>GSI2PK</th><th>Attributes</th></tr>
+<tr><td>CUST#c1</td><td>PROFILE</td><td>EMAIL#asha@x.com</td><td>CUST#c1</td><td>-</td><td>name, tier</td></tr>
+<tr><td>ORDER#o17</td><td>META</td><td>CUST#c1</td><td>ORDER#2024-05-02T10:15Z#o17</td><td>OPEN#PENDING_SHIPMENT#2</td><td>status, total, address snapshot</td></tr>
+<tr><td>ORDER#o17</td><td>LINE#sku-9</td><td>-</td><td>-</td><td>-</td><td>qty=2, unitPrice=499, title snapshot</td></tr>
+<tr><td>ORDER#o17</td><td>LINE#sku-12</td><td>-</td><td>-</td><td>-</td><td>qty=1, unitPrice=250</td></tr>
+<tr><td>SKU#sku-9</td><td>META</td><td>CAT#shoes</td><td>PRICE#0000499#sku-9</td><td>-</td><td>title, stock=40</td></tr>
+</table>
+<ul>
+<li>Order shipped hone par <code>GSI2PK</code> attribute REMOVE ho jaata hai; order "open" index se nikal jaata hai (sparse).</li>
+<li>GSI2PK me <code>#shard</code> (0-3 jaisa) isliye ki PENDING status pe saare orders ek GSI partition pe na girein. Ops dashboard 4 queries merge karta hai.</li>
+<li>Order lines me title/price <b>snapshot</b>: price baad me badle to purane order ka record sahi rahe. Ye denormalization intentional hai.</li>
+<li>Pitfall: customer ke saare orders ek PK ke andar hi rakhne se customer partition badh sakta hai; yahan order apni PK me hai, customer-wise list GSI se aati hai (GSI ka item-collection limit nahi).</li>
+</ul>
+
+<h3>22.2 Chat messages</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>Message send</td><td>PutItem PK=<code>CONV#c1</code>, SK=<code>MSG#ULID</code></td></tr>
+<tr><td>A2</td><td>Latest 30 messages, older ke liye scroll</td><td>Query PK=CONV#c1, begins_with(SK,"MSG#"), ScanIndexForward=false, Limit=30, ExclusiveStartKey</td></tr>
+<tr><td>A3</td><td>Meri conversations, recent activity pe sorted</td><td>GSI1: GSI1PK=<code>USER#u1</code>, GSI1SK=lastMsgAt (inbox items)</td></tr>
+<tr><td>A4</td><td>Conversation members</td><td>Query PK=CONV#c1, begins_with(SK,"MEMBER#")</td></tr>
+<tr><td>A5</td><td>Unread indicator</td><td>Member item me lastReadMsgId; inbox item me unread counter</td></tr>
+<tr><td>A6</td><td>90 din baad purane messages delete</td><td>TTL attribute on message items</td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>GSI1PK</th><th>GSI1SK</th><th>Attributes</th></tr>
+<tr><td>CONV#c1</td><td>MSG#01HX...A</td><td>-</td><td>-</td><td>sender=u1, text, ttl</td></tr>
+<tr><td>CONV#c1</td><td>MSG#01HX...B</td><td>-</td><td>-</td><td>sender=u2, text, ttl</td></tr>
+<tr><td>CONV#c1</td><td>MEMBER#u1</td><td>-</td><td>-</td><td>lastReadMsgId</td></tr>
+<tr><td>USER#u1</td><td>INBOX#c1</td><td>USER#u1</td><td>2024-06-15T10:20:00Z</td><td>preview, unread=3</td></tr>
+</table>
+<ul>
+<li>ULID time-ordered hai, to SK sorting = chronological. Random UUID nahi chalega.</li>
+<li>Har message par har member ka inbox item update hona padta hai (fan-out). Chhote groups me theek; bahut bade channels me per-user inbox update nahi, sirf per-user read cursor rakho aur unread count lazily nikalo.</li>
+<li>Bahut active conversation hot ho sakti hai (1000 WCU/partition): PK me time bucket (<code>CONV#c1#2024-06-15</code>) lagao. Cost: purane messages ke liye multiple buckets query karna.</li>
+<li>Message edit/delete: UpdateItem with condition (sender check).</li>
+</ul>
+
+<h3>22.3 Social feed aur follows</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>Follow / unfollow</td><td>Put/Delete edge item</td></tr>
+<tr><td>A2</td><td>A, B ko follow karta hai?</td><td>GetItem PK=<code>USER#a</code>, SK=<code>FOLLOWS#b</code></td></tr>
+<tr><td>A3</td><td>A kisko follow karta hai</td><td>Query PK=USER#a, begins_with(SK,"FOLLOWS#")</td></tr>
+<tr><td>A4</td><td>B ke followers</td><td>GSI1 (inverted): GSI1PK=<code>USER#b</code>, GSI1SK=<code>FOLLOWER#a</code></td></tr>
+<tr><td>A5</td><td>User ke posts, newest first</td><td>Query PK=USER#a, begins_with(SK,"POST#"), descending</td></tr>
+<tr><td>A6</td><td>Home timeline (followed users ke latest posts)</td><td>Fan-out on write: PK=<code>TIMELINE#a</code>, SK=<code>POST#ULID</code></td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>GSI1PK</th><th>GSI1SK</th><th>Attributes</th></tr>
+<tr><td>USER#a</td><td>FOLLOWS#b</td><td>USER#b</td><td>FOLLOWER#a</td><td>since</td></tr>
+<tr><td>USER#b</td><td>POST#01HY...Q</td><td>-</td><td>-</td><td>text, mediaKey</td></tr>
+<tr><td>TIMELINE#a</td><td>POST#01HY...Q</td><td>-</td><td>-</td><td>authorId=b, preview, ttl=14d</td></tr>
+</table>
+<ul>
+<li><b>Fan-out on write</b>: post item par Stream + Lambda trigger; Lambda author ke followers GSI1 se page-by-page padhta hai aur har follower ki timeline me item BatchWrite karta hai. Read ek simple Query ban jaati hai.</li>
+<li><b>Celebrity problem</b>: 10 million followers wale user ke post par 10M writes. Hybrid: celebrities ke posts fan-out nahi hote; read time par home timeline me "followed celebrities ke recent posts" merge hote hain (fan-out on read).</li>
+<li>Timeline items par TTL (purani feed ki zaroorat nahi).</li>
+<li>Follower counts: edge items se count mat nikalo (Scan jaisa). Profile item me counter, Streams se async update (approx theek hai).</li>
+<li>Hot GSI key: celebrity ke followers GSI partition pe bursty follow writes; <code>GSI1PK=USER#b#shard</code> lagao.</li>
+</ul>
+
+<h3>22.4 IoT time series</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>10k devices har second reading likhein</td><td>PutItem PK=<code>DEV#d1#2024-06-15</code>, SK=epoch millis</td></tr>
+<tr><td>A2</td><td>Device ki latest reading</td><td>GetItem PK=<code>DEV#d1</code>, SK=<code>LATEST</code></td></tr>
+<tr><td>A3</td><td>Device ke last 1 ghante ke readings</td><td>Query PK=DEV#d1#today, SK BETWEEN t0 AND t1 (kabhi 2 buckets)</td></tr>
+<tr><td>A4</td><td>Hourly rollup, 1 saal</td><td>PK=<code>DEV#d1#2024-06</code>, SK=<code>H#2024-06-15T10</code></td></tr>
+<tr><td>A5</td><td>Raw retention 30 din</td><td>TTL</td></tr>
+<tr><td>A6</td><td>Site ke devices ki list</td><td>PK=<code>SITE#s1</code>, SK=<code>DEV#d1</code></td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>Attributes</th></tr>
+<tr><td>DEV#d1#2024-06-15</td><td>1718446800000</td><td>temp=31.2, hum=48, ttl=1721038800</td></tr>
+<tr><td>DEV#d1#2024-06-15</td><td>1718446801000</td><td>temp=31.3, hum=48, ttl=1721038801</td></tr>
+<tr><td>DEV#d1</td><td>LATEST</td><td>ts, temp, hum</td></tr>
+<tr><td>DEV#d1#2024-06</td><td>H#2024-06-15T10</td><td>avg=31.0, min=30.1, max=32.4, n=3600</td></tr>
+</table>
+<ul>
+<li>PK me <b>device + date bucket</b>: har device alag partition key, to traffic across 10k devices uniform. Sirf date PK hota to saare devices ek partition par.</li>
+<li>Bucket size: 1 device x 1 reading/s = 86,400 items/day (~ chhota). Agar reading rate bahut zyada ho (1000/s) to bucket hourly ya shard karo.</li>
+<li>Rollups Streams + Lambda ya stream processor se; cross-device analytics DynamoDB ka kaam nahi: S3 export + Athena, ya Timestream jaisa purpose-built store.</li>
+<li>LATEST item har reading pe update = 2x writes; har 10 sec ya sirf change par karo.</li>
+</ul>
+
+<h3>22.5 Leaderboard</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>Player ka score submit (best-of)</td><td>UpdateItem condition <code>score &lt; :new</code></td></tr>
+<tr><td>A2</td><td>Player ka score fetch</td><td>GetItem PK=<code>PLAYER#p9</code>, SK=<code>G#g1#W#2024-23</code></td></tr>
+<tr><td>A3</td><td>Weekly top 100 for a game</td><td>GSI1 sharded: GSI1PK=<code>G#g1#W#2024-23#s{0..9}</code>, GSI1SK=zero-padded score; har shard se top 100, merge</td></tr>
+<tr><td>A4</td><td>Player ki exact rank</td><td>DynamoDB me natural nahi; approximate ya Redis sorted set</td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>GSI1PK</th><th>GSI1SK</th><th>Attributes</th></tr>
+<tr><td>PLAYER#p9</td><td>G#g1#W#2024-23</td><td>G#g1#W#2024-23#s3</td><td>0000098450</td><td>score=98450, name</td></tr>
+<tr><td>PLAYER#p4</td><td>G#g1#W#2024-23</td><td>G#g1#W#2024-23#s7</td><td>0000102300</td><td>score=102300, name</td></tr>
+</table>
+<ul>
+<li>Shard suffix = <code>hash(playerId) % 10</code> (deterministic, to player ki entry hamesha ek hi shard me). Top-N: 10 queries parallel, har ek <code>Limit=100</code>, descending, phir app me merge-sort. Max 1000 items merge.</li>
+<li>Score padded string ya Number type SK; Number sort hota hai, to GSI SK number bhi rakh sakte ho.</li>
+<li><b>Honest limit</b>: exact rank ("aap #48,213 ho") ke liye "kitne items score se bade" count karna padta hai, jo costly hai. Real systems me DynamoDB source of truth rehta hai aur rank ke liye Redis sorted set (ElastiCache/MemoryDB) ya score-bucket histogram se approximate rank nikalte hain.</li>
+</ul>
+
+<h3>22.6 Multi-tenant SaaS</h3>
+<table>
+<tr><th>#</th><th>Access pattern</th><th>Kaise serve</th></tr>
+<tr><td>A1</td><td>Login by email (globally unique) &#8594; tenant + user</td><td>Item PK=<code>EMAIL#addr</code>, SK=<code>EMAIL</code>, created via transaction with user item (uniqueness)</td></tr>
+<tr><td>A2</td><td>Tenant ke users list</td><td>Query PK=<code>T#t1#USERS</code></td></tr>
+<tr><td>A3</td><td>Project + tasks</td><td>Query PK=<code>T#t1#PROJ#p1</code> (META + TASK#...)</td></tr>
+<tr><td>A4</td><td>Tenant ke projects list</td><td>Query PK=<code>T#t1#PROJECTS</code> (catalog items)</td></tr>
+<tr><td>A5</td><td>Assignee ke open tasks, due-date order</td><td>GSI1: GSI1PK=<code>T#t1#ASSIGNEE#u1</code>, GSI1SK=<code>DUE#2024-07-01#task</code> (sparse: sirf open)</td></tr>
+<tr><td>A6</td><td>Tenant isolation</td><td>IAM LeadingKeys <code>T#t1#*</code> pattern</td></tr>
+<tr><td>A7</td><td>Tenant delete/export</td><td>Catalog items se partitions enumerate karke delete/export</td></tr>
+</table>
+<table>
+<tr><th>PK</th><th>SK</th><th>GSI1PK</th><th>GSI1SK</th><th>Attributes</th></tr>
+<tr><td>EMAIL#asha@x.com</td><td>EMAIL</td><td>-</td><td>-</td><td>tenantId=t1, userId=u1</td></tr>
+<tr><td>T#t1#USERS</td><td>USER#u1</td><td>-</td><td>-</td><td>name, role</td></tr>
+<tr><td>T#t1#PROJECTS</td><td>PROJ#p1</td><td>-</td><td>-</td><td>name</td></tr>
+<tr><td>T#t1#PROJ#p1</td><td>META</td><td>-</td><td>-</td><td>name, owner</td></tr>
+<tr><td>T#t1#PROJ#p1</td><td>TASK#01HZ..</td><td>T#t1#ASSIGNEE#u1</td><td>DUE#2024-07-01#01HZ..</td><td>title, status=OPEN</td></tr>
+</table>
+<ul>
+<li>PK sirf <code>T#t1</code> rakhne se poora tenant ek partition key me aa jaata hai: bade tenant par 1000 WCU aur LSI-less hote hue bhi hot partition. Isliye tenant prefix + entity/project scope (<code>T#t1#PROJ#p1</code>) rakha. IAM <code>StringLike "T#t1#*"</code> se prefix isolation phir bhi mil jaati hai.</li>
+<li><b>Noisy neighbour</b>: whale tenant ko alag table (silo) ya alag capacity; chhote tenants pooled table me (bridge model). Usage per tenant ke liye app-level counters ya Contributor Insights.</li>
+<li>Email uniqueness: dono (email lock item + user item) ek TransactWriteItems me, <code>attribute_not_exists(PK)</code> condition ke saath.</li>
+</ul>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Is system ka DynamoDB design kijiye" me sabse pehle access patterns ki table likho (interviewer se poochho: read/write ratio, volume, latency, consistency). Phir keys, GSIs, aur trade-offs (hot keys, duplication, transaction, TTL). Bina access patterns ke key batana sabse badi red flag hai.</div>
+
+<h2 id="s23">23. Kab use karein, kab NAHI (vs RDBMS)</h2>
+<table>
+<tr><th>DynamoDB chuno jab</th><th>RDBMS (Postgres/MySQL/Aurora) chuno jab</th></tr>
+<tr><td>Access patterns known aur key-based hain (get by id, list by parent, time-ordered feeds)</td><td>Access patterns evolving ya unknown hain, ad-hoc queries/reporting chahiye</td></tr>
+<tr><td>Predictable single-digit ms latency at any scale chahiye</td><td>Latency ka scale pe itna strict contract nahi chahiye</td></tr>
+<tr><td>Bahut high throughput ya spiky traffic, aur ops team nahi chahiye (serverless)</td><td>Moderate scale jo ek achhi instance/replicas par aaram se chal jaaye</td></tr>
+<tr><td>Simple relationships; denormalization acceptable</td><td>Complex joins, multi-table constraints, foreign keys, normalized integrity</td></tr>
+<tr><td>Sessions, carts, user profiles, IoT/time-series ingestion, gaming state, idempotency stores, metadata, ID mappings</td><td>Financial ledgers with complex multi-row transactional logic, ERP-style relational data</td></tr>
+<tr><td>Items 400 KB se chhote, per-item reads/writes</td><td>Bade rows/blobs, heavy aggregations (SUM/GROUP BY over millions of rows)</td></tr>
+<tr><td>Multi-Region active-active writes (global tables)</td><td>Full-text search ya graph traversal (use OpenSearch/Neptune; DynamoDB source of truth ban sakta hai)</td></tr>
+</table>
+<h3>Decision questions</h3>
+<ol>
+<li>Kya main access patterns aaj list kar sakta hoon, aur wo 1-2 saal me stable rahenge?</li>
+<li>Kya reads/writes per item ya per partition-key group hain, ya poore dataset pe aggregations?</li>
+<li>Kya strong relational integrity (FKs, constraints, multi-table joins) business-critical hai?</li>
+<li>Scale ya traffic variability itni hai ki RDBMS scaling/ops painful hoga?</li>
+<li>Team ko DynamoDB modeling aati hai (ya seekhne ka time hai)?</li>
+</ol>
+<div class="box tip"><b class="t">Hybrid architecture</b>
+Real systems me DynamoDB akela nahi hota: OLTP DynamoDB me, Streams se OpenSearch (search), S3 export + Athena/Redshift (analytics), ElastiCache (leaderboard rank). Isko "polyglot persistence" kehte hain: har kaam ke liye sahi store.</div>
+<div class="box warn"><b class="t">Common galti</b>
+"Hum Amazon hain to sab kuch DynamoDB" ya "NoSQL cool hai". Chhoti team, evolving requirements, reporting-heavy product me Postgres zyada productive hota hai. Aur ulta: millions of requests/s key-value workload ko RDBMS me sharding se jhelna pain hai.</div>
+<details><summary>Q. Startup me MVP hai, requirements roz badalti hain. DynamoDB ya Postgres?</summary>
+<p>Aam taur par Postgres: flexible queries, joins, migrations asaan. DynamoDB tab jab workload clearly key-value ho aur scale/zero-ops zaroori ho. DynamoDB me access pattern badalne ka cost zyada hota hai.</p></details>
+
+<h2 id="s24">24. Common pitfalls (ek jagah)</h2>
+<table>
+<tr><th>Pitfall</th><th>Kyun hota hai</th><th>Fix</th></tr>
+<tr><td>Production me Scan</td><td>Poori table read; RCU aur latency table ke saath badhti hai</td><td>Query/GSI; export to S3; parallel scan sirf off-peak</td></tr>
+<tr><td>Date ko partition key banana</td><td>Aaj ki saari writes ek partition par</td><td>Entity + date bucket; write sharding</td></tr>
+<tr><td>Low-cardinality PK (status, country)</td><td>Few partitions hot</td><td>High-cardinality PK; status SK ya GSI me shard ke saath</td></tr>
+<tr><td>Bade items (100s KB)</td><td>Har read/write ka cost aur latency, 400 KB hard limit</td><td>S3 offload, chunking, alag item for cold attributes</td></tr>
+<tr><td>GSI throttle se base writes fail</td><td>GSI ki WCU kam ya GSI key hot</td><td>GSI capacity match; shard GSI keys; monitor index throttles</td></tr>
+<tr><td>Pagination bhoolna</td><td>Response 1 MB pe cut ho jata hai</td><td>LastEvaluatedKey loop; SDK paginator</td></tr>
+<tr><td>Unbounded item collection</td><td>Ek PK me infinite growth; LSI table me 10 GB error</td><td>Time/size buckets; archive/TTL</td></tr>
+<tr><td>FilterExpression se "filtering"</td><td>Filter read ke baad lagta hai, cost same</td><td>Key design se filter karo; sparse index</td></tr>
+<tr><td>TTL se instant deletion expect karna</td><td>Deletion background me, kuch dino tak delay</td><td>Read me expiry check; TTL sirf cleanup</td></tr>
+<tr><td>Transactions se cross-Region atomicity expect karna</td><td>Global tables per-item async replicate karte hain</td><td>Single Region me atomicity; design around eventual consistency</td></tr>
+<tr><td>Counters retry par double-count</td><td>ADD idempotent nahi hai</td><td>Dedup item + transaction, ya approximate accept</td></tr>
+<tr><td>Read-modify-write without condition</td><td>Lost update</td><td>Version attribute + conditional write</td></tr>
+<tr><td>Strongly consistent read GSI pe</td><td>Supported nahi</td><td>Base table read, ya eventual accept</td></tr>
+<tr><td>Retry me jitter nahi</td><td>Thundering herd</td><td>Exponential backoff + full jitter, retry budget</td></tr>
+<tr><td>Table/GSI per-environment capacity mismatch</td><td>Dev ok, prod throttle</td><td>Load test with prod-like key distribution</td></tr>
+</table>
+
+<h2 id="s25">25. Cheat sheet</h2>
+<table>
+<tr><th>Topic</th><th>Yaad rakhne ki baat</th></tr>
+<tr><td>What</td><td>Managed serverless NoSQL, key-value + document, single-digit ms</td></tr>
+<tr><td>Keys</td><td>PK (hash) ya PK+SK (composite). Query me PK equality mandatory. PK max 2048 B, SK max 1024 B</td></tr>
+<tr><td>Item size</td><td>400 KB (attribute names included)</td></tr>
+<tr><td>Query/Scan page</td><td>1 MB; <code>LastEvaluatedKey</code>/<code>ExclusiveStartKey</code></td></tr>
+<tr><td>Partition limit</td><td>3000 RCU / 1000 WCU; ~10 GB per partition</td></tr>
+<tr><td>RCU</td><td>1 strong read of 4 KB; 2 eventual; transactional = 2 RCU</td></tr>
+<tr><td>WCU</td><td>1 write of 1 KB; transactional = 2 WCU</td></tr>
+<tr><td>Batch</td><td>BatchGetItem: 100 items / 16 MB; BatchWriteItem: 25 put/delete (no update, no condition); partial failure via Unprocessed*</td></tr>
+<tr><td>Transactions</td><td>100 actions, 4 MB, same Region/account, 2x cost, ClientRequestToken valid 10 min, no cross-Region atomicity</td></tr>
+<tr><td>Indexes</td><td>GSI: 20 default, own capacity, eventual only, add anytime. LSI: 5, only at create, shares capacity, strong possible, 10 GB collection cap</td></tr>
+<tr><td>Projection</td><td>KEYS_ONLY / INCLUDE / ALL (max 100 INCLUDE attributes across indexes)</td></tr>
+<tr><td>Capacity modes</td><td>On-demand (per request, up to 2x previous peak instantly) vs provisioned (+ auto scaling, reserved capacity)</td></tr>
+<tr><td>Table classes</td><td>Standard vs Standard-IA (cheaper storage, costlier requests)</td></tr>
+<tr><td>Consistency</td><td>Eventual default; strong costs 2x; GSI eventual only; global tables LWW (MREC)</td></tr>
+<tr><td>Throttling</td><td><code>ProvisionedThroughputExceededException</code>; backoff + jitter; SDK retries</td></tr>
+<tr><td>TTL</td><td>Number, epoch seconds; deletion within days (not instant); free; appears in Streams</td></tr>
+<tr><td>Streams</td><td>24 h; KEYS_ONLY/NEW/OLD/NEW_AND_OLD; per-item order; Lambda ESM; idempotent consumers</td></tr>
+<tr><td>Kinesis Data Streams</td><td>Up to 1 year retention; many consumers; order/dups need handling</td></tr>
+<tr><td>Global tables</td><td>MREC (default, async, LWW) / MRSC (3 Regions, sync, RPO 0, no TTL/LSI/transactions)</td></tr>
+<tr><td>Backups</td><td>On-demand + PITR (1-35 days) -&gt; restore to new table; export/import S3 no capacity</td></tr>
+<tr><td>DAX</td><td>Write-through, microsecond eventual reads, item + query cache, stale until TTL, not for strong/write-heavy</td></tr>
+<tr><td>Security</td><td>IAM + LeadingKeys, KMS at rest (always on), VPC endpoint, no connection pool</td></tr>
+<tr><td>Monitoring</td><td>Consumed vs Provisioned, ThrottledRequests, SystemErrors, latency p99, Contributor Insights</td></tr>
+<tr><td>Modeling</td><td>Access patterns first &#8594; entities &#8594; keys &#8594; GSIs &#8594; validate. Sparse index, overloading, sharding, bucketing</td></tr>
+</table>
+
+<h2 id="s26">26. Most asked interview questions (40)</h2>
+<p>Har answer crisp rakha hai. Pehle khud bolne ki koshish karo, phir expand karke dekho.</p>
+
+<details><summary>1. DynamoDB kya hai aur kab choose karte ho?</summary>
+<p>Fully managed serverless NoSQL (key-value/document), single-digit ms latency at scale. Jab access patterns known hon, high throughput/spiky traffic ho, zero-ops chahiye, aur relational joins ki zaroorat na ho.</p></details>
+
+<details><summary>2. Partition key aur sort key me kya fark hai?</summary>
+<p>PK hash hoke partition decide karti hai; SK partition ke andar sorted order deti hai aur range queries enable karti hai. Primary key (PK ya PK+SK) unique hota hai. Query ke liye PK equality zaroori hai.</p></details>
+
+<details><summary>3. Hot partition kya hai aur kaise bachte ho?</summary>
+<p>Jab traffic ek hi partition/key par concentrate ho aur uski 3000 RCU / 1000 WCU limit se exceed ho jaye. Bachne ke liye high-cardinality uniform PK, write sharding with suffix, caching (DAX) hot reads ke liye, aur Contributor Insights se diagnose.</p></details>
+
+<details><summary>4. DynamoDB internally data kaise store karta hai?</summary>
+<p>PK hash karke partitions me distribute, partition ke andar (PK, SK) order me B-tree storage. Har partition ke 3 replicas 3 AZ me, ek leader (Paxos election), writes quorum (2 of 3) par ack hoti hain. Partitions size/throughput par split hote hain.</p></details>
+
+<details><summary>5. RCU/WCU calculate karo: 80 strong reads/s of 9 KB items, aur 30 writes/s of 1.5 KB.</summary>
+<p>Reads: ceil(9/4)=3 x 80 = 240 RCU. Writes: ceil(1.5)=2 x 30 = 60 WCU. Eventual reads hoti to 120 RCU; transactional hoti to 480 RCU aur 120 WCU.</p></details>
+
+<details><summary>6. On-demand vs provisioned?</summary>
+<p>On-demand: per request billing, no planning, spikes ke liye achha (double previous peak tak instant), par steady high traffic par mehnga. Provisioned: fixed RCU/WCU + auto scaling, steady workloads pe sasta, reserved capacity discount; under-provision par throttling.</p></details>
+
+<details><summary>7. Eventually vs strongly consistent reads?</summary>
+<p>Eventual kisi bhi replica se, half cost, thodi stale ho sakti hai. Strong leader se, latest committed data, 2x cost, GSI pe available nahi, aur leader unreachable ho to fail ho sakti hai.</p></details>
+
+<details><summary>8. Query aur Scan me fark?</summary>
+<p>Query ek PK ke items (SK condition ke saath) padhta hai, cost matched data pe. Scan poori table padhta hai, cost table size pe. Scan production me avoid; analytics ke liye S3 export.</p></details>
+
+<details><summary>9. FilterExpression performance/cost kam karta hai?</summary>
+<p>Nahi. Filter read ke baad lagta hai, RCU read hue data par lagti hai. Sirf response chhota hota hai. Limit bhi filter se pehle apply hota hai. Key design se filter karo.</p></details>
+
+<details><summary>10. Pagination kaise karte ho?</summary>
+<p><code>LastEvaluatedKey</code> ko next call ke <code>ExclusiveStartKey</code> me do jab tak key aati rahe. UI ke liye opaque cursor; offset/page-number native nahi hai.</p></details>
+
+<details><summary>11. BatchWriteItem me kuch items fail ho jaayein to?</summary>
+<p>Atomic nahi hai. Failed items <code>UnprocessedItems</code> me aate hain; unko exponential backoff se retry karo. 25 items, update/condition support nahi.</p></details>
+
+<details><summary>12. PutItem vs UpdateItem?</summary>
+<p>PutItem poora item replace karta hai; UpdateItem sirf specified attributes badalta hai (upsert bhi). Concurrent safe updates ke liye UpdateItem ya conditional put; read-modify-put lost update deta hai.</p></details>
+
+<details><summary>13. Atomic counter kaise banate ho aur uski limitation?</summary>
+<p><code>SET c = if_not_exists(c, :0) + :1</code> ya <code>ADD c :1</code>. Atomic hai par idempotent nahi: retry par double-count. Exactness chahiye to dedup item + transaction; hot counter ke liye sharded counters.</p></details>
+
+<details><summary>14. ConditionExpression ke use cases?</summary>
+<p>Create-if-not-exists (<code>attribute_not_exists</code>), optimistic locking (version), state-machine transitions, uniqueness, inventory non-negative (<code>qty &gt;= :n</code>). Fail par <code>ConditionalCheckFailedException</code>, WCU phir bhi lagta hai.</p></details>
+
+<details><summary>15. LSI vs GSI?</summary>
+<p>LSI: same PK, alag SK, table creation par hi, shared capacity, strong reads possible, 10 GB item collection cap, max 5. GSI: alag PK/SK, kabhi bhi add, own capacity, eventual only, max 20 default.</p></details>
+
+<details><summary>16. GSI base table ko kaise affect karta hai?</summary>
+<p>Har indexed write GSI par bhi WCU kharch karti hai. Agar GSI throttle ho (kam capacity ya hot GSI key), to base table ki writes bhi throttle hoti hain. Isliye GSI capacity aur key distribution base ke jitni dhyan se plan karo.</p></details>
+
+<details><summary>17. Sparse index kya hai, example do.</summary>
+<p>GSI jisme sirf wo items aate hain jinme GSI key attributes hon. Example: <code>GSI2PK</code> sirf open orders par set, close hone par REMOVE; "open orders" ka chhota sasta index.</p></details>
+
+<details><summary>18. Transactions ke limits aur cost?</summary>
+<p>100 actions, 4 MB aggregate, same Region/account, serializable isolation, 2x capacity cost, GSI/index par nahi, same item ek se zyada nahi, <code>ClientRequestToken</code> 10 min idempotency.</p></details>
+
+<details><summary>19. Optimistic locking kaise implement karte ho?</summary>
+<p><code>version</code> attribute; update me condition <code>version = :expected</code> aur <code>SET version = :new</code>. Conflict par exception, re-read + retry. Java Enhanced Client me <code>@DynamoDbVersionAttribute</code>.</p></details>
+
+<details><summary>20. Idempotent API/consumer kaise banate ho?</summary>
+<p>Request id ko key banakar conditional put (<code>attribute_not_exists</code>) with TTL; business write + dedup record ek transaction me; <code>ClientRequestToken</code> for transactions; consumers me lastProcessedEventId condition.</p></details>
+
+<details><summary>21. TTL kaise kaam karta hai aur limitation?</summary>
+<p>Number attribute epoch seconds me. Background process expired items delete karta hai, WCU nahi lagta, par deletion immediate nahi (typically kuch dino ke andar). Tab tak items read me dikhte hain, to filter laga ke chhaano. Deletes Streams me aate hain.</p></details>
+
+<details><summary>22. DynamoDB Streams ke guarantees?</summary>
+<p>24h retention, 4 view types, har record ek baar stream me, per-item ordering, shards ke parent-child lineage. Consumers me at-least-once processing handle karo (idempotent). Lambda ESM me batching, retries, bisect, DLQ/on-failure destination.</p></details>
+
+<details><summary>23. Transactional outbox pattern DynamoDB me kaise?</summary>
+<p>Business item aur outbox item ek TransactWriteItems me. Streams + Lambda outbox item ko SNS/EventBridge/Kafka par publish kare; consumers idempotent; outbox par TTL cleanup.</p></details>
+
+<details><summary>24. Global tables me conflict kaise resolve hota hai?</summary>
+<p>Last writer wins (latest internal timestamp, per item). Async replication usually ~1s. Transactions single Region me hi atomic. MRSC option me synchronous replication, RPO zero, par 3 Regions fix aur kuch features nahi.</p></details>
+
+<details><summary>25. PITR vs on-demand backup?</summary>
+<p>PITR continuous, kisi second par restore, retention 1-35 days, naye table me. On-demand backup point snapshot, tab tak retain jab tak delete na karo. Dono throughput consume nahi karte. Restore ke baad autoscaling/alarms/TTL settings re-check karo.</p></details>
+
+<details><summary>26. DAX kab use karoge aur kab nahi?</summary>
+<p>Read-heavy, eventual-consistent-tolerant, hot keys, microsecond latency. Nahi: strong reads, write-heavy, low hit rate, ya jab already ms latency kaafi hai. Query cache TTL tak stale rehta hai.</p></details>
+
+<details><summary>27. DAX vs ElastiCache?</summary>
+<p>DAX: DynamoDB-specific, drop-in SDK compatible, item/query cache. ElastiCache: general purpose, aap cache-aside logic likhte ho, flexible data structures (sorted sets), multi-source data.</p></details>
+
+<details><summary>28. One-to-many aur many-to-many kaise model karte ho?</summary>
+<p>One-to-many: same PK, SK me child types/ordering. Many-to-many: adjacency list items (PK=A, SK=B) + inverted GSI (PK=B, SK=A); relationship attributes edge item me.</p></details>
+
+<details><summary>29. Single-table design ke pros/cons?</summary>
+<p>Pros: ek Query me related entities, kam tables, GSI overloading. Cons: readability, tooling/analytics, rigid migrations, shared table settings, per-entity IAM mushkil. Independent entities ke liye multiple tables theek.</p></details>
+
+<details><summary>30. Time series data kaise model karte ho?</summary>
+<p>PK = entity + time bucket (<code>DEV#d1#2024-06-15</code>), SK = timestamp. Bucket size write rate aur query window ke hisaab se. TTL for retention, rollup items for long-term, cross-entity analytics S3/Athena ya Timestream.</p></details>
+
+<details><summary>31. Email uniqueness kaise enforce karoge?</summary>
+<p>Lock item <code>PK=EMAIL#addr</code> ko <code>attribute_not_exists(PK)</code> se put karo, user item ke saath ek transaction me. GSI uniqueness enforce nahi karta.</p></details>
+
+<details><summary>32. Celebrity/hot key ko kaise handle karoge?</summary>
+<p>Writes: key suffix sharding, scatter-gather reads. Reads: DAX/cache, item replicas. Fan-out design me celebrities ko fan-out-on-read. Adaptive capacity ek item ki 1000 WCU / 3000 RCU limit nahi hata sakta.</p></details>
+
+<details><summary>33. Naya access pattern aaya, kya karoge?</summary>
+<p>Existing attributes se ho sake to GSI add (backfill automatic). Nahi to attributes backfill + GSI, ya naya table with dual-write migration. Primary key in-place change nahi hoti.</p></details>
+
+<details><summary>34. 400 KB se bada data?</summary>
+<p>S3 me rakho, item me pointer + metadata. Ya items me chunk karo (SK=CHUNK#n), ya compress karo. Large attributes cost aur latency bhi badhate hain, isliye hot/cold attributes alag items me.</p></details>
+
+<details><summary>35. Multi-tenant isolation kaise?</summary>
+<p>Tenant prefix PK me; IAM <code>dynamodb:LeadingKeys</code> + session tags se prefix restrict; whale tenants ke liye silo table; per-tenant usage metering; noisy-neighbor limits (on-demand max throughput ya alag table).</p></details>
+
+<details><summary>36. Throttling investigate kaise karte ho?</summary>
+<p>CloudWatch: ThrottledRequests by operation/index, consumed vs provisioned, Contributor Insights for hot keys, on-demand spike (double peak), batch job/backfill, retry storm, <code>ThrottlingReasons</code> field.</p></details>
+
+<details><summary>37. Distributed lock/lease DynamoDB se kaise?</summary>
+<p>Item <code>PK=LOCK#resource</code> conditional put: <code>attribute_not_exists(PK) OR expiresAt &lt; :now</code>, owner id + expiresAt. Renew conditional update on owner. Fencing token (version) rakho. Clock skew aur long GC pauses ke risk, isliye lease duration conservative aur fencing zaroori.</p></details>
+
+<details><summary>38. DynamoDB vs MongoDB vs Cassandra vs RDBMS?</summary>
+<p>DynamoDB: managed, predictable latency, key-based access. MongoDB: flexible documents/ad-hoc queries. Cassandra: wide-column, tunable consistency, self-operated. RDBMS: joins, ad-hoc SQL, strong ACID, vertical scaling.</p></details>
+
+<details><summary>39. CAP/PACELC me DynamoDB?</summary>
+<p>Default reads PA/EL jaise (availability + latency), par per-request strong read aur transactions; MRSC global tables cross-Region consistency prefer karte hain. Fixed label nahi, tunable.</p></details>
+
+<details><summary>40. Retry/backoff aur SDK settings?</summary>
+<p>SDK throttle/5xx par exponential backoff + jitter retry karta hai. Batch APIs me Unprocessed* khud retry karo. Singleton client, <code>apiCallTimeout</code>/<code>apiCallAttemptTimeout</code>, retry budget, aur caller-level retries multiply na hon.</p></details>
+
+<div class="box mnemonic"><b class="t">Interview answer framework</b>
+Kisi bhi design question par: <b>Access patterns &#8594; Keys &#8594; Hot-key check &#8594; GSIs &#8594; Consistency &#8594; Failure/idempotency &#8594; Cost &#8594; Evolution</b>. Isi order me bolo, to answer structured lagta hai.</div>
+
+</main>
+</div>
+</body>
+</html>

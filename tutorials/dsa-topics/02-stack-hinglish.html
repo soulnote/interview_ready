@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA #2: Stack (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DSA Deep Dive #2: Stack</h1>
+<p class="sub">4 classic problems | Java | Hinglish | diagrams, dry-run aur time/space ka poora hisaab</p>
+<nav><b>Index</b>
+<a href="#intro">0. Stack kya hai (pehle ye padho)</a>
+<a href="#p1">1. Min Stack</a>
+<a href="#p2">2. Generate Parentheses</a>
+<a href="#p3">3. Car Fleet</a>
+<a href="#p4">4. Largest Rectangle in Histogram</a>
+<a href="#wrap">5. Sabka summary, patterns aur practice list</a>
+</nav>
+<h2 id="intro">0. Stack kya hai (pehle ye padho)</h2>
+<p>Stack ek aisa data structure hai jisme cheezein <b>ek ke upar ek</b> rakhi jaati hain, aur nikalte waqt <b>sabse upar wali pehle</b> nikalti hai. Is rule ko <b>LIFO</b> kehte hain: <b>L</b>ast <b>I</b>n, <b>F</b>irst <b>O</b>ut.</p>
+<div class="box "><b class="t">Analogy: plates ki stack</b>Canteen mein plates ek ke upar ek rakhi hoti hain. Nayi plate hamesha <b>upar</b> rakhi jaati hai, aur plate uthate waqt bhi <b>upar wali</b> hi uthate ho. Neeche wali plate tak pahunchne ke liye pehle upar wali sab hatani padti hain. Browser ka "Back" button bhi yahi hai: jo page sabse baad mein khola, wahi pehle wapas aata hai.</div>
+<figure><svg viewBox="0 0 760 330" width="100%" style="max-width:760px" role="img"><defs><marker id="si" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker><marker id="sig" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker><marker id="sir" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker></defs><line x1="280" y1="292" x2="480" y2="292" stroke="#6b7a8a" stroke-width="3"/><rect x="300" y="246" width="160" height="44" rx="8" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.5"/><text x="380" y="275" text-anchor="middle" font-size="18" font-weight="bold">A</text><rect x="300" y="198" width="160" height="44" rx="8" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.5"/><text x="380" y="227" text-anchor="middle" font-size="18" font-weight="bold">B</text><rect x="300" y="150" width="160" height="44" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="3"/><text x="380" y="179" text-anchor="middle" font-size="18" font-weight="bold">C</text><text x="474" y="178" font-size="13" style="fill:#66bb6a">&#8592; TOP (sirf yahin se kaam hota hai)</text><text x="474" y="270" font-size="13" style="fill:#9aa5b1">&#8592; BOTTOM (sabse pehle aaya, sabse baad mein jayega)</text><line x1="60" y1="172" x2="294" y2="172" stroke="#4fc3f7" stroke-width="3" marker-end="url(#si)"/><text x="60" y="160" font-size="14" font-weight="bold" style="fill:#4fc3f7">push(C)</text><text x="60" y="196" font-size="12" style="fill:#9aa5b1">naya element upar se andar</text><line x1="380" y1="144" x2="380" y2="106" stroke="#ef5350" stroke-width="3" marker-end="url(#sir)"/><text x="380" y="98" text-anchor="middle" font-size="14" font-weight="bold" style="fill:#ef5350">pop() &rarr; C</text><text x="380" y="22" text-anchor="middle" font-size="15" style="fill:#e6e9ee">LIFO = Last In, First Out: jo sabse baad mein aaya, wahi sabse pehle jata hai</text></svg><figcaption>Fig 0.1: Stack mein sirf ek hi sirra (TOP) khula hai. Push aur pop dono wahi se hote hain.</figcaption></figure>
+<h3>Stack ke teen kaam (aur teeno O(1))</h3>
+<table><tr><th>Operation</th><th>Kya karta hai</th><th>Java (ArrayDeque)</th><th>Time</th></tr>
+<tr><td>push(x)</td><td>x ko top par rakho</td><td><code>stack.push(x)</code></td><td>O(1)</td></tr>
+<tr><td>pop()</td><td>top wala element nikalo aur do</td><td><code>stack.pop()</code></td><td>O(1)</td></tr>
+<tr><td>peek() / top</td><td>top dekho, nikalo nahi</td><td><code>stack.peek()</code></td><td>O(1)</td></tr>
+<tr><td>isEmpty()</td><td>khaali hai ya nahi</td><td><code>stack.isEmpty()</code></td><td>O(1)</td></tr>
+</table>
+<h3>Java mein Stack: <code>Stack</code> class ya <code>ArrayDeque</code>?</h3>
+<p>Java mein ek purani <code>java.util.Stack</code> class hai, aur ek <code>ArrayDeque</code> hai. Is tutorial mein sab jagah <b><code>Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;()</code></b> use hua hai. Dono ka fark:</p>
+<table><tr><th></th><th><code>Stack</code> (purani)</th><th><code>ArrayDeque</code> (naya, recommended)</th></tr>
+<tr><td>Speed</td><td>Har method <code>synchronized</code>, thoda slow</td><td>Synchronized nahi, tez</td></tr>
+<tr><td>Design</td><td><code>Vector</code> se bani hai. <code>get(index)</code> bhi chalta hai, to LIFO rule toot sakta hai</td><td>Deque hai. Stack ki tarah use karo to sirf top-side ke operations</td></tr>
+<tr><td>Khaali par <code>pop()</code></td><td><code>EmptyStackException</code></td><td><code>NoSuchElementException</code></td></tr>
+<tr><td>Khaali par <code>peek()</code></td><td><code>EmptyStackException</code></td><td><b><code>null</code> return karta hai</b> (unboxing par NullPointerException)</td></tr>
+<tr><td>Print / iterate karne par order</td><td>neeche se upar: <code>[1, 2, 3]</code> (3 top par)</td><td><b>upar se neeche</b>: <code>[3, 2, 1]</code> (3 top par)</td></tr>
+<tr><td><code>null</code> daal sakte ho?</td><td>Haan</td><td>Nahi</td></tr>
+</table>
+<div class="box warn"><b class="t">Dhyan do: printing ka order ulta hai</b>Teen elements 1, 2, 3 push karke print karo to <code>Stack</code> <code>[1, 2, 3]</code> dikhata hai, par <code>ArrayDeque</code> <code>[3, 2, 1]</code>. Dono mein top element 3 hi hai, bas dikhane ka order alag hai. Dono ko maine chalaake confirm kiya hai. Interview mein dono chalte hain, bas ek hi use karo aur apne exceptions ka behaviour jaano.</div>
+<h3>Warm-up: Valid Parentheses (stack ka sabse seedha use)</h3>
+<p>Sawal: string mein sirf <code>( ) [ ] { }</code> hain. Batao brackets sahi tarah se band hue hain ya nahi. Idea: <b>open bracket aaye to stack mein daalo. Close bracket aaye to top se milao</b>: jo sabse recent open hua tha, wahi sabse pehle band hona chahiye. Ye LIFO ka matlab hai.</p>
+<pre><code>// Version A: Stack mein open brackets rakho, close bracket aaye to top se match karo.
+static boolean isValid(String s) {
+    Deque&lt;Character&gt; stack = new ArrayDeque&lt;&gt;();
+    for (char c : s.toCharArray()) {
+        if (c == &#x27;(&#x27; || c == &#x27;[&#x27; || c == &#x27;{&#x27;) {
+            stack.push(c);
+        } else {
+            if (stack.isEmpty()) return false;           // close aaya par koi open nahi
+            char open = stack.pop();
+            boolean matches = (c == &#x27;)&#x27; &amp;&amp; open == &#x27;(&#x27;)
+                           || (c == &#x27;]&#x27; &amp;&amp; open == &#x27;[&#x27;)
+                           || (c == &#x27;}&#x27; &amp;&amp; open == &#x27;{&#x27;);
+            if (!matches) return false;
+        }
+    }
+    return stack.isEmpty();                              // koi open bacha nahi hona chahiye
+}</code></pre>
+<p><b>Dry run: <code>"{[()]}"</code></b> (answer true)</p>
+<table><tr><th>char</th><th>kya hua</th><th>stack (neeche se upar)</th></tr>
+<tr><td>{</td><td>open hai, push</td><td>{</td></tr>
+<tr><td>[</td><td>open hai, push</td><td>{[</td></tr>
+<tr><td>(</td><td>open hai, push</td><td>{[(</td></tr>
+<tr><td>)</td><td>pop = (, match</td><td>{[</td></tr>
+<tr><td>]</td><td>pop = [, match</td><td>{</td></tr>
+<tr><td>}</td><td>pop = {, match</td><td>(khaali)</td></tr>
+</table>
+<p><b>Dry run: <code>"([)]"</code></b> (answer false)</p>
+<table><tr><th>char</th><th>kya hua</th><th>stack (neeche se upar)</th></tr>
+<tr><td>(</td><td>open hai, push</td><td>(</td></tr>
+<tr><td>[</td><td>open hai, push</td><td>([</td></tr>
+<tr><td>)</td><td>pop = [, match nahi, false</td><td>(</td></tr>
+</table>
+<p>Time: har character ek baar push ya pop, to <b>O(n)</b>. Space: worst case saare characters open hon ("((((("), to <b>O(n)</b>. Is code ko 30,000 random bracket strings par ek alag reference se match karke test kiya hai.</p>
+<h3>Kab sochna hai "ye stack ka sawal hai"</h3>
+<table><tr><th>Sawal mein ye dikhe</th><th>Matlab</th><th>Is tutorial ka example</th></tr>
+<tr><td>Nested / matching, "sabse recent pehle"</td><td>Jo sabse baad mein khula, wahi pehle band</td><td>Valid Parentheses (warm-up)</td></tr>
+<tr><td>Har element ke saath ek extra info chahiye</td><td>Stack ke har level ka "snapshot" yaad rakhna</td><td>Min Stack</td></tr>
+<tr><td>Saare combinations / choices banane hain</td><td>Recursion = ek hidden stack, backtracking</td><td>Generate Parentheses</td></tr>
+<tr><td>"Next smaller / next greater element"</td><td>Monotonic stack (stack mein values sorted rehti hain)</td><td>Largest Rectangle in Histogram</td></tr>
+<tr><td>Aage wali cheez piche wali ko rokti hai</td><td>Sort karke stack se fleets / groups gino</td><td>Car Fleet</td></tr>
+</table>
+<h3>Recursion bhi ek stack hai</h3>
+<p>Jab ek function doosre function ko call karta hai, Java ek <b>call stack</b> banata hai. Har call ek naya frame (plate) hota hai. Jo call sabse baad mein hui, wahi sabse pehle khatam hoti hai (LIFO). Isliye <b>koi bhi recursion ko explicit stack se likh sakte ho</b>. Problem 2 mein dono tareeke dikhaaye hain.</p>
+<h3>Aaj ke 4 problems ek nazar mein</h3>
+<table><tr><th>#</th><th>Problem</th><th>Pattern</th><th>Stack mein kya rakha</th><th>Time</th><th>Space</th></tr>
+<tr><td>1</td><td>Min Stack</td><td>Stack + extra info</td><td>Elements + (current minimums)</td><td>O(1) har operation</td><td>O(n)</td></tr>
+<tr><td>2</td><td>Generate Parentheses</td><td>Backtracking (recursion stack)</td><td>Choices ka raasta (call stack)</td><td>O(4<sup>n</sup>/&radic;n)</td><td>O(n)</td></tr>
+<tr><td>3</td><td>Car Fleet</td><td>Sort + (monotonic) stack</td><td>Fleets ke arrival times</td><td>O(n log n)</td><td>O(n)</td></tr>
+<tr><td>4</td><td>Largest Rectangle in Histogram</td><td>Monotonic stack</td><td>Badhti hui heights ke indices</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h2 id="p1">1. Min Stack</h2>
+<table><tr><th>Pattern</th><th>Stack mein kya</th><th>getMin ka tareeka</th><th>Time</th><th>Space</th></tr>
+<tr><td>Stack + extra info</td><td>Elements (aur minimums ka record)</td><td>Doosre stack ka top / pair ka doosra hissa</td><td>O(1) har operation</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek stack design karo jisme ye 4 operations hon, aur <b>chaaron O(1) time</b> mein:</p>
+<ul><li><code>push(val)</code>: val ko stack mein daalo.</li><li><code>pop()</code>: top element hata do.</li><li><code>top()</code>: top element batao.</li><li><code>getMin()</code>: stack mein abhi jo <b>sabse chhota</b> element hai wo batao.</li></ul>
+<table><tr><th>Operations ki sequence</th><th>Output</th><th>Samjho</th></tr>
+<tr><td>push(-2), push(0), push(-3), getMin(), pop(), top(), getMin()</td><td>-3, 0, -2</td><td>Pehla getMin: stack [-2, 0, -3], min -3. pop ke baad [-2, 0]: top 0, min -2.</td></tr>
+</table>
+<h3>Step 1: Pehle brute force</h3>
+<p>Normal stack banao. Jab <code>getMin()</code> pooche, poora stack ghoom ke minimum nikalo.</p>
+<pre><code>// Version A: Brute force. getMin par poora stack scan karte hain, O(n).
+class MinStackBrute {
+    private final Deque&lt;Integer&gt; items = new ArrayDeque&lt;&gt;();
+
+    void push(int val) { items.push(val); }
+    void pop()         { items.pop(); }
+    int top()          { return items.peek(); }
+
+    int getMin() {
+        int min = Integer.MAX_VALUE;
+        for (int value : items) min = Math.min(min, value);
+        return min;
+    }
+}</code></pre>
+<p><code>push</code>, <code>pop</code>, <code>top</code> to O(1) hain, par <code>getMin</code> <b>O(n)</b> hai kyunki har baar saare elements dekhne padte hain. Sawal ki shart hai O(1), to ye nahi chalega.</p>
+<h3>Step 2: Asli sawal kya hai?</h3>
+<p>Jab tak koi element stack mein hai, uske <b>neeche wale elements badal nahi sakte</b> (stack mein beech se kuch nahi hatta). To "is element tak ka minimum kya tha" ye ek fixed baat hai, aur hum ise push karte waqt hi nikaal ke yaad rakh sakte hain. Jab top pop ho, to bas ek level neeche ka yaad kiya hua minimum wapas "active" ho jata hai.</p>
+<div class="box "><b class="t">Analogy</b>Har plate par ek sticker lagao: "is plate tak sabse chhota number: X". Jab upar wali plate hatao, neeche wali plate ka sticker already sahi hai. getMin ke liye bas top plate ka sticker padho.</div>
+<h3>Step 3: Version C: har element ke saath min (sabse seedha)</h3>
+<p>Ye "sticker" wala idea seedha code mein: har element ke saath ek pair <code>{value, minTillHere}</code> stack mein rakho.</p>
+<pre><code>// Version C: Ek hi stack. Har element ke saath &quot;ab tak ka minimum&quot; bhi store karo.
+class MinStackPairs {
+    private final Deque&lt;int[]&gt; items = new ArrayDeque&lt;&gt;();      // {value, minTillHere}
+
+    void push(int val) {
+        int minTillHere = items.isEmpty() ? val : Math.min(val, items.peek()[1]);
+        items.push(new int[]{val, minTillHere});
+    }
+
+    void pop()   { items.pop(); }
+    int top()    { return items.peek()[0]; }
+    int getMin() { return items.peek()[1]; }
+}</code></pre>
+<p>Koi condition ya equality check nahi, isliye galti ka chance sabse kam. Kharcha: har element ke saath ek extra int, to space hamesha <b>2n ints</b>.</p>
+<table><tr><th>Operation</th><th>stack (neeche se upar) {value, min}</th><th>Output</th></tr>
+<tr><td>push(-2)</td><td>{-2,-2}</td><td>-</td></tr>
+<tr><td>push(0)</td><td>{-2,-2} {0,-2}</td><td>-</td></tr>
+<tr><td>push(-3)</td><td>{-2,-2} {0,-2} {-3,-3}</td><td>-</td></tr>
+<tr><td>getMin()</td><td>same</td><td><b>-3</b> (top ka doosra hissa)</td></tr>
+<tr><td>pop()</td><td>{-2,-2} {0,-2}</td><td>-</td></tr>
+<tr><td>top()</td><td>same</td><td><b>0</b></td></tr>
+<tr><td>getMin()</td><td>same</td><td><b>-2</b></td></tr>
+</table>
+<h3>Step 4: Version B: do stacks (space bachao)</h3>
+<p>Version C mein min bahut baar repeat hota hai (0 ke saath bhi -2 hi tha). Bachat ka idea: <b>minimum tab hi alag se likho jab wo badle</b>. Ek doosra stack <code>mins</code> rakho. Naya element <code>mins</code> mein tabhi jaye jab wo <b>current minimum se chhota ya barabar</b> ho.</p>
+<pre><code>// Version B: Do stacks. Doosra stack sirf &quot;naya ya barabar minimum&quot; yaad rakhta hai.
+class MinStackTwoStacks {
+    private final Deque&lt;Integer&gt; items = new ArrayDeque&lt;&gt;();
+    private final Deque&lt;Integer&gt; mins = new ArrayDeque&lt;&gt;();
+
+    void push(int val) {
+        items.push(val);
+        if (mins.isEmpty() || val &lt;= mins.peek()) {      // barabar bhi: duplicate minimum ginne ke liye
+            mins.push(val);
+        }
+    }
+
+    void pop() {
+        int removed = items.pop();                       // int lo, Integer nahi (neeche pitfall dekho)
+        if (removed == mins.peek()) {
+            mins.pop();
+        }
+    }
+
+    int top()    { return items.peek(); }
+    int getMin() { return mins.peek(); }
+}</code></pre>
+<div class="box "><b class="t">Do rules, bas</b><ol><li><b>push:</b> <code>val &le; mins.top</code> ho (ya mins khaali ho) to mins mein bhi daalo.</li><li><b>pop:</b> jo element nikla agar wo <code>mins.top</code> ke <b>barabar</b> hai, to mins se bhi nikalo.</li></ol><p>Isse mins ka top hamesha "abhi stack ka minimum" hota hai.</p></div>
+<p><b>Dry run</b> (har panel mein baayen taraf <code>items</code>, daayen taraf <code>mins</code>; hara = top):</p>
+<figure><svg viewBox="0 0 978 408" width="100%" style="max-width:978px" role="img"><rect x="10" y="10" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="126" y="34" text-anchor="middle" font-size="13" font-weight="bold">shuru</text><line x1="20" y1="145" x2="120" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="70" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><line x1="132" y1="145" x2="232" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="182" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><rect x="252" y="10" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="368" y="34" text-anchor="middle" font-size="13" font-weight="bold">push(-2)</text><rect x="266" y="117" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="312" y="135" text-anchor="middle" font-size="14">-2</text><line x1="262" y1="145" x2="362" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="312" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="378" y="117" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="424" y="135" text-anchor="middle" font-size="14">-2</text><line x1="374" y1="145" x2="474" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="424" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="368" y="183" text-anchor="middle" font-size="12" style="fill:#ffca28">-2 mins mein bhi gaya</text><rect x="494" y="10" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="610" y="34" text-anchor="middle" font-size="13" font-weight="bold">push(0)</text><rect x="508" y="117" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="554" y="135" text-anchor="middle" font-size="14">-2</text><rect x="508" y="88" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="554" y="106" text-anchor="middle" font-size="14">0</text><line x1="504" y1="145" x2="604" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="554" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="620" y="117" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="666" y="135" text-anchor="middle" font-size="14">-2</text><line x1="616" y1="145" x2="716" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="666" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="610" y="183" text-anchor="middle" font-size="12" style="fill:#ffca28">0 &gt; min, mins mein nahi</text><rect x="736" y="10" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="852" y="34" text-anchor="middle" font-size="13" font-weight="bold">push(-3)</text><rect x="750" y="117" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="796" y="135" text-anchor="middle" font-size="14">-2</text><rect x="750" y="88" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="796" y="106" text-anchor="middle" font-size="14">0</text><rect x="750" y="59" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="796" y="77" text-anchor="middle" font-size="14">-3</text><line x1="746" y1="145" x2="846" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="796" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="862" y="117" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="908" y="135" text-anchor="middle" font-size="14">-2</text><rect x="862" y="88" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="908" y="106" text-anchor="middle" font-size="14">-3</text><line x1="858" y1="145" x2="958" y2="145" stroke="#6b7a8a" stroke-width="2"/><text x="908" y="161" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="852" y="183" text-anchor="middle" font-size="12" style="fill:#ffca28">-3 mins mein bhi gaya</text><rect x="10" y="209" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="126" y="233" text-anchor="middle" font-size="13" font-weight="bold">getMin()</text><rect x="24" y="316" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="70" y="334" text-anchor="middle" font-size="14">-2</text><rect x="24" y="287" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="70" y="305" text-anchor="middle" font-size="14">0</text><rect x="24" y="258" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="70" y="276" text-anchor="middle" font-size="14">-3</text><line x1="20" y1="344" x2="120" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="70" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="136" y="316" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="182" y="334" text-anchor="middle" font-size="14">-2</text><rect x="136" y="287" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="182" y="305" text-anchor="middle" font-size="14">-3</text><line x1="132" y1="344" x2="232" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="182" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="126" y="382" text-anchor="middle" font-size="12" style="fill:#ffca28">return -3</text><rect x="252" y="209" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="368" y="233" text-anchor="middle" font-size="13" font-weight="bold">pop()</text><rect x="266" y="316" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="312" y="334" text-anchor="middle" font-size="14">-2</text><rect x="266" y="287" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="312" y="305" text-anchor="middle" font-size="14">0</text><line x1="262" y1="344" x2="362" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="312" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="378" y="316" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="424" y="334" text-anchor="middle" font-size="14">-2</text><line x1="374" y1="344" x2="474" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="424" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="368" y="382" text-anchor="middle" font-size="12" style="fill:#ffca28">-3 == mins top, wahan se bhi hata</text><rect x="494" y="209" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="610" y="233" text-anchor="middle" font-size="13" font-weight="bold">top()</text><rect x="508" y="316" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="554" y="334" text-anchor="middle" font-size="14">-2</text><rect x="508" y="287" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="554" y="305" text-anchor="middle" font-size="14">0</text><line x1="504" y1="344" x2="604" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="554" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="620" y="316" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="666" y="334" text-anchor="middle" font-size="14">-2</text><line x1="616" y1="344" x2="716" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="666" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="610" y="382" text-anchor="middle" font-size="12" style="fill:#ffca28">return 0</text><rect x="736" y="209" width="232" height="189" rx="10" fill="#1d2631" stroke="#2c3743"/><text x="852" y="233" text-anchor="middle" font-size="13" font-weight="bold">getMin()</text><rect x="750" y="316" width="92" height="26" rx="5" fill="#1d2631" stroke="#6b7a8a" stroke-width="1"/><text x="796" y="334" text-anchor="middle" font-size="14">-2</text><rect x="750" y="287" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="796" y="305" text-anchor="middle" font-size="14">0</text><line x1="746" y1="344" x2="846" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="796" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">items</text><rect x="862" y="316" width="92" height="26" rx="5" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="908" y="334" text-anchor="middle" font-size="14">-2</text><line x1="858" y1="344" x2="958" y2="344" stroke="#6b7a8a" stroke-width="2"/><text x="908" y="360" text-anchor="middle" font-size="12" style="fill:#9aa5b1">mins</text><text x="852" y="382" text-anchor="middle" font-size="12" style="fill:#ffca28">return -2</text></svg><figcaption>Fig 1.1: Sample sequence. -3 push hua to mins mein bhi gaya. pop mein -3 hata to mins se bhi hata, aur getMin phir -2 de raha hai.</figcaption></figure>
+<h3>Do bade pitfalls (dono ko maine chalaake dekha hai)</h3>
+<h4>Pitfall 1: <code>&le;</code> ki jagah <code>&lt;</code> likhna</h4>
+<p>Sochte ho "barabar wali value dobara mins mein kyun daalein?" Dekho kya hota hai: push(2), push(2), pop(), getMin().</p>
+<table><tr><th>Step</th><th><code>&le;</code> (sahi): items | mins</th><th><code>&lt;</code> (galat): items | mins</th></tr>
+<tr><td>push(2)</td><td>[2] | [2]</td><td>[2] | [2]</td></tr>
+<tr><td>push(2)</td><td>[2, 2] | [2, 2]</td><td>[2, 2] | [2]</td></tr>
+<tr><td>pop()</td><td>[2] | [2]</td><td>[2] | []</td></tr>
+</table>
+<p>Galat version mein dusre 2 ko mins mein nahi daala. pop par <b>pehla</b> 2 mins se bhi nikal gaya, jabki items mein ek 2 abhi baaki hai. Ab <code>getMin()</code> khaali stack par chalta hai aur crash hota hai (maine chalaaya: <code>NullPointerException</code>). Sahi version mein mins mein <b>do</b> 2 hain, to ek nikalne par bhi ek bacha rehta hai.</p>
+<h4>Pitfall 2: <code>Integer</code> ko <code>==</code> se compare karna</h4>
+<p>Java mein <code>Deque&lt;Integer&gt;</code> mein <b>objects</b> hote hain. Do <code>Integer</code> objects ko <code>==</code> se compare karo to <b>reference</b> compare hota hai, value nahi. Java sirf <b>-128 se 127</b> tak ke Integers ko cache karta hai (same object dikhta hai), uske bahar alag-alag objects.</p>
+<pre><code>Integer a = 1000, b = 1000;
+System.out.println(a == b);       // false  (alag objects)
+
+Integer c = 100, d = 100;
+System.out.println(c == d);       // true   (cache ki wajah se, -128..127)
+
+// GALAT pop (chhoti values par chalega, bade par toot jayega):
+void pop() {
+    Integer removed = items.pop();
+    if (removed == mins.peek()) mins.pop();     // 5000 == 5000 -&gt; false!
+}</code></pre>
+<p>Maine is galat version ko test kiya: <code>push(5000)</code>, <code>pop()</code>, <code>push(9000)</code>, phir <code>getMin()</code> karne par asli min 9000 hai, par ye <b>5000</b> return karta hai (purana min mins mein hi atka reh gaya). Sahi version mein <code>int removed = items.pop();</code> likha hai. <code>int == Integer</code> mein Integer apne aap unbox ho jata hai, to value compare hoti hai. Ya <code>removed.equals(mins.peek())</code> bhi chalta.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>push / pop / top</th><th>getMin</th><th>Space (extra)</th></tr>
+<tr><td>A: Brute force</td><td>O(1)</td><td><b>O(n)</b></td><td>O(1)</td></tr>
+<tr><td>B: do stacks</td><td>O(1)</td><td>O(1)</td><td>O(n) worst, bahut baar kam</td></tr>
+<tr><td>C: pairs</td><td>O(1)</td><td>O(1)</td><td>hamesha O(n) (har element ke saath ek extra int)</td></tr>
+</table>
+<div class="box ok"><b class="t">Version B ka space kitna? (best aur worst)</b><ul><li><b>Worst case:</b> elements <b>ghatte hue ya barabar</b> push ho (5, 4, 3, 2, 1 ya 2, 2, 2). Har naya element min ke barabar ya chhota hai, to mins mein bhi jata hai. mins ka size = n, kul n + n = <b>2n</b>, yani O(n).</li><li><b>Best case:</b> elements <b>badhte hue</b> (1, 2, 3, 4, 5). Pehla element hi min hai, baaki mins mein nahi jaate. mins mein sirf 1 element: kul n + 1.</li><li>Sample sequence (-2, 0, -3) mein items=3, mins=2 (-2 aur -3), pairs version mein 3 pairs = 6 ints.</li></ul><p>Dono versions mein <b>kisi bhi operation mein koi loop nahi</b>, har ek fixed number of steps leta hai, isliye O(1).</p></div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Sawal ki guarantee: <code>pop</code>, <code>top</code>, <code>getMin</code> sirf non-empty stack par aate hain. Fir bhi interview mein bolo ki khaali par <code>ArrayDeque.pop()</code> exception deta hai aur <code>peek()</code> <code>null</code> (unbox par NullPointerException).</li><li><b>Duplicates:</b> upar ka pitfall 1. Dono versions (B sahi <code>&le;</code> ke saath aur C) ko duplicates ke saath random test kiya hai.</li><li><b>Integer.MIN_VALUE / MAX_VALUE</b> push karna: humne koi dummy sentinel (jaise <code>Integer.MAX_VALUE</code> se stack shuru karna) use nahi kiya, sirf <code>isEmpty()</code> check. Isliye ye extreme values bhi sahi chalti hain (test kiya).</li><li>Version B mein <code>mins</code> ko <code>items</code> se alag pop karna bhool jaana: dono pop ek saath sochne ki aadat daalo.</li><li>Variation (interview mein pooch sakte hain): ek hi stack mein "difference" encode karke O(1) extra space. Ye tricky hai aur overflow ka dhyan rakhna padta hai, isliye pehle B ya C hi likho.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class MinStacks {
+
+    // Version A: Brute force. getMin par poora stack scan karte hain, O(n).
+    static class MinStackBrute {
+        private final Deque&lt;Integer&gt; items = new ArrayDeque&lt;&gt;();
+
+        void push(int val) { items.push(val); }
+        void pop()         { items.pop(); }
+        int top()          { return items.peek(); }
+
+        int getMin() {
+            int min = Integer.MAX_VALUE;
+            for (int value : items) min = Math.min(min, value);
+            return min;
+        }
+    }
+
+    // Version B: Do stacks. Doosra stack sirf &quot;naya ya barabar minimum&quot; yaad rakhta hai.
+    static class MinStackTwoStacks {
+        private final Deque&lt;Integer&gt; items = new ArrayDeque&lt;&gt;();
+        private final Deque&lt;Integer&gt; mins = new ArrayDeque&lt;&gt;();
+
+        void push(int val) {
+            items.push(val);
+            if (mins.isEmpty() || val &lt;= mins.peek()) {      // barabar bhi: duplicate minimum ginne ke liye
+                mins.push(val);
+            }
+        }
+
+        void pop() {
+            int removed = items.pop();                       // int lo, Integer nahi (neeche pitfall dekho)
+            if (removed == mins.peek()) {
+                mins.pop();
+            }
+        }
+
+        int top()    { return items.peek(); }
+        int getMin() { return mins.peek(); }
+    }
+
+    // Version C: Ek hi stack. Har element ke saath &quot;ab tak ka minimum&quot; bhi store karo.
+    static class MinStackPairs {
+        private final Deque&lt;int[]&gt; items = new ArrayDeque&lt;&gt;();      // {value, minTillHere}
+
+        void push(int val) {
+            int minTillHere = items.isEmpty() ? val : Math.min(val, items.peek()[1]);
+            items.push(new int[]{val, minTillHere});
+        }
+
+        void pop()   { items.pop(); }
+        int top()    { return items.peek()[0]; }
+        int getMin() { return items.peek()[1]; }
+    }
+}
+</code></pre>
+</details>
+<h2 id="p2">2. Generate Parentheses</h2>
+<table><tr><th>Pattern</th><th>Stack kahan hai</th><th>Choices</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking (DFS)</td><td>Recursion ka call stack</td><td>Har step par "(" ya ")"</td><td>O(4<sup>n</sup>/&radic;n)</td><td>O(n) (output chhodke)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek number <code>n</code> diya hai (kitne pairs). Wo <b>saari alag-alag valid strings</b> banao jo n pairs ke <code>(</code> aur <code>)</code> se ban sakti hain. "Valid" matlab har <code>(</code> kisi <code>)</code> se sahi tarah band ho.</p>
+<table><tr><th>n</th><th>Output</th></tr>
+<tr><td>1</td><td>["()"]</td></tr>
+<tr><td>2</td><td>["(())", "()()"]</td></tr>
+<tr><td>3</td><td>["((()))", "(()())", "(())()", "()(())", "()()()"]</td></tr>
+</table>
+<h3>Step 1: "Valid" ka matlab, do rules</h3>
+<ol><li><b>Poori string mein</b> n baar <code>(</code> aur n baar <code>)</code> ho.</li><li><b>Kisi bhi jagah tak padho</b> (prefix), wahan tak <code>)</code> ki ginti <code>(</code> se zyada kabhi na ho. Matlab band karne se pehle khola hona zaroori hai.</li></ol>
+<p>Misal: <code>"())("</code> mein dono rules ke hisaab se total barabar hain (2 aur 2), par teesre character par band 2 hain aur open sirf 1, to invalid.</p>
+<h3>Step 2: Brute force</h3>
+<p>Har position par 2 choices ho sakte hain, to 2n positions ki <b>2<sup>2n</sup> = 4<sup>n</sup></b> strings hongi. Sab banao, har ek ko valid check karo.</p>
+<pre><code>// Version A: Brute force. Saari 2^(2n) strings banao, jo valid hain wahi rakho.
+static List&lt;String&gt; bruteForce(int n) {
+    List&lt;String&gt; result = new ArrayList&lt;&gt;();
+    int total = 1 &lt;&lt; (2 * n);
+    for (int mask = 0; mask &lt; total; mask++) {
+        StringBuilder text = new StringBuilder();
+        for (int bit = 2 * n - 1; bit &gt;= 0; bit--) {
+            text.append(((mask &gt;&gt; bit) &amp; 1) == 0 ? &#x27;(&#x27; : &#x27;)&#x27;);
+        }
+        if (isValid(text)) result.add(text.toString());
+    }
+    return result;
+}
+
+private static boolean isValid(CharSequence text) {
+    int balance = 0;
+    for (int i = 0; i &lt; text.length(); i++) {
+        balance += text.charAt(i) == &#x27;(&#x27; ? 1 : -1;
+        if (balance &lt; 0) return false;                   // &#x27;)&#x27; pehle aa gaya
+    }
+    return balance == 0;
+}</code></pre>
+<table><tr><th>n</th><th>Brute force ki strings 4<sup>n</sup></th><th>Asli valid strings (Catalan C<sub>n</sub>)</th><th>Backtracking mein dekhe gaye nodes</th></tr>
+<tr><td>1</td><td>4</td><td>1</td><td>3</td></tr>
+<tr><td>2</td><td>16</td><td>2</td><td>8</td></tr>
+<tr><td>3</td><td>64</td><td>5</td><td>22</td></tr>
+<tr><td>4</td><td>256</td><td>14</td><td>64</td></tr>
+<tr><td>5</td><td>1,024</td><td>42</td><td>196</td></tr>
+<tr><td>6</td><td>4,096</td><td>132</td><td>625</td></tr>
+<tr><td>7</td><td>16,384</td><td>429</td><td>2,055</td></tr>
+<tr><td>8</td><td>65,536</td><td>1,430</td><td>6,917</td></tr>
+</table>
+<p>n = 8 par brute force <b>65,536</b> strings banata hai, jab ki valid sirf <b>1,430</b> hain, yani lagbhag 98% mehnat bekaar. Aur har string ka check alag. Hume galat raaste par jaana hi nahi chahiye.</p>
+<h3>Step 3: Intuition (decision tree aur pruning)</h3>
+<p>String ko ek-ek character karke banao. Har step par ek decision: <code>(</code> lagaun ya <code>)</code>? Ye ek <b>decision tree</b> ban jata hai. Hum har galat choice ko <b>pehle hi kaat dete hain</b> (pruning):</p>
+<table><tr><th>Choice</th><th>Kab allowed hai</th><th>Kyun</th></tr>
+<tr><td><code>(</code> lagao</td><td><code>open &lt; n</code></td><td>n se zyada open nahi laga sakte</td></tr>
+<tr><td><code>)</code> lagao</td><td><code>close &lt; open</code></td><td>Band karne ke liye pehle koi khula hua hona chahiye</td></tr>
+</table>
+<figure><svg viewBox="0 0 740 446" width="100%" style="max-width:740px" role="img"><line x1="330.0" y1="56.0" x2="330.0" y2="108.0" stroke="#4fc3f7" stroke-width="2"/><text x="338.0" y="86.0" font-size="14" font-weight="bold" style="fill:#ffca28">(</text><line x1="330.0" y1="140.0" x2="170.0" y2="192.0" stroke="#4fc3f7" stroke-width="2"/><text x="258.0" y="170.0" font-size="14" font-weight="bold" style="fill:#ffca28">(</text><line x1="170.0" y1="224.0" x2="170.0" y2="276.0" stroke="#4fc3f7" stroke-width="2"/><text x="178.0" y="254.0" font-size="14" font-weight="bold" style="fill:#ffca28">)</text><line x1="170.0" y1="308.0" x2="170.0" y2="360.0" stroke="#4fc3f7" stroke-width="2"/><text x="178.0" y="338.0" font-size="14" font-weight="bold" style="fill:#ffca28">)</text><rect x="139.0" y="360.0" width="62" height="32" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="170.0" y="381.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">(())</text><text x="170.0" y="410.0" text-anchor="middle" font-size="12" style="fill:#66bb6a">valid</text><line x1="204.0" y1="292.0" x2="228.0" y2="294.0" stroke="#ef5350" stroke-dasharray="4 3"/><text x="232.0" y="302.0" font-size="12" style="fill:#ef5350">&#10007; "(" nahi (open = n)</text><rect x="141.0" y="276.0" width="58" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="170.0" y="297.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">(()</text><line x1="204.0" y1="208.0" x2="228.0" y2="210.0" stroke="#ef5350" stroke-dasharray="4 3"/><text x="232.0" y="218.0" font-size="12" style="fill:#ef5350">&#10007; "(" nahi (open = n)</text><rect x="141.0" y="192.0" width="58" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="170.0" y="213.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">((</text><line x1="330.0" y1="140.0" x2="490.0" y2="192.0" stroke="#4fc3f7" stroke-width="2"/><text x="418.0" y="170.0" font-size="14" font-weight="bold" style="fill:#ffca28">)</text><line x1="490.0" y1="224.0" x2="490.0" y2="276.0" stroke="#4fc3f7" stroke-width="2"/><text x="498.0" y="254.0" font-size="14" font-weight="bold" style="fill:#ffca28">(</text><line x1="490.0" y1="308.0" x2="490.0" y2="360.0" stroke="#4fc3f7" stroke-width="2"/><text x="498.0" y="338.0" font-size="14" font-weight="bold" style="fill:#ffca28">)</text><rect x="459.0" y="360.0" width="62" height="32" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="490.0" y="381.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">()()</text><text x="490.0" y="410.0" text-anchor="middle" font-size="12" style="fill:#66bb6a">valid</text><line x1="524.0" y1="292.0" x2="548.0" y2="294.0" stroke="#ef5350" stroke-dasharray="4 3"/><text x="552.0" y="302.0" font-size="12" style="fill:#ef5350">&#10007; "(" nahi (open = n)</text><rect x="461.0" y="276.0" width="58" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="490.0" y="297.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">()(</text><line x1="524.0" y1="208.0" x2="548.0" y2="210.0" stroke="#ef5350" stroke-dasharray="4 3"/><text x="552.0" y="218.0" font-size="12" style="fill:#ef5350">&#10007; ")" nahi (close = open)</text><rect x="461.0" y="192.0" width="58" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="490.0" y="213.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">()</text><rect x="301.0" y="108.0" width="58" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="330.0" y="129.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">(</text><line x1="364.0" y1="40.0" x2="388.0" y2="42.0" stroke="#ef5350" stroke-dasharray="4 3"/><text x="392.0" y="50.0" font-size="12" style="fill:#ef5350">&#10007; ")" nahi (close = open)</text><rect x="277.0" y="24.0" width="106" height="32" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="330.0" y="45.0" text-anchor="middle" font-size="15" style="font-family:Menlo,monospace">(khaali)</text></svg><figcaption>Fig 2.1: n = 2 ka decision tree. Lal "&#10007;" wali choices rule ke wajah se kabhi try hi nahi hoti. Hare dibbe valid answers hain.</figcaption></figure>
+<div class="box ok"><b class="t">Pruning ka ek bada fayda: koi dead end nahi</b>Hum sirf wahi choices karte hain jo string ko hamesha valid banane layak rakhti hain. Isliye tree ka har node aage badhke koi na koi valid answer tak pahunchta hi hai. Koi raasta "ruk ke wapas" nahi aata. Ye baat complexity ka hisaab bahut saaf kar degi (neeche dekho).</div>
+<h3>Step 4: Backtracking code (Version B)</h3>
+<p>Teen kaam har step par: <b>choose</b> (character lagao), <b>explore</b> (aage recursion), <b>un-choose</b> (character wapas hatao). Wapas hatana isliye zaroori hai ki ek hi <code>StringBuilder</code> sab raaston mein share ho raha hai.</p>
+<pre><code>// Version B: Backtracking. Sirf wahi choice karo jo string ko kabhi invalid nahi banati.
+static List&lt;String&gt; backtrack(int n) {
+    List&lt;String&gt; result = new ArrayList&lt;&gt;();
+    build(new StringBuilder(), 0, 0, n, result);
+    return result;
+}
+
+private static void build(StringBuilder current, int open, int close, int n, List&lt;String&gt; result) {
+    if (current.length() == 2 * n) {
+        result.add(current.toString());
+        return;
+    }
+    if (open &lt; n) {                                      // abhi &#x27;(&#x27; ka quota bacha hai
+        current.append(&#x27;(&#x27;);
+        build(current, open + 1, close, n, result);
+        current.deleteCharAt(current.length() - 1);      // undo: wapas pehle jaisa
+    }
+    if (close &lt; open) {                                  // koi &#x27;(&#x27; khula hai jise band kar sakte hain
+        current.append(&#x27;)&#x27;);
+        build(current, open, close + 1, n, result);
+        current.deleteCharAt(current.length() - 1);
+    }
+}</code></pre>
+<div class="box "><b class="t">Ek hi StringBuilder kyun, String + "(" kyun nahi?</b><code>text + "("</code> har baar nayi string banata hai (copy, O(length)). <code>StringBuilder.append</code> amortized O(1) hai, aur <code>deleteCharAt</code> aakhri character hatata hai, O(1). Sirf valid answer milne par ek baar <code>toString()</code> (O(n)) karte hain.</div>
+<p><b>Dry run (n = 2):</b> recursion jis order mein nodes visit karti hai (preorder), aur har node par kaun si choice allowed hai:</p>
+<table><tr><th>step</th><th>string abhi</th><th>open</th><th>close</th><th>allowed</th><th>blocked</th><th>kya hua</th></tr>
+<tr><td>1</td><td><code>(khaali)</code></td><td>0</td><td>0</td><td>(</td><td>)</td><td>aage badho</td></tr>
+<tr><td>2</td><td><code>(</code></td><td>1</td><td>0</td><td>( )</td><td>-</td><td>aage badho</td></tr>
+<tr><td>3</td><td><code>((</code></td><td>2</td><td>0</td><td>)</td><td>(</td><td>aage badho</td></tr>
+<tr><td>4</td><td><code>(()</code></td><td>2</td><td>1</td><td>)</td><td>(</td><td>aage badho</td></tr>
+<tr><td>5</td><td><code>(())</code></td><td>2</td><td>2</td><td>-</td><td>-</td><td><b>valid answer mila</b></td></tr>
+<tr><td>6</td><td><code>()</code></td><td>1</td><td>1</td><td>(</td><td>)</td><td>aage badho</td></tr>
+<tr><td>7</td><td><code>()(</code></td><td>2</td><td>1</td><td>)</td><td>(</td><td>aage badho</td></tr>
+<tr><td>8</td><td><code>()()</code></td><td>2</td><td>2</td><td>-</td><td>-</td><td><b>valid answer mila</b></td></tr>
+</table>
+<p>Jab step 5 par answer "(())" mil gaya, recursion wapas lautti hai (<b>backtrack</b>): "(()" aur "((" par koi doosri choice bachi nahi thi, to wo bhi lautti hai. "(" par pahunchke use ek aur choice milti hai, <code>)</code> wali, aur step 6 par "()" try hota hai. Is tarah har valid string ek hi baar milti hai.</p>
+<h3>Step 5: Wahi cheez recursion ke bina (Version C)</h3>
+<p>Recursion ek hidden stack use karta hai. Hum wo stack khud bana sakte hain. Har state <code>(text, open, close)</code> ek stack entry hai. <b>LIFO ki wajah se</b> pehle <code>)</code> wali state push karte hain aur baad mein <code>(</code> wali, taaki <code>(</code> pehle pop ho. Isse output ka order recursion jaisa hi aata hai.</p>
+<pre><code>// Version C: Wahi DFS, par recursion ki jagah apna stack. Samajhne ke liye ki recursion bhi ek stack hai.
+record State(String text, int open, int close) { }
+
+static List&lt;String&gt; iterative(int n) {
+    List&lt;String&gt; result = new ArrayList&lt;&gt;();
+    Deque&lt;State&gt; stack = new ArrayDeque&lt;&gt;();
+    stack.push(new State(&quot;&quot;, 0, 0));
+
+    while (!stack.isEmpty()) {
+        State state = stack.pop();
+        if (state.text().length() == 2 * n) {
+            result.add(state.text());
+            continue;
+        }
+        if (state.close() &lt; state.open()) {              // &#x27;)&#x27; pehle push, taaki &#x27;(&#x27; pehle pop ho (LIFO)
+            stack.push(new State(state.text() + &quot;)&quot;, state.open(), state.close() + 1));
+        }
+        if (state.open() &lt; n) {
+            stack.push(new State(state.text() + &quot;(&quot;, state.open() + 1, state.close()));
+        }
+    }
+    return result;
+}</code></pre>
+<p>Java 16+ ka <code>record</code> use hua hai (chhota immutable class). Purane Java mein ek chhoti class likh lo.</p>
+<h3>Time aur Space ka hisaab</h3>
+<div class="box ok"><b class="t">Backtracking ki complexity, step-by-step</b><ol><li>Valid strings ki ginti = <b>Catalan number</b> C<sub>n</sub> = C(2n, n) / (n + 1). n = 3 par 5, n = 4 par 14, n = 8 par 1,430 (table dekho).</li><li>C<sub>n</sub> lagbhag <b>4<sup>n</sup> / (n &radic;(&pi;n))</b> ke barabar badhta hai.</li><li>Tree ka har node kisi valid string tak jata hai (koi dead end nahi), aur har valid string ka raasta ek root-to-leaf path hai jisme zyada se zyada <b>2n</b> nodes hain. To total nodes &le; <b>2n &times; C<sub>n</sub></b>. Table mein dekho: n = 8 par nodes = 6,917 aur 2n &times; C<sub>n</sub> = 16 &times; 1,430 = 22,880, to bound sahi hai (6,917 &lt; 22,880).</li><li>Har valid string ko list mein daalne ke liye <code>toString()</code> mein O(2n) lagta hai: C<sub>n</sub> &times; 2n, wahi order.</li><li>Kul time = O(n &times; C<sub>n</sub>) = O(n &times; 4<sup>n</sup> / n<sup>3/2</sup>) = <b>O(4<sup>n</sup> / &radic;n)</b>.</li></ol></div>
+<table><tr><th>Version</th><th>Time</th><th>Space (output chhodke)</th><th>Note</th></tr>
+<tr><td>A: Brute force</td><td>O(4<sup>n</sup> &middot; n)</td><td>O(n)</td><td>4<sup>n</sup> strings, har ek ka O(n) check</td></tr>
+<tr><td>B: Backtracking</td><td>O(4<sup>n</sup>/&radic;n)</td><td>O(n)</td><td>Recursion ki depth 2n, aur ek StringBuilder (length 2n)</td></tr>
+<tr><td>C: Iterative stack</td><td>O(4<sup>n</sup>/&radic;n) + string copies</td><td>O(n<sup>2</sup>)</td><td>Stack mein &le; ~2n states, har state mein O(n) lambi string</td></tr>
+</table>
+<p><b>Output ka size</b> alag baat hai: C<sub>n</sub> strings &times; 2n characters. n = 15 par ~9.7 million strings, jo memory mein aa hi nahi paati. Sawal ke constraint (n &le; 8) mein ye tension nahi hai.</p>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Undo bhoolna:</b> <code>deleteCharAt</code> na likhne par ek shaakha ka character doosri shaakha mein chala jata hai aur strings lambi aur galat bannte hain.</li><li><b>Galat condition:</b> <code>close &le; open</code> likhne par ek zyada <code>)</code> allowed ho jata hai. <code>close &lt; open</code> hi sahi hai (kyunki jahan <code>close == open</code>, wahan sab khule hue band ho chuke hain).</li><li>Pehle poori string banake baad mein valid check karna sahi to hai, par wahi brute force hai.</li><li><code>n = 0</code> par ye code <code>[""]</code> (ek khaali string) deta hai. Sawal mein n &ge; 1 hai.</li><li>Do alag counters (<code>open</code>, <code>close</code> jo <b>use hue</b>) rakhe hain, "bache hue" nahi. Dono tareeke chalte hain, bas ek hi rakho.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+public class GenerateParentheses {
+
+    // Version A: Brute force. Saari 2^(2n) strings banao, jo valid hain wahi rakho.
+    static List&lt;String&gt; bruteForce(int n) {
+        List&lt;String&gt; result = new ArrayList&lt;&gt;();
+        int total = 1 &lt;&lt; (2 * n);
+        for (int mask = 0; mask &lt; total; mask++) {
+            StringBuilder text = new StringBuilder();
+            for (int bit = 2 * n - 1; bit &gt;= 0; bit--) {
+                text.append(((mask &gt;&gt; bit) &amp; 1) == 0 ? &#x27;(&#x27; : &#x27;)&#x27;);
+            }
+            if (isValid(text)) result.add(text.toString());
+        }
+        return result;
+    }
+
+    private static boolean isValid(CharSequence text) {
+        int balance = 0;
+        for (int i = 0; i &lt; text.length(); i++) {
+            balance += text.charAt(i) == &#x27;(&#x27; ? 1 : -1;
+            if (balance &lt; 0) return false;                   // &#x27;)&#x27; pehle aa gaya
+        }
+        return balance == 0;
+    }
+
+    // Version B: Backtracking. Sirf wahi choice karo jo string ko kabhi invalid nahi banati.
+    static List&lt;String&gt; backtrack(int n) {
+        List&lt;String&gt; result = new ArrayList&lt;&gt;();
+        build(new StringBuilder(), 0, 0, n, result);
+        return result;
+    }
+
+    private static void build(StringBuilder current, int open, int close, int n, List&lt;String&gt; result) {
+        if (current.length() == 2 * n) {
+            result.add(current.toString());
+            return;
+        }
+        if (open &lt; n) {                                      // abhi &#x27;(&#x27; ka quota bacha hai
+            current.append(&#x27;(&#x27;);
+            build(current, open + 1, close, n, result);
+            current.deleteCharAt(current.length() - 1);      // undo: wapas pehle jaisa
+        }
+        if (close &lt; open) {                                  // koi &#x27;(&#x27; khula hai jise band kar sakte hain
+            current.append(&#x27;)&#x27;);
+            build(current, open, close + 1, n, result);
+            current.deleteCharAt(current.length() - 1);
+        }
+    }
+
+    // Version C: Wahi DFS, par recursion ki jagah apna stack. Samajhne ke liye ki recursion bhi ek stack hai.
+    record State(String text, int open, int close) { }
+
+    static List&lt;String&gt; iterative(int n) {
+        List&lt;String&gt; result = new ArrayList&lt;&gt;();
+        Deque&lt;State&gt; stack = new ArrayDeque&lt;&gt;();
+        stack.push(new State(&quot;&quot;, 0, 0));
+
+        while (!stack.isEmpty()) {
+            State state = stack.pop();
+            if (state.text().length() == 2 * n) {
+                result.add(state.text());
+                continue;
+            }
+            if (state.close() &lt; state.open()) {              // &#x27;)&#x27; pehle push, taaki &#x27;(&#x27; pehle pop ho (LIFO)
+                stack.push(new State(state.text() + &quot;)&quot;, state.open(), state.close() + 1));
+            }
+            if (state.open() &lt; n) {
+                stack.push(new State(state.text() + &quot;(&quot;, state.open() + 1, state.close()));
+            }
+        }
+        return result;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p3">3. Car Fleet</h2>
+<table><tr><th>Pattern</th><th>Window / order</th><th>Stack mein kya</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort + monotonic stack</td><td>Position se sort, target ke paas wali pehle</td><td>Fleets ke arrival times (badhte hue)</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek seedhi road par <code>n</code> cars <code>target</code> mile ki taraf ja rahi hain. Har car ki <code>position</code> aur <code>speed</code> alag hai. <b>Rules:</b></p>
+<ul><li>Koi car kisi doosri ko <b>overtake nahi</b> kar sakti.</li><li>Tez car dheemi car ko pakad le to wo uske peeche <b>usi ki speed</b> se chalti hai. Dono ek <b>fleet</b> ban jaati hain.</li><li>Agar car theek <b>target par</b> pakadti hai, wo bhi usi fleet ka hissa hai.</li></ul>
+<p>Target par kitni alag-alag fleets pahunchengi, wo batao.</p>
+<table><tr><th>target</th><th>position</th><th>speed</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>12</td><td>[10, 8, 0, 5, 3]</td><td>[2, 4, 1, 1, 3]</td><td>3</td><td>(10, 8) target par mil jaati hain, (5, 3) mil jaati hain, 0 akeli</td></tr>
+</table>
+<h3>Step 1: Asli sawal</h3>
+<p>Har car ke liye ek hi number kaafi hai: agar road par koi rukawat na ho to <b>wo target par kitni der mein pahunchegi</b>: <code>time = (target - position) / speed</code>.</p>
+<p>Ab aage-peeche ki do cars socho. Peeche wali car aage wali ko target se <b>pehle ya target par pakad leti</b> hai, tabhi jab uska apna time <b>aage wali ke time se kam ya barabar</b> ho. Tab wo us fleet mein mil jaati hai (aur fleet ka time aage wali ka hi rehta hai, kyunki ab dheemi wali ki speed se chalti hai).</p>
+<div class="box ok"><b class="t">Is se nikla ek saaf rule</b>Cars ko <b>target ke paas se door ki taraf</b> dekho. Jab tak cars ke times <b>naye record high</b> (ab tak sabse bade) banate rahein, har record-breaker ek <b>nayi fleet ka leader</b> hai. Jis car ka time pichle record se <b>kam ya barabar</b> hai, wo kisi fleet mein mil gayi.</div>
+<p>Yaad rakho: ek fleet ka time hamesha uski <b>sabse dheemi car</b> (sabse zyada time lene wali) ka hota hai, kyunki baaki sab uske peeche usi speed se chalti hain.</p>
+<figure><svg viewBox="0 0 780 400" width="100%" style="max-width:780px" role="img"><line x1="130" y1="350" x2="740" y2="350" stroke="#6b7a8a"/><line x1="130" y1="350" x2="130" y2="48" stroke="#6b7a8a"/><text x="130.0" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><text x="177.2" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><text x="224.3" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><text x="271.5" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><text x="318.7" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><text x="365.8" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="413.0" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="460.2" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="507.4" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">8</text><text x="554.5" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">9</text><text x="601.7" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><text x="648.9" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">11</text><text x="696.0" y="366" text-anchor="middle" font-size="11" style="fill:#9aa5b1">12</text><text x="430" y="386" text-anchor="middle" font-size="12" style="fill:#9aa5b1">time (kitni der baad)</text><text x="18" y="250" font-size="12" style="fill:#9aa5b1" transform="rotate(-90 18 250)">position (road par)</text><line x1="130" y1="60.0" x2="740" y2="60.0" stroke="#ffca28" stroke-dasharray="6 4" stroke-width="2"/><text x="122" y="64.0" text-anchor="end" font-size="12" style="fill:#ffca28">target = 12</text><line x1="130.0" y1="108.3" x2="177.2" y2="60.0" stroke="#66bb6a" stroke-width="3.5"/><circle cx="130.0" cy="108.3" r="4" fill="#66bb6a"/><text x="120" y="112.3" text-anchor="end" font-size="12" style="fill:#66bb6a">pos 10, speed 2</text><text x="177.2" y="52.0" text-anchor="middle" font-size="11" style="fill:#e6e9ee">t=1</text><line x1="130.0" y1="156.7" x2="177.2" y2="60.0" stroke="#8896a5" stroke-width="2.2"/><circle cx="130.0" cy="156.7" r="4" fill="#8896a5"/><text x="120" y="160.7" text-anchor="end" font-size="12" style="fill:#8896a5">pos 8, speed 4</text><line x1="130.0" y1="229.2" x2="460.2" y2="60.0" stroke="#66bb6a" stroke-width="3.5"/><circle cx="130.0" cy="229.2" r="4" fill="#66bb6a"/><text x="120" y="233.2" text-anchor="end" font-size="12" style="fill:#66bb6a">pos 5, speed 1</text><text x="460.2" y="52.0" text-anchor="middle" font-size="11" style="fill:#e6e9ee">t=7</text><line x1="130.0" y1="277.5" x2="271.5" y2="60.0" stroke="#8896a5" stroke-width="2.2"/><circle cx="130.0" cy="277.5" r="4" fill="#8896a5"/><text x="120" y="281.5" text-anchor="end" font-size="12" style="fill:#8896a5">pos 3, speed 3</text><text x="271.5" y="52.0" text-anchor="middle" font-size="11" style="fill:#e6e9ee">t=3</text><line x1="130.0" y1="350.0" x2="696.0" y2="60.0" stroke="#66bb6a" stroke-width="3.5"/><circle cx="130.0" cy="350.0" r="4" fill="#66bb6a"/><text x="120" y="354.0" text-anchor="end" font-size="12" style="fill:#66bb6a">pos 0, speed 1</text><text x="696.0" y="52.0" text-anchor="middle" font-size="11" style="fill:#e6e9ee">t=12</text><text x="130" y="22" font-size="13" style="fill:#66bb6a">&#9632; hara = fleet ka leader</text><text x="340" y="22" font-size="13" style="fill:#8896a5">&#9632; grey = aage wali fleet mein mil gayi</text></svg><figcaption>Fig 3.1: Har car ki line (0, position) se (time, target) tak. Peeche wali car ki line aage wali se target se pehle cross kare to wo mil jaati hai (grey). Hari lines nayi fleets hain.</figcaption></figure>
+<h3>Step 2: Brute force</h3>
+<p>Har car <code>i</code> ke liye dekho: aage ki koi car <code>j</code> hai jiska time mere time se <b>kam nahi</b> (&ge;)? Agar haan, to main usse pakad ke mil jaaungi. Agar aage ki saari cars ka time mujhse <b>strictly kam</b> hai, to main nayi fleet ka leader hoon.</p>
+<pre><code>// Version A: Brute force. Car tabhi nayi fleet ka leader hai jab aage ki koi bhi car use &quot;rok&quot; na sake.
+static int bruteForce(int target, int[] position, int[] speed) {
+    int n = position.length, fleets = 0;
+    for (int i = 0; i &lt; n; i++) {
+        double myTime = (double) (target - position[i]) / speed[i];
+        boolean catchesUp = false;
+        for (int j = 0; j &lt; n &amp;&amp; !catchesUp; j++) {
+            if (position[j] &gt; position[i]) {                              // j meri aage hai
+                double aheadTime = (double) (target - position[j]) / speed[j];
+                if (aheadTime &gt;= myTime) catchesUp = true;               // aage wali utni ya zyada der leti hai, main usse mil jaunga
+            }
+        }
+        if (!catchesUp) fleets++;
+    }
+    return fleets;
+}</code></pre>
+<p>Har car ke liye saari cars dekhna: n &times; n = <b>O(n<sup>2</sup>)</b>. n = 10<sup>5</sup> par 10<sup>10</sup> steps, bahut slow.</p>
+<h3>Step 3: Sort + stack (Version B)</h3>
+<p>Brute force mein "aage ki saari cars mein sabse bada time" baar-baar nikal rahe the. Agar cars ko <b>target ke paas se door</b> ki taraf order mein dekhein, to ye "ab tak ka sabse bada time" ek number mein simat jata hai: stack ka top.</p>
+<ol><li>Har car ka <code>time</code> nikalo.</li><li>Cars ko <b>position ke hisaab se sort</b> karo, sabse aage (target ke paas) wali pehle.</li><li>Har car ke liye: stack khaali ho ya <code>time &gt; stack.top</code> to <b>nayi fleet</b>, time push karo. Warna wo aage wali fleet mein mil gayi, kuch mat karo.</li><li>Aakhir mein <b>stack ka size</b> = fleets ki ginti.</li></ol>
+<pre><code>// Version B: Position se sort karo (aage wali pehle), time ka stack banao.
+static int sortAndStack(int target, int[] position, int[] speed) {
+    int n = position.length;
+    double[][] cars = new double[n][2];                                   // {position, time_to_target}
+    for (int i = 0; i &lt; n; i++) {
+        cars[i][0] = position[i];
+        cars[i][1] = (double) (target - position[i]) / speed[i];
+    }
+    Arrays.sort(cars, (a, b) -&gt; Double.compare(b[0], a[0]));              // target ke sabse paas wali car pehle
+
+    Deque&lt;Double&gt; fleets = new ArrayDeque&lt;&gt;();                            // har fleet ka arrival time
+    for (double[] car : cars) {
+        double time = car[1];
+        if (fleets.isEmpty() || time &gt; fleets.peek()) {                   // pichli fleet ko pakad nahi sakti
+            fleets.push(time);
+        }                                                                 // warna usi fleet mein mil gayi
+    }
+    return fleets.size();
+}</code></pre>
+<p>Stack mein times <b>strictly badhte hue</b> rehte hain (har naya push pichle se bada hai). Isi ko <b>monotonic stack</b> kehte hain.</p>
+<h4>Dry run: target = 12, position = [10, 8, 0, 5, 3], speed = [2, 4, 1, 1, 3]</h4>
+<table><tr><th>pos</th><th>speed</th><th>distance</th><th>time</th><th>stack top (pehle)</th><th>kya hua</th><th>stack ke baad (times)</th></tr>
+<tr><td>10</td><td>2</td><td>2</td><td>1</td><td>-</td><td><b>nayi fleet (push)</b></td><td>[1]</td></tr>
+<tr><td>8</td><td>4</td><td>4</td><td>1</td><td>1</td><td>aage wali fleet mein mil gayi</td><td>[1]</td></tr>
+<tr><td>5</td><td>1</td><td>7</td><td>7</td><td>1</td><td><b>nayi fleet (push)</b></td><td>[1, 7]</td></tr>
+<tr><td>3</td><td>3</td><td>9</td><td>3</td><td>7</td><td>aage wali fleet mein mil gayi</td><td>[1, 7]</td></tr>
+<tr><td>0</td><td>1</td><td>12</td><td>12</td><td>7</td><td><b>nayi fleet (push)</b></td><td>[1, 7, 12]</td></tr>
+</table>
+<p>Dekho kya hua: pos 10 (time 1) pehli, push. pos 8 (time 1): 1 &gt; 1 nahi, <b>barabar hai</b>, to mil gayi (target par pakadna bhi same fleet hai). pos 5 (time 7) &gt; 1, push. pos 3 (time 3) &le; 7, mil gayi. pos 0 (time 12) &gt; 7, push. Stack size = <b>3</b>.</p>
+<p>Ek aur example: <code>target = 10, position = [0, 3, 6], speed = [2, 2, 2]</code>. Sab ki speed same, to koi kisi ko pakad nahi sakti. Times: 5, 3.5, 2. Aage se: 2 push, 3.5 &gt; 2 push, 5 &gt; 3.5 push. Answer <b>3</b>.</p>
+<p>Aur ek tie wala example: <code>target = 10, position = [6, 8], speed = [2, 1]</code>. Car at 8 ka time 2, car at 6 ka time 2. Barabar hai, to car 6 theek target par pakadti hai aur ek hi fleet. Answer <b>1</b>.</p>
+<h3>Step 4: Do improvements (Version C)</h3>
+<ol><li><b>Stack ki zarurat hi nahi.</b> Dhyan se dekho: hum sirf <code>stack.peek()</code> (top) padhte hain, neeche ka kuch nahi. To pura stack rakhne ki jagah sirf "aakhri fleet ka time" ek variable mein rakho aur ek counter badhao.</li><li><b>Double ki jagah exact comparison.</b> <code>time = distance / speed</code> floating point hai. Do alag fractions bahut paas hon to double unhe barabar maan sakta hai (ya ulta). Division hata ke <b>cross-multiply</b> karo: <code>d1/s1 &gt; d2/s2</code> &hArr; <code>d1 &times; s2 &gt; d2 &times; s1</code> (speeds positive hain). Products ko <code>long</code> mein rakho taaki overflow na ho.</li></ol>
+<pre><code>// Version C: Stack ki zarurat nahi (sirf top chahiye), aur double ki jagah exact long comparison.
+static int exactNoStack(int target, int[] position, int[] speed) {
+    int n = position.length;
+    Integer[] order = new Integer[n];
+    for (int i = 0; i &lt; n; i++) order[i] = i;
+    Arrays.sort(order, (a, b) -&gt; Integer.compare(position[b], position[a]));   // aage wali pehle
+
+    int fleets = 0;
+    long leaderDist = 0, leaderSpeed = 1;                                 // abhi ki aakhri fleet ka (distance, speed)
+    for (int idx : order) {
+        long dist = target - position[idx];
+        long sp = speed[idx];
+        // dist / sp &gt; leaderDist / leaderSpeed, bina division ke
+        if (fleets == 0 || dist * leaderSpeed &gt; leaderDist * sp) {
+            fleets++;
+            leaderDist = dist;
+            leaderSpeed = sp;
+        }
+    }
+    return fleets;
+}</code></pre>
+<div class="box warn"><b class="t">Double wali problem asli hai ya sirf theory?</b>LeetCode ke constraints mein distance aur speed 10<sup>6</sup> tak ja sakte hain. Do alag times ka farak itna chhota ho sakta hai ki double ke 53 bit ki precision usse bhar de. Practically ye test cases mein shayad hi aaye, par exact comparison <b>bilkul safe</b> hai aur koi extra mehnat nahi. Interview mein ye bol dena achha impression deta hai.</div>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>Har car ke liye saari cars: n &times; n</td></tr>
+<tr><td>B: sort + stack</td><td>O(n log n)</td><td>O(n)</td><td>Sorting n log n, phir ek loop n. Stack aur cars array O(n)</td></tr>
+<tr><td>C: sort + counter</td><td>O(n log n)</td><td>O(n)</td><td>Sorting wahi dominant. <code>Integer[] order</code> O(n), stack nahi</td></tr>
+</table>
+<div class="box ok"><b class="t">Sorting hi bottleneck kyun</b>Loop sirf n steps leta hai (har step O(1): ek compare aur kabhi-kabhi ek push). Sorting <b>n log n</b>. n = 10<sup>5</sup> par n log n &asymp; 1.7 million, jab ki brute force 10<sup>10</sup>. Total hamesha bade term ka hota hai: n log n + n = O(n log n).</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek hi car:</b> answer 1.</li><li><b>Sab ki speed same:</b> koi kisi se nahi milti, to answer n (upar ka example).</li><li><b>Barabar time (tie):</b> <code>&gt;=</code> ya <code>&lt;</code> ulta likhne par target par pakadne wali cars alag fleet gin leti hain. Sahi: push sirf <code>time &gt; top</code> par.</li><li><b>Integer division ka bug:</b> <code>(target - position) / speed</code> dono int hain to <code>7 / 2 = 3</code> milta hai (0.5 gaya). Pehle <code>(double)</code> cast karo, ya Version C ki tarah division hi mat karo.</li><li><b>Sort ki direction:</b> position ascending sort karke stack chalaoge to ulta order hoga. Hamesha target ke sabse paas wali car pehle.</li><li><b>Time se sort karna galat hai:</b> aage-peeche ka order position se tay hota hai, time se nahi.</li><li>Positions hamesha <b>alag-alag</b> hain (sawal ki guarantee). Agar do cars ek hi position par ho sakti to rule alag sochna padta.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+
+public class CarFleet {
+
+    // Version A: Brute force. Car tabhi nayi fleet ka leader hai jab aage ki koi bhi car use &quot;rok&quot; na sake.
+    static int bruteForce(int target, int[] position, int[] speed) {
+        int n = position.length, fleets = 0;
+        for (int i = 0; i &lt; n; i++) {
+            double myTime = (double) (target - position[i]) / speed[i];
+            boolean catchesUp = false;
+            for (int j = 0; j &lt; n &amp;&amp; !catchesUp; j++) {
+                if (position[j] &gt; position[i]) {                              // j meri aage hai
+                    double aheadTime = (double) (target - position[j]) / speed[j];
+                    if (aheadTime &gt;= myTime) catchesUp = true;               // aage wali utni ya zyada der leti hai, main usse mil jaunga
+                }
+            }
+            if (!catchesUp) fleets++;
+        }
+        return fleets;
+    }
+
+    // Version B: Position se sort karo (aage wali pehle), time ka stack banao.
+    static int sortAndStack(int target, int[] position, int[] speed) {
+        int n = position.length;
+        double[][] cars = new double[n][2];                                   // {position, time_to_target}
+        for (int i = 0; i &lt; n; i++) {
+            cars[i][0] = position[i];
+            cars[i][1] = (double) (target - position[i]) / speed[i];
+        }
+        Arrays.sort(cars, (a, b) -&gt; Double.compare(b[0], a[0]));              // target ke sabse paas wali car pehle
+
+        Deque&lt;Double&gt; fleets = new ArrayDeque&lt;&gt;();                            // har fleet ka arrival time
+        for (double[] car : cars) {
+            double time = car[1];
+            if (fleets.isEmpty() || time &gt; fleets.peek()) {                   // pichli fleet ko pakad nahi sakti
+                fleets.push(time);
+            }                                                                 // warna usi fleet mein mil gayi
+        }
+        return fleets.size();
+    }
+
+    // Version C: Stack ki zarurat nahi (sirf top chahiye), aur double ki jagah exact long comparison.
+    static int exactNoStack(int target, int[] position, int[] speed) {
+        int n = position.length;
+        Integer[] order = new Integer[n];
+        for (int i = 0; i &lt; n; i++) order[i] = i;
+        Arrays.sort(order, (a, b) -&gt; Integer.compare(position[b], position[a]));   // aage wali pehle
+
+        int fleets = 0;
+        long leaderDist = 0, leaderSpeed = 1;                                 // abhi ki aakhri fleet ka (distance, speed)
+        for (int idx : order) {
+            long dist = target - position[idx];
+            long sp = speed[idx];
+            // dist / sp &gt; leaderDist / leaderSpeed, bina division ke
+            if (fleets == 0 || dist * leaderSpeed &gt; leaderDist * sp) {
+                fleets++;
+                leaderDist = dist;
+                leaderSpeed = sp;
+            }
+        }
+        return fleets;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p4">4. Largest Rectangle in Histogram</h2>
+<table><tr><th>Pattern</th><th>Stack mein kya</th><th>Kab pop</th><th>Time</th><th>Space</th></tr>
+<tr><td>Monotonic stack (increasing)</td><td>Badhti heights ke indices</td><td>Jab chhoti bar aaye</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek array <code>heights</code> bars ki heights hai, har bar ki <b>width 1</b>. Histogram ke andar sabse bada <b>rectangle</b> kitne area ka ban sakta hai? Rectangle <b>continuous bars</b> par bana hona chahiye aur uski height unme se sabse chhoti bar ki height se zyada nahi ho sakti.</p>
+<figure><svg viewBox="0 0 569 272" width="100%" style="max-width:569px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">heights = [2, 1, 5, 6, 2, 3]  -&gt;  sabse bada rectangle 5 x 2 = 10</text><rect x="144" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="164" y="158" text-anchor="middle" font-size="13">2</text><text x="164" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="192" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="212" y="182" text-anchor="middle" font-size="13">1</text><text x="212" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="240" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="260" y="86" text-anchor="middle" font-size="13">5</text><text x="260" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="288" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="308" y="62" text-anchor="middle" font-size="13">6</text><text x="308" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="336" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="356" y="158" text-anchor="middle" font-size="13">2</text><text x="356" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="384" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="404" y="134" text-anchor="middle" font-size="13">3</text><text x="404" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="237" y="92" width="94" height="120" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="284" y="157" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">5 x 2 = 10</text><line x1="140" y1="212" x2="428" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">Bars 2 aur 3 (heights 5, 6) par height 5 ka rectangle, width 2.</text></svg><figcaption>Fig 4.1: Example. Rectangle ki height uske andar ki sabse chhoti bar jitni hi ho sakti hai.</figcaption></figure>
+<table><tr><th>heights</th><th>Output</th></tr>
+<tr><td>[2, 1, 5, 6, 2, 3]</td><td>10</td></tr>
+<tr><td>[2, 4]</td><td>4</td></tr>
+<tr><td>[1, 1, 1, 1]</td><td>4</td></tr>
+<tr><td>[5, 4, 3, 2, 1]</td><td>9</td></tr>
+</table>
+<h3>Step 1: Brute force</h3>
+<p>Har continuous range <code>[start, end]</code> lo. Range mein sabse chhoti bar hi rectangle ki height hai. Area = min height &times; width. Sabka maximum.</p>
+<pre><code>// Version A: Brute force. Har (start, end) ke liye sabse chhoti bar hi rectangle ki height hai.
+static int bruteForce(int[] heights) {
+    int best = 0;
+    for (int start = 0; start &lt; heights.length; start++) {
+        int minHeight = Integer.MAX_VALUE;
+        for (int end = start; end &lt; heights.length; end++) {
+            minHeight = Math.min(minHeight, heights[end]);
+            best = Math.max(best, minHeight * (end - start + 1));
+        }
+    }
+    return best;
+}</code></pre>
+<p>n(n+1)/2 ranges, har ek O(1) (running minimum ke saath): <b>O(n<sup>2</sup>)</b>. n = 10<sup>5</sup> par 5 &times; 10<sup>9</sup> steps, slow.</p>
+<h3>Step 2: Intuition (har bar ko "height" maan lo)</h3>
+<p>Brute force range choose karta hai. Ulta socho: <b>har bar ko rectangle ki height maan lo</b>. Ye rectangle <b>left aur right mein kitna phail sakta hai?</b> Jab tak aas-paas ki bars is bar se <b>kam nahi</b> hain. Jaise hi koi <b>chhoti bar</b> aati hai, rectangle wahin ruk jata hai.</p>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 743 272" width="100%" style="max-width:743px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">bar 2 (height 5): left mein bar 1 (height 1) chhoti, right mein bar 4 (height 2) chhoti</text><rect x="231" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="251" y="158" text-anchor="middle" font-size="13">2</text><text x="251" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="279" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="299" y="182" text-anchor="middle" font-size="13">1</text><text x="299" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="327" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="347" y="86" text-anchor="middle" font-size="13">5</text><text x="347" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="375" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="395" y="62" text-anchor="middle" font-size="13">6</text><text x="395" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="423" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="443" y="158" text-anchor="middle" font-size="13">2</text><text x="443" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="471" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="491" y="134" text-anchor="middle" font-size="13">3</text><text x="491" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="324" y="92" width="94" height="120" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="371" y="157" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">5 x 2 = 10</text><line x1="227" y1="212" x2="515" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 4 - 1 - 1 = 2, area = 5 x 2 = 10</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 624 272" width="100%" style="max-width:624px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">bar 4 (height 2): left mein bar 1 (height 1) chhoti, right mein koi nahi</text><rect x="172" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="192" y="158" text-anchor="middle" font-size="13">2</text><text x="192" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="220" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="240" y="182" text-anchor="middle" font-size="13">1</text><text x="240" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="268" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="288" y="86" text-anchor="middle" font-size="13">5</text><text x="288" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="316" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="336" y="62" text-anchor="middle" font-size="13">6</text><text x="336" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="364" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="384" y="158" text-anchor="middle" font-size="13">2</text><text x="384" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="412" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="432" y="134" text-anchor="middle" font-size="13">3</text><text x="432" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="265" y="164" width="190" height="48" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="360" y="193" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">2 x 4 = 8</text><line x1="168" y1="212" x2="456" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 6 - 1 - 1 = 4, area = 2 x 4 = 8</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 506 272" width="100%" style="max-width:506px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">bar 1 (height 1): dono taraf koi chhoti nahi, poori range</text><rect x="113" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="133" y="158" text-anchor="middle" font-size="13">2</text><text x="133" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="161" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="181" y="182" text-anchor="middle" font-size="13">1</text><text x="181" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="209" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="229" y="86" text-anchor="middle" font-size="13">5</text><text x="229" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="257" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="277" y="62" text-anchor="middle" font-size="13">6</text><text x="277" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="305" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="325" y="158" text-anchor="middle" font-size="13">2</text><text x="325" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="353" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="373" y="134" text-anchor="middle" font-size="13">3</text><text x="373" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="110" y="188" width="286" height="24" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="253" y="205" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">1 x 6 = 6</text><line x1="109" y1="212" x2="397" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 6 - (-1) - 1 = 6, area = 1 x 6 = 6</text></svg></div></figure>
+<div class="box ok"><b class="t">Formula</b><p style="margin:4px 0">Bar <code>i</code> ke liye: <code>L</code> = left mein pehli <b>chhoti</b> bar ka index (na ho to -1), <code>R</code> = right mein pehli <b>chhoti</b> bar ka index (na ho to n).</p><p style="margin:4px 0"><b>width = R - L - 1</b> &nbsp; (L aur R dono rectangle ke <b>bahar</b> hain, isliye -1)</p><p style="margin:4px 0"><b>area = heights[i] &times; width</b>. Saari bars par maximum lo.</p></div>
+<p>Ab sawal bacha: har bar ke liye "left/right mein pehli chhoti bar" <b>jaldi</b> kaise dhundhein? Yahin <b>stack</b> kaam aata hai.</p>
+<h3>Step 3: Version B: do pass (left aur right ki chhoti bars)</h3>
+<p>Left se right chalo aur ek stack rakho jisme <b>indices</b> hon, aur unki heights <b>badhti hui</b> rahein. Nayi bar <code>i</code> aaye to stack ke top se <b>bade ya barabar</b> heights wale indices hata do (wo ab <code>i</code> ke liye "left ki chhoti bar" nahi ban sakte). Jo top bacha wahi <code>i</code> ke left ki pehli chhoti bar hai. Phir <code>i</code> ko push karo. Right se left chalke wahi karo.</p>
+<pre><code>// Version B: Har bar ke liye left aur right ki pehli chhoti bar dhundo (do pass), phir area nikalo.
+static int twoPass(int[] heights) {
+    int n = heights.length;
+    int[] leftSmaller = new int[n];                      // left mein pehli chhoti bar ka index, na ho to -1
+    int[] rightSmaller = new int[n];                     // right mein pehli chhoti bar ka index, na ho to n
+    Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+
+    for (int i = 0; i &lt; n; i++) {
+        while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt;= heights[i]) stack.pop();
+        leftSmaller[i] = stack.isEmpty() ? -1 : stack.peek();
+        stack.push(i);
+    }
+
+    stack.clear();
+    for (int i = n - 1; i &gt;= 0; i--) {
+        while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt;= heights[i]) stack.pop();
+        rightSmaller[i] = stack.isEmpty() ? n : stack.peek();
+        stack.push(i);
+    }
+
+    int best = 0;
+    for (int i = 0; i &lt; n; i++) {
+        int width = rightSmaller[i] - leftSmaller[i] - 1;
+        best = Math.max(best, heights[i] * width);
+    }
+    return best;
+}</code></pre>
+<table><tr><th>i</th><th>height</th><th>L (left chhoti)</th><th>R (right chhoti)</th><th>width = R - L - 1</th><th>area</th></tr>
+<tr><td>0</td><td>2</td><td>-1</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>1</td><td>1</td><td>-1</td><td>6</td><td>6</td><td>6</td></tr>
+<tr><td>2</td><td>5</td><td>1</td><td>4</td><td>2</td><td>10</td></tr>
+<tr><td>3</td><td>6</td><td>2</td><td>4</td><td>1</td><td>6</td></tr>
+<tr><td>4</td><td>2</td><td>1</td><td>6</td><td>4</td><td>8</td></tr>
+<tr><td>5</td><td>3</td><td>4</td><td>6</td><td>1</td><td>3</td></tr>
+</table>
+<p>Sabse bada area <b>10</b> (i = 2). Dhyan do i = 3 (height 6): L = 2, R = 4, width 1, area 6.</p>
+<h3>Step 4: Version C: ek hi pass</h3>
+<p>Do pass mein 3 loops aur 2 extra arrays lagte hain. Ek hi pass mein bhi ho sakta hai. Soch badal do: <b>bar ko tab pop karo jab uska right boundary mil jaye</b>.</p>
+<ul><li>Stack mein heights <b>badhti hui</b> hain. Agar nayi bar top se <b>bhi lambi</b> hai, to top ka rectangle abhi aur phail sakta hai, isliye <b>wait karo</b> (push).</li><li>Agar nayi bar top se <b>chhoti</b> hai, to top ka rectangle yahin ruk gaya: <b>right boundary = i</b>. Top ko pop karke uska area nikaal lo.</li><li>Pop ke baad jo nayi top hai wo <b>left boundary</b> hai (kyunki stack badhti heights ka hai, neeche wali chhoti hai). Stack khaali ho to left = -1.</li><li>Array ke end par ek <b>nakli bar jiski height 0</b> maano. Wo bachi hui saari bars ko pop karwa dega.</li></ul>
+<pre><code>// Version C: Ek hi pass. Bar tabhi pop hoti hai jab usse chhoti bar aati hai, usi waqt uska area nikalte hain.
+static int onePass(int[] heights) {
+    int n = heights.length, best = 0;
+    Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();           // indices, heights badhti hui (increasing)
+
+    for (int i = 0; i &lt;= n; i++) {
+        int current = (i == n) ? 0 : heights[i];         // end par height 0 ki nakli bar: bachi sab bars pop ho jayengi
+        while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt; current) {
+            int height = heights[stack.pop()];
+            int leftBoundary = stack.isEmpty() ? -1 : stack.peek();   // pop ke baad jo top, wahi left ki chhoti bar
+            int width = i - leftBoundary - 1;                         // i hi right ki chhoti bar hai
+            best = Math.max(best, height * width);
+        }
+        if (i &lt; n) stack.push(i);
+    }
+    return best;
+}</code></pre>
+<div class="box "><b class="t">width = i - leftBoundary - 1 kaise?</b>Rectangle bar <code>leftBoundary + 1</code> se <code>i - 1</code> tak hai (dono ke bahar wali bars chhoti hain). Bars ki ginti = (i - 1) - (leftBoundary + 1) + 1 = <b>i - leftBoundary - 1</b>.</div>
+<h4>Dry run: heights = [2, 1, 5, 6, 2, 3]</h4>
+<table><tr><th>i</th><th>current height</th><th>pops (right boundary = i)</th><th>stack ke baad (index(height))</th><th>best</th></tr>
+<tr><td>0</td><td>2</td><td>-</td><td>[0(h2)]</td><td>0</td></tr>
+<tr><td>1</td><td>1</td><td>pop idx 0 (h=2): width = 1 - -1 - 1 = 1, area = 2</td><td>[1(h1)]</td><td>2</td></tr>
+<tr><td>2</td><td>5</td><td>-</td><td>[1(h1), 2(h5)]</td><td>2</td></tr>
+<tr><td>3</td><td>6</td><td>-</td><td>[1(h1), 2(h5), 3(h6)]</td><td>2</td></tr>
+<tr><td>4</td><td>2</td><td>pop idx 3 (h=6): width = 4 - 2 - 1 = 1, area = 6; pop idx 2 (h=5): width = 4 - 1 - 1 = 2, area = 10</td><td>[1(h1), 4(h2)]</td><td>10</td></tr>
+<tr><td>5</td><td>3</td><td>-</td><td>[1(h1), 4(h2), 5(h3)]</td><td>10</td></tr>
+<tr><td>6</td><td>0 (nakli)</td><td>pop idx 5 (h=3): width = 6 - 4 - 1 = 1, area = 3; pop idx 4 (h=2): width = 6 - 1 - 1 = 4, area = 8; pop idx 1 (h=1): width = 6 - -1 - 1 = 6, area = 6</td><td>[]</td><td>10</td></tr>
+</table>
+<p>Rectangle snapshots, jab-jab koi bar pop hui:</p>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 569 272" width="100%" style="max-width:569px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=1: idx 0 (height 2) pop. left boundary = -1, right boundary = 1</text><rect x="144" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="164" y="158" text-anchor="middle" font-size="13">2</text><text x="164" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="192" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="212" y="182" text-anchor="middle" font-size="13">1</text><text x="212" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="240" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="260" y="86" text-anchor="middle" font-size="13">5</text><text x="260" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="288" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="308" y="62" text-anchor="middle" font-size="13">6</text><text x="308" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="336" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="356" y="158" text-anchor="middle" font-size="13">2</text><text x="356" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="384" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="404" y="134" text-anchor="middle" font-size="13">3</text><text x="404" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="141" y="164" width="46" height="48" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="164" y="193" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">2 x 1 = 2</text><line x1="140" y1="212" x2="428" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 1 - -1 - 1 = 1  |  area = 2 x 1 = 2  |  best = 2</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 561 272" width="100%" style="max-width:561px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=4: idx 3 (height 6) pop. left boundary = 2, right boundary = 4</text><rect x="140" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="160" y="158" text-anchor="middle" font-size="13">2</text><text x="160" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="188" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="208" y="182" text-anchor="middle" font-size="13">1</text><text x="208" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="236" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="256" y="86" text-anchor="middle" font-size="13">5</text><text x="256" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="284" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="304" y="62" text-anchor="middle" font-size="13">6</text><text x="304" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="332" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="352" y="158" text-anchor="middle" font-size="13">2</text><text x="352" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="380" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="400" y="134" text-anchor="middle" font-size="13">3</text><text x="400" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="281" y="68" width="46" height="144" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="304" y="145" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">6 x 1 = 6</text><line x1="136" y1="212" x2="424" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 4 - 2 - 1 = 1  |  area = 6 x 1 = 6  |  best = 6</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 561 272" width="100%" style="max-width:561px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=4: idx 2 (height 5) pop. left boundary = 1, right boundary = 4</text><rect x="140" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="160" y="158" text-anchor="middle" font-size="13">2</text><text x="160" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="188" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="208" y="182" text-anchor="middle" font-size="13">1</text><text x="208" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="236" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="256" y="86" text-anchor="middle" font-size="13">5</text><text x="256" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="284" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="304" y="62" text-anchor="middle" font-size="13">6</text><text x="304" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="332" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="352" y="158" text-anchor="middle" font-size="13">2</text><text x="352" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="380" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="400" y="134" text-anchor="middle" font-size="13">3</text><text x="400" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="233" y="92" width="94" height="120" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="280" y="157" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">5 x 2 = 10</text><line x1="136" y1="212" x2="424" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 4 - 1 - 1 = 2  |  area = 5 x 2 = 10  |  best = 10</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 561 272" width="100%" style="max-width:561px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=6: idx 5 (height 3) pop. left boundary = 4, right boundary = 6</text><rect x="140" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="160" y="158" text-anchor="middle" font-size="13">2</text><text x="160" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="188" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="208" y="182" text-anchor="middle" font-size="13">1</text><text x="208" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="236" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="256" y="86" text-anchor="middle" font-size="13">5</text><text x="256" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="284" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="304" y="62" text-anchor="middle" font-size="13">6</text><text x="304" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="332" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="352" y="158" text-anchor="middle" font-size="13">2</text><text x="352" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="380" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="400" y="134" text-anchor="middle" font-size="13">3</text><text x="400" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="377" y="140" width="46" height="72" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="400" y="181" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">3 x 1 = 3</text><line x1="136" y1="212" x2="424" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 6 - 4 - 1 = 1  |  area = 3 x 1 = 3  |  best = 10</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 561 272" width="100%" style="max-width:561px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=6: idx 4 (height 2) pop. left boundary = 1, right boundary = 6</text><rect x="140" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="160" y="158" text-anchor="middle" font-size="13">2</text><text x="160" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="188" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="208" y="182" text-anchor="middle" font-size="13">1</text><text x="208" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="236" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="256" y="86" text-anchor="middle" font-size="13">5</text><text x="256" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="284" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="304" y="62" text-anchor="middle" font-size="13">6</text><text x="304" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="332" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="352" y="158" text-anchor="middle" font-size="13">2</text><text x="352" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="380" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="400" y="134" text-anchor="middle" font-size="13">3</text><text x="400" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="233" y="164" width="190" height="48" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="328" y="193" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">2 x 4 = 8</text><line x1="136" y1="212" x2="424" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 6 - 1 - 1 = 4  |  area = 2 x 4 = 8  |  best = 10</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 569 272" width="100%" style="max-width:569px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=6: idx 1 (height 1) pop. left boundary = -1, right boundary = 6</text><rect x="144" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="164" y="158" text-anchor="middle" font-size="13">2</text><text x="164" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="192" y="188" width="40" height="24" rx="3" fill="#31506b" stroke="#ffca28" stroke-width="3"/><text x="212" y="182" text-anchor="middle" font-size="13">1</text><text x="212" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="240" y="92" width="40" height="120" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="260" y="86" text-anchor="middle" font-size="13">5</text><text x="260" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="288" y="68" width="40" height="144" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="308" y="62" text-anchor="middle" font-size="13">6</text><text x="308" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="336" y="164" width="40" height="48" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="356" y="158" text-anchor="middle" font-size="13">2</text><text x="356" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="384" y="140" width="40" height="72" rx="3" fill="#31506b" stroke="#6b7a8a" stroke-width="1"/><text x="404" y="134" text-anchor="middle" font-size="13">3</text><text x="404" y="229" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="141" y="188" width="286" height="24" fill="rgba(102,187,106,0.28)" stroke="#66bb6a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="284" y="205" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#e6e9ee">1 x 6 = 6</text><line x1="140" y1="212" x2="428" y2="212" stroke="#6b7a8a" stroke-width="2"/><text x="28" y="254" font-size="12.5" style="fill:#9aa5b1">width = 6 - -1 - 1 = 6  |  area = 1 x 6 = 6  |  best = 10</text></svg></div></figure>
+<p>Final best = <b>10</b>, jo i = 4 par pop hui bar 2 (height 5) se mila. Ek bar ke liye hum <b>ek hi baar</b> area nikaalte hain (jab wo pop hoti hai).</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>n(n+1)/2 ranges</td></tr>
+<tr><td>B: do pass</td><td>O(n)</td><td>O(n)</td><td>Teen loops, har ek O(n). Do arrays + stack, sab O(n)</td></tr>
+<tr><td>C: ek pass</td><td>O(n)</td><td>O(n)</td><td>Ek loop. Har index ek baar push, ek baar pop</td></tr>
+</table>
+<div class="box ok"><b class="t">Version C ko ginke dekho (n = 6)</b>Pushes: 6 (har index ek baar). Pops: 6 (har index ek baar: i = 1 par 1, i = 4 par 2, aur aakhir mein nakli 0 bar (i = 6) par 3). Stack ke total operations = 12 = 2n. Andar <code>while</code> hone ke baawajood <b>amortized O(n)</b>, kyunki jo ek baar pop ho gaya wo dobara push nahi hota.<p>Space: stack mein zyada se zyada n indices (jab heights strictly badhti hon, jaise [1, 2, 3, 4]). Version B mein teen n-size ke arrays/stacks.</p></div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Sab bars barabar</b> ([1,1,1,1]): answer height &times; n = 4. Strict <code>&gt;</code> se pop karte hain, to barabar bars stack mein rukti hain aur sabse neeche wali poori width cover karti hai.</li><li><b>Strictly badhti</b> heights ([1,2,3]) mein koi pop beech mein nahi hota. Saare areas aakhir mein nakli 0 bar par nikalte hain. Isiliye sentinel zaroori hai.</li><li><b>Strictly ghatti</b> ([5,4,3,2,1]): har nayi bar se pichli pop. Answer 9 (height 3 &times; width 3).</li><li><b>Zero height</b> wali bars: area 0, aur wo rectangle ko tod bhi deti hain. Test kiya hai ([0] &rarr; 0).</li><li><b>Ek hi bar:</b> answer = uski height.</li><li><b>Overflow:</b> area = height &times; width. Heights 10<sup>4</sup> aur n 10<sup>5</sup> tak ho to 10<sup>9</sup>, jo int mein aata hai (&lt; 2.1 &times; 10<sup>9</sup>). Isse bade constraints mein <code>long</code> lo.</li><li><b>Off-by-one:</b> width <code>i - leftBoundary - 1</code> (agar <code>i - leftBoundary</code> likha to area 1 width zyada aayega).</li><li>Pop ke baad <code>stack.isEmpty()</code> check kiye bina <code>peek()</code> karna: left boundary -1 hona chahiye khaali stack par.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class Histogram {
+
+    // Version A: Brute force. Har (start, end) ke liye sabse chhoti bar hi rectangle ki height hai.
+    static int bruteForce(int[] heights) {
+        int best = 0;
+        for (int start = 0; start &lt; heights.length; start++) {
+            int minHeight = Integer.MAX_VALUE;
+            for (int end = start; end &lt; heights.length; end++) {
+                minHeight = Math.min(minHeight, heights[end]);
+                best = Math.max(best, minHeight * (end - start + 1));
+            }
+        }
+        return best;
+    }
+
+    // Version B: Har bar ke liye left aur right ki pehli chhoti bar dhundo (do pass), phir area nikalo.
+    static int twoPass(int[] heights) {
+        int n = heights.length;
+        int[] leftSmaller = new int[n];                      // left mein pehli chhoti bar ka index, na ho to -1
+        int[] rightSmaller = new int[n];                     // right mein pehli chhoti bar ka index, na ho to n
+        Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+
+        for (int i = 0; i &lt; n; i++) {
+            while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt;= heights[i]) stack.pop();
+            leftSmaller[i] = stack.isEmpty() ? -1 : stack.peek();
+            stack.push(i);
+        }
+
+        stack.clear();
+        for (int i = n - 1; i &gt;= 0; i--) {
+            while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt;= heights[i]) stack.pop();
+            rightSmaller[i] = stack.isEmpty() ? n : stack.peek();
+            stack.push(i);
+        }
+
+        int best = 0;
+        for (int i = 0; i &lt; n; i++) {
+            int width = rightSmaller[i] - leftSmaller[i] - 1;
+            best = Math.max(best, heights[i] * width);
+        }
+        return best;
+    }
+
+    // Version C: Ek hi pass. Bar tabhi pop hoti hai jab usse chhoti bar aati hai, usi waqt uska area nikalte hain.
+    static int onePass(int[] heights) {
+        int n = heights.length, best = 0;
+        Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();           // indices, heights badhti hui (increasing)
+
+        for (int i = 0; i &lt;= n; i++) {
+            int current = (i == n) ? 0 : heights[i];         // end par height 0 ki nakli bar: bachi sab bars pop ho jayengi
+            while (!stack.isEmpty() &amp;&amp; heights[stack.peek()] &gt; current) {
+                int height = heights[stack.pop()];
+                int leftBoundary = stack.isEmpty() ? -1 : stack.peek();   // pop ke baad jo top, wahi left ki chhoti bar
+                int width = i - leftBoundary - 1;                         // i hi right ki chhoti bar hai
+                best = Math.max(best, height * width);
+            }
+            if (i &lt; n) stack.push(i);
+        }
+        return best;
+    }
+}
+</code></pre>
+</details>
+<h2 id="wrap">5. Sabka summary, patterns aur practice list</h2>
+<h3>Chaaron problems mein stack ka kaam</h3>
+<table><tr><th>Problem</th><th>Stack ka role</th><th>Kab push</th><th>Kab pop</th></tr>
+<tr><td>Valid Parentheses (warm-up)</td><td>Khule hue brackets yaad rakhna</td><td>Open bracket</td><td>Close bracket par (match check)</td></tr>
+<tr><td>Min Stack</td><td>Har level ka minimum yaad rakhna</td><td>Har push (ya naya min)</td><td>Har pop (ya min nikle to)</td></tr>
+<tr><td>Generate Parentheses</td><td>Recursion / DFS ka raasta</td><td>Har choice (call)</td><td>Choice undo (return)</td></tr>
+<tr><td>Car Fleet</td><td>Fleets ke times (badhte hue)</td><td>Naya record-high time</td><td>Kabhi nahi (sirf ginti)</td></tr>
+<tr><td>Largest Rectangle</td><td>Badhti heights ke indices</td><td>Har bar</td><td>Jab chhoti bar aaye (area yahin nikalo)</td></tr>
+</table>
+<h3>Do mukhya stack patterns</h3>
+<div class="box "><b class="t">Pattern 1: Stack + extra information</b>Har element ke saath ya alag stack mein ek extra jaankari (min, max, count) rakho, jo stack ke upar-neeche hone se safe rahe. Min Stack, Max Stack, Stack with getMiddle jaise sawal.</div>
+<div class="box "><b class="t">Pattern 2: Monotonic stack</b>Stack ko hamesha <b>sorted</b> rakho (badhta ya ghatta). Jab nayi cheez order tode, top ko pop karo aur us pop ke waqt kuch calculate karo. Isse "next greater / next smaller element" jaise sawal O(n) mein ho jaate hain. Har element ek baar push, ek baar pop: amortized O(n).</div>
+<h3>Stack kab nahi chalta</h3>
+<ul><li>Beech ka element chahiye (random access): array / list.</li><li>Pehle aaya pehle jaye (FIFO): <b>Queue</b>.</li><li>Dono sirro (front aur back) se kaam chahiye: <b>Deque</b>. Sliding Window Maximum (tutorial #1) mein deque tha, stack nahi.</li><li>Sorted order ya min/max kisi bhi element ka chahiye (sirf top ka nahi): <b>heap</b> ya TreeMap.</li></ul>
+<h3>Interview mein kaise bolein</h3>
+<ol><li>"Brute force: O(n) ya O(n<sup>2</sup>) kyun slow hai, wo pehle bolta hoon."</li><li>"Dekho ki sawal mein <b>LIFO</b> ya nesting ya 'sabse recent' wali baat hai?"</li><li>"Stack mein kya rakhunga: values, indices, ya pairs?" (Histogram mein indices, taaki width nikal sakein.)</li><li>"Kab push, kab pop, aur pop par kya calculate karunga?"</li><li>"Har element ek baar push aur ek baar pop, to amortized O(n)."</li><li>"Edge cases: khaali input, ek element, sab barabar, sorted (badhta/ghatta), zero/negative values."</li></ol>
+<h3>Common galtiyan (sab problems ke liye)</h3>
+<ul><li><code>Integer</code> objects ko <code>==</code> se compare karna (Min Stack ka pitfall). <code>int</code> mein lo ya <code>equals</code>.</li><li>Khaali stack par <code>pop()</code> / <code>peek()</code>. Pehle <code>isEmpty()</code> check.</li><li>Stack mein <b>value</b> daalna jab <b>index</b> chahiye (width ya distance nikalni ho).</li><li>Loop ke baad stack mein bache elements ko process karna bhool jana (histogram ka sentinel).</li><li>Backtracking mein choice undo karna bhool jana.</li><li><code>Stack</code> aur <code>ArrayDeque</code> ka print order alag hai, debugging mein confuse mat ho.</li></ul>
+<h3>Practice list (isi pattern ke aur sawal)</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Valid Parentheses</td><td>Basic LIFO</td><td>Warm-up wala code</td></tr>
+<tr><td>Evaluate Reverse Polish Notation</td><td>Basic stack</td><td>Number push, operator par do pop</td></tr>
+<tr><td>Daily Temperatures</td><td>Monotonic stack</td><td>Next greater element, index ka stack</td></tr>
+<tr><td>Next Greater Element I / II</td><td>Monotonic stack</td><td>II mein array do baar ghoomta hai</td></tr>
+<tr><td>Online Stock Span</td><td>Monotonic stack</td><td>Pichli chhoti prices ka stack</td></tr>
+<tr><td>Remove K Digits</td><td>Monotonic stack</td><td>Badhti digits ka stack, bade digits pop</td></tr>
+<tr><td>Asteroid Collision</td><td>Stack + simulation</td><td>Top se takkar</td></tr>
+<tr><td>Max Stack / Min Stack variations</td><td>Stack + extra info</td><td>Version C ka idea</td></tr>
+<tr><td>Maximal Rectangle</td><td>Histogram ka 2D roop</td><td>Har row ke liye histogram + yahi code</td></tr>
+<tr><td>Trapping Rain Water</td><td>Monotonic stack / two pointers</td><td>Stack se bhi ho jata hai</td></tr>
+<tr><td>Basic Calculator</td><td>Stack + nesting</td><td>Bracket par sign/result push</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Har problem pehle <b>khud brute force likho</b>, phir Step-by-step padho.</li><li>Dry-run table ko <b>kaagaz par haath se</b> ek baar chalao, khaaskar histogram aur car fleet.</li><li>Java code khud <b>bina dekhe</b> likhne ki koshish karo.</li><li>Practice list ke har sawal par pehle bolo: "stack mein kya rakhunga, kab push, kab pop?"</li></ol></div>
+</div>
+</body>
+</html>

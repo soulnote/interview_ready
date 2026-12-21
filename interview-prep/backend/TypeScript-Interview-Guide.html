@@ -1,0 +1,863 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeScript - SDE2 Backend Interview Guide</title><style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--text:#d8dee9;--muted:#8b97a7;--accent:#4fc3f7;--accent2:#ffb74d;--good:#81c784;--bad:#e57373;--border:#2a3441;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:290px;min-width:290px;overflow:auto;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px}
+nav h2{font-size:14px;color:var(--accent);margin:0 0 12px;letter-spacing:.5px;text-transform:uppercase}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{flex:1;max-width:1000px;padding:36px 48px 120px;margin:0 auto}
+h1{font-size:34px;margin:0 0 6px;color:#fff}
+.sub{color:var(--muted);margin-bottom:30px}
+h2{font-size:26px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--border);color:var(--accent)}
+h3{font-size:19px;margin:30px 0 8px;color:var(--accent2)}
+h4{font-size:16px;margin:20px 0 6px;color:#fff}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#f8c555}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfe3ff}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+tr:nth-child(even) td{background:#131920}
+.box{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.box b.t{display:block;margin-bottom:4px}
+.analogy{border-color:var(--accent2)}
+.analogy b.t{color:var(--accent2)}
+.tip{border-color:var(--good)}
+.tip b.t{color:var(--good)}
+.warn{border-color:var(--bad)}
+.warn b.t{color:var(--bad)}
+.interview{border-color:#ba68c8}
+.interview b.t{color:#ba68c8}
+.mnemonic{border-color:#f06292}
+.mnemonic b.t{color:#f06292}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:#fff}
+details[open] summary{margin-bottom:8px;color:var(--accent)}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);color:var(--accent);margin-right:6px}
+@media(max-width:900px){nav{display:none}main{padding:20px}}
+</style></head><body><div class="layout"><nav><h2>Contents</h2><a href="#s0">0. Resume pe TypeScript rakhna chahiye?</a><a href="#s1">1. TypeScript asal me hai kya</a><a href="#s2">2. Basic types: any, unknown, never, void</a><a href="#s3">3. null, undefined, ?. aur ??</a><a href="#s4">4. Structural typing (Java developers ke liye sabse bada shift)</a><a href="#s5">5. interface vs type</a><a href="#s6">6. Union types aur narrowing</a><a href="#s7">7. Generics</a><a href="#s8">8. Utility types</a><a href="#s9">9. Advanced types: mapped, conditional, as const, satisfies</a><a href="#s10">10. Classes, access modifiers aur <code>this</code></a><a href="#s11">11. Enums</a><a href="#s12">12. Async: Promise, async/await, event loop</a><a href="#s13">13. Modules aur tsconfig</a><a href="#s14">14. JavaScript gotchas jo TypeScript nahi bachata</a><a href="#s15">15. TypeScript tumhare CDK package me</a><a href="#s16">16. Java / Python → TypeScript cheat sheet</a><a href="#s17">17. Interview Q&amp;A</a><a href="#s18">18. Output predict karo (practice)</a><a href="#s19">19. Last-minute revision</a></nav><main>
+<h1>TypeScript for Backend Engineers</h1><div class="sub">SDE2 Backend Interview Guide - Hinglish · Java/Python background se aane walon ke liye · CDK experience ko interview-ready banana</div>
+<h2 id="s0">0. Resume pe TypeScript rakhna chahiye?</h2>
+<p><b>Haan, rakho</b>, lekin sahi framing ke saath. Tumne production CDK code likha hai (stacks, constructs, config files jaise <code>accounts.ts</code>, <code>toolConfig.ts</code>, <code>featureFlags.ts</code>), review karwaya hai aur deploy kiya hai. Yeh real TypeScript experience hai. Problem tab hoti hai jab resume "TypeScript" bolta hai aur interviewer React, Express ya Node backend ke deep sawaal puchh leta hai.</p>
+<div class="box tip"><b class="t">Resume pe aise likho</b>
+<ul>
+<li>Skills line: <code>Languages: Java, Python, TypeScript (AWS CDK)</code></li>
+<li>Bullet: "Built and maintained AWS infrastructure in TypeScript using AWS CDK: Lambda, DynamoDB, KMS, Bedrock guardrails, per-stage config across alpha/beta/gamma/prod."</li>
+</ul>
+Isse interviewer ko scope pata chal jata hai: TypeScript ka type system + CDK. Frontend ya Node server ki expectation nahi banegi.</div>
+<div class="box interview"><b class="t">Interviewer kya expect karega</b>
+<ul>
+<li>Type system basics: <code>interface</code> vs <code>type</code>, union, generics, <code>any</code> vs <code>unknown</code>, optional/readonly.</li>
+<li>TypeScript aur JavaScript ka relation: compile time vs runtime, type erasure.</li>
+<li>Async/await aur event loop (Java threads se kaise alag hai).</li>
+<li>Kuch JS gotchas: <code>==</code> vs <code>===</code>, <code>this</code>, <code>||</code> vs <code>??</code>.</li>
+<li>CDK specific: construct kya hai, props interface kyun <code>readonly</code> hota hai, stage-wise config kaise type-safe banaya.</li>
+</ul>
+Yeh guide exactly yahi cover karti hai. Saare examples <code>tsc --strict</code> se compile aur <code>node</code> pe run karke verify kiye gaye hain.</div>
+
+<h2 id="s1">1. TypeScript asal me hai kya</h2>
+<p>TypeScript = JavaScript + static types. Tum <code>.ts</code> likhte ho, <code>tsc</code> (TypeScript compiler) types check karta hai, phir types hata ke plain <code>.js</code> nikal deta hai. Runtime pe Node ya browser sirf JavaScript chalata hai. <b>Runtime pe koi type exist nahi karta.</b></p>
+<svg viewBox="0 0 900 170" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="14">
+<rect x="20" y="50" width="160" height="70" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="100" y="80" fill="#fff" text-anchor="middle">app.ts</text><text x="100" y="102" fill="#8b97a7" text-anchor="middle" font-size="12">types + code</text>
+<rect x="260" y="50" width="200" height="70" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="360" y="80" fill="#fff" text-anchor="middle">tsc</text><text x="360" y="102" fill="#8b97a7" text-anchor="middle" font-size="12">type check + types erase</text>
+<rect x="540" y="50" width="140" height="70" rx="8" fill="#1e2631" stroke="#81c784"/><text x="610" y="80" fill="#fff" text-anchor="middle">app.js</text><text x="610" y="102" fill="#8b97a7" text-anchor="middle" font-size="12">no types</text>
+<rect x="740" y="50" width="140" height="70" rx="8" fill="#1e2631" stroke="#ba68c8"/><text x="810" y="80" fill="#fff" text-anchor="middle">Node / V8</text><text x="810" y="102" fill="#8b97a7" text-anchor="middle" font-size="12">runtime</text>
+<g stroke="#8b97a7" stroke-width="2" marker-end="url(#a)"><line x1="180" y1="85" x2="255" y2="85"/><line x1="460" y1="85" x2="535" y2="85"/><line x1="680" y1="85" x2="735" y2="85"/></g>
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#8b97a7"/></marker></defs>
+<text x="360" y="150" fill="#e57373" text-anchor="middle" font-size="12">type errors yahin pakde jaate hain</text>
+<text x="810" y="150" fill="#e57373" text-anchor="middle" font-size="12">yahan types ka koi pata nahi</text>
+</svg>
+<p>CDK me bhi yahi hota hai: <code>cdk synth</code> pehle TypeScript compile karta hai (ya <code>ts-node</code> se chalata hai), phir JS code CloudFormation template banata hai.</p>
+<div class="box analogy"><b class="t">Analogy</b>TypeScript ek strict code reviewer hai jo merge se pehle har line check karta hai. Production (runtime) me woh reviewer exist nahi karta. Isliye API se aaya JSON, user input, ya <code>JSON.parse</code> ka result runtime pe kuch bhi ho sakta hai. Wahan tumhe khud validate karna padta hai (manually ya <code>zod</code> jaisi library se).</div>
+<table>
+<tr><th>Point</th><th>Java</th><th>Python</th><th>TypeScript</th></tr>
+<tr><td>Typing</td><td>Static, nominal</td><td>Dynamic (type hints optional, runtime enforce nahi)</td><td>Static, <b>structural</b>, compile time only</td></tr>
+<tr><td>Generics runtime pe</td><td>Erased</td><td>N/A</td><td>Saare types erased</td></tr>
+<tr><td>Null safety</td><td><code>Optional</code>, NPE ka risk</td><td><code>None</code>, <code>Optional[X]</code> hint</td><td><code>strictNullChecks</code> compile time pe pakadta hai</td></tr>
+<tr><td>Concurrency</td><td>Multi-threaded</td><td>GIL + asyncio</td><td>Single thread + event loop (asyncio jaisa)</td></tr>
+<tr><td>Number types</td><td>int, long, double...</td><td>int, float</td><td>sirf <code>number</code> (64-bit float) + <code>bigint</code></td></tr>
+<tr><td>Closest mental model</td><td colspan="3">Python ka <code>mypy</code> jo build fail kar deta hai, aur syntax Java/C# jaisa</td></tr>
+</table>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"TypeScript ke types runtime pe available hain?" Jawab: Nahi. Type erasure hota hai. Isliye <code>if (x instanceof MyInterface)</code> nahi likh sakte, kyunki interface JS me exist hi nahi karta. Runtime check ke liye <code>typeof</code>, <code>instanceof</code> (sirf classes ke liye), <code>in</code> operator ya type guard function use karte hain.</div>
+
+<h2 id="s2">2. Basic types: any, unknown, never, void</h2>
+<h4>Runnable example: <code>01_basics.ts</code> — primitives, tuple, unknown, never</h4><pre><code>// Types sirf compile time pe hain. Runtime pe yeh plain JavaScript hai.
+const service: string = &quot;GREFAZAPlugin&quot;;
+const retries: number = 3;          // int/float/double sab ek hi &quot;number&quot;
+const isProd: boolean = false;
+const big: bigint = 9007199254740993n;
+
+let inferred = &quot;hello&quot;;             // type inference: string
+// inferred = 42;                   // compile error: number is not assignable to string
+
+const ports: number[] = [80, 443];
+const pair: [string, number] = [&quot;alpha&quot;, 1];   // tuple, fixed length aur order
+
+// any = type checking band. unknown = &quot;pata nahi, pehle check karo&quot;
+const fromJson: unknown = JSON.parse(&#x27;{&quot;stage&quot;:&quot;beta&quot;}&#x27;);
+if (typeof fromJson === &quot;object&quot; &amp;&amp; fromJson !== null &amp;&amp; &quot;stage&quot; in fromJson) {
+  console.log(&quot;stage =&quot;, (fromJson as { stage: string }).stage);
+}
+
+function fail(msg: string): never {  // never: yeh function kabhi normal return nahi karta
+  throw new Error(msg);
+}
+
+function log(msg: string): void {
+  console.log(&quot;[log]&quot;, msg);
+}
+
+log(`${service} retries=${retries} prod=${isProd} big=${big}`);
+console.log(typeof ports, Array.isArray(ports), pair[0]);
+try { fail(&quot;boom&quot;); } catch (e) { console.log(&quot;caught:&quot;, (e as Error).message); }
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>stage = beta
+[log] GREFAZAPlugin retries=3 prod=false big=9007199254740993
+object true alpha
+caught: boom
+</code></pre>
+<table>
+<tr><th>Type</th><th>Matlab</th><th>Java/Python equivalent</th><th>Kab use karein</th></tr>
+<tr><td><code>any</code></td><td>Type checking band. Kuch bhi assign, kuch bhi call.</td><td>Python bina hints ke</td><td>Almost kabhi nahi. Migration ke time temporary.</td></tr>
+<tr><td><code>unknown</code></td><td>Kuch bhi ho sakta hai, lekin use karne se pehle narrow karna padega</td><td>Java <code>Object</code> (cast se pehle check)</td><td>External data: JSON, catch block ka error</td></tr>
+<tr><td><code>never</code></td><td>Aisi value jo kabhi exist nahi karti</td><td>Kotlin <code>Nothing</code></td><td>Throw karne wale functions, exhaustive switch check</td></tr>
+<tr><td><code>void</code></td><td>Function kuch useful return nahi karta</td><td>Java <code>void</code>, Python <code>-&gt; None</code></td><td>Callbacks, side-effect functions</td></tr>
+</table>
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b><b>any = "chup reh"</b> (compiler ko silence kar diya). <b>unknown = "pehle ID dikhao"</b> (check karo, phir andar aao). <b>never = "yahan pahunchna impossible hai"</b>.</div>
+<div class="box warn"><b class="t">Common galti</b><code>catch (e)</code> me <code>e</code> ka type strict mode me <code>unknown</code> hota hai, <code>Error</code> nahi. JS me koi bhi value throw ho sakti hai (<code>throw "oops"</code> bhi valid hai). Isliye <code>e instanceof Error ? e.message : String(e)</code> likho.</div>
+
+<h2 id="s3">3. null, undefined, ?. aur ??</h2>
+<p>JavaScript me "khaali" ke do flavour hain: <code>undefined</code> (value set hi nahi hui, missing property, missing argument) aur <code>null</code> (jaan-boojh ke khaali rakha). <code>strict</code> mode (jisme <code>strictNullChecks</code> shamil hai) on ho to compiler NPE jaise bugs compile time pe pakad leta hai.</p>
+<h4>Runnable example: <code>02_null.ts</code> — optional chaining, nullish coalescing, == vs ===</h4><pre><code>interface Profile {
+  alias: string;
+  building?: string;          // optional: string | undefined
+  manager: string | null;     // explicit null allowed
+}
+
+const p: Profile = { alias: &quot;prateees&quot;, manager: null };
+
+// p.building.toUpperCase();  // strict mode me compile error: possibly undefined
+console.log(p.building?.toUpperCase());          // optional chaining -&gt; undefined
+console.log(p.building ?? &quot;UNKNOWN&quot;);            // nullish coalescing
+
+// || vs ?? : || har falsy value (0, &quot;&quot;, false) ko replace kar deta hai
+const capacity = 0;
+console.log(&quot;||  -&gt;&quot;, capacity || 10);   // 10  (bug!)
+console.log(&quot;??  -&gt;&quot;, capacity ?? 10);   // 0   (sahi)
+
+// == vs ===
+console.log(0 == (&quot;&quot; as unknown), null == undefined, null === undefined);
+
+// non-null assertion: &quot;trust me, yeh null nahi hai&quot; (runtime check nahi hota)
+const m = new Map&lt;string, number&gt;([[&quot;HYD13&quot;, 120]]);
+const seats = m.get(&quot;HYD13&quot;)!;
+console.log(&quot;seats&quot;, seats);
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>undefined
+UNKNOWN
+||  -&gt; 10
+??  -&gt; 0
+true true false
+seats 120
+</code></pre>
+<div class="box warn"><b class="t">Tumhare CDK code me hi yeh hai</b><code>dynamoTable.ts</code> me <code>billingMode: props.billingMode || BillingMode.PAY_PER_REQUEST</code> likha hai. Yahan <code>||</code> chal jata hai kyunki enum value kabhi falsy nahi hogi. Lekin agar field number hota (jaise <code>readCapacity: 0</code>) to <code>||</code> galat default laga deta. Rule: <b>default value ke liye <code>??</code> use karo</b>, kyunki woh sirf <code>null</code>/<code>undefined</code> pe fallback karta hai.</div>
+<div class="box tip"><b class="t">Tip</b>Hamesha <code>===</code> use karo. <code>==</code> type coercion karta hai (<code>0 == ""</code> true hai). Ek accepted exception: <code>x == null</code> ek saath null aur undefined dono check kar leta hai.</div>
+
+<h2 id="s4">4. Structural typing (Java developers ke liye sabse bada shift)</h2>
+<p>Java me <code>class Pixel</code> ko <code>Point</code> ki jagah pass karne ke liye <code>implements Point</code> likhna padta hai. Isko <b>nominal typing</b> kehte hain: naam aur declared relationship matter karta hai. TypeScript me sirf <b>shape</b> matter karta hai. Agar object me required properties sahi types ke saath hain, to woh us type ka hai. Python developers isko "duck typing, lekin compile time pe check hone wala" samjho.</p>
+<h4>Runnable example: <code>03_structural.ts</code> — structural typing, excess property check, branded types</h4><pre><code>// TypeScript STRUCTURAL typing use karta hai: shape match = type match.
+// Java NOMINAL hai: class ka naam/implements chahiye.
+interface Point { x: number; y: number }
+
+class Pixel {               // Pixel ne &quot;implements Point&quot; nahi likha
+  constructor(public x: number, public y: number, public color: string) {}
+}
+
+function dist(p: Point): number {
+  return Math.sqrt(p.x * p.x + p.y * p.y);
+}
+
+console.log(dist(new Pixel(3, 4, &quot;red&quot;)));   // 5  - chal gaya, shape match hai
+console.log(dist({ x: 6, y: 8 }));           // 10
+
+// Excess property check sirf fresh object literal pe lagta hai
+// dist({ x: 1, y: 1, z: 1 });  // error: &#x27;z&#x27; does not exist in type &#x27;Point&#x27;
+const temp = { x: 1, y: 1, z: 1 };
+console.log(dist(temp));                      // allowed: variable ke through
+
+// Branded type: structural world me nominal jaisa behaviour
+type UserId = string &amp; { readonly __brand: &quot;UserId&quot; };
+type TicketId = string &amp; { readonly __brand: &quot;TicketId&quot; };
+const asUserId = (s: string) =&gt; s as UserId;
+function loadUser(id: UserId) { return `user:${id}`; }
+const u = asUserId(&quot;u-1&quot;);
+console.log(loadUser(u));
+// loadUser(&quot;t-1&quot; as TicketId);  // error: TicketId is not assignable to UserId
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>5
+10
+1.4142135623730951
+user:u-1
+</code></pre>
+<div class="box analogy"><b class="t">Analogy</b>Java ek club hai jahan entry ke liye membership card chahiye (<code>implements</code>). TypeScript ek club hai jahan bouncer sirf dress code check karta hai: shirt, shoes, ID. Card kisi ke paas ho ya na ho, dress code match hai to andar.</div>
+<div class="box tip"><b class="t">CDK connection</b>Tumhare <code>enforceKmsKeyRotation.ts</code> aspect me yahi trick hai. Comment kehta hai ki <code>instanceof CfnKey</code> fail hota hai kyunki <code>@amzn/secure-cdk-sdo</code> ki apni <code>aws-cdk-lib</code> copy hai. Isliye code shape check karta hai: <code>cfnResourceType === 'AWS::KMS::Key'</code> aur <code>typeof addPropertyOverride === 'function'</code>. <code>instanceof</code> runtime pe prototype chain dekhta hai (nominal jaisa), jabki shape check structural hai. Interview me yeh solid real-world example hai.</div>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Variable se pass karne pe extra property allowed kyun hai, lekin literal pe error kyun aata hai?" Jawab: Excess property checking sirf fresh object literals pe lagti hai, kyunki wahan extra property almost hamesha typo hoti hai. Variable pe structural rule lagta hai: zyada properties hona theek hai, kam hona nahi.</div>
+
+<h2 id="s5">5. interface vs type</h2>
+<h4>Runnable example: <code>04_interface_type.ts</code> — interface, type alias, intersection, Record, declaration merging</h4><pre><code>// interface: object shape, extend ho sakta hai, declaration merging hoti hai
+interface Account {
+  readonly stage: string;
+  readonly accountId: string;
+}
+interface ProdAccount extends Account {
+  readonly isProd: true;
+}
+
+// type alias: kisi bhi type ko naam (union, tuple, function, primitive)
+type Stage = &quot;alpha&quot; | &quot;beta&quot; | &quot;gamma&quot; | &quot;prod&quot;;
+type Handler = (event: { body: string }) =&gt; Promise&lt;number&gt;;
+type WithRegion = Account &amp; { region: string };   // intersection
+
+// Declaration merging - sirf interface me
+interface Config { name: string }
+interface Config { version: number }
+const c: Config = { name: &quot;cdk&quot;, version: 2 };
+
+const acc: WithRegion = { stage: &quot;beta&quot;, accountId: &quot;123&quot;, region: &quot;us-west-2&quot; };
+// acc.stage = &quot;prod&quot;;   // error: readonly
+
+const prod: ProdAccount = { stage: &quot;prod&quot;, accountId: &quot;999&quot;, isProd: true };
+const h: Handler = async (e) =&gt; e.body.length;
+
+// Index signature aur Record
+const limits: Record&lt;Stage, number&gt; = { alpha: 1, beta: 2, gamma: 5, prod: 50 };
+const tags: { [key: string]: string } = { team: &quot;gref&quot; };
+
+h({ body: &quot;hello&quot; }).then((n) =&gt; {
+  console.log(c, acc.region, prod.isProd, limits.prod, tags.team, n);
+});
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>{ name: &#x27;cdk&#x27;, version: 2 } us-west-2 true 50 gref 5
+</code></pre>
+<table>
+<tr><th>Feature</th><th><code>interface</code></th><th><code>type</code></th></tr>
+<tr><td>Object shape</td><td>Haan</td><td>Haan</td></tr>
+<tr><td>Union (<code>A | B</code>), tuple, primitive alias</td><td>Nahi</td><td>Haan</td></tr>
+<tr><td>Extend</td><td><code>extends</code></td><td><code>&amp;</code> (intersection)</td></tr>
+<tr><td>Declaration merging (same naam do baar)</td><td>Haan, merge ho jata hai</td><td>Nahi, error</td></tr>
+<tr><td>Class <code>implements</code> kar sakti hai</td><td>Haan</td><td>Haan (agar object type hai)</td></tr>
+<tr><td>Mapped/conditional types</td><td>Nahi</td><td>Haan</td></tr>
+</table>
+<div class="box tip"><b class="t">Practical rule</b>Object/contract ke liye <code>interface</code> (CDK me sab props <code>interface</code> hain: <code>TableProps</code>, <code>Account</code>). Union, function type, ya computed type ke liye <code>type</code>. Interview me yeh line bolo: "Public API aur objects ke liye interface, kyunki extend/merge ho sakta hai aur error messages clean aate hain; baaki sab ke liye type."</div>
+<div class="box warn"><b class="t">readonly ka sach</b><code>readonly</code> sirf compile time pe hai aur shallow hai. <code>readonly tags: string[]</code> me tum <code>tags = []</code> nahi kar sakte, lekin <code>tags.push("x")</code> kar sakte ho. Deep immutability ke liye <code>readonly string[]</code> / <code>ReadonlyArray</code> ya <code>Readonly&lt;T&gt;</code> chahiye. CDK props <code>readonly</code> isliye hote hain kyunki construct banne ke baad props badalna design ke against hai.</div>
+
+<h2 id="s6">6. Union types aur narrowing</h2>
+<p>Union (<code>A | B</code>) bolta hai "inme se koi ek". Use karne se pehle tumhe <b>narrow</b> karna padta hai, yaani compiler ko prove karna ki abhi kaunsa variant hai. Compiler control flow follow karta hai: <code>if</code>, <code>switch</code>, early <code>return</code>.</p>
+<h4>Runnable example: <code>05_unions.ts</code> — discriminated union, exhaustive never check, type guards</h4><pre><code>// Discriminated union: har variant me ek common literal field (&quot;kind&quot;)
+type Shape =
+  | { kind: &quot;circle&quot;; radius: number }
+  | { kind: &quot;rect&quot;; w: number; h: number }
+  | { kind: &quot;square&quot;; side: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case &quot;circle&quot;: return Math.PI * s.radius ** 2;  // yahan s narrow hokar circle hai
+    case &quot;rect&quot;:   return s.w * s.h;
+    case &quot;square&quot;: return s.side ** 2;
+    default: {
+      const exhaustive: never = s;   // naya variant add kiya aur case bhool gaye -&gt; compile error
+      return exhaustive;
+    }
+  }
+}
+
+// Narrowing ke tareeke
+function describe(x: string | number | Date | string[]) {
+  if (typeof x === &quot;string&quot;) return `string(${x.length})`;
+  if (typeof x === &quot;number&quot;) return `number(${x.toFixed(1)})`;
+  if (x instanceof Date) return `date(${x.getUTCFullYear()})`;
+  return `array(${x.join(&quot;,&quot;)})`;
+}
+
+// User-defined type guard: &quot;x is Fish&quot;
+interface Fish { swim(): string }
+interface Bird { fly(): string }
+const isFish = (a: Fish | Bird): a is Fish =&gt; &quot;swim&quot; in a;
+function move(a: Fish | Bird) { return isFish(a) ? a.swim() : a.fly(); }
+
+console.log(area({ kind: &quot;rect&quot;, w: 2, h: 3 }), area({ kind: &quot;square&quot;, side: 4 }));
+console.log(describe(&quot;abc&quot;), describe(3.14159), describe(new Date(0)), describe([&quot;a&quot;, &quot;b&quot;]));
+console.log(move({ swim: () =&gt; &quot;swimming&quot; }), move({ fly: () =&gt; &quot;flying&quot; }));
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>6 16
+string(3) number(3.1) date(1970) array(a,b)
+swimming flying
+</code></pre>
+<table>
+<tr><th>Narrowing tool</th><th>Kis ke liye</th></tr>
+<tr><td><code>typeof x === "string"</code></td><td>Primitives (string, number, boolean, function, undefined)</td></tr>
+<tr><td><code>x instanceof Date</code></td><td>Classes (runtime pe exist karti hain)</td></tr>
+<tr><td><code>"swim" in x</code></td><td>Property ke basis pe</td></tr>
+<tr><td><code>x.kind === "circle"</code></td><td>Discriminated union</td></tr>
+<tr><td><code>(x): x is Fish =&gt; ...</code></td><td>Custom type guard function</td></tr>
+<tr><td><code>x !== null</code>, truthiness</td><td>null/undefined hatane ke liye</td></tr>
+</table>
+<div class="box analogy"><b class="t">Analogy</b>Discriminated union ek parcel hai jis pe label laga hai ("circle", "rect"). Label padh ke tumhe pata chal jata hai andar kya hai. Java 17+ me sealed interface + records + pattern matching switch se yahi milta hai.</div>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Exhaustive check kaise karoge taaki naya case add karne pe compiler bataye?" Jawab: <code>default</code> me <code>const x: never = s;</code>. Agar koi variant handle nahi hua to <code>s</code> ka type <code>never</code> nahi rahega aur compile error aayega.</div>
+
+<h2 id="s7">7. Generics</h2>
+<p>Concept Java jaisa hi hai. Fark: constraints structural hain (<code>T extends { length: number }</code> ka matlab "jis bhi cheez me length hai"), aur <code>keyof</code> jaisi cheezein Java me hoti hi nahi.</p>
+<h4>Runnable example: <code>06_generics.ts</code> — generic function, constraint, keyof, generic class, Result type</h4><pre><code>// Generics: Java jaise, par type erasure + structural constraints
+function first&lt;T&gt;(items: T[]): T | undefined {
+  return items[0];
+}
+
+// Constraint: T me &quot;length&quot; hona chahiye (Java ka &lt;T extends Comparable&lt;T&gt;&gt; jaisa)
+function longest&lt;T extends { length: number }&gt;(a: T, b: T): T {
+  return a.length &gt;= b.length ? a : b;
+}
+
+// keyof + indexed access: type-safe property getter
+function pluck&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+// Generic class with default type param
+class Cache&lt;V = string&gt; {
+  private store = new Map&lt;string, V&gt;();
+  set(k: string, v: V): this { this.store.set(k, v); return this; }
+  get(k: string): V | undefined { return this.store.get(k); }
+}
+
+// Generic Result type - exceptions ke bina error handling
+type Result&lt;T, E = Error&gt; = { ok: true; value: T } | { ok: false; error: E };
+function parsePort(s: string): Result&lt;number, string&gt; {
+  const n = Number(s);
+  return Number.isInteger(n) &amp;&amp; n &gt; 0 &amp;&amp; n &lt; 65536 ? { ok: true, value: n } : { ok: false, error: `bad port: ${s}` };
+}
+
+const user = { alias: &quot;prateees&quot;, level: 5 };
+const lvl = pluck(user, &quot;level&quot;);          // type: number
+// pluck(user, &quot;salary&quot;);                  // error: not in keyof
+console.log(first([10, 20]), first&lt;string&gt;([]), longest(&quot;ab&quot;, &quot;abc&quot;), longest([1, 2, 3], [1]));
+console.log(lvl, new Cache&lt;number&gt;().set(&quot;a&quot;, 1).get(&quot;a&quot;));
+for (const s of [&quot;8080&quot;, &quot;abc&quot;]) {
+  const r = parsePort(s);
+  console.log(r.ok ? `port ${r.value}` : `error ${r.error}`);
+}
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>10 undefined abc [ 1, 2, 3 ]
+5 1
+port 8080
+error bad port: abc
+</code></pre>
+<table>
+<tr><th>Java</th><th>TypeScript</th></tr>
+<tr><td><code>&lt;T extends Comparable&lt;T&gt;&gt;</code></td><td><code>&lt;T extends { compareTo(o: T): number }&gt;</code></td></tr>
+<tr><td><code>List&lt;? extends Number&gt;</code></td><td>Wildcards nahi hain. Structural typing + <code>readonly T[]</code> se kaam chalta hai</td></tr>
+<tr><td><code>Map&lt;String, Integer&gt;</code></td><td><code>Map&lt;string, number&gt;</code> ya <code>Record&lt;string, number&gt;</code></td></tr>
+<tr><td>—</td><td><code>K extends keyof T</code>, return <code>T[K]</code></td></tr>
+<tr><td>—</td><td>Default type param: <code>class Cache&lt;V = string&gt;</code></td></tr>
+</table>
+<div class="box warn"><b class="t">Common galti</b><code>new T()</code> nahi kar sakte, kyunki runtime pe T exist nahi karta (Java me bhi nahi kar sakte). Agar instance banana hai to constructor pass karo: <code>function make&lt;T&gt;(ctor: new () =&gt; T): T { return new ctor(); }</code></div>
+
+<h2 id="s8">8. Utility types</h2>
+<p>Yeh built-in generic types hain jo existing type se naya type banate hain. Interview me inka naam aur ek line ka use case aana chahiye.</p>
+<h4>Runnable example: <code>07_utility.ts</code> — Partial, Pick, Omit, ReturnType, Awaited...</h4><pre><code>interface TableProps {
+  tableName: string;
+  partitionKey: string;
+  sortKey?: string;
+  readCapacity?: number;
+}
+
+type AllRequired = Required&lt;TableProps&gt;;            // saare ? hat gaye
+type Patch = Partial&lt;TableProps&gt;;                   // sab optional
+type KeysOnly = Pick&lt;TableProps, &quot;partitionKey&quot; | &quot;sortKey&quot;&gt;;
+type NoCapacity = Omit&lt;TableProps, &quot;readCapacity&quot;&gt;;
+type Frozen = Readonly&lt;TableProps&gt;;
+type StageMap = Record&lt;&quot;alpha&quot; | &quot;prod&quot;, TableProps&gt;;
+
+function update(base: TableProps, patch: Patch): TableProps {
+  return { ...base, ...patch };                     // spread: shallow copy + override
+}
+
+async function fetchUser(id: string) { return { id, name: &quot;P&quot; }; }
+type FetchReturn = ReturnType&lt;typeof fetchUser&gt;;    // Promise&lt;{id:string; name:string}&gt;
+type User = Awaited&lt;FetchReturn&gt;;                   // {id:string; name:string}
+type Args = Parameters&lt;typeof update&gt;;              // [TableProps, Partial&lt;TableProps&gt;]
+type Clean = NonNullable&lt;string | null | undefined&gt;;// string
+type Stage = &quot;alpha&quot; | &quot;beta&quot; | &quot;prod&quot;;
+type NonProd = Exclude&lt;Stage, &quot;prod&quot;&gt;;              // &quot;alpha&quot; | &quot;beta&quot;
+
+const base: TableProps = { tableName: &quot;sessions&quot;, partitionKey: &quot;pk&quot; };
+const k: KeysOnly = { partitionKey: &quot;pk&quot; };
+const np: NonProd = &quot;beta&quot;;
+const u: User = { id: &quot;1&quot;, name: &quot;P&quot; };
+const clean: Clean = &quot;x&quot;;
+const args: Args = [base, { sortKey: &quot;sk&quot; }];
+console.log(update(...args), k, np, u.name, clean);
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>{ tableName: &#x27;sessions&#x27;, partitionKey: &#x27;pk&#x27;, sortKey: &#x27;sk&#x27; } { partitionKey: &#x27;pk&#x27; } beta P x
+</code></pre>
+<table>
+<tr><th>Utility</th><th>Kya karta hai</th><th>Real use</th></tr>
+<tr><td><code>Partial&lt;T&gt;</code></td><td>Saari properties optional</td><td>PATCH/update payload</td></tr>
+<tr><td><code>Required&lt;T&gt;</code></td><td>Saari properties required</td><td>Defaults apply karne ke baad ka config</td></tr>
+<tr><td><code>Readonly&lt;T&gt;</code></td><td>Saari properties readonly</td><td>Immutable config</td></tr>
+<tr><td><code>Pick&lt;T, K&gt;</code> / <code>Omit&lt;T, K&gt;</code></td><td>Kuch fields rakho / hatao</td><td>DTO, password field hatana</td></tr>
+<tr><td><code>Record&lt;K, V&gt;</code></td><td>K keys, V values wala object</td><td><code>Record&lt;StageName, string&gt;</code> (tumhara <code>accounts.ts</code>)</td></tr>
+<tr><td><code>Exclude&lt;U, X&gt;</code> / <code>Extract&lt;U, X&gt;</code></td><td>Union se members hatao / chuno</td><td>Non-prod stages</td></tr>
+<tr><td><code>NonNullable&lt;T&gt;</code></td><td>null/undefined hatao</td><td>Validation ke baad</td></tr>
+<tr><td><code>ReturnType&lt;F&gt;</code> / <code>Parameters&lt;F&gt;</code></td><td>Function ka return / args type</td><td>Third-party function ka type reuse</td></tr>
+<tr><td><code>Awaited&lt;P&gt;</code></td><td>Promise ko unwrap</td><td>async function ka result type</td></tr>
+</table>
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b><b>"PRRPOR"</b>: <b>P</b>artial, <b>R</b>equired, <b>R</b>eadonly, <b>P</b>ick, <b>O</b>mit, <b>R</b>ecord. Pehle teen "sab fields pe modifier", baaki teen "fields chuno/banao".</div>
+
+<h2 id="s9">9. Advanced types: mapped, conditional, as const, satisfies</h2>
+<p>SDE2 interview me yeh depth me kam puchha jata hai, lekin ek-do concepts (especially <code>as const</code>, <code>satisfies</code>, mapped types) bata sako to strong signal jata hai.</p>
+<h4>Runnable example: <code>08_advanced_types.ts</code> — mapped types, conditional + infer, as const, satisfies, template literals</h4><pre><code>// Mapped type: har property ko transform karo
+type Getters&lt;T&gt; = { [K in keyof T as `get${Capitalize&lt;string &amp; K&gt;}`]: () =&gt; T[K] };
+type Nullable&lt;T&gt; = { [K in keyof T]: T[K] | null };
+
+interface Building { code: string; floors: number }
+const g: Getters&lt;Building&gt; = { getCode: () =&gt; &quot;HYD13&quot;, getFloors: () =&gt; 12 };
+const n: Nullable&lt;Building&gt; = { code: &quot;BLR14&quot;, floors: null };
+
+// Conditional type + infer
+type ElementOf&lt;T&gt; = T extends (infer E)[] ? E : never;
+type IsString&lt;T&gt; = T extends string ? &quot;yes&quot; : &quot;no&quot;;
+type A = ElementOf&lt;number[]&gt;;     // number
+type B = IsString&lt;42&gt;;            // &quot;no&quot;
+
+// as const: literal types + readonly, enum ka lightweight alternative
+const STAGES = [&quot;alpha&quot;, &quot;beta&quot;, &quot;gamma&quot;, &quot;prod&quot;] as const;
+type StageName = (typeof STAGES)[number];          // &quot;alpha&quot; | &quot;beta&quot; | &quot;gamma&quot; | &quot;prod&quot;
+
+// satisfies: shape check karo par narrow literal type mat khoo
+const endpoints = {
+  alpha: &quot;https://alpha.example.com&quot;,
+  prod: &quot;https://prod.example.com&quot;,
+} satisfies Partial&lt;Record&lt;StageName, string&gt;&gt;;
+endpoints.alpha.startsWith(&quot;https&quot;);                // key &quot;alpha&quot; guaranteed hai
+
+// Template literal types
+type EventName = `${&quot;create&quot; | &quot;update&quot;}_${&quot;ticket&quot; | &quot;seat&quot;}`;
+const ev: EventName = &quot;update_seat&quot;;
+
+const a: A = 1;
+const b: B = &quot;no&quot;;
+console.log(g.getCode(), g.getFloors(), n.floors, a, b, STAGES.length, Object.keys(endpoints), ev);
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>HYD13 12 null 1 no 4 [ &#x27;alpha&#x27;, &#x27;prod&#x27; ] update_seat
+</code></pre>
+<ul>
+<li><b>Mapped type</b>: <code>{ [K in keyof T]: ... }</code>. Type level pe <code>for</code> loop. <code>Partial</code> aur <code>Readonly</code> isi se bane hain.</li>
+<li><b>Conditional type</b>: <code>T extends X ? A : B</code>. Type level pe ternary. <code>infer</code> se andar ka type nikalte hain (<code>ReturnType</code> isi se bana hai).</li>
+<li><b><code>as const</code></b>: values ko literal + readonly bana deta hai. Array se union type nikalne ka standard tareeka.</li>
+<li><b><code>satisfies</code></b> (TS 4.9+): "check karo ki yeh type match karta hai, lekin mera specific inferred type mat badlo". <code>const x: Type = ...</code> type ko widen kar deta hai; <code>satisfies</code> nahi karta.</li>
+</ul>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"<code>as</code> aur <code>satisfies</code> me kya fark hai?" Jawab: <code>as</code> ek type assertion hai, compiler ko bolta hai "mujh pe bharosa karo", aur galat ho to bhi chup rehta hai. <code>satisfies</code> actually check karta hai aur galat hone pe error deta hai. Isliye jahan possible ho <code>satisfies</code> ya proper annotation prefer karo.</div>
+
+<h2 id="s10">10. Classes, access modifiers aur <code>this</code></h2>
+<h4>Runnable example: <code>09_classes.ts</code> — abstract class, parameter properties, #private, this binding</h4><pre><code>interface Notifier { send(msg: string): string }
+
+abstract class BaseNotifier implements Notifier {
+  // parameter property: constructor me hi field declare + assign
+  constructor(protected readonly channel: string) {}
+  abstract send(msg: string): string;
+  protected format(msg: string): string { return `[${this.channel}] ${msg}`; }
+}
+
+class SlackNotifier extends BaseNotifier {
+  #sent = 0;                       // JS-level private (runtime pe bhi private)
+  private static instances = 0;    // TS-level private (sirf compile time)
+
+  constructor(private webhook: string) {
+    super(&quot;slack&quot;);
+    SlackNotifier.instances++;
+  }
+  send(msg: string): string {
+    this.#sent++;
+    return this.format(msg) + ` via ${this.webhook} (#${this.#sent})`;
+  }
+  static count(): number { return SlackNotifier.instances; }
+  get sentCount(): number { return this.#sent; }   // getter
+}
+
+// &quot;this&quot; binding ka classic bug
+class Counter {
+  value = 0;
+  incMethod() { this.value++; }
+  incArrow = () =&gt; { this.value++; };   // arrow function &quot;this&quot; capture kar leta hai
+}
+
+const s = new SlackNotifier(&quot;hooks/abc&quot;);
+console.log(s.send(&quot;deploy done&quot;));
+console.log(s.send(&quot;alarm&quot;), s.sentCount, SlackNotifier.count());
+
+const c = new Counter();
+const arrow = c.incArrow;
+arrow();
+const method = c.incMethod;
+try { method(); } catch (e) { console.log(&quot;method lost this:&quot;, (e as Error).constructor.name); }
+console.log(&quot;value&quot;, c.value);
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>[slack] deploy done via hooks/abc (#1)
+[slack] alarm via hooks/abc (#2) 2 1
+method lost this: TypeError
+value 1
+</code></pre>
+<table>
+<tr><th>Feature</th><th>Java</th><th>TypeScript</th></tr>
+<tr><td>Access modifiers</td><td>public/protected/private, runtime pe enforce (reflection ke alawa)</td><td><code>public/protected/private</code> sirf compile time. <code>#field</code> runtime pe bhi private</td></tr>
+<tr><td>Constructor shorthand</td><td>Records (Java 16+)</td><td><code>constructor(private readonly x: string)</code> = field declare + assign</td></tr>
+<tr><td>Overloading</td><td>Multiple method bodies</td><td>Multiple signatures, ek hi body</td></tr>
+<tr><td>Interface implement</td><td><code>implements</code> zaroori</td><td>Optional (structural), lekin likhne se compiler check karta hai</td></tr>
+<tr><td><code>this</code></td><td>Hamesha current object</td><td>Call site pe depend karta hai. Method ko alag variable me nikala to <code>this</code> undefined</td></tr>
+</table>
+<div class="box warn"><b class="t">this ka classic bug</b>Callback me method pass kiya (<code>setTimeout(obj.method, 0)</code>, <code>arr.map(obj.method)</code>) to <code>this</code> kho jata hai. Fix: arrow function field (<code>inc = () =&gt; {...}</code>), ya <code>obj.method.bind(obj)</code>, ya <code>() =&gt; obj.method()</code>. Arrow function apna <code>this</code> nahi banata, bahar wala capture kar leta hai (lexical this).</div>
+<div class="box tip"><b class="t">CDK connection</b>Har CDK construct ek class hai jo <code>Construct</code> extend karti hai, aur constructor signature hamesha <code>(scope, id, props)</code> hota hai. <code>EnforceKmsKeyRotation implements IAspect</code> me <code>implements</code> sirf compile-time contract hai: <code>visit(node)</code> method hona chahiye.</div>
+
+<h2 id="s11">11. Enums</h2>
+<h4>Runnable example: <code>10_enums.ts</code> — numeric vs string enum, as const alternative</h4><pre><code>enum Direction { Up, Down }                     // numeric: 0, 1 (+ reverse mapping)
+enum StageName { ALPHA = &quot;alpha&quot;, PROD = &quot;prod&quot; }  // string enum: CDK me yahi use hota hai
+
+console.log(Direction.Up, Direction[0], StageName.PROD);
+console.log(Object.keys(Direction));            // reverse mapping ki wajah se 4 keys
+console.log(Object.values(StageName));
+
+// Numeric enum ka loophole: koi bhi number assign ho jata hai
+const d: Direction = 99 as Direction;
+console.log(&quot;weird&quot;, d);
+
+// Alternative: as const object + derived union type
+const Region = { IAD: &quot;us-east-1&quot;, PDX: &quot;us-west-2&quot; } as const;
+type Region = (typeof Region)[keyof typeof Region];   // &quot;us-east-1&quot; | &quot;us-west-2&quot;
+function deploy(r: Region) { return `deploying to ${r}`; }
+console.log(deploy(Region.PDX), deploy(&quot;us-east-1&quot;));
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>0 Up prod
+[ &#x27;0&#x27;, &#x27;1&#x27;, &#x27;Up&#x27;, &#x27;Down&#x27; ]
+[ &#x27;alpha&#x27;, &#x27;prod&#x27; ]
+weird 99
+deploying to us-west-2 deploying to us-east-1
+</code></pre>
+<ul>
+<li><b>String enum</b> (<code>StageName.PROD = "prod"</code>): tumhare <code>accounts.ts</code> me yahi hai. Logs aur JSON me readable value aati hai. Safe choice.</li>
+<li><b>Numeric enum</b>: reverse mapping banata hai aur koi bhi number accept kar leta hai. Kam use karo.</li>
+<li><b><code>const enum</code></b>: compile time pe inline ho jata hai, runtime object nahi banta. Libraries/isolatedModules ke saath problem deta hai.</li>
+<li><b><code>as const</code> object + union</b>: modern alternative. Runtime pe plain object, type level pe exact union.</li>
+</ul>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Enum ki jagah union type kab use karoge?" Jawab: Jab sirf type safety chahiye aur values external input (JSON, API) se aati hain, to <code>type Stage = "alpha" | "prod"</code> simple hai aur koi runtime code generate nahi hota. Jab values ko iterate karna ho ya ek namespace chahiye, tab string enum ya <code>as const</code> object.</div>
+
+<h2 id="s12">12. Async: Promise, async/await, event loop</h2>
+<p>Java me concurrency = threads. Node me ek hi main thread hai aur I/O non-blocking hai. Jab tum <code>await</code> karte ho, function wahan ruk jata hai aur thread doosra kaam karne chala jata hai. Python ka <code>asyncio</code> isi model pe hai. <code>Promise&lt;T&gt;</code> ≈ Java <code>CompletableFuture&lt;T&gt;</code> ≈ Python <code>Future</code>/coroutine.</p>
+<svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="13">
+<rect x="20" y="30" width="190" height="170" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="115" y="55" fill="#4fc3f7" text-anchor="middle">Call Stack</text><text x="115" y="90" fill="#d8dee9" text-anchor="middle">sync code yahan</text><text x="115" y="110" fill="#d8dee9" text-anchor="middle">line by line chalta hai</text>
+<rect x="290" y="30" width="250" height="75" rx="8" fill="#1e2631" stroke="#81c784"/><text x="415" y="55" fill="#81c784" text-anchor="middle">Microtask queue (pehle)</text><text x="415" y="80" fill="#d8dee9" text-anchor="middle">Promise.then, await ke baad ka code</text>
+<rect x="290" y="125" width="250" height="75" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="415" y="150" fill="#ffb74d" text-anchor="middle">Macrotask queue (baad me)</text><text x="415" y="175" fill="#d8dee9" text-anchor="middle">setTimeout, I/O callbacks</text>
+<rect x="620" y="30" width="260" height="170" rx="8" fill="#1e2631" stroke="#ba68c8"/><text x="750" y="55" fill="#ba68c8" text-anchor="middle">Event loop ka rule</text><text x="750" y="90" fill="#d8dee9" text-anchor="middle">1. Stack khaali karo</text><text x="750" y="115" fill="#d8dee9" text-anchor="middle">2. SAARE microtasks chalao</text><text x="750" y="140" fill="#d8dee9" text-anchor="middle">3. EK macrotask chalao</text><text x="750" y="165" fill="#d8dee9" text-anchor="middle">4. Repeat</text>
+<g stroke="#8b97a7" stroke-width="2"><line x1="210" y1="70" x2="285" y2="70"/><line x1="210" y1="160" x2="285" y2="160"/></g>
+</svg>
+<h4>Runnable example: <code>11_async.ts</code> — event loop order, sequential vs parallel, all / allSettled / race</h4><pre><code>const sleep = (ms: number) =&gt; new Promise&lt;void&gt;((res) =&gt; setTimeout(res, ms));
+
+async function fetchSeat(id: number): Promise&lt;string&gt; {
+  await sleep(50 * id);
+  if (id === 3) throw new Error(`seat ${id} not found`);
+  return `seat-${id}`;
+}
+
+async function main() {
+  console.log(&quot;1 sync start&quot;);
+  setTimeout(() =&gt; console.log(&quot;4 macrotask (setTimeout)&quot;), 0);
+  Promise.resolve().then(() =&gt; console.log(&quot;3 microtask (promise)&quot;));
+  console.log(&quot;2 sync end&quot;);
+  await sleep(10);
+
+  // Sequential: total ~ 50 + 100
+  let t = Date.now();
+  await fetchSeat(1); await fetchSeat(2);
+  console.log(&quot;sequential ms &gt;= 150:&quot;, Date.now() - t &gt;= 145);
+
+  // Parallel: total ~ max(50, 100)
+  t = Date.now();
+  const both = await Promise.all([fetchSeat(1), fetchSeat(2)]);
+  console.log(&quot;parallel&quot;, both, &quot;ms &lt; 150:&quot;, Date.now() - t &lt; 145);
+
+  // Promise.all fail-fast, allSettled sab ka result deta hai
+  try { await Promise.all([fetchSeat(1), fetchSeat(3)]); }
+  catch (e: unknown) { console.log(&quot;all failed:&quot;, e instanceof Error ? e.message : e); }
+  const settled = await Promise.allSettled([fetchSeat(1), fetchSeat(3)]);
+  console.log(settled.map((r) =&gt; r.status));
+
+  // Timeout pattern with Promise.race
+  const winner = await Promise.race([fetchSeat(2), sleep(20).then(() =&gt; &quot;timeout&quot;)]);
+  console.log(&quot;race:&quot;, winner);
+}
+main();
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>1 sync start
+2 sync end
+3 microtask (promise)
+4 macrotask (setTimeout)
+sequential ms &gt;= 150: true
+parallel [ &#x27;seat-1&#x27;, &#x27;seat-2&#x27; ] ms &lt; 150: true
+all failed: seat 3 not found
+[ &#x27;fulfilled&#x27;, &#x27;rejected&#x27; ]
+race: timeout
+</code></pre>
+<table>
+<tr><th>Combinator</th><th>Behaviour</th><th>Java analogue</th></tr>
+<tr><td><code>Promise.all</code></td><td>Sab success to array; ek bhi fail to turant reject</td><td><code>CompletableFuture.allOf</code> + join</td></tr>
+<tr><td><code>Promise.allSettled</code></td><td>Sab ka status/result, kabhi reject nahi</td><td>Har future ko individually handle</td></tr>
+<tr><td><code>Promise.race</code></td><td>Jo pehle settle ho (success ya fail)</td><td>Timeout pattern</td></tr>
+<tr><td><code>Promise.any</code></td><td>Pehla success; sab fail to <code>AggregateError</code></td><td><code>anyOf</code> (lekin success-only)</td></tr>
+</table>
+<div class="box warn"><b class="t">Common galti</b><code>for</code> loop me <code>await</code> karna jab calls independent hain. Yeh sequential ho jata hai. Independent calls ke liye <code>await Promise.all(items.map(fetch))</code>. Doosri galti: <code>arr.forEach(async x =&gt; await save(x))</code> wait nahi karta, kyunki <code>forEach</code> promise ignore karta hai.</div>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Node single-threaded hai to 10,000 concurrent requests kaise handle karta hai?" Jawab: JS execution single thread pe hai, lekin I/O (network, disk) OS aur libuv ke thread pool ko delegate hota hai. Jab tak response nahi aata, thread free hai. CPU-heavy kaam (bada JSON parse, crypto loop) event loop ko block karta hai. Uske liye worker threads ya alag service chahiye.</div>
+
+<h2 id="s13">13. Modules aur tsconfig</h2>
+<pre><code>// named export / import (preferred)
+export interface Account { stage: string }
+export const DEFAULT_REGION = "us-west-2";
+import { Account, DEFAULT_REGION } from "./config/accounts";
+
+// default export (ek per file)
+export default class App {}
+import App from "./app";
+
+// sirf type import (runtime pe hata diya jata hai)
+import type { IKey } from "aws-cdk-lib/aws-kms";</code></pre>
+<ul>
+<li><b>CommonJS</b> (<code>require</code>/<code>module.exports</code>): Node ka purana format. CDK projects aksar isi me compile hote hain.</li>
+<li><b>ES Modules</b> (<code>import</code>/<code>export</code>): standard format. TS source me hum hamesha yahi syntax likhte hain; <code>tsconfig</code> ka <code>module</code> option decide karta hai output kya hoga.</li>
+</ul>
+<table>
+<tr><th>tsconfig option</th><th>Kya karta hai</th></tr>
+<tr><td><code>strict</code></td><td>Saare strict checks on: <code>noImplicitAny</code>, <code>strictNullChecks</code>, <code>strictFunctionTypes</code>, etc. Hamesha on rakho.</td></tr>
+<tr><td><code>target</code></td><td>Output JS kis version ka ho (ES2020, ES2022)</td></tr>
+<tr><td><code>module</code></td><td>Output module format (commonjs, esnext, nodenext)</td></tr>
+<tr><td><code>outDir</code> / <code>rootDir</code></td><td>Compiled JS kahan jaaye / source kahan se</td></tr>
+<tr><td><code>experimentalDecorators</code></td><td>Legacy decorators on. Tumhare CDK <code>tsconfig.json</code> me on hai.</td></tr>
+<tr><td><code>extends</code></td><td>Base config inherit karo. Tumhara CDK package <code>@tsconfig/node-lts</code> extend karta hai.</td></tr>
+<tr><td><code>noUncheckedIndexedAccess</code></td><td><code>arr[i]</code> ka type <code>T | undefined</code> bana deta hai. Extra safe.</td></tr>
+</table>
+
+<h2 id="s14">14. JavaScript gotchas jo TypeScript nahi bachata</h2>
+<p>TypeScript types check karta hai, JavaScript ka runtime behaviour nahi badalta. Yeh sab output-prediction rounds me aate hain.</p>
+<h4>Runnable example: <code>12_gotchas.ts</code> — sort, float, const, var vs let, reference equality, shallow copy</h4><pre><code>// 1. Default sort lexicographic hai (string compare)
+console.log([10, 9, 1, 100].sort());
+console.log([10, 9, 1, 100].sort((a, b) =&gt; a - b));
+
+// 2. Floating point
+console.log(0.1 + 0.2 === 0.3, Math.abs(0.1 + 0.2 - 0.3) &lt; Number.EPSILON);
+
+// 3. const object mutable hai (sirf reference const hai)
+const cfg = { retries: 1 };
+cfg.retries = 5;
+const frozen = Object.freeze({ retries: 1 });
+console.log(cfg.retries, Object.isFrozen(frozen));
+
+// 4. var function-scoped hai, let block-scoped
+const fnsVar: (() =&gt; number)[] = [];
+for (var i = 0; i &lt; 3; i++) fnsVar.push(() =&gt; i);
+const fnsLet: (() =&gt; number)[] = [];
+for (let j = 0; j &lt; 3; j++) fnsLet.push(() =&gt; j);
+console.log(fnsVar.map((f) =&gt; f()), fnsLet.map((f) =&gt; f()));
+
+// 5. Objects reference se compare hote hain
+// ({a:1} === {a:1}) likhoge to TS khud error dega: &quot;always return false&quot;
+const o1 = { a: 1 }, o2 = { a: 1 };
+console.log(o1 === o2, o1 === o1, JSON.stringify(o1) === JSON.stringify(o2));
+
+// 6. Spread shallow copy hai
+const orig = { tags: [&quot;a&quot;] };
+const copy = { ...orig };
+copy.tags.push(&quot;b&quot;);
+const deep = structuredClone(orig);
+deep.tags.push(&quot;c&quot;);
+console.log(orig.tags, deep.tags);
+
+// 7. for...in keys deta hai, for...of values
+for (const k in [&quot;x&quot;, &quot;y&quot;]) process.stdout.write(k + &quot; &quot;);
+for (const v of [&quot;x&quot;, &quot;y&quot;]) process.stdout.write(v + &quot; &quot;);
+console.log();
+
+// 8. typeof null
+console.log(typeof null, typeof [], typeof undefined, typeof (() =&gt; 1));
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>[ 1, 10, 100, 9 ]
+[ 1, 9, 10, 100 ]
+false true
+5 true
+[ 3, 3, 3 ] [ 0, 1, 2 ]
+false true true
+[ &#x27;a&#x27;, &#x27;b&#x27; ] [ &#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27; ]
+0 1 x y 
+object object undefined function
+</code></pre>
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>Falsy values: <b>"0, '', null, undefined, NaN, false"</b> plus <code>0n</code>. Baaki sab truthy, including <code>[]</code>, <code>{}</code> aur <code>"0"</code>.</div>
+
+<h2 id="s15">15. TypeScript tumhare CDK package me</h2>
+<p>Interview me "TypeScript kahan use kiya?" ka jawab yahan se do. Neeche ka example tumhare <code>GREFAZAPluginCDK</code> ke real patterns ka chhota, self-contained version hai (bina <code>aws-cdk-lib</code> ke, taaki locally chal sake).</p>
+<h4>Runnable example: <code>13_cdk_style.ts</code> — Record&lt;Enum,T&gt;, readonly props, conditional spread, aspect visitor</h4><pre><code>// Real CDK package jaisa pattern (simplified, bina aws-cdk-lib ke)
+enum StageName { ALPHA = &quot;alpha&quot;, BETA = &quot;beta&quot;, PROD = &quot;prod&quot; }
+
+interface Account {
+  readonly stage: StageName;
+  readonly region: string;
+  readonly isProd: boolean;
+}
+
+// Record&lt;Enum, T&gt;: compiler check karega ki har stage ki entry hai
+const UKB_ENDPOINT: Record&lt;StageName, string&gt; = {
+  [StageName.ALPHA]: &quot;https://ukb-alpha.example&quot;,
+  [StageName.BETA]: &quot;https://ukb-beta.example&quot;,
+  [StageName.PROD]: &quot;https://ukb.example&quot;,
+};
+
+interface TableProps {
+  readonly tableName: string;
+  readonly billingMode?: &quot;PAY_PER_REQUEST&quot; | &quot;PROVISIONED&quot;;
+  readonly readCapacity?: number;
+}
+
+class Construct {
+  readonly children: Construct[] = [];
+  constructor(readonly scope: Construct | undefined, readonly id: string) {
+    scope?.children.push(this);
+  }
+}
+
+class Table extends Construct {
+  constructor(scope: Construct, id: string, readonly props: Record&lt;string, unknown&gt;) { super(scope, id); }
+}
+
+function createTable(scope: Construct, account: Account, props: TableProps): Table {
+  return new Table(scope, props.tableName, {
+    tableName: props.tableName,
+    billingMode: props.billingMode ?? &quot;PAY_PER_REQUEST&quot;,
+    ...(account.isProd ? { deletionProtection: true } : { deletionProtection: false }),
+  });
+}
+
+// Aspect jaisa visitor + duck typing
+interface IAspect { visit(node: Construct): void }
+class TagProdTables implements IAspect {
+  visit(node: Construct): void {
+    const maybe = node as Construct &amp; { props?: Record&lt;string, unknown&gt; };
+    if (maybe instanceof Table &amp;&amp; maybe.props?.deletionProtection === true) {
+      maybe.props.tag = &quot;critical&quot;;
+    }
+  }
+}
+function applyAspect(root: Construct, aspect: IAspect) {
+  aspect.visit(root);
+  root.children.forEach((child) =&gt; applyAspect(child, aspect));
+}
+
+const app = new Construct(undefined, &quot;App&quot;);
+const prodAcc: Account = { stage: StageName.PROD, region: &quot;us-west-2&quot;, isProd: true };
+createTable(app, prodAcc, { tableName: &quot;sessions&quot; });
+createTable(app, { ...prodAcc, stage: StageName.ALPHA, isProd: false }, { tableName: &quot;cache&quot; });
+applyAspect(app, new TagProdTables());
+for (const t of app.children as Table[]) console.log(t.id, JSON.stringify(t.props));
+console.log(UKB_ENDPOINT[prodAcc.stage]);
+export {};
+</code></pre><p><b>Output</b> (<code>tsc --strict</code> + <code>node</code> se verified):</p><pre><code>sessions {&quot;tableName&quot;:&quot;sessions&quot;,&quot;billingMode&quot;:&quot;PAY_PER_REQUEST&quot;,&quot;deletionProtection&quot;:true,&quot;tag&quot;:&quot;critical&quot;}
+cache {&quot;tableName&quot;:&quot;cache&quot;,&quot;billingMode&quot;:&quot;PAY_PER_REQUEST&quot;,&quot;deletionProtection&quot;:false}
+https://ukb.example
+</code></pre>
+<table>
+<tr><th>Pattern</th><th>Real file</th><th>Interview me kaise bolo</th></tr>
+<tr><td><code>export enum StageName</code> + <code>Record&lt;StageName, string&gt;</code></td><td><code>lib/config/accounts.ts</code></td><td>"Har per-stage map <code>Record&lt;StageName, ...&gt;</code> tha, to naya stage add karne pe compiler har missing entry flag karta tha. Config drift build time pe pakdi jaati thi."</td></tr>
+<tr><td><code>interface TableProps</code> with <code>readonly</code> + optional fields</td><td><code>lib/constructs/dynamoTable.ts</code></td><td>"Props immutable contracts hain; optional fields pe defaults construct ke andar lagte hain."</td></tr>
+<tr><td>Conditional spread <code>...(isPersonal ? {...} : {...})</code></td><td><code>dynamoTable.ts</code></td><td>"Personal stack me deletion protection off, baaki me on, ek hi object literal me."</td></tr>
+<tr><td><code>implements IAspect</code> + duck typing</td><td><code>lib/aspects/enforceKmsKeyRotation.ts</code></td><td>"Do copies ki library ki wajah se <code>instanceof</code> fail hota tha, isliye structural check kiya."</td></tr>
+<tr><td>Nested <code>Record</code> + union types</td><td><code>lib/config/featureFlags.ts</code></td><td>"<code>string | number | boolean | string[]</code> jaise unions se flag values typed thi."</td></tr>
+<tr><td>Typed tool schema interfaces</td><td><code>lib/config/toolConfig.ts</code> (<code>SchemaProperty</code>)</td><td>"Recursive interface (<code>properties?: Record&lt;string, SchemaProperty&gt;</code>) se JSON schema ko type kiya."</td></tr>
+</table>
+<div class="box interview"><b class="t">CDK ke common sawaal</b>
+<ul>
+<li><b>Construct kya hai?</b> Cloud component ka building block. Teen levels: L1 (<code>Cfn*</code>, raw CloudFormation), L2 (<code>Table</code>, <code>Function</code>, sensible defaults), L3 (patterns, kai resources mila ke).</li>
+<li><b>Construct tree:</b> App → Stack → Constructs. Har construct <code>scope</code> + unique <code>id</code> leta hai; logical ID isi path se banta hai, isliye id badalne se resource replace ho sakta hai.</li>
+<li><b>Aspect:</b> Visitor pattern. Synth se pehle tree ke har node pe <code>visit()</code> chalta hai (policy enforce karne ke liye, jaise KMS rotation).</li>
+<li><b>synth vs deploy:</b> <code>synth</code> TypeScript chala ke CloudFormation template banata hai; <code>deploy</code> us template ko CloudFormation ko deta hai.</li>
+<li><b>TypeScript CDK ke liye kyun?</b> CDK khud TypeScript me likha hai (jsii se baaki languages me jaata hai), types se props ki galti synth se pehle pakdi jaati hai, aur IDE autocomplete milta hai.</li>
+</ul></div>
+
+<h2 id="s16">16. Java / Python → TypeScript cheat sheet</h2>
+<table>
+<tr><th>Kaam</th><th>Java</th><th>Python</th><th>TypeScript</th></tr>
+<tr><td>Variable</td><td><code>final String s = "a";</code></td><td><code>s = "a"</code></td><td><code>const s = "a";</code> / <code>let n = 1;</code></td></tr>
+<tr><td>List</td><td><code>List&lt;Integer&gt;</code></td><td><code>list[int]</code></td><td><code>number[]</code></td></tr>
+<tr><td>Map</td><td><code>Map&lt;K,V&gt;</code></td><td><code>dict[K,V]</code></td><td><code>Map&lt;K,V&gt;</code> ya <code>Record&lt;K,V&gt;</code></td></tr>
+<tr><td>Set</td><td><code>Set&lt;T&gt;</code></td><td><code>set</code></td><td><code>Set&lt;T&gt;</code></td></tr>
+<tr><td>Lambda</td><td><code>x -&gt; x * 2</code></td><td><code>lambda x: x * 2</code></td><td><code>(x) =&gt; x * 2</code></td></tr>
+<tr><td>Stream map/filter</td><td><code>.stream().map().filter()</code></td><td>list comprehension</td><td><code>arr.map().filter()</code></td></tr>
+<tr><td>Reduce</td><td><code>.reduce(0, Integer::sum)</code></td><td><code>sum(xs)</code></td><td><code>arr.reduce((a, b) =&gt; a + b, 0)</code></td></tr>
+<tr><td>String format</td><td><code>String.format</code></td><td>f-string</td><td><code>`Hello ${name}`</code></td></tr>
+<tr><td>Null default</td><td><code>Optional.ofNullable(x).orElse(d)</code></td><td><code>x if x is not None else d</code></td><td><code>x ?? d</code></td></tr>
+<tr><td>Destructuring</td><td>Record patterns</td><td><code>a, b = pair</code></td><td><code>const [a, b] = pair; const { id } = obj;</code></td></tr>
+<tr><td>Spread / kwargs</td><td>—</td><td><code>{**a, **b}</code></td><td><code>{ ...a, ...b }</code></td></tr>
+<tr><td>Async</td><td><code>CompletableFuture</code></td><td><code>async def</code> / <code>await</code></td><td><code>async function</code> / <code>await</code></td></tr>
+<tr><td>Exceptions</td><td>Checked + unchecked</td><td><code>try/except</code></td><td><code>try/catch</code>, sab unchecked, <code>catch (e: unknown)</code></td></tr>
+<tr><td>Immutable data</td><td><code>record</code></td><td><code>@dataclass(frozen=True)</code></td><td><code>readonly</code> / <code>Readonly&lt;T&gt;</code> / <code>Object.freeze</code></td></tr>
+<tr><td>Package manager</td><td>Maven/Gradle</td><td>pip/poetry</td><td>npm/yarn (<code>package.json</code>)</td></tr>
+<tr><td>Unit test</td><td>JUnit + Mockito</td><td>pytest</td><td>Jest (<code>describe</code>/<code>test</code>/<code>expect</code>), CDK me <code>Template.fromStack</code> assertions</td></tr>
+</table>
+
+<h2 id="s17">17. Interview Q&amp;A</h2>
+<details><summary>Q. TypeScript JavaScript se better kyun hai? Downsides kya hain?</summary><p>Faayde: compile time pe type errors, refactoring safe (rename/IDE support), self-documenting code, bade codebase me contracts clear. Downsides: build step chahiye, types runtime pe nahi hote (external data validate karna padta hai), complex generic types padhna mushkil, aur <code>any</code>/<code>as</code> se type safety aasaani se tod sakte ho.</p></details>
+<details><summary>Q. interface aur type me kya fark hai?</summary><p>Dono object shape describe karte hain. <code>type</code> union, tuple, primitive alias, mapped/conditional types bhi kar sakta hai. <code>interface</code> declaration merging support karta hai aur <code>extends</code> se extend hota hai. Practice me objects/public contracts ke liye interface, baaki ke liye type.</p></details>
+<details><summary>Q. any, unknown aur never me fark?</summary><p><code>any</code> type checking band karta hai. <code>unknown</code> type-safe "kuch bhi" hai, use se pehle narrow karna padta hai. <code>never</code> impossible value hai: throw karne wale function ka return type, ya exhaustive check.</p></details>
+<details><summary>Q. Structural typing kya hai? Java se kaise alag?</summary><p>TS compatibility shape se decide karta hai, naam se nahi. Agar object me required members sahi types ke saath hain to woh compatible hai, chahe usne <code>implements</code> na likha ho. Java nominal hai. Nominal behaviour chahiye to branded types (<code>string &amp; { __brand: "UserId" }</code>) use karte hain.</p></details>
+<details><summary>Q. Type assertion (<code>as</code>) aur type casting me fark?</summary><p>Java cast runtime pe check hota hai (<code>ClassCastException</code>). TS ka <code>as</code> sirf compiler ko bolta hai; runtime pe kuch nahi hota aur koi conversion nahi hota. Galat assertion runtime pe silently galat data dega. Isliye <code>as</code> kam se kam, aur type guards zyada.</p></details>
+<details><summary>Q. Non-null assertion <code>!</code> kab theek hai?</summary><p>Jab tumhe pakka pata hai aur compiler prove nahi kar sakta, jaise <code>map.get(key)!</code> usi function me <code>has(key)</code> check ke baad. Lekin yeh runtime check nahi hai; galat nikla to <code>undefined</code> aage chala jayega. Behtar: explicit check karke error throw karo.</p></details>
+<details><summary>Q. Generics me <code>keyof</code> aur <code>T[K]</code> ka example do.</summary><p><code>function pluck&lt;T, K extends keyof T&gt;(obj: T, key: K): T[K]</code>. Sirf valid keys pass ho sakti hain aur return type exact property type hota hai. Java me iske liye reflection chahiye aur type safety nahi milti.</p></details>
+<details><summary>Q. Discriminated union kya hai aur kab use karoge?</summary><p>Union jisme har variant me ek common literal field hota hai (<code>kind</code>, <code>type</code>, <code>status</code>). <code>switch</code> pe compiler type narrow kar deta hai. API responses (<code>{ok: true, value} | {ok: false, error}</code>), events, state machines ke liye. <code>never</code> se exhaustive check milta hai.</p></details>
+<details><summary>Q. <code>Promise.all</code> vs <code>Promise.allSettled</code>?</summary><p><code>all</code> fail-fast hai: ek reject hua to poora reject, baaki results nahi milte (lekin baaki calls cancel nahi hoti, chalti rehti hain). <code>allSettled</code> sab ka <code>{status, value/reason}</code> deta hai. Partial failure tolerate karni ho (batch notifications) to allSettled.</p></details>
+<details><summary>Q. Event loop me microtask aur macrotask ka order?</summary><p>Sync code pehle. Phir saare microtasks (promise callbacks, <code>await</code> ke baad ka code). Phir ek macrotask (<code>setTimeout</code>, I/O), phir dobara saare microtasks. Isliye <code>Promise.resolve().then(...)</code> hamesha <code>setTimeout(..., 0)</code> se pehle chalta hai.</p></details>
+<details><summary>Q. <code>this</code> arrow function me kaise behave karta hai?</summary><p>Arrow function apna <code>this</code> nahi banata; jis scope me define hua uska <code>this</code> use karta hai. Normal function/method me <code>this</code> call site decide karta hai, isliye method ko callback me pass karne pe <code>this</code> kho jata hai.</p></details>
+<details><summary>Q. <code>private</code> aur <code>#private</code> me fark?</summary><p><code>private</code> TypeScript ka compile-time check hai; compiled JS me field normal hai aur <code>obj["field"]</code> se access ho jata hai. <code>#field</code> JavaScript ka native private field hai, runtime pe bhi bahar se inaccessible.</p></details>
+<details><summary>Q. Enum vs union of string literals?</summary><p>Union (<code>"alpha" | "prod"</code>) zero runtime cost, JSON ke saath natural. String enum ek runtime object banata hai, iterate kar sakte ho, namespace milta hai. Numeric enum avoid karo (koi bhi number accept kar leta hai). Modern code me <code>as const</code> object + derived union bhi common hai.</p></details>
+<details><summary>Q. Runtime pe API response validate kaise karoge?</summary><p>Types runtime pe nahi hote, isliye response ko <code>unknown</code> lo aur validate karo: manual type guard, ya schema library (<code>zod</code>, <code>io-ts</code>, <code>ajv</code>) jo schema se type bhi infer karti hai. Validated value hi typed object ban ke aage jaaye.</p></details>
+<details><summary>Q. <code>readonly</code> deep immutability deta hai?</summary><p>Nahi. Shallow aur compile-time only. Nested objects/arrays mutate ho sakte hain. Deep ke liye recursive <code>DeepReadonly&lt;T&gt;</code> type, ya runtime pe <code>Object.freeze</code> (woh bhi shallow, recursively lagana padta hai).</p></details>
+<details><summary>Q. Function overloading TS me kaise hoti hai?</summary><p>Multiple signatures likhte ho, ek implementation jo saare cases handle kare:<br><code>function f(x: string): string; function f(x: number): number; function f(x: string | number) { return x; }</code><br>Java ki tarah alag bodies nahi hoti, kyunki runtime pe types nahi hain. Aksar union parameter hi kaafi hota hai.</p></details>
+<details><summary>Q. CDK me props interface ke fields <code>readonly</code> kyun hote hain?</summary><p>Construct props ek baar construct banate waqt pass hote hain aur uske baad badalne ka matlab nahi hai (infrastructure declaratively define hota hai). <code>readonly</code> accidental mutation rokta hai, aur jsii (jo CDK ko Java/Python me translate karta hai) ke conventions bhi yahi hain.</p></details>
+<details><summary>Q. Tumne TypeScript me sabse useful type-safety feature kya use kiya?</summary><p>Sample jawab: "<code>Record&lt;StageName, string&gt;</code> per-stage config ke liye. Account IDs, endpoints, role ARNs sab stage enum se keyed the. Naya stage add karne pe compiler har missing entry flag kar deta tha, to kisi stage ka config miss hokar deploy nahi ho sakta tha."</p></details>
+
+<h2 id="s18">18. Output predict karo (practice)</h2>
+<p>Pehle khud socho, phir khol ke dekho. Saare answers Node 18 pe verified hain.</p>
+<details><summary>1. <code>console.log([1, 2, 10].sort())</code></summary><p><code>[ 1, 10, 2 ]</code>. Default sort elements ko string bana ke compare karta hai.</p></details>
+<details><summary>2. <code>console.log(typeof null, typeof NaN)</code></summary><p><code>object number</code>. Pehla JS ka historical bug hai.</p></details>
+<details><summary>3. Order kya hoga?<pre><code>console.log("A");
+setTimeout(() =&gt; console.log("B"), 0);
+Promise.resolve().then(() =&gt; console.log("C"));
+console.log("D");</code></pre></summary><p><code>A D C B</code>. Sync, phir microtask, phir macrotask.</p></details>
+<details><summary>4. <code>const port = 0; console.log(port || 8080, port ?? 8080);</code></summary><p><code>8080 0</code>.</p></details>
+<details><summary>5. <code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));</code></summary><p><code>3 3 3</code>. <code>var</code> ka ek hi binding hai. <code>let</code> se <code>0 1 2</code>.</p></details>
+<details><summary>6. Compile hoga? <code>interface P { x: number } const p: P = { x: 1, y: 2 };</code></summary><p>Nahi. Excess property check: <code>'y' does not exist in type 'P'</code>. Lekin <code>const t = { x: 1, y: 2 }; const p: P = t;</code> compile ho jayega.</p></details>
+<details><summary>7. <code>console.log(0.1 + 0.2)</code></summary><p><code>0.30000000000000004</code>. IEEE 754 float, Java <code>double</code> me bhi same. Paise ke liye integer paise/cents ya decimal library.</p></details>
+<details><summary>8. <code>console.log([] == false, !![])</code></summary><p><code>true true</code>. <code>==</code> coercion me <code>[]</code> → <code>""</code> → <code>0</code>, aur <code>false</code> → <code>0</code>. Lekin <code>[]</code> object hai to truthy. Isliye <code>===</code> use karo.</p></details>
+
+<h2 id="s19">19. Last-minute revision</h2>
+<ul>
+<li><b>TS = JS + compile-time types.</b> Runtime pe types gayab. External data <code>unknown</code> lo aur validate karo.</li>
+<li><b>Structural typing:</b> shape match = type match.</li>
+<li><b>interface</b> objects ke liye, <b>type</b> unions/functions/computed types ke liye.</li>
+<li><b>Narrowing:</b> <code>typeof</code>, <code>instanceof</code>, <code>in</code>, discriminant field, <code>x is T</code> guard. Exhaustive check: <code>never</code>.</li>
+<li><b>Defaults:</b> <code>??</code> use karo, <code>||</code> nahi. Comparison: <code>===</code>.</li>
+<li><b>Async:</b> single thread + event loop. Independent calls <code>Promise.all</code>. Microtasks macrotasks se pehle.</li>
+<li><b>this:</b> callbacks me arrow functions.</li>
+<li><b>Utility types:</b> Partial, Required, Readonly, Pick, Omit, Record, ReturnType, Awaited.</li>
+<li><b>CDK story:</b> <code>Record&lt;StageName, T&gt;</code> config, readonly props interfaces, aspects (visitor), structural check jab <code>instanceof</code> fail hua.</li>
+</ul>
+<div class="box tip"><b class="t">Hands-on checkpoint</b>Saare examples ek folder me copy karke chalao: <code>npx tsc --strict --target ES2022 file.ts &amp;&amp; node file.js</code>. Phir har example me comment kiye hue "error" wali line uncomment karo aur compiler ka message padho. Interview me compiler error ko apne shabdon me samjha paana kaafi strong signal hota hai.</div>
+</main></div></body></html>

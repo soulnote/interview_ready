@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA #1: Sliding Window (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DSA Deep Dive #1: Sliding Window</h1>
+<p class="sub">5 classic problems | Java | Hinglish | diagrams, dry-run aur time/space ka poora hisaab</p>
+<nav><b>Index</b>
+<a href="#intro">0. Sliding Window kya hai (pehle ye padho)</a>
+<a href="#p1">1. Longest Substring Without Repeating Characters</a>
+<a href="#p2">2. Longest Repeating Character Replacement</a>
+<a href="#p3">3. Permutation in String</a>
+<a href="#p4">4. Minimum Window Substring</a>
+<a href="#p5">5. Sliding Window Maximum</a>
+<a href="#wrap">6. Sabka summary, template aur practice list</a>
+</nav>
+<h2 id="intro">0. Sliding Window kya hai (pehle ye padho)</h2>
+<p>Sliding window ek <b>technique</b> hai, koi data structure nahi. Idea bahut chhota hai: array ya string ke ek <b>continuous hisse</b> ko "window" maano, aur is window ko ek-ek kadam aage khiskao. Har kadam par poora hisaab dobara mat lagao, sirf <b>jo ek element andar aaya</b> aur <b>jo ek element bahar gaya</b> uska hisaab badlo.</p>
+<div class="box "><b class="t">Analogy: train ki khidki</b>Aap train mein baithe ho aur khidki se bahar dekh rahe ho. Khidki ek fixed size ka frame hai. Train aage badhti hai to naya scene frame mein aata hai aur purana scene bahar nikal jata hai. Aap har baar poora bahar ka nazara dobara nahi dekhte, sirf naya aaya aur purana gaya notice karte ho. Sliding window bhi yahi karti hai.</div>
+<figure><svg viewBox="0 0 387 172" width="100%" style="max-width:387px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Window = L se R tak ka ek continuous hissa</text><rect x="101" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="58" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="78" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">2</text><text x="78" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="104" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="124" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="124" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="150" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="170" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="170" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="196" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="216" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="216" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="242" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="262" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="262" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="288" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="308" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">2</text><text x="308" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="124" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="124" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="216" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="216" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window ki size = R - L + 1 = 3 - 1 + 1 = 3</text></svg><figcaption>Fig 0.1: Window do pointers se banti hai. L (left) pehla element, R (right) aakhri element.</figcaption></figure>
+<h3>Kab sochna hai ki "ye sliding window hai"</h3>
+<table><tr><th>Question mein ye shabd dikhein</th><th>Matlab</th><th>Window ka type</th></tr>
+<tr><td>substring / subarray (continuous)</td><td>Elements ek-ke-baad-ek chahiye, beech se skip nahi</td><td>Dono</td></tr>
+<tr><td>longest / maximum length</td><td>Sabse badi valid window chahiye</td><td>Variable (expand + shrink)</td></tr>
+<tr><td>shortest / minimum length</td><td>Sabse chhoti valid window chahiye</td><td>Variable (valid hone par shrink)</td></tr>
+<tr><td>"size k" ki har window</td><td>Size pehle se fixed</td><td>Fixed</td></tr>
+<tr><td>at most k ... / no repeating ...</td><td>Ek rule jo window ke andar follow hona chahiye</td><td>Variable</td></tr>
+</table>
+<div class="box warn"><b class="t">Substring vs Subsequence</b><b>Substring</b> = continuous hissa. "pwwkew" mein "wke" substring hai. <b>Subsequence</b> = beech ke characters skip kar sakte ho. "pwke" subsequence hai, substring nahi. Sliding window sirf <b>continuous</b> wale sawalon mein chalti hai.</div>
+<h3>Do type ki windows</h3>
+<p><b>1) Fixed window:</b> size pehle se pata hai (k). L aur R dono saath-saath ek-ek kadam badhte hain.</p>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 553 148" width="100%" style="max-width:553px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Fixed window (size 3): L aur R hamesha saath-saath khiskte hain</text><rect x="161" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="118" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="138" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">4</text><text x="138" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="164" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="184" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">2</text><text x="184" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="210" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="230" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="230" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="256" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="276" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="276" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="302" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="322" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">9</text><text x="322" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="348" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="368" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="368" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="394" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="414" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="414" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="184" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="184" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="276" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="276" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 574 146" width="100%" style="max-width:574px" role="img"><rect x="218" y="10" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="129" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="149" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">4</text><text x="149" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="175" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="195" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">2</text><text x="195" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="221" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="241" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="241" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="267" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="287" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="287" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="313" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="333" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">9</text><text x="333" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="359" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="379" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="379" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="405" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="425" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="425" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="241" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="241" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="333" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="333" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="136" font-size="12.5" style="fill:#9aa5b1">Ek kadam aage: naya element andar (9), purana bahar (2). Size abhi bhi 3.</text></svg></div></figure>
+<p><b>2) Variable window:</b> size badalti rehti hai. R se window <b>badhate</b> hain (expand), aur jab rule tootta hai to L se window <b>chhoti</b> karte hain (shrink).</p>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 522 148" width="100%" style="max-width:522px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Variable window: size badalti rehti hai (rule ke hisaab se)</text><rect x="146" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="103" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="123" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">4</text><text x="123" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="149" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="169" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">2</text><text x="169" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="195" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="215" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="215" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="241" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="261" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="261" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="287" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="307" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">9</text><text x="307" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="333" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="353" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="353" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="379" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="399" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="399" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="169" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="169" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="261" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="261" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 389 146" width="100%" style="max-width:389px" role="img"><rect x="79" y="10" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="36" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="56" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">4</text><text x="56" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="82" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="102" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">2</text><text x="102" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="128" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="148" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="148" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="174" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="194" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="194" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="220" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="240" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">9</text><text x="240" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="266" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="286" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="286" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="312" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="332" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="332" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="102" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="102" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="240" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="240" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="136" font-size="12.5" style="fill:#9aa5b1">Expand: R aage badha, window badi hui (size 4).</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 403 146" width="100%" style="max-width:403px" role="img"><rect x="178" y="10" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="43" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="63" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">4</text><text x="63" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="89" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="109" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">2</text><text x="109" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="135" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="155" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="155" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="181" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="201" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="201" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="227" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="247" y="44" text-anchor="middle" font-size="17" style="fill:#e6e9ee">9</text><text x="247" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="273" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="293" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="293" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="319" y="18" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="339" y="44" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="339" y="76" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="201" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="201" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="247" y="94" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="247" y="110" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="136" font-size="12.5" style="fill:#9aa5b1">Shrink: L aage badha, window chhoti hui (size 2).</text></svg></div></figure>
+<h3>Variable window ka 4-step loop</h3>
+<figure><svg viewBox="0 0 800 330" width="100%" style="max-width:800px" role="img">
+<defs><marker id="fa" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<rect x="20" y="130" width="150" height="60" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+<text x="95" y="157" text-anchor="middle" font-size="14">1. EXPAND</text><text x="95" y="177" text-anchor="middle" font-size="12">R ek aage badhao</text>
+<rect x="230" y="130" width="170" height="60" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+<text x="315" y="157" text-anchor="middle" font-size="14">2. ADD</text><text x="315" y="177" text-anchor="middle" font-size="12">naya element hisaab mein</text>
+<polygon points="520,115 600,160 520,205 440,160" fill="#3d3412" stroke="#ffca28" stroke-width="2"/>
+<text x="520" y="156" text-anchor="middle" font-size="13">Window</text><text x="520" y="174" text-anchor="middle" font-size="13">valid hai?</text>
+<rect x="640" y="130" width="150" height="60" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/>
+<text x="715" y="157" text-anchor="middle" font-size="14">4. ANSWER</text><text x="715" y="177" text-anchor="middle" font-size="12">best update karo</text>
+<rect x="420" y="260" width="200" height="60" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="2"/>
+<text x="520" y="287" text-anchor="middle" font-size="14">3. SHRINK</text><text x="520" y="307" text-anchor="middle" font-size="12">L ka element hatao, L++</text>
+<line x1="170" y1="160" x2="228" y2="160" stroke="#4fc3f7" stroke-width="2" marker-end="url(#fa)"/>
+<line x1="400" y1="160" x2="438" y2="160" stroke="#4fc3f7" stroke-width="2" marker-end="url(#fa)"/>
+<line x1="600" y1="160" x2="638" y2="160" stroke="#66bb6a" stroke-width="2" marker-end="url(#fa)"/>
+<text x="620" y="150" text-anchor="middle" font-size="12" style="fill:#66bb6a">haan</text>
+<line x1="520" y1="205" x2="520" y2="258" stroke="#ef5350" stroke-width="2" marker-end="url(#fa)"/>
+<text x="535" y="236" font-size="12" style="fill:#ef5350">nahi</text>
+<path d="M420,290 C330,290 300,250 315,192" fill="none" stroke="#ef5350" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#fa)"/>
+<text x="150" y="300" font-size="11" style="fill:#ef5350">dobara check (while)</text>
+<path d="M715,128 C715,60 95,60 95,126" fill="none" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#fa)"/>
+<text x="400" y="52" text-anchor="middle" font-size="12" style="fill:#9aa5b1">agla R, jab tak string / array khatam na ho</text>
+</svg><figcaption>Fig 0.2: Har variable-window problem isi loop ka ek roop hai. "valid" ka matlab har problem mein alag hota hai.</figcaption></figure>
+<p>Ye loop yaad kar lo, baaki sab problems bas isi ke andar chhote-chhote badlav hain:</p>
+<table><tr><th>Problem type</th><th>Shrink kab karte hain</th><th>Answer kab update karte hain</th></tr>
+<tr><td>Longest (sabse lambi valid window)</td><td>Jab window <b>invalid</b> ho jaye</td><td>Shrink ke <b>baad</b>, window valid hone par</td></tr>
+<tr><td>Shortest (sabse chhoti valid window)</td><td>Jab tak window <b>valid</b> hai</td><td>Shrink karne <b>se pehle</b>, har valid window par</td></tr>
+</table>
+<h3>Template code (Java)</h3>
+<p><b>Longest wala template</b></p>
+<pre><code>int left = 0, best = 0;
+for (int right = 0; right &lt; n; right++) {
+    // 1. nayi cheez (right wali) window ke hisaab mein jodo
+    while (/* window invalid hai */) {
+        // 2. left wali cheez hisaab se hatao
+        left++;
+    }
+    best = Math.max(best, right - left + 1);     // 3. ab window valid hai
+}</code></pre>
+<p><b>Shortest wala template</b></p>
+<pre><code>int left = 0, best = Integer.MAX_VALUE;
+for (int right = 0; right &lt; n; right++) {
+    // 1. nayi cheez window ke hisaab mein jodo
+    while (/* window valid hai */) {
+        best = Math.min(best, right - left + 1);  // 2. pehle answer lo
+        // 3. left wali cheez hatao
+        left++;                                   // 4. phir shrink karo
+    }
+}</code></pre>
+<p><b>Fixed window ka template</b></p>
+<pre><code>// pehli window (0 se k-1) banao
+for (int i = 0; i &lt; k; i++) { /* add nums[i] */ }
+// answer lo, phir ek-ek kadam aage khiskao
+for (int right = k; right &lt; n; right++) {
+    // naya nums[right] andar, purana nums[right - k] bahar
+    // answer lo
+}</code></pre>
+<h3>Nested loop hone ke bawajood O(n) kyun?</h3>
+<p>Variable window mein <code>for</code> ke andar <code>while</code> hota hai, to pehli nazar mein lagta hai O(n&sup2;). Par asal mein <b>O(n)</b> hota hai. Wajah: L aur R dono <b>sirf aage</b> jaate hain, kabhi peeche nahi aate.</p>
+<figure><svg viewBox="0 0 760 290" width="100%" style="max-width:760px" role="img"><line x1="60" y1="230" x2="670" y2="230" stroke="#6b7a8a"/><line x1="60" y1="230" x2="60" y2="40" stroke="#6b7a8a"/><text x="60.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><text x="180.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><text x="300.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><text x="420.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="540.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">8</text><text x="660.0" y="246" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><text x="52" y="234.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">0</text><text x="52" y="198.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">2</text><text x="52" y="162.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">4</text><text x="52" y="126.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">6</text><text x="52" y="90.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">8</text><text x="52" y="54.0" text-anchor="end" font-size="11" style="fill:#9aa5b1">10</text><polyline points="60.0,230.0 120.0,212.0 180.0,194.0 240.0,176.0 300.0,158.0 360.0,140.0 420.0,122.0 480.0,104.0 540.0,86.0 600.0,68.0 660.0,50.0" fill="none" stroke="#4fc3f7" stroke-width="3"/><polyline points="60.0,230.0 120.0,230.0 180.0,230.0 240.0,212.0 300.0,212.0 360.0,176.0 420.0,176.0 480.0,176.0 540.0,140.0 600.0,140.0 660.0,122.0" fill="none" stroke="#ffca28" stroke-width="3"/><text x="590" y="42.0" font-size="13" style="fill:#4fc3f7">R (right)</text><text x="590" y="112.0" font-size="13" style="fill:#ffca28">L (left)</text><text x="360" y="266" text-anchor="middle" font-size="12" style="fill:#9aa5b1">loop ke steps</text><text x="14" y="190" font-size="12" style="fill:#9aa5b1" transform="rotate(-90 14 190)">pointer ki position</text></svg><figcaption>Fig 0.3: R har step par ek badhta hai (n baar). L kabhi-kabhi chhalang lagata hai par kabhi peeche nahi jata. Dono ki total movement n se zyada nahi ho sakti.</figcaption></figure>
+<div class="box ok"><b class="t">Counting ka tareeka (amortized analysis)</b><ul><li>R poore loop mein <b>n baar</b> aage badhta hai.</li><li>L ko array ke end (n) se aage nahi jaana, aur wo peeche nahi jata, to L ki <b>kul movement &le; n</b>, chahe wo kitne bhi alag-alag while-loops mein ho.</li><li>Total kaam &le; n + n = <b>2n</b>, yani <b>O(n)</b>.</li></ul><p>Analogy: do log ek hi sidi (n steps) chadh rahe hain. Koi neeche nahi utarta. Sidi ke end tak dono ke kul kadam zyada se zyada n + n.</p></div>
+<h3>Aaj ke 5 problems ek nazar mein</h3>
+<table><tr><th>#</th><th>Problem</th><th>Window type</th><th>Window kab valid</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>1</td><td>Longest Substring Without Repeating</td><td>Variable, longest</td><td>Koi duplicate nahi</td><td>last-seen array</td><td>O(n)</td><td>O(1)*</td></tr>
+<tr><td>2</td><td>Longest Repeating Char Replacement</td><td>Variable, longest</td><td>size - maxCount &le; k</td><td>count[26]</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>3</td><td>Permutation in String</td><td>Fixed (size = |s1|)</td><td>Letter counts barabar</td><td>diff[26] + nonZero</td><td>O(n)</td><td>O(1)</td></tr>
+<tr><td>4</td><td>Minimum Window Substring</td><td>Variable, shortest</td><td>T ke saare chars cover</td><td>need[128] + missing</td><td>O(n + m)</td><td>O(1)*</td></tr>
+<tr><td>5</td><td>Sliding Window Maximum</td><td>Fixed (size k)</td><td>n/a (har window ka max)</td><td>Monotonic Deque</td><td>O(n)</td><td>O(k)</td></tr>
+</table>
+<p><span class="mono">*</span> O(1) isliye ki array ka size alphabet (26 ya 128) se fixed hai, input size n se nahi badhta.</p>
+<h2 id="p1">1. Longest Substring Without Repeating Characters</h2>
+<table><tr><th>Type</th><th>Window</th><th>Valid kab</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>Variable (longest)</td><td>badalti hai</td><td>Window mein koi char do baar nahi</td><td>last-seen array</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek string <code>s</code> di hai. Uski sabse lambi <b>substring</b> (continuous hissa) ki <b>length</b> batao jisme <b>koi bhi character do baar na aaye</b>.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"abcabcbb"</td><td>3</td><td>Sabse lambi alag-alag wali "abc" (length 3)</td></tr>
+<tr><td>"bbbbb"</td><td>1</td><td>Har jagah b hi hai, to sirf "b"</td></tr>
+<tr><td>"pwwkew"</td><td>3</td><td>"wke" (length 3). "pwke" nahi chalega, wo subsequence hai, substring nahi</td></tr>
+<tr><td>""</td><td>0</td><td>Khaali string</td></tr>
+</table>
+<h3>Step 1: Pehle brute force socho</h3>
+<p>Sabse seedha idea: har position se shuru karo (start), aage badhte jao aur ek set mein characters daalte jao. Jab koi duplicate mile, ruk jao. Sabse lambi length yaad rakho.</p>
+<pre><code>// Version A: Brute force. Har start se shuru karo, duplicate milte hi ruk jao.
+static int bruteForce(String s) {
+    int best = 0;
+    for (int start = 0; start &lt; s.length(); start++) {
+        Set&lt;Character&gt; seen = new HashSet&lt;&gt;();
+        for (int end = start; end &lt; s.length(); end++) {
+            if (!seen.add(s.charAt(end))) break;        // duplicate mila, is start se aage nahi badh sakte
+            best = Math.max(best, end - start + 1);
+        }
+    }
+    return best;
+}</code></pre>
+<p><b>Ye slow kyun hai?</b> "abcabcbb" mein start=0 par humne "abc" dekha. start=1 par phir "bc" dekha, jo pehle hi dekh chuke the. Hum <b>same cheez baar-baar</b> check kar rahe hain. Window technique is overlap ko hata deti hai.</p>
+<div class="box "><b class="t">Brute force ki complexity</b><p>Har start ke liye inner loop chalta hai. Worst case (saare characters alag, jaise "abcdef"): inner loop ke steps = n + (n-1) + ... + 1 = <b>n(n+1)/2</b>. n = 10<sup>5</sup> ho to ~5 &times; 10<sup>9</sup> steps, yani bahut slow.</p><p>Time: <b>O(n&sup2;)</b> (jab alphabet n se bada ho). Space: set mein jyada se jyada alag characters, <b>O(min(n, alphabet))</b>.</p></div>
+<h3>Step 2: Intuition (window ka rule)</h3>
+<p>Ek aisi window rakho jiske andar <b>koi duplicate na ho</b>. Ye window ka rule (invariant) hai. Ab R se ek-ek character andar lo:</p>
+<ul><li><b>Naya character window mein nahi hai</b> to bina dikkat window badi kar do.</li><li><b>Naya character window mein pehle se hai</b> to rule toot gaya. Ab L se window chhoti karo jab tak purana wala duplicate window se bahar na nikal jaye.</li></ul>
+<div class="box "><b class="t">Analogy: line mein khade log</b>Ek line hai jisme har naam sirf ek baar ho sakta hai. Naya "Ravi" aata hai, par line mein ek "Ravi" pehle se hai. Ab line ke <b>aage se</b> log hatate jao jab tak purana "Ravi" bhi line se bahar na ho jaye. Phir naya "Ravi" line mein lag jata hai. Line ka aage wala hissa (L) sirf aage jaata hai, kabhi peeche nahi.</div>
+<h3>Step 3: Do tareeke (Version B aur Version C)</h3>
+<p><b>Version B: HashSet.</b> Duplicate mile to L se ek-ek karke character hatao (set se bhi), jab tak duplicate nikal na jaye.</p>
+<pre><code>// Version B: Sliding window + HashSet. Duplicate aaye to left se tab tak hatao jab tak wo nikal na jaye.
+static int withSet(String s) {
+    Set&lt;Character&gt; window = new HashSet&lt;&gt;();
+    int left = 0, best = 0;
+    for (int right = 0; right &lt; s.length(); right++) {
+        char c = s.charAt(right);
+        while (window.contains(c)) {
+            window.remove(s.charAt(left));
+            left++;
+        }
+        window.add(c);
+        best = Math.max(best, right - left + 1);
+    }
+    return best;
+}</code></pre>
+<p><b>Version C: last-seen array (optimized).</b> Version B mein L ek-ek kadam chalta hai ye dhundhne ke liye ki duplicate kahan tha. Agar hum pehle se <b>har character ki last position</b> yaad rakhein, to L ko <b>seedha wahin jump</b> karwa sakte hain. Ek bhi andar ka while nahi chahiye.</p>
+<pre><code>// Version C: Har char ka last position yaad rakho, left ko seedha jump karwao.
+static int withLastSeen(String s) {
+    int[] lastSeen = new int[128];     // lastSeen[c] = (c ka last index) + 1, 0 matlab abhi tak dekha nahi
+    int left = 0, best = 0;
+    for (int right = 0; right &lt; s.length(); right++) {
+        char c = s.charAt(right);
+        left = Math.max(left, lastSeen[c]);    // c ke pichle occurrence ke ek aage, par kabhi peeche nahi
+        lastSeen[c] = right + 1;
+        best = Math.max(best, right - left + 1);
+    }
+    return best;
+}</code></pre>
+<div class="box "><b class="t">Version C ke 3 chhote tricks</b><ol><li><b>lastSeen[c] = index + 1</b> store karte hain. Matlab "c ke last occurrence ke <b>ek aage</b>", yaani L ko jahan jaana hai wahi value pehle se ready.</li><li><b>0 ka matlab "kabhi dekha nahi"</b>. L kabhi 0 se kam nahi hota, to <code>Math.max(left, 0)</code> L ko nahi badalta. Alag se -1 ka check nahi chahiye.</li><li><b>int[128]</b> isliye ki ASCII chars (letters, digits, symbols) ka index seedha <code>lastSeen[c]</code> ban jata hai.</li></ol></div>
+<h3>Step 4: Math.max kyun zaroori hai? ("abba" ka example)</h3>
+<p>Agar sirf <code>left = lastSeen[c]</code> likhte to L kabhi-kabhi <b>peeche</b> chala jata. "abba" mein dekhte hain:</p>
+<table><tr><th>right</th><th>char</th><th>lastSeen[c] (pehle)</th><th>left (pehle)</th><th>left = max(left, lastSeen)</th><th>window</th><th>len</th></tr>
+<tr><td>0</td><td>a</td><td>0</td><td>0</td><td>0</td><td><b>a</b></td><td>1</td></tr>
+<tr><td>1</td><td>b</td><td>0</td><td>0</td><td>0</td><td><b>ab</b></td><td>2</td></tr>
+<tr><td>2</td><td>b</td><td>2</td><td>0</td><td>2</td><td><b>b</b></td><td>1</td></tr>
+<tr><td>3</td><td>a</td><td>1</td><td>2</td><td>2</td><td><b>ba</b></td><td>2</td></tr>
+</table>
+<p>Aakhri row dekho (right=3, char "a"): "a" pehle index 0 par tha, to lastSeen = 1. Par left pehle se hi <b>2</b> par hai ("b" ke duplicate ki wajah se). Agar left = 1 kar dete, window "bba" ban jati, jisme "b" do baar hai, <b>galat</b>. <code>Math.max</code> ye ensure karta hai ki left kabhi peeche na jaye.</p>
+<h3>Dry run: s = "pwwkew"</h3>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 360 172" width="100%" style="max-width:360px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=0 &quot;p&quot;: naya char, window badi</text><rect x="42" y="36" width="46" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="45" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="65" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">p</text><text x="65" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="91" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="111" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="111" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="137" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="157" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="157" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="183" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="203" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">k</text><text x="203" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="229" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="249" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="249" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="275" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="295" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="295" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="65" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="65" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L,R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;p&quot;  |  length = 1  |  best = 1</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 360 172" width="100%" style="max-width:360px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=1 &quot;w&quot;: naya char, window badi</text><rect x="42" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="45" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="65" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">p</text><text x="65" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="91" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="111" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">w</text><text x="111" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="137" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="157" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="157" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="183" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="203" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">k</text><text x="203" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="229" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="249" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="249" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="275" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="295" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="295" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="65" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="65" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="111" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="111" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;pw&quot;  |  length = 2  |  best = 2</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 427 172" width="100%" style="max-width:427px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=2 &quot;w&quot;: window mein duplicate! left 0 -&gt; 2</text><rect x="167" y="36" width="46" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="78" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="98" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">p</text><text x="98" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="124" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="144" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="144" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="170" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="190" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">w</text><text x="190" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="216" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="236" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">k</text><text x="236" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="262" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="282" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="282" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="308" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="328" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="328" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="190" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="190" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L,R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;w&quot;  |  length = 1  |  best = 2</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 360 172" width="100%" style="max-width:360px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=3 &quot;k&quot;: naya char, window badi</text><rect x="134" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="45" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="65" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">p</text><text x="65" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="91" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="111" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="111" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="137" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="157" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">w</text><text x="157" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="183" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="203" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">k</text><text x="203" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="229" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="249" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="249" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="275" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="295" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="295" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="157" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="157" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="203" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="203" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;wk&quot;  |  length = 2  |  best = 2</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 360 172" width="100%" style="max-width:360px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=4 &quot;e&quot;: naya char, window badi</text><rect x="134" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="45" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="65" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">p</text><text x="65" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="91" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="111" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="111" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="137" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="157" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">w</text><text x="157" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="183" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="203" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">k</text><text x="203" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="229" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="249" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">e</text><text x="249" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="275" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="295" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="295" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="157" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="157" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="249" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="249" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;wke&quot;  |  length = 3  |  best = 3</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 427 172" width="100%" style="max-width:427px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">right=5 &quot;w&quot;: window mein duplicate! left 2 -&gt; 3</text><rect x="213" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="78" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="98" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">p</text><text x="98" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="124" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="144" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="144" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="170" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="190" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">w</text><text x="190" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="216" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="236" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">k</text><text x="236" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="262" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="282" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">e</text><text x="282" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="308" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="328" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">w</text><text x="328" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><text x="236" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="236" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="328" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="328" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;kew&quot;  |  length = 3  |  best = 3</text></svg></div></figure>
+<table><tr><th>right</th><th>char</th><th>lastSeen[c] pehle</th><th>left</th><th>window</th><th>length</th><th>best</th></tr>
+<tr><td>0</td><td>p</td><td>0</td><td>0</td><td>p</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>w</td><td>0</td><td>0</td><td>pw</td><td>2</td><td>2</td></tr>
+<tr><td>2</td><td>w</td><td>2</td><td>2</td><td>w</td><td>1</td><td>2</td></tr>
+<tr><td>3</td><td>k</td><td>0</td><td>2</td><td>wk</td><td>2</td><td>2</td></tr>
+<tr><td>4</td><td>e</td><td>0</td><td>2</td><td>wke</td><td>3</td><td>3</td></tr>
+<tr><td>5</td><td>w</td><td>3</td><td>3</td><td>kew</td><td>3</td><td>3</td></tr>
+</table>
+<p>Answer <b>3</b>. Dhyan do: right=2 par duplicate "w" mila to left seedha 2 par chhalang laga gaya (index 1 ke "w" ke ek aage). Ek-ek kadam nahi chala.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n&sup2;)</td><td>O(min(n, &sigma;))</td><td>n(n+1)/2 pairs tak</td></tr>
+<tr><td>B: HashSet window</td><td>O(n)</td><td>O(min(n, &sigma;))</td><td>R n baar, L kul &le; n baar, har set operation O(1)</td></tr>
+<tr><td>C: last-seen array</td><td>O(n)</td><td>O(128) = O(1)</td><td>Ek hi loop, har iteration mein 2-3 simple operations</td></tr>
+</table>
+<div class="box ok"><b class="t">Version B ko ginke dekho (s = "abcabcbb", n = 8)</b><ul><li>R poore loop mein <b>8</b> baar aage gaya.</li><li>L ne kul <b>7</b> kadam liye (har baar ek character set se hatane ke liye). Ye 8 se kam hi hai.</li><li>Total set operations &asymp; 8 (add) + 7 (remove) + contains-checks = chhota sa multiple of n, yani <b>O(n)</b>.</li></ul><p>Space: set/array mein window ke andar ke characters, jo alphabet size &sigma; (jaise 128) se zyada nahi ho sakte. Isliye O(min(n, &sigma;)); Version C mein array ka size fixed 128 hai, to O(1).</p></div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Khaali string <code>""</code> &rarr; loop chalta hi nahi, answer 0.</li><li>Sab same ("bbbbb") &rarr; 1. Sab alag ("abcdef") &rarr; n.</li><li><b>Unicode / emoji</b> ho to <code>int[128]</code> crash karega (index out of range). Tab <code>int[65536]</code> ya <code>HashMap&lt;Character, Integer&gt;</code> use karo. Interview mein ye character set zaroor poochho.</li><li>Length nikalte waqt <code>right - left + 1</code> likhna, <code>+ 1</code> na bhoolna (off-by-one).</li><li>Version C mein <code>Math.max</code> hataoge to "abba" jaise cases fail honge.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.HashSet;
+import java.util.Set;
+
+public class LongestSubstring {
+
+    // Version A: Brute force. Har start se shuru karo, duplicate milte hi ruk jao.
+    static int bruteForce(String s) {
+        int best = 0;
+        for (int start = 0; start &lt; s.length(); start++) {
+            Set&lt;Character&gt; seen = new HashSet&lt;&gt;();
+            for (int end = start; end &lt; s.length(); end++) {
+                if (!seen.add(s.charAt(end))) break;        // duplicate mila, is start se aage nahi badh sakte
+                best = Math.max(best, end - start + 1);
+            }
+        }
+        return best;
+    }
+
+    // Version B: Sliding window + HashSet. Duplicate aaye to left se tab tak hatao jab tak wo nikal na jaye.
+    static int withSet(String s) {
+        Set&lt;Character&gt; window = new HashSet&lt;&gt;();
+        int left = 0, best = 0;
+        for (int right = 0; right &lt; s.length(); right++) {
+            char c = s.charAt(right);
+            while (window.contains(c)) {
+                window.remove(s.charAt(left));
+                left++;
+            }
+            window.add(c);
+            best = Math.max(best, right - left + 1);
+        }
+        return best;
+    }
+
+    // Version C: Har char ka last position yaad rakho, left ko seedha jump karwao.
+    static int withLastSeen(String s) {
+        int[] lastSeen = new int[128];     // lastSeen[c] = (c ka last index) + 1, 0 matlab abhi tak dekha nahi
+        int left = 0, best = 0;
+        for (int right = 0; right &lt; s.length(); right++) {
+            char c = s.charAt(right);
+            left = Math.max(left, lastSeen[c]);    // c ke pichle occurrence ke ek aage, par kabhi peeche nahi
+            lastSeen[c] = right + 1;
+            best = Math.max(best, right - left + 1);
+        }
+        return best;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p2">2. Longest Repeating Character Replacement</h2>
+<table><tr><th>Type</th><th>Window</th><th>Valid kab</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>Variable (longest)</td><td>badalti hai</td><td>size - maxCount &le; k</td><td>count[26]</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek string <code>s</code> (sirf A-Z) aur number <code>k</code> diya hai. Aap <b>zyada se zyada k characters</b> ko kisi bhi doosre letter se <b>badal</b> sakte ho. Badalne ke baad ek aisi <b>sabse lambi substring</b> chahiye jisme <b>saare letters same</b> hon. Uski length batao.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>s = "ABAB", k = 2</td><td>4</td><td>Do "A" ko "B" bana do, "BBBB" mil gaya</td></tr>
+<tr><td>s = "AABABBA", k = 1</td><td>4</td><td>"AABA" mein ek "B" ko "A" banao, "AAAA"</td></tr>
+<tr><td>s = "AAAA", k = 0</td><td>4</td><td>Pehle se hi sab same, koi badlav nahi</td></tr>
+</table>
+<h3>Step 1: Asli sawal kya hai?</h3>
+<p>Kisi bhi window ko "ek hi letter wali" banane ke liye <b>kitne characters badalne padenge</b>? Sabse smart tareeka: window mein jo letter <b>sabse zyada baar</b> hai use rakho, baaki sab ko badal do. Isse badlav sabse kam lagte hain.</p>
+<div class="box ok"><b class="t">Ek hi formula yaad rakho</b><p style="margin:4px 0 6px"><b>badalne wale characters = window ki size - sabse zyada baar aane wale letter ki count</b></p><p style="margin:0">Window tabhi valid hai jab ye number <b>&le; k</b> ho.</p></div>
+<p>Example: window "AABA" (size 4). "A" 3 baar hai, to badalne padenge 4 - 3 = 1. k=1 hai, to valid.</p>
+<h3>Step 2: Brute force</h3>
+<p>Har start se aage badho, counts aur maxCount maintain karte hue, aur har (start, end) par formula check karo.</p>
+<pre><code>// Version A: Brute force. Har start se, counts rakhte hue aage badho.
+static int bruteForce(String s, int k) {
+    int best = 0;
+    for (int start = 0; start &lt; s.length(); start++) {
+        int[] count = new int[26];
+        int maxCount = 0;
+        for (int end = start; end &lt; s.length(); end++) {
+            maxCount = Math.max(maxCount, ++count[s.charAt(end) - &#x27;A&#x27;]);
+            int length = end - start + 1;
+            if (length - maxCount &lt;= k) best = Math.max(best, length);
+        }
+    }
+    return best;
+}</code></pre>
+<p>Total pairs n(n+1)/2, har ek O(1), to <b>O(n&sup2;)</b> time, <b>O(26)</b> space. n bada ho to slow.</p>
+<h3>Step 3: Sliding window (safe version, Version B)</h3>
+<p>Window ke andar letters ki counts <code>count[26]</code> mein rakho. R se ek letter andar lo. Agar formula toot jaye (<code>size - maxCount &gt; k</code>), to L se letter hatao jab tak formula wapas theek na ho. maxCount ko har baar 26 letters mein se dhundh lete hain, to galti ka chance nahi.</p>
+<pre><code>// Version B: Sliding window, maxCount ko har baar 26 letters se dobara nikalte hain (seedha aur safe).
+static int safeWindow(String s, int k) {
+    int[] count = new int[26];
+    int left = 0, best = 0;
+    for (int right = 0; right &lt; s.length(); right++) {
+        count[s.charAt(right) - &#x27;A&#x27;]++;
+        while ((right - left + 1) - maxOf(count) &gt; k) {
+            count[s.charAt(left) - &#x27;A&#x27;]--;
+            left++;
+        }
+        best = Math.max(best, right - left + 1);
+    }
+    return best;
+}
+
+private static int maxOf(int[] count) {
+    int max = 0;
+    for (int value : count) max = Math.max(max, value);
+    return max;
+}</code></pre>
+<h3>Step 4: Optimized version (Version C) aur uska trick</h3>
+<pre><code>// Version C: maxCount sirf badhta hai, window kabhi chhoti nahi hoti (ek hi if). O(n) aur O(1) space.
+static int characterReplacement(String s, int k) {
+    int[] count = new int[26];
+    int left = 0, maxCount = 0, best = 0;
+    for (int right = 0; right &lt; s.length(); right++) {
+        maxCount = Math.max(maxCount, ++count[s.charAt(right) - &#x27;A&#x27;]);
+        int windowSize = right - left + 1;
+        if (windowSize - maxCount &gt; k) {          // k se zyada replace karne padenge
+            count[s.charAt(left) - &#x27;A&#x27;]--;
+            left++;                               // window ek kadam aage khisak gayi, size same
+        }
+        best = Math.max(best, right - left + 1);
+    }
+    return best;
+}</code></pre>
+<p>Version B mein har while-step par 26 letters scan ho rahe the. Version C mein <b>do cheezein</b> badal gayi:</p>
+<ol><li><code>maxCount</code> ko sirf <b>badhne</b> dete hain, kabhi ghatate nahi (L hatane par bhi nahi).</li><li><code>while</code> ki jagah <b>sirf ek if</b> aur L sirf <b>ek</b> kadam. Isse window kabhi chhoti nahi hoti, bas aage khisakti hai.</li></ol>
+<div class="box warn"><b class="t">maxCount "purana" (stale) ho sakta hai, phir bhi answer sahi kyun?</b><p>Humein <b>window nahi, sirf uski sabse badi length</b> chahiye. Ek baar window size S ho jaye to wo kabhi S se chhoti nahi hoti (ya to size badhti hai, ya wahi rehti hai jab L ek aage khisakta hai). Size tabhi badhti hai jab <code>size - maxCount &le; k</code> ho, aur maxCount tabhi badhta hai jab koi letter ki asli count naye record par pahunchti hai.</p><p>Matlab: purana maxCount sirf ye rokta hai ki window <b>chhoti</b> ho; wo galat tareeke se <b>badi</b> nahi hone deta. Isliye final <code>best</code> (= window ki aakhri size) sahi aata hai, aur isse hum bina 26-scan ke O(n) mein answer nikaal lete hain.</p><p>Ye explanation samajhne mein kathin lage to <b>Version B use karo</b>, wo bhi O(n) hai (26 ek constant hai). Dono versions ko maine 20,000 random inputs par brute force se match karke test kiya hai.</p></div>
+<h3>Dry run: s = "AABABBA", k = 1</h3>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 443 172" width="100%" style="max-width:443px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=0 &quot;A&quot; | maxCount=1 | size - max = 0 &lt;= k: theek</text><rect x="60" y="36" width="46" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="63" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="83" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="83" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="109" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="129" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="129" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="155" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="175" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="175" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="201" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="221" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="221" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="247" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="267" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="267" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="293" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="313" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="313" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="339" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="359" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="359" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="83" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="83" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L,R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;A&quot;  |  counts: A:1  |  best = 1</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 443 172" width="100%" style="max-width:443px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=1 &quot;A&quot; | maxCount=2 | size - max = 0 &lt;= k: theek</text><rect x="60" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="63" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="83" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="83" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="109" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="129" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="129" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="155" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="175" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="175" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="201" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="221" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="221" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="247" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="267" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="267" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="293" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="313" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="313" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="339" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="359" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="359" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="83" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="83" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="129" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="129" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;AA&quot;  |  counts: A:2  |  best = 2</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 443 172" width="100%" style="max-width:443px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=2 &quot;B&quot; | maxCount=2 | size - max = 1 &lt;= k: theek</text><rect x="60" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="63" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="83" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="83" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="109" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="129" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="129" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="155" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="175" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="175" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="201" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="221" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="221" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="247" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="267" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="267" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="293" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="313" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="313" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="339" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="359" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="359" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="83" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="83" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="175" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="175" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;AAB&quot;  |  counts: A:2 B:1  |  best = 3</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 443 172" width="100%" style="max-width:443px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=3 &quot;A&quot; | maxCount=3 | size - max = 1 &lt;= k: theek</text><rect x="60" y="36" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="63" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="83" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="83" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="109" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="129" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="129" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="155" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="175" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="175" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="201" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="221" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="221" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="247" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="267" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="267" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="293" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="313" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="313" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="339" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="359" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="359" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="83" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="83" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="221" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="221" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;AABA&quot;  |  counts: A:3 B:1  |  best = 4</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 466 172" width="100%" style="max-width:466px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=4 &quot;B&quot; | maxCount=3 | size - max = 2 &gt; k: L ek aage</text><rect x="118" y="36" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="75" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="95" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="95" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="121" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="141" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="141" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="167" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="187" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="187" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="213" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="233" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="233" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="259" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="279" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="279" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="305" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="325" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="325" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="351" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="371" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="371" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="141" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="141" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="279" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="279" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;ABAB&quot;  |  counts: A:2 B:2  |  best = 4</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 466 172" width="100%" style="max-width:466px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=5 &quot;B&quot; | maxCount=3 | size - max = 2 &gt; k: L ek aage</text><rect x="164" y="36" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="75" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="95" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="95" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="121" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="141" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="141" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="167" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="187" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="187" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="213" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="233" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="233" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="259" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="279" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="279" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="305" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="325" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="325" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="351" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="371" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="371" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="187" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="187" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="325" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="325" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;BABB&quot;  |  counts: A:1 B:3  |  best = 4</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 466 172" width="100%" style="max-width:466px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">r=6 &quot;A&quot; | maxCount=3 | size - max = 2 &gt; k: L ek aage</text><rect x="210" y="36" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="75" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="95" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="95" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="121" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="141" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="141" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="167" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="187" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="187" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="213" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="233" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="233" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="259" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="279" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="279" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="305" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="325" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="325" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="351" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="371" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="371" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="233" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="233" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="371" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="371" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">window = &quot;ABBA&quot;  |  counts: A:2 B:2  |  best = 4</text></svg></div></figure>
+<table><tr><th>r</th><th>char</th><th>maxCount</th><th>size</th><th>size - maxCount</th><th>k=1 se zyada?</th><th>left (baad mein)</th><th>window</th><th>best</th></tr>
+<tr><td>0</td><td>A</td><td>1</td><td>1</td><td>0</td><td>nahi</td><td>0</td><td>A</td><td>1</td></tr>
+<tr><td>1</td><td>A</td><td>2</td><td>2</td><td>0</td><td>nahi</td><td>0</td><td>AA</td><td>2</td></tr>
+<tr><td>2</td><td>B</td><td>2</td><td>3</td><td>1</td><td>nahi</td><td>0</td><td>AAB</td><td>3</td></tr>
+<tr><td>3</td><td>A</td><td>3</td><td>4</td><td>1</td><td>nahi</td><td>0</td><td>AABA</td><td>4</td></tr>
+<tr><td>4</td><td>B</td><td>3</td><td>5</td><td>2</td><td>haan, shrink</td><td>1</td><td>ABAB</td><td>4</td></tr>
+<tr><td>5</td><td>B</td><td>3</td><td>5</td><td>2</td><td>haan, shrink</td><td>2</td><td>BABB</td><td>4</td></tr>
+<tr><td>6</td><td>A</td><td>3</td><td>5</td><td>2</td><td>haan, shrink</td><td>3</td><td>ABBA</td><td>4</td></tr>
+</table>
+<p>Answer <b>4</b>. Dhyan do: shrink wale steps (r=4, 5, 6) mein window ki size 4 hi rahi, bas aage khisak gayi. Yehi Version C ka "window kabhi chhoti nahi hoti" wala behaviour hai.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n&sup2;)</td><td>O(26)</td><td>n(n+1)/2 pairs, har ek O(1)</td></tr>
+<tr><td>B: window + maxOf(26)</td><td>O(26 &times; n) = O(n)</td><td>O(26)</td><td>R n baar + L &le; n baar = &le; 2n steps, har step par 26 ka scan: &le; 52n</td></tr>
+<tr><td>C: stale maxCount</td><td>O(n)</td><td>O(26)</td><td>Sirf n iterations, har ek O(1)</td></tr>
+</table>
+<div class="box ok"><b class="t">Version B ka concrete hisaab (n = 7)</b>R: 7 steps. L: zyada se zyada 7 steps. Har step par maxOf = 26 operations. Worst case &asymp; (7 + 7) &times; 26 = 364 operations. n = 10<sup>5</sup> par bhi (2 &times; 10<sup>5</sup>) &times; 26 &asymp; 5.2 million, jo bahut chhota hai. Constant 26 ko Big-O mein ignore karte hain, to O(n).</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>k = 0</b>: sabse lambi "same letter ki run" milti hai.</li><li><b>k &ge; n</b>: poori string badal sakte ho, answer n.</li><li>Khaali string &rarr; 0.</li><li>Letters sirf A-Z hain, isliye <code>s.charAt(i) - 'A'</code> se index nikalte hain. Lowercase ya mix aaye to <code>- 'A'</code> galat index dega.</li><li>Common galti: <code>maxCount</code> ko L hatate waqt dobara calculate karne ki koshish karke bug laana. Ya to Version B ki tarah poora recompute karo, ya Version C ki tarah kabhi mat ghatao.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class CharReplacement {
+
+    // Version A: Brute force. Har start se, counts rakhte hue aage badho.
+    static int bruteForce(String s, int k) {
+        int best = 0;
+        for (int start = 0; start &lt; s.length(); start++) {
+            int[] count = new int[26];
+            int maxCount = 0;
+            for (int end = start; end &lt; s.length(); end++) {
+                maxCount = Math.max(maxCount, ++count[s.charAt(end) - &#x27;A&#x27;]);
+                int length = end - start + 1;
+                if (length - maxCount &lt;= k) best = Math.max(best, length);
+            }
+        }
+        return best;
+    }
+
+    // Version B: Sliding window, maxCount ko har baar 26 letters se dobara nikalte hain (seedha aur safe).
+    static int safeWindow(String s, int k) {
+        int[] count = new int[26];
+        int left = 0, best = 0;
+        for (int right = 0; right &lt; s.length(); right++) {
+            count[s.charAt(right) - &#x27;A&#x27;]++;
+            while ((right - left + 1) - maxOf(count) &gt; k) {
+                count[s.charAt(left) - &#x27;A&#x27;]--;
+                left++;
+            }
+            best = Math.max(best, right - left + 1);
+        }
+        return best;
+    }
+
+    private static int maxOf(int[] count) {
+        int max = 0;
+        for (int value : count) max = Math.max(max, value);
+        return max;
+    }
+
+    // Version C: maxCount sirf badhta hai, window kabhi chhoti nahi hoti (ek hi if). O(n) aur O(1) space.
+    static int characterReplacement(String s, int k) {
+        int[] count = new int[26];
+        int left = 0, maxCount = 0, best = 0;
+        for (int right = 0; right &lt; s.length(); right++) {
+            maxCount = Math.max(maxCount, ++count[s.charAt(right) - &#x27;A&#x27;]);
+            int windowSize = right - left + 1;
+            if (windowSize - maxCount &gt; k) {          // k se zyada replace karne padenge
+                count[s.charAt(left) - &#x27;A&#x27;]--;
+                left++;                               // window ek kadam aage khisak gayi, size same
+            }
+            best = Math.max(best, right - left + 1);
+        }
+        return best;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p3">3. Permutation in String</h2>
+<table><tr><th>Type</th><th>Window</th><th>Valid kab</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>Fixed</td><td>|s1| (pehle se pata)</td><td>Letter counts barabar</td><td>diff[26] + nonZero</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do strings <code>s1</code> aur <code>s2</code> (lowercase). Batao ki <code>s2</code> ki koi <b>substring</b> aisi hai jo <code>s1</code> ke letters ko <b>kisi bhi order mein</b> rakhne se bani ho (yaani <code>s1</code> ka permutation).</p>
+<table><tr><th>s1</th><th>s2</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"ab"</td><td>"eidbaooo"</td><td>true</td><td>"ba" substring hai, wo "ab" ka permutation hai</td></tr>
+<tr><td>"ab"</td><td>"eidboaoo"</td><td>false</td><td>"ab" ya "ba" kahin continuous nahi aata</td></tr>
+</table>
+<h3>Step 1: Permutation ka matlab</h3>
+<p>Do strings permutation hain agar unke <b>letters same hon aur har letter ki count bhi same ho</b>. Order se koi matlab nahi. Matlab hume sirf <b>counts compare</b> karne hain.</p>
+<p>Aur ek important baat: permutation ki length <code>s1</code> ke barabar hi hogi. To hume <code>s2</code> mein sirf <b>len(s1) size ki windows</b> dekhni hain. Ye <b>fixed window</b> hai.</p>
+<h3>Step 2: Brute force</h3>
+<p>Har window ko sort karo aur sorted s1 se milao.</p>
+<pre><code>// Version A: Brute force. Har window ko sort karke s1 (sorted) se milao.
+static boolean bruteForce(String s1, String s2) {
+    int m = s1.length();
+    char[] target = s1.toCharArray();
+    Arrays.sort(target);
+    for (int start = 0; start + m &lt;= s2.length(); start++) {
+        char[] part = s2.substring(start, start + m).toCharArray();
+        Arrays.sort(part);
+        if (Arrays.equals(target, part)) return true;
+    }
+    return false;
+}</code></pre>
+<p>n - m + 1 windows, har ek ko sort karna m log m. Total <b>O((n - m + 1) &times; m log m)</b>, jo kaafi slow ho sakta hai.</p>
+<h3>Step 3: Counts rakho (Version B)</h3>
+<p>Sorting ki jagah 26 size ke do arrays rakho: <code>need</code> (s1 ke counts) aur <code>have</code> (current window ke counts). Window aage khiskane par naya letter andar (<code>have++</code>), sabse purana bahar (<code>have--</code>). Har step par <code>Arrays.equals</code> se dono arrays compare.</p>
+<pre><code>// Version B: Fixed window + 26-size frequency arrays, har step par poora array compare.
+static boolean withCompare(String s1, String s2) {
+    int m = s1.length(), n = s2.length();
+    if (m &gt; n) return false;
+    int[] need = new int[26];
+    int[] have = new int[26];
+    for (int i = 0; i &lt; m; i++) {
+        need[s1.charAt(i) - &#x27;a&#x27;]++;
+        have[s2.charAt(i) - &#x27;a&#x27;]++;
+    }
+    if (Arrays.equals(need, have)) return true;
+    for (int right = m; right &lt; n; right++) {
+        have[s2.charAt(right) - &#x27;a&#x27;]++;          // naya char andar
+        have[s2.charAt(right - m) - &#x27;a&#x27;]--;      // sabse purana char bahar
+        if (Arrays.equals(need, have)) return true;
+    }
+    return false;
+}</code></pre>
+<p>Har step par 26 ka compare lagta hai. Ye O(26n) = O(n) hai, par hum isse bhi tez kar sakte hain.</p>
+<h3>Step 4: diff + nonZero counter (Version C)</h3>
+<p>Dono arrays rakhne ki jagah ek hi array <code>diff[c] = (s1 mein c ki count) - (window mein c ki count)</code>. Jab <b>saare 26 entries zero</b> ho jayein, to counts barabar hain. Har step par 26 entries check na karni padein, isliye ek counter <code>nonZero</code> rakhte hain: "kitne letters abhi balanced nahi hain". Jab <code>nonZero == 0</code>, match mil gaya.</p>
+<pre><code>// Version C: diff[] + nonZero counter. Compare ki jagah sirf do chhote update, har step O(1).
+static boolean checkInclusion(String s1, String s2) {
+    int m = s1.length(), n = s2.length();
+    if (m &gt; n) return false;
+
+    int[] diff = new int[26];                    // diff[c] = s1 mein c kitne - window mein c kitne
+    for (int i = 0; i &lt; m; i++) {
+        diff[s1.charAt(i) - &#x27;a&#x27;]++;
+        diff[s2.charAt(i) - &#x27;a&#x27;]--;
+    }
+
+    int nonZero = 0;                             // kitne letters abhi balanced nahi hain
+    for (int d : diff) if (d != 0) nonZero++;
+    if (nonZero == 0) return true;
+
+    for (int right = m; right &lt; n; right++) {
+        int in = s2.charAt(right) - &#x27;a&#x27;;
+        int out = s2.charAt(right - m) - &#x27;a&#x27;;
+
+        if (diff[in] == 0) nonZero++;            // balanced tha, ab bigdega
+        diff[in]--;
+        if (diff[in] == 0) nonZero--;            // bigda hua tha, ab balanced
+
+        if (diff[out] == 0) nonZero++;
+        diff[out]++;
+        if (diff[out] == 0) nonZero--;
+
+        if (nonZero == 0) return true;
+    }
+    return false;
+}</code></pre>
+<div class="box "><b class="t">Ek letter update hone par nonZero kaise badalta hai</b><table><tr><th>Pehle diff[c]</th><th>Update ke baad</th><th>nonZero ka kya hoga</th></tr><tr><td>0 (balanced)</td><td>non-zero ho gaya</td><td><b>+1</b></td></tr><tr><td>non-zero</td><td>0 ho gaya (balanced)</td><td><b>-1</b></td></tr><tr><td>non-zero</td><td>non-zero hi raha</td><td>koi badlav nahi</td></tr></table><p>Code mein ye ek jaisa pattern hai: update se <b>pehle</b> check (0 tha to +1), update, phir <b>baad mein</b> check (0 ho gaya to -1). Aane wale letter (<code>in</code>) aur jaane wale letter (<code>out</code>) dono ke liye.</p></div>
+<h3>Dry run: s1 = "ab", s2 = "eidbaooo"</h3>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 522 172" width="100%" style="max-width:522px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">window = &quot;ei&quot;  |  diff: a:+1 b:+1 e:-1 i:-1  |  nonZero = 4</text><rect x="77" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="80" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="100" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">e</text><text x="100" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="126" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="146" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">i</text><text x="146" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="172" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="192" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">d</text><text x="192" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="218" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="238" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">b</text><text x="238" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="264" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="284" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">a</text><text x="284" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="310" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="330" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="330" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="356" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="376" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="376" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="402" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="422" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="422" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="100" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="100" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="146" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="146" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">nonZero &gt; 0, abhi match nahi</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 522 172" width="100%" style="max-width:522px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">window = &quot;id&quot;  |  diff: a:+1 b:+1 d:-1 i:-1  |  nonZero = 4</text><rect x="123" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="80" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="100" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="100" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="126" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="146" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">i</text><text x="146" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="172" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="192" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">d</text><text x="192" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="218" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="238" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">b</text><text x="238" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="264" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="284" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">a</text><text x="284" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="310" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="330" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="330" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="356" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="376" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="376" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="402" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="422" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="422" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="146" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="146" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="192" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="192" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">nonZero &gt; 0, abhi match nahi</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 443 172" width="100%" style="max-width:443px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">window = &quot;db&quot;  |  diff: a:+1 d:-1  |  nonZero = 2</text><rect x="129" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="40" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="60" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="60" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="86" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="106" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">i</text><text x="106" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="132" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="152" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">d</text><text x="152" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="178" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="198" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">b</text><text x="198" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="224" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="244" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">a</text><text x="244" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="270" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="290" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="290" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="316" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="336" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="336" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="362" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="382" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="382" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="152" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="152" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="198" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="198" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">nonZero &gt; 0, abhi match nahi</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 451 172" width="100%" style="max-width:451px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">window = &quot;ba&quot;  |  diff: (sab zero)  |  nonZero = 0</text><rect x="179" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="44" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="64" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">e</text><text x="64" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="90" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="110" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">i</text><text x="110" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="136" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="156" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">d</text><text x="156" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="182" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="202" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">b</text><text x="202" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="228" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="248" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">a</text><text x="248" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="274" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="294" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="294" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="320" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="340" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="340" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="366" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="386" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">o</text><text x="386" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="202" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="202" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="248" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="248" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">MATCH mila! &quot;ba&quot; ek permutation hai.</text></svg></div></figure>
+<table><tr><th>window</th><th>andar aaya</th><th>bahar gaya</th><th>diff (s1 - window)</th><th>nonZero</th><th>result</th></tr>
+<tr><td>ei</td><td>-</td><td>-</td><td>a:+1 b:+1 e:-1 i:-1</td><td>4</td><td>-</td></tr>
+<tr><td>id</td><td>d</td><td>e</td><td>a:+1 b:+1 d:-1 i:-1</td><td>4</td><td>-</td></tr>
+<tr><td>db</td><td>b</td><td>i</td><td>a:+1 d:-1</td><td>2</td><td>-</td></tr>
+<tr><td>ba</td><td>a</td><td>d</td><td>(sab zero)</td><td>0</td><td>MATCH</td></tr>
+</table>
+<p>Pehli window "ei": diff mein a:+1, b:+1 (s1 mein hain, window mein nahi) aur e:-1, i:-1 (window mein hain, s1 mein nahi). nonZero = 4. Aage nonZero 4, 2 aur phir 0 hota hai. "ba" par saare diff zero, to <b>true</b>.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O((n - m + 1) &middot; m log m)</td><td>O(m)</td><td>Har window ka sort</td></tr>
+<tr><td>B: array compare</td><td>O(m + 26 &middot; (n - m)) = O(n)</td><td>O(26)</td><td>Shuru mein m, phir har step par 26 ka compare</td></tr>
+<tr><td>C: diff + nonZero</td><td>O(m + n)</td><td>O(26)</td><td>Shuru mein m + 26, phir har step par ~8 chhote operations</td></tr>
+</table>
+<div class="box ok"><b class="t">B aur C mein asli fark</b>Dono "O(n)" hain kyunki 26 ek constant hai. Par C har step par <b>constant kaam</b> karta hai, aur alphabet bada ho (jaise Unicode, 65,536 letters) to B ka har step bahut mehnga ho jata hai (O(&sigma;)), jabki C ka step wahi O(1) rehta hai. Interview mein B bata ke C tak jaana achha impression deta hai.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><code>s1</code> ki length <code>s2</code> se zyada ho &rarr; seedha <b>false</b>.</li><li>Dono ki length barabar ho &rarr; sirf ek window, wo shuru mein hi check ho jati hai (isiliye loop se pehle bhi check hai).</li><li>Loop ke andar sirf <code>right</code> par check karne se <b>pehli window</b> miss ho jati hai. Isliye pehli window ka check alag se kiya.</li><li>Window ko slide karte waqt "out" ka index <code>right - m</code> hai (sabse purana letter), <code>right - m + 1</code> nahi. Off-by-one yahin hota hai.</li><li>Variation: "Find All Anagrams in a String" bilkul yahi code hai, bas <code>true</code> return karne ki jagah window ka start index list mein daalte jao.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.Arrays;
+
+public class PermutationInString {
+
+    // Version A: Brute force. Har window ko sort karke s1 (sorted) se milao.
+    static boolean bruteForce(String s1, String s2) {
+        int m = s1.length();
+        char[] target = s1.toCharArray();
+        Arrays.sort(target);
+        for (int start = 0; start + m &lt;= s2.length(); start++) {
+            char[] part = s2.substring(start, start + m).toCharArray();
+            Arrays.sort(part);
+            if (Arrays.equals(target, part)) return true;
+        }
+        return false;
+    }
+
+    // Version B: Fixed window + 26-size frequency arrays, har step par poora array compare.
+    static boolean withCompare(String s1, String s2) {
+        int m = s1.length(), n = s2.length();
+        if (m &gt; n) return false;
+        int[] need = new int[26];
+        int[] have = new int[26];
+        for (int i = 0; i &lt; m; i++) {
+            need[s1.charAt(i) - &#x27;a&#x27;]++;
+            have[s2.charAt(i) - &#x27;a&#x27;]++;
+        }
+        if (Arrays.equals(need, have)) return true;
+        for (int right = m; right &lt; n; right++) {
+            have[s2.charAt(right) - &#x27;a&#x27;]++;          // naya char andar
+            have[s2.charAt(right - m) - &#x27;a&#x27;]--;      // sabse purana char bahar
+            if (Arrays.equals(need, have)) return true;
+        }
+        return false;
+    }
+
+    // Version C: diff[] + nonZero counter. Compare ki jagah sirf do chhote update, har step O(1).
+    static boolean checkInclusion(String s1, String s2) {
+        int m = s1.length(), n = s2.length();
+        if (m &gt; n) return false;
+
+        int[] diff = new int[26];                    // diff[c] = s1 mein c kitne - window mein c kitne
+        for (int i = 0; i &lt; m; i++) {
+            diff[s1.charAt(i) - &#x27;a&#x27;]++;
+            diff[s2.charAt(i) - &#x27;a&#x27;]--;
+        }
+
+        int nonZero = 0;                             // kitne letters abhi balanced nahi hain
+        for (int d : diff) if (d != 0) nonZero++;
+        if (nonZero == 0) return true;
+
+        for (int right = m; right &lt; n; right++) {
+            int in = s2.charAt(right) - &#x27;a&#x27;;
+            int out = s2.charAt(right - m) - &#x27;a&#x27;;
+
+            if (diff[in] == 0) nonZero++;            // balanced tha, ab bigdega
+            diff[in]--;
+            if (diff[in] == 0) nonZero--;            // bigda hua tha, ab balanced
+
+            if (diff[out] == 0) nonZero++;
+            diff[out]++;
+            if (diff[out] == 0) nonZero--;
+
+            if (nonZero == 0) return true;
+        }
+        return false;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p4">4. Minimum Window Substring</h2>
+<table><tr><th>Type</th><th>Window</th><th>Valid kab</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>Variable (shortest)</td><td>badalti hai</td><td>T ke saare chars (counts ke saath) cover</td><td>need[128] + missing</td><td>O(n + m)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do strings <code>s</code> aur <code>t</code>. <code>s</code> ki wo <b>sabse chhoti substring</b> do jisme <code>t</code> ke <b>saare characters</b> (duplicates ki counts ke saath) maujood hon. Na mile to khaali string <code>""</code>.</p>
+<table><tr><th>s</th><th>t</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"ADOBECODEBANC"</td><td>"ABC"</td><td>"BANC"</td><td>A, B, C teeno wali sabse chhoti window</td></tr>
+<tr><td>"a"</td><td>"a"</td><td>"a"</td><td>Poori string hi window</td></tr>
+<tr><td>"a"</td><td>"aa"</td><td>""</td><td>t ko do "a" chahiye, s mein ek hi hai</td></tr>
+</table>
+<h3>Step 1: Brute force</h3>
+<p>Har (start, end) window lo aur check karo ki usme t ke saare chars hain ya nahi. Sabse chhoti valid window yaad rakho.</p>
+<pre><code>// Version A: Brute force. Har (start, end) ke liye check karo ki t ke saare chars mil rahe hain ya nahi.
+static String bruteForce(String s, String t) {
+    String best = &quot;&quot;;
+    for (int start = 0; start &lt; s.length(); start++) {
+        for (int end = start; end &lt; s.length(); end++) {
+            if (covers(s, start, end, t) &amp;&amp; (best.isEmpty() || end - start + 1 &lt; best.length())) {
+                best = s.substring(start, end + 1);
+            }
+        }
+    }
+    return best;
+}
+
+private static boolean covers(String s, int start, int end, String t) {
+    int[] count = new int[128];
+    for (int i = start; i &lt;= end; i++) count[s.charAt(i)]++;
+    for (int i = 0; i &lt; t.length(); i++) {
+        if (--count[t.charAt(i)] &lt; 0) return false;
+    }
+    return true;
+}</code></pre>
+<div class="box "><b class="t">Brute force ki complexity</b>Pairs: n(n+1)/2. Har pair par <code>covers</code> window ko ginta hai (O(n)) aur t ko check karta hai (O(m)). Total <b>O(n&sup2; &times; (n + m)) = O(n&sup3;)</b>. n = 1000 ho to bhi ~10<sup>9</sup> ke kareeb. n = 10<sup>5</sup> ke liye impossible.</div>
+<h3>Step 2: Intuition (accordion / rubber band)</h3>
+<p>Window ko accordion ki tarah socho. Do phases baar-baar chalte hain:</p>
+<ol><li><b>Phase 1, Expand:</b> R aage badhao jab tak window mein <code>t</code> ke saare chars cover na ho jayein.</li><li><b>Phase 2, Shrink:</b> window valid hai, to L aage badhake use <b>jitna ho sake chhota</b> karo. Har step par check karo ki ye abhi tak ki sabse chhoti hai ya nahi. Jaise hi window invalid ho (koi zaroori char nikal gaya), shrink band, wapas Phase 1.</li></ol>
+<div class="box "><b class="t">Analogy</b>Camera zoom karte ho: pehle itna zoom out karo ki teeno cheezein frame mein aa jayein (expand). Phir tab tak zoom in karo jab tak koi cheez frame se bahar na nikalne lage (shrink). Wahi tight frame sabse chhoti window hai.</div>
+<h3>Step 3: Tracking ka smart tareeka (need + missing)</h3>
+<p>Do cheezein rakhte hain:</p>
+<ul><li><code>need[c]</code>: character c ki <b>abhi bhi kitni zarurat hai</b>. Shuru mein t ki counts. Window mein c aaya to need[c] ghatao. <b>Negative</b> ho gaya to matlab zarurat se <b>extra</b> c hai.</li><li><code>missing</code>: <b>kul kitne chars (duplicates sahit) abhi bhi chahiye</b>. Shuru mein <code>t.length()</code>. Jab ye <b>0</b> ho jaye, window valid hai.</li></ul>
+<pre><code>// Version B: Sliding window. need[c] &gt; 0 matlab c abhi bhi chahiye, negative matlab zarurat se extra.
+static String minWindow(String s, String t) {
+    if (t.length() &gt; s.length()) return &quot;&quot;;
+
+    int[] need = new int[128];
+    for (char c : t.toCharArray()) need[c]++;
+
+    int missing = t.length();                    // kitne chars (duplicates sahit) abhi bhi kam hain
+    int left = 0, bestStart = 0, bestLen = Integer.MAX_VALUE;
+
+    for (int right = 0; right &lt; s.length(); right++) {
+        char c = s.charAt(right);
+        if (need[c] &gt; 0) missing--;              // ye char kaam ka tha
+        need[c]--;                               // window mein aaya
+
+        while (missing == 0) {                   // window valid hai, ab jitna ho sake chhoti karo
+            int length = right - left + 1;
+            if (length &lt; bestLen) {
+                bestLen = length;
+                bestStart = left;
+            }
+            char out = s.charAt(left);
+            need[out]++;
+            if (need[out] &gt; 0) missing++;        // zaroori char nikal gaya, window invalid
+            left++;
+        }
+    }
+    return bestLen == Integer.MAX_VALUE ? &quot;&quot; : s.substring(bestStart, bestStart + bestLen);
+}</code></pre>
+<div class="box "><b class="t">Do jagah ke check, yehi poora trick hai</b><p><b>Expand par:</b> <code>if (need[c] &gt; 0) missing--;</code> pehle, phir <code>need[c]--</code>. Pehle check isliye ki sirf <b>kaam ke</b> chars (jinki zarurat baaki thi) missing ko kam karein. Extra duplicates need ko negative bana dete hain par missing ko nahi chhote.</p><p><b>Shrink par:</b> <code>need[out]++</code>, phir <code>if (need[out] &gt; 0) missing++;</code>. Agar need positive ho gaya, matlab wo char zaroori tha aur ab window mein kam pad gaya, to missing wapas badhao. Agar need abhi bhi &le; 0 hai, to wo extra tha, koi dikkat nahi.</p></div>
+<h3>Dry run: s = "ADOBECODEBANC", t = "ABC"</h3>
+<p>Jab-jab nayi sabse chhoti window mili, tab ka snapshot:</p>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 654 172" width="100%" style="max-width:654px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Valid window mili: &quot;ADOBEC&quot; (length 6), ab tak ki sabse chhoti</text><rect x="28" y="36" width="276" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">D</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">O</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">E</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">C</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">O</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">D</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><rect x="399" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="419" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">E</text><text x="419" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">8</text><rect x="445" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="465" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="465" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">9</text><rect x="491" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="511" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="511" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><rect x="537" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="557" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">N</text><text x="557" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">11</text><rect x="583" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="603" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">C</text><text x="603" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">12</text><text x="51" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="51" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="281" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="281" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">L=0, R=5. Is window mein A, B, C teeno hain.</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 654 172" width="100%" style="max-width:654px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Valid window mili: &quot;EBANC&quot; (length 5), ab tak ki sabse chhoti</text><rect x="396" y="36" width="230" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">D</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">O</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">E</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">C</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">O</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">D</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><rect x="399" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="419" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">E</text><text x="419" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">8</text><rect x="445" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="465" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="465" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">9</text><rect x="491" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="511" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="511" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><rect x="537" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="557" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">N</text><text x="557" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">11</text><rect x="583" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="603" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">C</text><text x="603" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">12</text><text x="419" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="419" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="603" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="603" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">L=8, R=12. Is window mein A, B, C teeno hain.</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 654 172" width="100%" style="max-width:654px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Valid window mili: &quot;BANC&quot; (length 4), ab tak ki sabse chhoti</text><rect x="442" y="36" width="184" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">A</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">D</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">O</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">B</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">E</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">C</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">O</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">D</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><rect x="399" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="419" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">E</text><text x="419" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">8</text><rect x="445" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="465" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">B</text><text x="465" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">9</text><rect x="491" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="511" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">A</text><text x="511" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><rect x="537" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="557" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">N</text><text x="557" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">11</text><rect x="583" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="603" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">C</text><text x="603" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">12</text><text x="465" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="465" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="603" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="603" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">L=9, R=12. Is window mein A, B, C teeno hain.</text></svg></div></figure>
+<table><tr><th>R</th><th>char</th><th>missing (add ke baad)</th><th>shrink mein kya hua</th><th>window (end par)</th><th>best abhi tak</th></tr>
+<tr><td>0</td><td>A</td><td>2</td><td>-</td><td>A</td><td>-</td></tr>
+<tr><td>1</td><td>D</td><td>2</td><td>-</td><td>AD</td><td>-</td></tr>
+<tr><td>2</td><td>O</td><td>2</td><td>-</td><td>ADO</td><td>-</td></tr>
+<tr><td>3</td><td>B</td><td>1</td><td>-</td><td>ADOB</td><td>-</td></tr>
+<tr><td>4</td><td>E</td><td>1</td><td>-</td><td>ADOBE</td><td>-</td></tr>
+<tr><td>5</td><td>C</td><td>0</td><td>best = &quot;ADOBEC&quot;; left se &quot;A&quot; hata</td><td>DOBEC</td><td>ADOBEC</td></tr>
+<tr><td>6</td><td>O</td><td>1</td><td>-</td><td>DOBECO</td><td>ADOBEC</td></tr>
+<tr><td>7</td><td>D</td><td>1</td><td>-</td><td>DOBECOD</td><td>ADOBEC</td></tr>
+<tr><td>8</td><td>E</td><td>1</td><td>-</td><td>DOBECODE</td><td>ADOBEC</td></tr>
+<tr><td>9</td><td>B</td><td>1</td><td>-</td><td>DOBECODEB</td><td>ADOBEC</td></tr>
+<tr><td>10</td><td>A</td><td>0</td><td>left se &quot;D&quot; hata; left se &quot;O&quot; hata; left se &quot;B&quot; hata; left se &quot;E&quot; hata; left se &quot;C&quot; hata</td><td>ODEBA</td><td>ADOBEC</td></tr>
+<tr><td>11</td><td>N</td><td>1</td><td>-</td><td>ODEBAN</td><td>ADOBEC</td></tr>
+<tr><td>12</td><td>C</td><td>0</td><td>left se &quot;O&quot; hata; left se &quot;D&quot; hata; best = &quot;EBANC&quot;; left se &quot;E&quot; hata; best = &quot;BANC&quot;; left se &quot;B&quot; hata</td><td>ANC</td><td>BANC</td></tr>
+</table>
+<p>Answer <b>"BANC"</b>. Table ki teen important rows:</p>
+<ul><li><b>R=5 ("C")</b>: pehli baar missing 0. Window "ADOBEC" (length 6) valid hai, to <code>best</code> bani. L ne "A" hataya to missing 1 ho gayi (A zaroori tha), shrink ruk gaya.</li><li><b>R=10 ("A")</b>: "A" wapas aaya, missing 0, par window length 10 hai jo best (6) se badi hai, to best nahi badli. L ne D, O, B, E, C hataye. Yahan "B" hatane se window valid hi rahi kyunki window mein <b>do "B"</b> the, par "C" hatate hi missing 1 ho gayi.</li><li><b>R=12 ("C")</b>: window "ODEBANC". L ne O, D hataye to "EBANC" (length 5) best bani, phir "E" hataya to "BANC" (length 4) best bani. Ab "B" hatate hi window invalid, shrink band.</li></ul>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n&sup3;)</td><td>O(128)</td><td>n&sup2;/2 windows &times; O(n + m) check</td></tr>
+<tr><td>B: sliding window</td><td>O(n + m)</td><td>O(128) = O(1)</td><td>need banane mein m, phir R n baar + L &le; n baar, har step O(1)</td></tr>
+</table>
+<div class="box ok"><b class="t">Is sample ko ginke dekho (n = 13)</b>R poore loop mein <b>13</b> baar aage gaya. L ne kul <b>10</b> kadam liye (13 se kam). Total pointer moves = 13 + 10 = 23, jo 2 &times; 13 = 26 se kam hai. Isliye <b>O(n)</b>, chahe andar while-loop ho.</div>
+<p>Aakhir mein <code>substring</code> banane mein answer ki length ke barabar time lagta hai, jo n se zyada nahi, to total O(n + m) hi rehta hai. Space: <code>need</code> array fixed 128 size ka, to O(1).</p>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><code>t</code> ki length <code>s</code> se zyada &rarr; seedha <code>""</code>.</li><li><b>t mein duplicates</b> ("aa"): isi liye set nahi, <b>counts</b> chahiye. Set use karoge to "a" ek hi baar maangega.</li><li>Case-sensitive: "a" aur "A" alag characters hain.</li><li>Shortest wale template ka rule: <b>pehle answer update, phir L hatao</b>. Ulta karoge to sahi window miss ho jayegi.</li><li>Answer window <b>string ke end</b> par ho sakti hai. Loop ke baad alag check ki zarurat nahi, kyunki R ke last step par hi shrink loop chal jata hai.</li><li>Common galti: <code>missing</code> ki jagah "kitne distinct chars cover hue" gino aur duplicates ko galat handle karo. Humne total chars (<code>t.length()</code>) se kaam liya, jisse duplicates apne aap sambhal gaye.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class MinWindow {
+
+    // Version A: Brute force. Har (start, end) ke liye check karo ki t ke saare chars mil rahe hain ya nahi.
+    static String bruteForce(String s, String t) {
+        String best = &quot;&quot;;
+        for (int start = 0; start &lt; s.length(); start++) {
+            for (int end = start; end &lt; s.length(); end++) {
+                if (covers(s, start, end, t) &amp;&amp; (best.isEmpty() || end - start + 1 &lt; best.length())) {
+                    best = s.substring(start, end + 1);
+                }
+            }
+        }
+        return best;
+    }
+
+    private static boolean covers(String s, int start, int end, String t) {
+        int[] count = new int[128];
+        for (int i = start; i &lt;= end; i++) count[s.charAt(i)]++;
+        for (int i = 0; i &lt; t.length(); i++) {
+            if (--count[t.charAt(i)] &lt; 0) return false;
+        }
+        return true;
+    }
+
+    // Version B: Sliding window. need[c] &gt; 0 matlab c abhi bhi chahiye, negative matlab zarurat se extra.
+    static String minWindow(String s, String t) {
+        if (t.length() &gt; s.length()) return &quot;&quot;;
+
+        int[] need = new int[128];
+        for (char c : t.toCharArray()) need[c]++;
+
+        int missing = t.length();                    // kitne chars (duplicates sahit) abhi bhi kam hain
+        int left = 0, bestStart = 0, bestLen = Integer.MAX_VALUE;
+
+        for (int right = 0; right &lt; s.length(); right++) {
+            char c = s.charAt(right);
+            if (need[c] &gt; 0) missing--;              // ye char kaam ka tha
+            need[c]--;                               // window mein aaya
+
+            while (missing == 0) {                   // window valid hai, ab jitna ho sake chhoti karo
+                int length = right - left + 1;
+                if (length &lt; bestLen) {
+                    bestLen = length;
+                    bestStart = left;
+                }
+                char out = s.charAt(left);
+                need[out]++;
+                if (need[out] &gt; 0) missing++;        // zaroori char nikal gaya, window invalid
+                left++;
+            }
+        }
+        return bestLen == Integer.MAX_VALUE ? &quot;&quot; : s.substring(bestStart, bestStart + bestLen);
+    }
+}
+</code></pre>
+</details>
+<h2 id="p5">5. Sliding Window Maximum</h2>
+<table><tr><th>Type</th><th>Window</th><th>Valid kab</th><th>Tracker</th><th>Time</th><th>Space</th></tr>
+<tr><td>Fixed (size k)</td><td>k</td><td>har window ka max chahiye</td><td>Monotonic Deque</td><td>O(n)</td><td>O(k)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek integer array <code>nums</code> aur number <code>k</code> diya hai. Size <code>k</code> ki window array par left se right khiskti hai. <b>Har window ka maximum</b> nikal ke ek array mein do.</p>
+<table><tr><th>nums</th><th>k</th><th>Output</th></tr>
+<tr><td>[1, 3, -1, -3, 5, 3, 6, 7]</td><td>3</td><td>[3, 3, 5, 5, 6, 7]</td></tr>
+<tr><td>[1]</td><td>1</td><td>[1]</td></tr>
+<tr><td>[4, 2]</td><td>2</td><td>[4]</td></tr>
+</table>
+<h3>Step 1: Brute force</h3>
+<pre><code>// Version A: Brute force. Har window ko scan karo.
+static int[] bruteForce(int[] nums, int k) {
+    int[] result = new int[nums.length - k + 1];
+    for (int start = 0; start + k &lt;= nums.length; start++) {
+        int max = nums[start];
+        for (int i = start + 1; i &lt; start + k; i++) max = Math.max(max, nums[i]);
+        result[start] = max;
+    }
+    return result;
+}</code></pre>
+<p>Har window par k elements scan. Windows: n - k + 1. Total <b>O(n &times; k)</b>. n = 10<sup>5</sup>, k = 5 &times; 10<sup>4</sup> ho to ~10<sup>9</sup> operations.</p>
+<h3>Step 2: Max-heap (thoda behtar)</h3>
+<p>Heap mein {value, index} daalo. Top par hamesha sabse bada. Par top agar <b>window se bahar</b> ka ho to use hata do (lazy deletion).</p>
+<pre><code>// Version B: Max-heap. Purane (window se bahar) elements ko tab hatate hain jab wo top par aayein.
+static int[] withHeap(int[] nums, int k) {
+    int[] result = new int[nums.length - k + 1];
+    PriorityQueue&lt;int[]&gt; heap = new PriorityQueue&lt;&gt;((a, b) -&gt; Integer.compare(b[0], a[0]));   // {value, index}
+    for (int i = 0; i &lt; nums.length; i++) {
+        heap.offer(new int[]{nums[i], i});
+        if (i &gt;= k - 1) {
+            while (heap.peek()[1] &lt;= i - k) heap.poll();     // top window se bahar hai, hata do
+            result[i - k + 1] = heap.peek()[0];
+        }
+    }
+    return result;
+}</code></pre>
+<p>Har element ek baar daalte hain aur zyada se zyada ek baar nikalte hain, har operation O(log n). Total <b>O(n log n)</b>, space O(n) (purane elements heap mein rah sakte hain). Brute se achha hai, par hum <b>O(n)</b> tak ja sakte hain.</p>
+<h3>Step 3: Asli sawal: kaun kabhi max nahi banega?</h3>
+<p>Maan lo window mein pehle <code>[1, 3]</code> hai aur ab <code>5</code> aaya. Dhyan se socho: <code>1</code> aur <code>3</code> kabhi max ban sakte hain? <b>Nahi.</b> Kyun?</p>
+<ol><li><code>5</code> unse <b>bada</b> hai.</li><li><code>5</code> unke <b>baad</b> aaya hai, to wo window se unse <b>baad mein</b> nikalega. Yaani jab tak 1 ya 3 window mein hain, tab tak 5 bhi window mein hai.</li></ol>
+<p>Isliye 1 aur 3 ko <b>hamesha ke liye bhool jao</b>. Ye hi poore trick ki jaan hai.</p>
+<div class="box "><b class="t">Analogy: line mein photo</b>Ek line mein log khade hain aur camera <b>peeche se</b> dekhta hai. Naya lamba insaan line mein peeche aata hai to uske aage khade chhote log <b>chhup</b> jaate hain. Jab tak wo lamba insaan frame mein hai, ye chhote log kabhi "sabse lamba" nahi ban sakte. Aur lamba insaan unke baad aaya hai, to frame se nikalega bhi unke baad. Isliye chhote logon ko list se hata do.</div>
+<h3>Step 4: Monotonic Deque (Version C)</h3>
+<p><b>Deque</b> = dono taraf se add/remove ho sakne wali queue. Hum isme <b>indices</b> rakhte hain, aur unki values hamesha <b>bade se chhote (decreasing)</b> order mein. Isse <b>front par hamesha current window ka max</b> hota hai.</p>
+<p>Har naye index <code>i</code> par 3 kaam:</p>
+<ol><li><b>Front se hatao:</b> agar front ka index <code>&le; i - k</code>, wo window se bahar hai.</li><li><b>Back se hatao:</b> jab tak back ki value <code>&le; nums[i]</code>, use hata do (wo kabhi max nahi banega).</li><li><b>i ko back par daalo.</b> Aur agar <code>i &ge; k - 1</code> (pehli window poori ho gayi), to <code>nums[front]</code> answer hai.</li></ol>
+<pre><code>// Version C: Monotonic deque. Indices rakhte hain, unki values hamesha bade se chhote order mein.
+static int[] maxSlidingWindow(int[] nums, int k) {
+    int n = nums.length;
+    int[] result = new int[n - k + 1];
+    Deque&lt;Integer&gt; deque = new ArrayDeque&lt;&gt;();
+
+    for (int i = 0; i &lt; n; i++) {
+        while (!deque.isEmpty() &amp;&amp; deque.peekFirst() &lt;= i - k) {
+            deque.pollFirst();                                // front wala window se bahar ho gaya
+        }
+        while (!deque.isEmpty() &amp;&amp; nums[deque.peekLast()] &lt;= nums[i]) {
+            deque.pollLast();                                 // ye chhote ya barabar kabhi answer nahi banenge
+        }
+        deque.offerLast(i);
+
+        if (i &gt;= k - 1) {
+            result[i - k + 1] = nums[deque.peekFirst()];      // front hamesha window ka max
+        }
+    }
+    return result;
+}</code></pre>
+<div class="box warn"><b class="t">Chhoti baatein jo galti karwati hain</b><ul><li>Deque mein <b>values nahi, indices</b> rakhte hain, taaki pata chale kab window se bahar gaya.</li><li><code>&le;</code> (barabar bhi) hatate hain: barabar value ka purana wala naye wale se pehle nikalega, to rakhne ka fayda nahi.</li><li><code>ArrayDeque</code> use kiya hai, <code>LinkedList</code> nahi: tez hai aur null allow nahi karta.</li></ul></div>
+<h3>Dry run: nums = [1, 3, -1, -3, 5, 3, 6, 7], k = 3</h3>
+<figure><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=0 (value 1) | deque (values) = [1]</text><rect x="28" y="36" width="46" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="51" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="51" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Abhi window poori nahi (i &lt; k-1)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=1 (value 3) | deque (values) = [3]</text><rect x="28" y="36" width="92" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="97" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="97" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Abhi window poori nahi (i &lt; k-1)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=2 (value -1) | deque (values) = [3, -1]</text><rect x="28" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="143" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="143" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 3 (deque front)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=3 (value -3) | deque (values) = [3, -1, -3]</text><rect x="74" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="189" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="189" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 3 (deque front)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=4 (value 5) | deque (values) = [5]</text><rect x="120" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="235" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="235" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 5 (deque front)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=5 (value 3) | deque (values) = [5, 3]</text><rect x="166" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#3d3412" stroke="#6b7a8a"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="281" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="281" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 5 (deque front)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=6 (value 6) | deque (values) = [6]</text><rect x="212" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="327" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="327" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 6 (deque front)</text></svg></div><div style="margin:6px 0"><svg viewBox="0 0 424 172" width="100%" style="max-width:424px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">i=7 (value 7) | deque (values) = [7]</text><rect x="258" y="36" width="138" height="56" rx="9" fill="rgba(79,195,247,0.13)" stroke="#4fc3f7" stroke-width="2.5"/><rect x="31" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="51" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">1</text><text x="51" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="77" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="97" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">3</text><text x="97" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="123" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="143" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-1</text><text x="143" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="169" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="189" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">-3</text><text x="189" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="215" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#3a4654"/><text x="235" y="70" text-anchor="middle" font-size="17" style="fill:#6b7a8a">5</text><text x="235" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="261" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="281" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="281" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="307" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="327" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">6</text><text x="327" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><rect x="353" y="44" width="40" height="40" rx="6" fill="#1b3a22" stroke="#6b7a8a"/><text x="373" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="373" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">7</text><text x="373" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="373" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">i</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Window poori. Output: 7 (deque front)</text></svg></div></figure>
+<p>Rang: <span style="color:#66bb6a">hara</span> = deque ka front (current max), <span style="color:#ffca28">peela</span> = deque mein baaki indices.</p>
+<table><tr><th>i</th><th>nums[i]</th><th>deque ke indices</th><th>deque ki values</th><th>output (window max)</th></tr>
+<tr><td>0</td><td>1</td><td>[0]</td><td>[1]</td><td>-</td></tr>
+<tr><td>1</td><td>3</td><td>[1]</td><td>[3]</td><td>-</td></tr>
+<tr><td>2</td><td>-1</td><td>[1, 2]</td><td>[3, -1]</td><td>3</td></tr>
+<tr><td>3</td><td>-3</td><td>[1, 2, 3]</td><td>[3, -1, -3]</td><td>3</td></tr>
+<tr><td>4</td><td>5</td><td>[4]</td><td>[5]</td><td>5</td></tr>
+<tr><td>5</td><td>3</td><td>[4, 5]</td><td>[5, 3]</td><td>5</td></tr>
+<tr><td>6</td><td>6</td><td>[6]</td><td>[6]</td><td>6</td></tr>
+<tr><td>7</td><td>7</td><td>[7]</td><td>[7]</td><td>7</td></tr>
+</table>
+<p>Output: <b>[3, 3, 5, 5, 6, 7]</b>. Dhyan do i=4 (value 5): pehle <b>front</b> se index 1 (value 3) nikla kyunki wo window se bahar ho gaya. Phir <b>back</b> se -3 aur -1 nikle kyunki wo 5 se chhote hain aur ab kabhi max nahi banenge. Deque mein sirf 5 bacha.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n &middot; k)</td><td>O(1) extra</td><td>(n - k + 1) windows &times; k</td></tr>
+<tr><td>B: Max-heap</td><td>O(n log n)</td><td>O(n)</td><td>n push + &le; n pop, har ek O(log n)</td></tr>
+<tr><td>C: Monotonic Deque</td><td>O(n)</td><td>O(k)</td><td>Har index ek baar andar, &le; ek baar bahar: &le; 2n deque operations</td></tr>
+</table>
+<div class="box ok"><b class="t">Deque ka hisaab (is sample ke liye)</b>n = 8. Pushes (offerLast): <b>8</b> (har index ek baar). Back se pops: <b>6</b>. Front se pops (window se bahar): <b>1</b>. Total pops = 7, jo pushes (8) se zyada nahi ho sakte, kyunki jo kabhi daala hi nahi wo nikala nahi ja sakta. Total deque operations &le; 2 &times; 8 = 16. Isliye <b>O(n)</b>, chahe andar while-loop ho.</div>
+<p><b>Space O(k):</b> deque mein sirf wo indices hote hain jo window <code>(i - k, i]</code> ke andar hain, to k se zyada kabhi nahi. Output array alag hai (size n - k + 1), usse aam taur par extra space nahi ginte.</p>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>k = 1</b>: har window mein ek element, output = nums khud.</li><li><b>k = n</b>: sirf ek window, output = poore array ka max.</li><li><b>Negative numbers</b> aur <b>duplicates</b> bhi sahi chalte hain (test kiya hai).</li><li>Output array ka size <code>n - k + 1</code> hai. Isse zyada ya kam banane par index error.</li><li>Front se hatane ki shart <code>deque.peekFirst() &le; i - k</code> hai. <code>&lt; i - k</code> likha to ek purana index window mein ruka rahega.</li><li>Common galti: deque mein values store karna. Tab pata nahi chalta ki kaun sa element window se nikal gaya.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.PriorityQueue;
+
+public class SlidingMax {
+
+    // Version A: Brute force. Har window ko scan karo.
+    static int[] bruteForce(int[] nums, int k) {
+        int[] result = new int[nums.length - k + 1];
+        for (int start = 0; start + k &lt;= nums.length; start++) {
+            int max = nums[start];
+            for (int i = start + 1; i &lt; start + k; i++) max = Math.max(max, nums[i]);
+            result[start] = max;
+        }
+        return result;
+    }
+
+    // Version B: Max-heap. Purane (window se bahar) elements ko tab hatate hain jab wo top par aayein.
+    static int[] withHeap(int[] nums, int k) {
+        int[] result = new int[nums.length - k + 1];
+        PriorityQueue&lt;int[]&gt; heap = new PriorityQueue&lt;&gt;((a, b) -&gt; Integer.compare(b[0], a[0]));   // {value, index}
+        for (int i = 0; i &lt; nums.length; i++) {
+            heap.offer(new int[]{nums[i], i});
+            if (i &gt;= k - 1) {
+                while (heap.peek()[1] &lt;= i - k) heap.poll();     // top window se bahar hai, hata do
+                result[i - k + 1] = heap.peek()[0];
+            }
+        }
+        return result;
+    }
+
+    // Version C: Monotonic deque. Indices rakhte hain, unki values hamesha bade se chhote order mein.
+    static int[] maxSlidingWindow(int[] nums, int k) {
+        int n = nums.length;
+        int[] result = new int[n - k + 1];
+        Deque&lt;Integer&gt; deque = new ArrayDeque&lt;&gt;();
+
+        for (int i = 0; i &lt; n; i++) {
+            while (!deque.isEmpty() &amp;&amp; deque.peekFirst() &lt;= i - k) {
+                deque.pollFirst();                                // front wala window se bahar ho gaya
+            }
+            while (!deque.isEmpty() &amp;&amp; nums[deque.peekLast()] &lt;= nums[i]) {
+                deque.pollLast();                                 // ye chhote ya barabar kabhi answer nahi banenge
+            }
+            deque.offerLast(i);
+
+            if (i &gt;= k - 1) {
+                result[i - k + 1] = nums[deque.peekFirst()];      // front hamesha window ka max
+            }
+        }
+        return result;
+    }
+}
+</code></pre>
+</details>
+<h2 id="wrap">6. Sabka summary, template aur practice list</h2>
+<h3>Pattern pehchanne ka decision table</h3>
+<table><tr><th>Aap se kya maanga ja raha hai</th><th>Kaunsa template</th><th>Is tutorial ka example</th></tr>
+<tr><td>Longest substring/subarray with a rule</td><td>Variable, longest (while invalid: shrink)</td><td>Problem 1, 2</td></tr>
+<tr><td>Shortest substring/subarray with a rule</td><td>Variable, shortest (while valid: update + shrink)</td><td>Problem 4</td></tr>
+<tr><td>Har size-k window ke baare mein kuch</td><td>Fixed window</td><td>Problem 3, 5</td></tr>
+<tr><td>Window ke andar max/min chahiye</td><td>Fixed/variable + Monotonic Deque</td><td>Problem 5</td></tr>
+</table>
+<h3>Har problem mein "tracker" kya tha</h3>
+<table><tr><th>Problem</th><th>Window ke andar kya yaad rakha</th><th>Update ka cost</th></tr>
+<tr><td>1</td><td>Har char ki last position</td><td>O(1)</td></tr>
+<tr><td>2</td><td>Har letter ki count + maxCount</td><td>O(1)</td></tr>
+<tr><td>3</td><td>Letter ka diff + kitne unbalanced</td><td>O(1)</td></tr>
+<tr><td>4</td><td>Kis char ki kitni zarurat + kul missing</td><td>O(1)</td></tr>
+<tr><td>5</td><td>Decreasing values ke indices (deque)</td><td>Amortized O(1)</td></tr>
+</table>
+<div class="box bad"><b class="t">Sliding window kab nahi chalti</b><ul><li><b>Negative numbers aur sum-target:</b> "sum = k wali subarray ginti karo" jaise sawal mein agar numbers negative ho sakte hain to window valid-invalid-valid ho sakti hai, aur "shrink karo to sum kam hoga" wala bharosa toot jata hai. Wahan <b>prefix sum + HashMap</b> use hota hai.</li><li><b>Subsequence</b> wale sawal (skip karna allowed).</li><li>Jab window ka rule <b>monotonic</b> nahi hai. Matlab window badi karne se kabhi valid ho aur kabhi na ho, bina pattern ke.</li></ul><p>Rule of thumb: window badi karne se rule <b>sirf ek taraf</b> badhna chahiye (jaise duplicates sirf badhte hain, shrink karne par sirf ghatte hain). Tabhi L ko aage badhake shrink karna sahi hai.</p></div>
+<h3>Interview mein kaise bolein</h3>
+<ol><li>"Pehle brute force bolta hoon: har start/end, O(n&sup2;) ya O(n&sup3;). Overlapping kaam repeat ho raha hai."</li><li>"Substring/subarray continuous hai aur window ka ek rule hai, to sliding window."</li><li>"Variable hai ya fixed? Longest hai ya shortest? Isse expand-shrink ka rule decide hota hai."</li><li>"Window ke andar kya yaad rakhna hai (counts, set, deque)?"</li><li>"L aur R sirf aage jaate hain, to amortized O(n). Space alphabet ke barabar, O(1)."</li><li>"Edge cases: khaali input, k ka extreme, character set (ASCII ya Unicode)."</li></ol>
+<h3>Common galtiyan (sab problems ke liye)</h3>
+<ul><li>Window length ke liye <code>right - left + 1</code> (sirf <code>right - left</code> likhna).</li><li>Shortest problem mein shrink se <b>pehle</b> answer update karna.</li><li>Longest problem mein answer ko invalid window par update kar dena (shrink ke <b>baad</b> karo).</li><li>Fixed window mein pehli window ko check karna bhool jana.</li><li><code>if</code> ki jagah <code>while</code> lagana (ya ulta) bina soche. Variable window mein aksar <code>while</code>, Problem 2 ke Version C mein jaan-bujhke <code>if</code>.</li><li>Character set ka andaza galat: <code>int[26]</code> par uppercase ya digits aa gaye.</li></ul>
+<h3>Practice list (isi pattern ke aur sawal)</h3>
+<table><tr><th>Sawal</th><th>Type</th><th>Hint</th></tr>
+<tr><td>Maximum Average Subarray I</td><td>Fixed</td><td>Window ka sum maintain karo</td></tr>
+<tr><td>Find All Anagrams in a String</td><td>Fixed</td><td>Problem 3 ka code, bas index list karo</td></tr>
+<tr><td>Max Consecutive Ones III</td><td>Variable, longest</td><td>Window mein zeros &le; k (Problem 2 jaisa)</td></tr>
+<tr><td>Fruit Into Baskets</td><td>Variable, longest</td><td>Window mein distinct types &le; 2</td></tr>
+<tr><td>Minimum Size Subarray Sum</td><td>Variable, shortest</td><td>Sum &ge; target, numbers positive</td></tr>
+<tr><td>Longest Substring with At Most K Distinct Characters</td><td>Variable, longest</td><td>Problem 1 jaisa, set ki jagah count map</td></tr>
+<tr><td>Substring with Concatenation of All Words</td><td>Fixed (hard)</td><td>Problem 3 ka word-level roop</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Har problem pehle <b>khud brute force likho</b>, phir Step-by-step padho.</li><li>Dry-run table ko <b>kaagaz par haath se</b> ek baar chalao.</li><li>Phir Java code khud <b>bina dekhe</b> likhne ki koshish karo.</li><li>Practice list se ek-ek sawal pehchano: "Ye fixed hai ya variable? Longest ya shortest?"</li></ol></div>
+</div>
+</body>
+</html>

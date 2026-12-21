@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Method Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Factory Method Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Factory Method hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Factory pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: if-else se Factory Method tak (5 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: Notification system</a>
+  <a href="#compare">8. Simple Factory vs Factory Method vs Abstract Factory</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Factory Method hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Factory Method ek <i>creational</i> pattern hai. Isme object banane ka kaam ek <b>method</b> ko diya jata hai, aur ye method parent class mein sirf <b>declare</b> hota hai. Kaun si concrete class banegi, ye <b>subclass</b> decide karti hai.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Pizza chain ka ek head office hai jo order lene ka process fix karta hai: order lo, dough banao, bake karo, box mein pack karo. Par "pizza kaisa banega" har city ka outlet decide karta hai (Mumbai mein Vada-Pav pizza, Delhi mein Paneer Tikka). Process parent ka, product subclass ka.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Client code mein <code>new EmailNotification()</code> likhne se client <b>concrete class se tightly coupled</b> ho jata hai.</li>
+  <li>Naya type aaye (Push) to har jagah <code>if-else</code> / <code>switch</code> mein change karna padta hai. Ye <b>Open/Closed Principle</b> ko todta hai.</li>
+  <li>Hume chahiye: client sirf <b>interface</b> jaane, aur object creation ka decision ek jagah ho.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Parent class ek <code>abstract createX()</code> method rakhti hai (ye factory method hai).</li>
+  <li>Parent ka baaki logic isi method ko call karta hai, aur subclass uska override deta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Pehle se pata nahi ki exact kis class ka object banana hai (runtime/config pe depend).</li>
+      <li>Naye types aate rehte hain (Payment: UPI, Card, Wallet...).</li>
+      <li>Framework/library likh rahe ho jahan user apne type plug kare.</li>
+      <li>Creation ke saath common workflow hai (validate, log, init) jo sab types mein same ho.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Sirf ek hi type hai aur aage badhne ka chance nahi. Seedha <code>new</code> theek hai.</li>
+      <li>Creation trivial hai aur koi variation nahi.</li>
+      <li>Objects ki bahut saari optional fields hain: wahan <b>Builder</b> sahi hai.</li>
+      <li>Related objects ka poora family chahiye: wahan <b>Abstract Factory</b>.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Factory pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Notification example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Clarify: kitne types, aage kitne aayenge, kaun decide karega type?</td><td>Email, SMS, Push abhi. Aage WhatsApp aa sakta hai. Type user ki preference se aayega.</td></tr>
+<tr><td>2. Entities</td><td>Nouns nikalo: kaun "product" hai, kaun "creator".</td><td>Product: <code>Notification</code>. Creator: <code>NotificationSender</code>.</td></tr>
+<tr><td>3. Variation point dhundo</td><td>Kaun si cheez badalti hai? Wahi abstract banegi.</td><td>"Kaun sa Notification banega" badalta hai. "Validate karke bhejna" same rehta hai.</td></tr>
+<tr><td>4. Class design</td><td>Interface, abstract creator, concrete classes, factory method signature.</td><td><code>protected abstract Notification createNotification()</code></td></tr>
+<tr><td>5. Extension &amp; test</td><td>Naya type add karke dekho: kya existing code touch karna pada? Fake creator se test karo.</td><td>WhatsApp add karne ke liye sirf 2 nayi classes. Koi purani class edit nahi.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Phase 3 (variation point) pe zor do. "Kya badalta hai, use alag karo" ye line kisi bhi pattern ka dil hai aur interviewer ko pasand aati hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Notification example</th></tr>
+<tr><td><b>Product</b> (interface)</td><td>Jo cheez banegi uska contract.</td><td><code>Notification</code></td></tr>
+<tr><td><b>ConcreteProduct</b></td><td>Product ka actual implementation.</td><td><code>EmailNotification</code>, <code>SmsNotification</code></td></tr>
+<tr><td><b>Creator</b> (abstract)</td><td>Factory method declare karta hai, aur usi ko use karke common workflow chalata hai.</td><td><code>NotificationSender</code></td></tr>
+<tr><td><b>ConcreteCreator</b></td><td>Factory method override karke sahi ConcreteProduct return karta hai.</td><td><code>EmailSender</code>, <code>SmsSender</code></td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 400" width="100%" role="img" aria-label="Factory Method class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+  </defs>
+
+  <!-- Creator -->
+  <rect x="30" y="20" width="300" height="110" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="180" y="45" text-anchor="middle" font-size="16" font-weight="bold" font-style="italic">NotificationSender  (abstract)</text>
+  <line x1="30" y1="55" x2="330" y2="55" stroke="#4fc3f7"/>
+  <text x="42" y="80" font-size="13">+ notifyUser(to, msg) : void</text>
+  <text x="42" y="104" font-size="13" style="fill:#ffca28"># createNotification() : Notification  {abstract}</text>
+
+  <!-- Product -->
+  <rect x="470" y="20" width="300" height="80" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="620" y="45" text-anchor="middle" font-size="16" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; Notification</text>
+  <line x1="470" y1="55" x2="770" y2="55" stroke="#4fc3f7"/>
+  <text x="482" y="80" font-size="13">+ send(to, message) : void</text>
+
+  <!-- creator -> product dependency -->
+  <line x1="330" y1="70" x2="468" y2="70" stroke="#ffca28" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="400" y="62" text-anchor="middle" font-size="11" style="fill:#ffca28">creates</text>
+
+  <!-- concrete creators -->
+  <rect x="10" y="250" width="150" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="85" y="275" text-anchor="middle" font-size="14" font-weight="bold">EmailSender</text>
+  <text x="85" y="298" text-anchor="middle" font-size="11">createNotification()</text>
+  <rect x="190" y="250" width="150" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="265" y="275" text-anchor="middle" font-size="14" font-weight="bold">SmsSender</text>
+  <text x="265" y="298" text-anchor="middle" font-size="11">createNotification()</text>
+
+  <line x1="85" y1="250" x2="150" y2="132" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tri)"/>
+  <line x1="265" y1="250" x2="200" y2="132" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tri)"/>
+
+  <!-- concrete products -->
+  <rect x="440" y="250" width="160" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="520" y="280" text-anchor="middle" font-size="14" font-weight="bold">EmailNotification</text>
+  <text x="520" y="300" text-anchor="middle" font-size="11">send()</text>
+  <rect x="620" y="250" width="160" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="700" y="280" text-anchor="middle" font-size="14" font-weight="bold">SmsNotification</text>
+  <text x="700" y="300" text-anchor="middle" font-size="11">send()</text>
+
+  <line x1="520" y1="250" x2="590" y2="102" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="700" y1="250" x2="660" y2="102" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- Parallel hierarchy hints -->
+  <line x1="160" y1="285" x2="438" y2="285" stroke="#ffca28" stroke-dasharray="3 4"/>
+  <text x="300" y="352" text-anchor="middle" font-size="12" style="fill:#ffca28">EmailSender -&gt; EmailNotification banata hai, SmsSender -&gt; SmsNotification (parallel hierarchy)</text>
+  <text x="300" y="376" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Solid arrow = extends, dashed arrow (hollow head) = implements, yellow dashed = creates</text>
+</svg>
+<figcaption>Fig 1: Factory Method ka class diagram. Creator aur Product ki do parallel hierarchies hoti hain.</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Do hierarchy: <b>Creator</b> wali (upar-left) aur <b>Product</b> wali (upar-right). Dono ke beech ek dashed arrow "creates". Concrete creator ka count = concrete product ka count (usually).
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: if-else se Factory Method tak (5 steps)</h2>
+
+<p>Isko ek kahani ki tarah padho. Har step pichhle step ki problem fix karta hai. Interview mein bhi yahi flow bolo.</p>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Evolution steps">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="140" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="75" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="75" y="78" text-anchor="middle" font-size="12">if-else in client</text>
+  <rect x="165" y="30" width="140" height="70" rx="8" fill="#3d3412" stroke="#ffca28"/>
+  <text x="235" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="235" y="78" text-anchor="middle" font-size="12">Simple Factory</text>
+  <rect x="325" y="30" width="140" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="395" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="395" y="78" text-anchor="middle" font-size="12">Factory Method</text>
+  <rect x="485" y="30" width="140" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="555" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="555" y="78" text-anchor="middle" font-size="12">Registry + Supplier</text>
+  <rect x="645" y="30" width="145" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="717" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 5</text><text x="717" y="78" text-anchor="middle" font-size="12">Abstract Factory</text>
+  <line x1="145" y1="65" x2="163" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="305" y1="65" x2="323" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="465" y1="65" x2="483" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="625" y1="65" x2="643" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 2: Evolution ke 5 steps</figcaption>
+</figure>
+
+<!-- Step 1 -->
+<h3>Step 1: Bad code (client mein if-else)</h3>
+<pre><code>static class BadNotificationService {
+    void notifyUser(String type, String to, String msg) {
+        if (type.equals("EMAIL")) {
+            System.out.println("[EMAIL] to=" + to + " msg=" + msg);
+        } else if (type.equals("SMS")) {
+            System.out.println("[SMS] to=" + to + " msg=" + msg);
+        } else {
+            throw new IllegalArgumentException("Unknown type: " + type);
+        }
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li>Naya type = is class ko edit karna (OCP violation).</li>
+    <li>Type ek raw <code>String</code> hai, typo compile time pe nahi pakda jata.</li>
+    <li>Creation, sending logic aur routing sab ek hi jagah mix.</li>
+    <li>Har type ka alag test karna mushkil.</li>
+  </ul>
+</div>
+
+<!-- common product -->
+<h3>Pehle common Product aur Concrete Products banao</h3>
+<p>Ye teeno aage ke har step mein reuse honge.</p>
+<pre><code>interface Notification {
+    void send(String to, String message);
+}
+
+class EmailNotification implements Notification {
+    public void send(String to, String message) {
+        System.out.println("[EMAIL] to=" + to + " msg=" + message);
+    }
+}
+
+class SmsNotification implements Notification {
+    public void send(String to, String message) {
+        System.out.println("[SMS] to=" + to + " msg=" + message);
+    }
+}
+
+class PushNotification implements Notification {
+    public void send(String to, String message) {
+        System.out.println("[PUSH] to=" + to + " msg=" + message);
+    }
+}
+
+enum Channel { EMAIL, SMS, PUSH }</code></pre>
+
+<!-- Step 2 -->
+<h3>Step 2: Simple Factory (creation ko ek jagah nikaal do)</h3>
+<pre><code>class SimpleNotificationFactory {
+    static Notification create(Channel channel) {
+        switch (channel) {
+            case EMAIL: return new EmailNotification();
+            case SMS:   return new SmsNotification();
+            case PUSH:  return new PushNotification();
+            default: throw new IllegalArgumentException("Unsupported: " + channel);
+        }
+    }
+}
+
+// client
+// SimpleNotificationFactory.create(Channel.PUSH).send("u1", "hello");</code></pre>
+<p><span class="pill p-ok">Plus</span>Client ab concrete class nahi jaanta. Enum se typo ka risk gaya. Seedha aur samajhne mein aasan.<br>
+<span class="pill p-bad">Minus</span>Naya type aaya to ye factory edit karni padegi (switch badhega). Ye <b>pattern nahi</b>, ek idiom hai: GoF ke 23 patterns mein Simple Factory shamil nahi hai.</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Factory Method (asli pattern)</h3>
+<p>Ab sirf "kaun sa object" nahi, poora <b>workflow</b> parent mein hai (validate, phir create, phir send). Sirf create wala step subclass pe chhoda gaya.</p>
+<pre><code>abstract class NotificationSender {
+
+    protected abstract Notification createNotification();   // factory method
+
+    public final void notifyUser(String to, String message) {
+        if (to == null || to.isBlank()) {
+            throw new IllegalArgumentException("Recipient required");
+        }
+        Notification notification = createNotification();
+        notification.send(to, message);
+    }
+}
+
+class EmailSender extends NotificationSender {
+    protected Notification createNotification() { return new EmailNotification(); }
+}
+
+class SmsSender extends NotificationSender {
+    protected Notification createNotification() { return new SmsNotification(); }
+}
+
+// client
+// NotificationSender sender = new EmailSender();
+// sender.notifyUser("a@b.com", "factory method");</code></pre>
+
+<div class="box">
+  <b class="t">Yahan kya hua</b>
+  <ul>
+    <li><code>notifyUser</code> ek <b>Template Method</b> hai. Factory Method aksar Template Method ke andar hi use hota hai.</li>
+    <li><code>final</code> lagaya taaki subclass workflow na badal sake, sirf creation badle.</li>
+    <li>Naya WhatsApp type: <code>WhatsAppNotification</code> + <code>WhatsAppSender</code>. Purani koi class edit nahi hui (OCP satisfy).</li>
+  </ul>
+</div>
+
+<!-- Step 4 -->
+<h3>Step 4: Registry + Supplier (Java ka practical shortcut)</h3>
+<p>Agar har type ke liye alag Creator subclass banana overkill lage (sirf ek-line <code>new</code> ke liye), to enum ko map karke <code>Supplier</code> store kar lo.</p>
+<pre><code>import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+class NotificationRegistry {
+    private static final Map&lt;Channel, Supplier&lt;Notification&gt;&gt; REGISTRY =
+            new EnumMap&lt;&gt;(Channel.class);
+
+    static {
+        REGISTRY.put(Channel.EMAIL, EmailNotification::new);
+        REGISTRY.put(Channel.SMS,   SmsNotification::new);
+        REGISTRY.put(Channel.PUSH,  PushNotification::new);
+    }
+
+    static Notification create(Channel channel) {
+        Supplier&lt;Notification&gt; supplier = REGISTRY.get(channel);
+        if (supplier == null) {
+            throw new IllegalArgumentException("Unsupported: " + channel);
+        }
+        return supplier.get();
+    }
+}</code></pre>
+<p><span class="pill p-ok">Plus</span>Switch/if-else khatam. Naya type = ek <code>put</code> line. Kam classes.<br>
+<span class="pill p-bad">Minus</span>Ye bhi technically Simple Factory ka improved version hai. Agar creation ke saath alag-alag workflow/hooks chahiye to Step 3 hi sahi hai.</p>
+
+<!-- Step 5 -->
+<h3>Step 5: Abstract Factory (jab products ka poora family chahiye)</h3>
+<p>Factory Method ek product banata hai. Agar <b>related products ka set</b> chahiye jo saath mein consistent rahein (Dark theme ke Button + Checkbox), to Abstract Factory.</p>
+<pre><code>interface Button   { String render(); }
+interface Checkbox { String render(); }
+
+interface ThemeFactory {
+    Button createButton();
+    Checkbox createCheckbox();
+}
+
+class DarkButton   implements Button   { public String render() { return "DarkButton"; } }
+class DarkCheckbox implements Checkbox { public String render() { return "DarkCheckbox"; } }
+class LightButton   implements Button   { public String render() { return "LightButton"; } }
+class LightCheckbox implements Checkbox { public String render() { return "LightCheckbox"; } }
+
+class DarkThemeFactory implements ThemeFactory {
+    public Button createButton()     { return new DarkButton(); }
+    public Checkbox createCheckbox() { return new DarkCheckbox(); }
+}
+
+class LightThemeFactory implements ThemeFactory {
+    public Button createButton()     { return new LightButton(); }
+    public Checkbox createCheckbox() { return new LightCheckbox(); }
+}
+
+// ThemeFactory theme = new DarkThemeFactory();
+// theme.createButton().render() + " + " + theme.createCheckbox().render();
+// -> DarkButton + DarkCheckbox   (kabhi DarkButton + LightCheckbox nahi milega)</code></pre>
+<p>Ek Abstract Factory ke andar har <code>createX()</code> method khud ek factory method hota hai. Isliye log kehte hain Abstract Factory "factory methods ka collection" hai.</p>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo client ne <code>new SmsSender().notifyUser("9999", "hi")</code> call kiya.</p>
+
+<figure>
+<svg viewBox="0 0 800 340" width="100%" role="img" aria-label="Factory Method sequence">
+  <defs><marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  <marker id="sq2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker></defs>
+
+  <rect x="20" y="10" width="110" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="75" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="220" y="10" width="150" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="295" y="32" text-anchor="middle" font-size="13">SmsSender</text>
+  <rect x="470" y="10" width="150" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="545" y="32" text-anchor="middle" font-size="13">SmsNotification</text>
+  <line x1="75" y1="44" x2="75" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="295" y1="44" x2="295" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="545" y1="44" x2="545" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="75" y1="80" x2="293" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="85" y="72" font-size="12">1. notifyUser("9999","hi")</text>
+
+  <path d="M295,110 C355,110 355,140 297,140" fill="none" stroke="#9aa5b1" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="365" y="130" font-size="12" style="fill:#9aa5b1">2. validate(to)  (parent ka code)</text>
+
+  <path d="M295,170 C355,170 355,200 297,200" fill="none" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="365" y="190" font-size="12" style="fill:#ffca28">3. createNotification()  (subclass ka override)</text>
+
+  <line x1="295" y1="230" x2="543" y2="230" stroke="#66bb6a" stroke-width="2" marker-end="url(#sq2)"/>
+  <text x="305" y="222" font-size="12" style="fill:#66bb6a">4. new SmsNotification()</text>
+
+  <line x1="295" y1="285" x2="543" y2="285" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="305" y="277" font-size="12">5. send("9999","hi")</text>
+  <text x="560" y="305" font-size="12" style="fill:#9aa5b1">[SMS] to=9999 msg=hi</text>
+</svg>
+<figcaption>Fig 3: Parent ka workflow chalta hai, beech mein subclass ka factory method hook ki tarah call hota hai</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun chal raha hai</th><th>Konsa code</th></tr>
+<tr><td>1</td><td>Client</td><td><code>notifyUser</code> call (parent ka method, SmsSender pe)</td></tr>
+<tr><td>2</td><td>NotificationSender</td><td>Recipient validation</td></tr>
+<tr><td>3</td><td>SmsSender</td><td>Polymorphism se <code>createNotification()</code> ka override chalta hai</td></tr>
+<tr><td>4</td><td>SmsSender</td><td><code>new SmsNotification()</code></td></tr>
+<tr><td>5</td><td>SmsNotification</td><td><code>send(...)</code> console pe print</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Notification system</h2>
+
+<p><b>Requirement:</b> User ki preference ke hisaab se Email / SMS / Push se message bhejna. Validation sab ke liye same ho. Naya channel aaye to purana code na chhedna pade.</p>
+
+<p><b>Design decision:</b> Workflow (validate) same hai aur creation badalta hai, to Step 3 (Factory Method). User ki preference ko sender se map karne ke liye chhota sa registry (Step 4 jaisa) bhi use ho sakta hai, jisme <code>Channel -&gt; NotificationSender</code> map ho.</p>
+
+<pre><code>import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+public class NotificationApp {
+
+    // ---------- Product ----------
+    interface Notification { void send(String to, String message); }
+
+    static class EmailNotification implements Notification {
+        public void send(String to, String message) { System.out.println("[EMAIL] to=" + to + " msg=" + message); }
+    }
+    static class SmsNotification implements Notification {
+        public void send(String to, String message) { System.out.println("[SMS] to=" + to + " msg=" + message); }
+    }
+    static class PushNotification implements Notification {
+        public void send(String to, String message) { System.out.println("[PUSH] to=" + to + " msg=" + message); }
+    }
+
+    enum Channel { EMAIL, SMS, PUSH }
+
+    // ---------- Creator ----------
+    static abstract class NotificationSender {
+        protected abstract Notification createNotification();
+
+        public final void notifyUser(String to, String message) {
+            if (to == null || to.isBlank()) {
+                throw new IllegalArgumentException("Recipient required");
+            }
+            createNotification().send(to, message);
+        }
+    }
+
+    static class EmailSender extends NotificationSender {
+        protected Notification createNotification() { return new EmailNotification(); }
+    }
+    static class SmsSender extends NotificationSender {
+        protected Notification createNotification() { return new SmsNotification(); }
+    }
+    static class PushSender extends NotificationSender {
+        protected Notification createNotification() { return new PushNotification(); }
+    }
+
+    // ---------- Channel -> Sender lookup ----------
+    static class SenderProvider {
+        private static final Map&lt;Channel, Supplier&lt;NotificationSender&gt;&gt; SENDERS =
+                new EnumMap&lt;&gt;(Channel.class);
+        static {
+            SENDERS.put(Channel.EMAIL, EmailSender::new);
+            SENDERS.put(Channel.SMS,   SmsSender::new);
+            SENDERS.put(Channel.PUSH,  PushSender::new);
+        }
+        static NotificationSender forChannel(Channel channel) {
+            Supplier&lt;NotificationSender&gt; supplier = SENDERS.get(channel);
+            if (supplier == null) throw new IllegalArgumentException("Unsupported: " + channel);
+            return supplier.get();
+        }
+    }
+
+    public static void main(String[] args) {
+        SenderProvider.forChannel(Channel.EMAIL).notifyUser("a@b.com", "Order shipped");
+        SenderProvider.forChannel(Channel.SMS).notifyUser("9999999999", "OTP 4821");
+
+        try {
+            SenderProvider.forChannel(Channel.PUSH).notifyUser(" ", "hello");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Rejected: " + e.getMessage());
+        }
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>[EMAIL] to=a@b.com msg=Order shipped
+[SMS] to=9999999999 msg=OTP 4821
+Rejected: Recipient required</code></pre>
+</div>
+
+<h3>WhatsApp add karna ho to</h3>
+<pre><code>static class WhatsAppNotification implements Notification {
+    public void send(String to, String message) { System.out.println("[WHATSAPP] to=" + to + " msg=" + message); }
+}
+static class WhatsAppSender extends NotificationSender {
+    protected Notification createNotification() { return new WhatsAppNotification(); }
+}
+// + enum mein WHATSAPP aur registry mein ek put line. Baaki sab same.</code></pre>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Fake creator banao, real email/SMS bheje bina workflow test karo
+class FakeSender extends NotificationSender {
+    final java.util.List&lt;String&gt; sent = new java.util.ArrayList&lt;&gt;();
+
+    protected Notification createNotification() {
+        return (to, msg) -&gt; sent.add(to + ":" + msg);   // Notification ek functional interface hai
+    }
+}
+// FakeSender f = new FakeSender();
+// f.notifyUser("u1", "hi");   // f.sent == ["u1:hi"]</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Simple Factory vs Factory Method vs Abstract Factory</h2>
+
+<table>
+<tr><th></th><th>Simple Factory</th><th>Factory Method</th><th>Abstract Factory</th></tr>
+<tr><td>Kya hai</td><td>Ek class/static method jo type dekh ke object deta hai</td><td>Parent mein abstract create method, subclass override karta hai</td><td>Related objects ka family banane wala interface</td></tr>
+<tr><td>Kaun decide karta hai</td><td>Factory ka switch/map</td><td>Subclass (inheritance)</td><td>Concrete factory object (composition)</td></tr>
+<tr><td>Kitne product types</td><td>Ek</td><td>Ek</td><td>Do ya zyada, related</td></tr>
+<tr><td>OCP</td><td>Nahi (factory edit hoti hai), registry se behtar</td><td>Haan</td><td>Naya family: haan. Family mein naya product type: nahi (sab factories edit)</td></tr>
+<tr><td>GoF pattern?</td><td>Nahi, idiom</td><td>Haan</td><td>Haan</td></tr>
+<tr><td>Example</td><td><code>Channel -&gt; Notification</code></td><td><code>EmailSender.createNotification()</code></td><td><code>DarkThemeFactory</code></td></tr>
+<tr><td>Kab</td><td>Chhota, stable set of types</td><td>Common workflow + varying creation</td><td>Consistent product family</td></tr>
+</table>
+
+<h3>Builder se fark (aksar confuse karta hai)</h3>
+<ul>
+  <li><b>Factory:</b> "Kaun sa type banana hai" ka sawal. Ek call mein object ready.</li>
+  <li><b>Builder:</b> "Ek complex object step-by-step kaise banana hai" ka sawal. Ek hi type, bahut saare optional parts.</li>
+</ul>
+
+<h3>Java ke andar jaante hue Factory Methods</h3>
+<ul>
+  <li><code>Calendar.getInstance()</code>, <code>NumberFormat.getInstance()</code></li>
+  <li><code>List.of(...)</code>, <code>Optional.of(...)</code>, <code>LocalDate.of(...)</code>, <code>Integer.valueOf(...)</code></li>
+  <li><code>Iterable.iterator()</code>: har collection apna iterator banata hai. Ye classic Factory Method hai.</li>
+</ul>
+<p>Yahan "static factory method" bhi aata hai (Effective Java Item 1). Wo ek alag, simpler idea hai (constructor ki jagah naam wala static method), GoF Factory Method se alag.</p>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Class explosion:</b> har product ke liye ek creator subclass. Chhote kaam ke liye Step 4 (registry) behtar.</li>
+  <li><b>Over-engineering:</b> agar sirf ek type hai aur variation nahi, to Factory Method sirf indirection badhata hai.</li>
+  <li><b>Constructor mein factory method call karna:</b> parent ke constructor mein overridable method call karoge to subclass ke fields abhi initialize nahi honge. Bugs aate hain. Factory method ko constructor ke bahar call karo.</li>
+  <li><b>Factory method <code>public</code> bana dena:</b> usually <code>protected</code> hona chahiye. Client ko creation ki detail nahi, workflow call karna chahiye.</li>
+  <li><b>Switch ko "pattern" samajhna:</b> sirf <code>switch</code> mein objects banana Simple Factory hai. Interview mein fark bata sako.</li>
+  <li><b>Null return:</b> factory method kabhi <code>null</code> return na kare. Exception phenko ya Optional use karo.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "VCS"</b>
+  <b>V</b>ariation dhundo (kya badalta hai), <b>C</b>reator mein abstract method banao, <b>S</b>ubclass mein override karo.
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Code mein <code>new ConcreteClass()</code> ke saath <code>if / switch on type</code> dikhe, aur naye type aate rehte hon, to Factory ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle if-else se shuru hota hai. Problem: naya type aaye to edit karna padta hai."</li>
+  <li>"Creation ko Simple Factory mein nikalta hoon. Par factory ab edit hoti hai."</li>
+  <li>"Common workflow aur varying creation ho to Factory Method: parent flow chalata hai, subclass sirf create karta hai."</li>
+  <li>"Chhote case mein Map + Supplier se class explosion bachata hoon."</li>
+  <li>"Related products ka family ho to Abstract Factory."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Factory Method aur Abstract Factory mein sabse bada fark?</summary>
+<p>Factory Method inheritance se ek product banata hai. Abstract Factory composition se related products ka family banata hai, aur uske har create method ko Factory Method kaha ja sakta hai.</p></details>
+<details><summary>Q: Kya Factory Method hamesha abstract hona chahiye?</summary>
+<p>Nahi. Parent mein ek default implementation ho sakti hai jo subclass chahe to override kare. Tab Creator concrete class ho sakti hai.</p></details>
+<details><summary>Q: Isme kaun se SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya type bina purana edit kiye), Dependency Inversion (client abstraction pe depend karta hai), Single Responsibility (creation alag, workflow alag).</p></details>
+<details><summary>Q: Factory Method ko Singleton ke saath kaise jodte hain?</summary>
+<p>Concrete creators aksar stateless hote hain, to unhe Singleton ya registry mein ek baar bana ke reuse kar sakte ho. Par ye optional hai, zaruri nahi.</p></details>
+<details><summary>Q: Factory Method aur Template Method ka kya rishta?</summary>
+<p>Factory Method aksar Template Method ka ek step hota hai. Template Method algorithm ka skeleton parent mein rakhta hai, aur Factory Method us skeleton ka "object banao" step subclass ko deta hai.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>2-3 stable types, koi common workflow nahi?</td><td>Haan</td><td>Simple Factory (enum + switch/registry)</td></tr>
+<tr><td>Common workflow + creation varies?</td><td>Haan</td><td>Factory Method</td></tr>
+<tr><td>Related products ka set saath mein chahiye?</td><td>Haan</td><td>Abstract Factory</td></tr>
+<tr><td>Ek object ke bahut optional parts?</td><td>Haan</td><td>Builder</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Payment Processor:</b> <code>PaymentProcessor</code> (UPI, Card, Wallet) banao. Workflow: amount validate, process, receipt log. Factory Method use karo.</li>
+  <li><b>Document Exporter:</b> <code>Exporter</code> interface (PDF, CSV, JSON). Registry-based factory likho aur unit test mein unsupported type ka exception check karo.</li>
+  <li><b>Vehicle Rental:</b> <code>VehicleRentalService</code> ke andar car/bike/truck ka creation. Pehle if-else se likho, phir refactor karo.</li>
+  <li><b>Logger Factory:</b> Console / File / Cloud logger. Config file se type padhke runtime pe choose karo.</li>
+  <li><b>UI Theme:</b> Abstract Factory se Dark aur Light theme ko extend karo: naya <code>Slider</code> product add karne mein kya-kya edit karna pada? Isse Abstract Factory ki limitation samajh aayegi.</li>
+  <li><b>Test:</b> Fake creator likh ke <code>notifyUser</code> ke validation branch ka test likho bina koi real sending ke.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Builder ya Observer le sakte ho. Same 5-phase approach (Requirements, Entities, Variation point, Class design, Extension + Test) lagao.
+</div>
+
+</div>
+</body>
+</html>

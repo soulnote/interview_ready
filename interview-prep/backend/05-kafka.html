@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apache Kafka - SDE2 Backend Interview Guide</title>
+<style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--text:#d8dee9;--muted:#8b97a7;--accent:#4fc3f7;--accent2:#ffb74d;--good:#81c784;--bad:#e57373;--border:#2a3441;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:290px;min-width:290px;overflow:auto;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px}
+nav h2{font-size:14px;color:var(--accent);margin:0 0 12px;letter-spacing:.5px;text-transform:uppercase}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{flex:1;max-width:1000px;padding:36px 48px 120px;margin:0 auto}
+h1{font-size:34px;margin:0 0 6px;color:#fff}
+.sub{color:var(--muted);margin-bottom:30px}
+h2{font-size:26px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--border);color:var(--accent)}
+h3{font-size:19px;margin:30px 0 8px;color:var(--accent2)}
+h4{font-size:16px;margin:20px 0 6px;color:#fff}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#f8c555}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfe3ff}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+tr:nth-child(even) td{background:#131920}
+.box{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.box b.t{display:block;margin-bottom:4px}
+.analogy{border-color:var(--accent2)}
+.analogy b.t{color:var(--accent2)}
+.tip{border-color:var(--good)}
+.tip b.t{color:var(--good)}
+.warn{border-color:var(--bad)}
+.warn b.t{color:var(--bad)}
+.interview{border-color:#ba68c8}
+.interview b.t{color:#ba68c8}
+.mnemonic{border-color:#f06292}
+.mnemonic b.t{color:#f06292}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:#fff}
+details[open] summary{margin-bottom:8px;color:var(--accent)}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);color:var(--accent);margin-right:6px}
+@media(max-width:900px){nav{display:none}main{padding:20px}}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h2>Contents</h2>
+<a href="#s1">1. Kafka kya hai (aur kya nahi hai)</a>
+<a href="#s2">2. Kafka itna fast kyun hai</a>
+<a href="#s3">3. Core concepts: topic, partition, offset, broker, group</a>
+<a href="#s4">4. Storage internals: log, segments, retention, compaction</a>
+<a href="#s5">5. Partitioning aur ordering guarantees</a>
+<a href="#s6">6. Replication: leader, follower, ISR, high watermark</a>
+<a href="#s7">7. Controller aur metadata: ZooKeeper vs KRaft</a>
+<a href="#s8">8. Producer internals</a>
+<a href="#s9">9. Serialization, Schema Registry aur compatibility</a>
+<a href="#s10">10. Consumer internals: poll loop, offsets, commits</a>
+<a href="#s11">11. Consumer groups aur rebalancing</a>
+<a href="#s12">12. Delivery semantics aur exactly-once</a>
+<a href="#s13">13. Outbox pattern, CDC aur dual-write problem</a>
+<a href="#s14">14. Error handling: retry, DLQ aur poison pill</a>
+<a href="#s15">15. Kafka Connect</a>
+<a href="#s16">16. Kafka Streams, ksqlDB aur Flink (overview)</a>
+<a href="#s17">17. Topic design, partition planning aur schema design</a>
+<a href="#s18">18. Capacity planning aur performance tuning</a>
+<a href="#s19">19. Security: TLS, SASL, ACLs</a>
+<a href="#s20">20. Monitoring aur observability</a>
+<a href="#s21">21. Operations: CLI, reassignment, MirrorMaker 2, tiered storage</a>
+<a href="#s22">22. Common pitfalls (ek jagah pe)</a>
+<a href="#s23">23. Cheat sheet: key configs aur kya karte hain</a>
+<a href="#s24">24. Scenario / system design questions</a>
+<a href="#s25">25. Kab use karein / kab NAHI + comparison</a>
+<a href="#s26">26. Most asked interview questions (crisp model answers)</a>
+</nav>
+<main>
+<h1>Apache Kafka</h1>
+<div class="sub">SDE2 Backend Interview Guide - Hinglish | Internals, trade-offs, scenarios aur 30+ model answers</div>
+
+<div class="box tip"><b class="t">Is guide ko kaise padhna hai</b>Har section me pehle intuition (analogy), phir internals, phir trade-offs, phir "common galti" aur last me interview-style Q&amp;A hai. Section 23 se cheat sheet, scenarios aur most-asked questions shuru hote hain. Config names, CLI aur Java identifiers jaise hain waise English me hi rakhe hain, kyunki interview me wahi bolne padte hain.</div>
+
+<h2 id="s1">1. Kafka kya hai (aur kya nahi hai)</h2>
+<p>Apache Kafka ek <b>distributed, replicated commit log</b> hai, jise aaj <b>event streaming platform</b> bolte hain. Originally LinkedIn me bana tha (activity tracking aur log aggregation ke liye), 2011 me open source hua, aur ab Apache project hai. Teen kaam ek hi system karta hai:</p>
+<ul>
+<li><b>Publish / subscribe:</b> producers events likhte hain, consumers padhte hain.</li>
+<li><b>Durable storage:</b> events disk pe replicated form me retention period tak rakhe jaate hain. Consume hone se delete nahi hote.</li>
+<li><b>Stream processing:</b> Kafka Streams, ksqlDB, Flink jaise tools se events ko real-time transform / aggregate karna.</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: queue nahi, ek lambi diary</b>Traditional message queue ko socho ek post-office counter jaisa: chitthi uthayi, receiver ko di, chitthi gayi. Kafka ek <b>lambi diary (ledger)</b> hai jisme har entry sirf neeche add hoti hai, kabhi beech me edit nahi hoti. Har padhne wala apna <b>bookmark (offset)</b> rakhta hai. Ek aadmi ka bookmark page 100 pe, doosre ka page 5 pe, teesra naya aaya to page 0 se padh sakta hai. Diary ke purane pages sirf tab fatte hain jab retention policy bole (jaise 7 din baad). Isi wajah se replay, multiple independent consumers, aur time-travel possible hai.</div>
+
+<h3>Queue vs log: mental model ka fark</h3>
+<table>
+<tr><th>Point</th><th>Traditional queue (RabbitMQ / SQS)</th><th>Kafka log</th></tr>
+<tr><td>Message consume ke baad</td><td>Delete / ack ho jata hai</td><td>Wahin rehta hai, retention tak</td></tr>
+<tr><td>Position kaun track karta hai</td><td>Broker (per-message ack)</td><td>Consumer group ka committed offset</td></tr>
+<tr><td>Replay</td><td>Mushkil / nahi</td><td>Offset reset karke aasan</td></tr>
+<tr><td>Multiple independent readers</td><td>Exchange / topic + alag queue banani padti hai</td><td>Bas alag <code>group.id</code></td></tr>
+<tr><td>Ordering</td><td>Queue level (single consumer pe)</td><td>Sirf partition level</td></tr>
+<tr><td>Scaling</td><td>Competing consumers</td><td>Partitions = parallelism ki upper limit</td></tr>
+</table>
+
+<h3>Kafka ko kahan use karte hain</h3>
+<ul>
+<li>Microservices ke beech asynchronous events (order placed, payment done).</li>
+<li>Log / metrics / clickstream aggregation, high volume.</li>
+<li>Change Data Capture (DB changes ko stream karna, Debezium se).</li>
+<li>Event sourcing, audit trail, real-time analytics, ML feature pipelines.</li>
+<li>Data pipeline backbone: DB se warehouse / search index / cache tak.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>Kafka ko "bas ek fast queue" samajhna. Phir log expect karte hain ki global ordering milegi, ya ki message ek baar process hone ke baad gayab ho jayega, ya ki per-message retry/delay built-in hoga. Kafka me ye sab nahi hai. Ordering partition ke andar hai, retry/DLQ aapko khud design karna padta hai, aur delayed delivery native nahi hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Kafka aur RabbitMQ me kya fark hai?" Short jawab: Kafka dumb broker + smart consumer hai (consumer offset manage karta hai, log retention based), RabbitMQ smart broker + dumb consumer hai (broker routing karta hai, push karta hai, ack ke baad delete). Detailed table section 25 me hai.</div>
+
+<details><summary>Q. Kafka ko "distributed commit log" kyun bolte hain?</summary>
+<p>Kyunki core data structure ek <b>append-only, ordered, immutable log</b> hai (jaise database ka write-ahead log). Records sirf end me append hote hain, har record ko monotonically badhta <b>offset</b> milta hai. "Distributed" isliye ki log topic ke <b>partitions</b> me bata hota hai aur har partition kai brokers pe <b>replicate</b> hota hai. "Commit" ka matlab: record tab "committed" maana jata hai jab saari in-sync replicas ne use likh liya ho (high watermark tak), tabhi consumer ko dikhta hai.</p></details>
+
+<h2 id="s2">2. Kafka itna fast kyun hai</h2>
+<p>Kafka lakhon messages/sec aur gigabytes/sec throughput handle karta hai, wo bhi disk pe likh ke. Disk slow hota hai, ye myth tab tak sach hai jab tak access pattern random ho. Kafka ka poora design <b>sequential access</b> aur <b>OS ke saath cooperation</b> pe based hai.</p>
+
+<h3>1. Sequential disk I/O</h3>
+<p>Partition log sirf end me append hota hai aur consumers aksar sequentially padhte hain. Sequential write/read pe HDD bhi achhi speed deta hai (random I/O se kai guna tez), aur SSD pe aur bhi better. Kafka random seek se bachta hai.</p>
+
+<h3>2. OS Page Cache</h3>
+<p>Kafka apna alag in-memory cache nahi banata. Wo OS ke <b>page cache</b> pe depend karta hai. Producer ka write pehle page cache me jata hai, OS baad me flush karta hai (Kafka by default <code>fsync</code> force nahi karta; durability ke liye replication pe bharosa karta hai). Consumer jo "tail" pe hai (latest data padh raha hai) usko data page cache se hi mil jata hai, disk touch hi nahi hota. Isiliye JVM heap chhota (typically 6 GB ke aaspaas) aur baaki RAM page cache ke liye chhodni chahiye. Aur Kafka restart hone par bhi page cache warm rehta hai kyunki wo process ke bahar hai.</p>
+
+<h3>3. Zero-copy (sendfile)</h3>
+<p>Normal flow: disk &rarr; kernel buffer &rarr; user buffer (app) &rarr; socket buffer &rarr; NIC. Chaar copies aur kai context switches. Kafka Linux ka <code>sendfile()</code> (Java me <code>FileChannel.transferTo</code>) use karta hai: data page cache se seedha socket buffer / NIC tak jaata hai, application memory me aata hi nahi.</p>
+<pre>
+Normal:   disk -> page cache -> app buffer -> socket buffer -> NIC
+Zero-copy: disk -> page cache ------------------------> NIC  (sendfile)
+</pre>
+<div class="box warn"><b class="t">Fine print</b>Zero-copy tab hi kaam karta hai jab broker ko data modify / decrypt karna nahi hota. <b>TLS (SSL) enable hone par</b> encryption user space me hota hai, to zero-copy ka fayda chala jata hai. Isliye TLS ke saath broker CPU zyada lagta hai. Ye ek real trade-off hai.</div>
+
+<h3>4. Batching</h3>
+<p>Producer messages ko batches me bhejta hai (<code>batch.size</code>, <code>linger.ms</code>), broker batch ko as-is disk pe likhta hai, consumer batch me fetch karta hai. Network round trips aur per-record overhead amortize ho jaata hai. Records ek <b>record batch</b> format me store hote hain, aur wahi format network pe aur disk pe same hai, isliye conversion ka kharcha nahi.</p>
+
+<h3>5. Compression</h3>
+<p>Compression <b>batch level</b> pe hota hai (<code>compression.type</code> = gzip, snappy, lz4, zstd). Bada batch = better compression ratio. Broker by default (<code>compression.type=producer</code>) wahi compressed batch store karta hai aur consumer tak bhej deta hai, decompress consumer karta hai. Network aur disk dono bachte hain.</p>
+
+<h3>6. Partitioned parallelism</h3>
+<p>Ek topic kai partitions me bata hota hai, partitions alag brokers pe leaders ke roop me rehte hain. Isliye producers aur consumers parallel me kaam karte hain, aur ek hi topic ka load poore cluster pe failta hai. Horizontal scaling ka basic unit partition hai.</p>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick: "S-P-Z-B-C-P"</b><b>S</b>equential I/O, <b>P</b>age cache, <b>Z</b>ero-copy, <b>B</b>atching, <b>C</b>ompression, <b>P</b>artitions.</div>
+
+<div class="box warn"><b class="t">Common galti</b>(1) <code>linger.ms=0</code> aur chhote batches ke saath throughput expect karna. (2) Bahut bada JVM heap dena (page cache chhota ho jata hai, GC pauses badhte hain). (3) TLS on karke bhi "zero-copy hai" bolna. (4) Page cache ko disturb karne wale co-located heavy processes chalana.</div>
+
+<details><summary>Q. Kafka disk pe likhta hai phir bhi fast kaise?</summary>
+<p>Writes sequential append hote hain, OS page cache me land hote hain (fsync har message pe nahi hota), reads aksar page cache se hi serve hote hain aur zero-copy <code>sendfile</code> se bina user-space copy ke NIC tak jaate hain. Upar se batching + compression se per-message overhead kam hota hai aur partitions se parallelism milta hai. Durability disk fsync se nahi, <b>replication</b> se aati hai.</p></details>
+
+<details><summary>Q. Kafka fsync kyun nahi karta har write pe? Data loss nahi hoga?</summary>
+<p>Single-node crash me page cache ka unflushed data ja sakta hai, par record tab tak "committed" nahi hota jab tak ISR ki sab replicas ne use apne memory/page cache me na likh liya ho. Kisi ek broker ke crash se data loss nahi hota agar <code>acks=all</code>, <code>replication.factor=3</code>, <code>min.insync.replicas=2</code> hai. Sab brokers ek saath (jaise power failure) mar jayen to loss possible hai, uske liye rack/AZ-aware placement hota hai. Settings <code>log.flush.interval.messages</code> / <code>log.flush.interval.ms</code> hain par normally chhodi nahi jaati.</p></details>
+
+<h2 id="s3">3. Core concepts: topic, partition, offset, broker, group</h2>
+
+<h3>Vocabulary</h3>
+<table>
+<tr><th>Term</th><th>Matlab</th></tr>
+<tr><td><b>Topic</b></td><td>Records ki named category / stream (jaise <code>orders</code>). Logical entity.</td></tr>
+<tr><td><b>Partition</b></td><td>Topic ka ek physical, ordered, append-only log. Parallelism aur ordering ki unit.</td></tr>
+<tr><td><b>Offset</b></td><td>Partition ke andar record ka sequential id (0,1,2...). Sirf us partition ke andar meaningful hai.</td></tr>
+<tr><td><b>Record</b></td><td>Ek event: key, value, headers, timestamp.</td></tr>
+<tr><td><b>Broker</b></td><td>Ek Kafka server process. Partitions ke replicas host karta hai.</td></tr>
+<tr><td><b>Cluster</b></td><td>Brokers ka group (plus controller quorum).</td></tr>
+<tr><td><b>Producer</b></td><td>Records ko topic me likhne wala client.</td></tr>
+<tr><td><b>Consumer</b></td><td>Records padhne wala client. Pull model.</td></tr>
+<tr><td><b>Consumer group</b></td><td>Same <code>group.id</code> wale consumers jo partitions aapas me baant lete hain.</td></tr>
+<tr><td><b>Controller</b></td><td>Cluster ka "manager": leader election, partition/replica state, metadata changes.</td></tr>
+</table>
+
+<h3>Record ka structure</h3>
+<ul>
+<li><b>key</b> (optional bytes): partitioning aur compaction ke liye. Null ho sakta hai.</li>
+<li><b>value</b> (bytes): actual payload. Null value = <b>tombstone</b> (compacted topics me delete marker).</li>
+<li><b>headers</b>: key-value metadata (trace id, event type, schema version, original topic for DLQ). Payload ko touch kiye bina metadata bhejne ke liye.</li>
+<li><b>timestamp</b>: <code>CreateTime</code> (producer ne set kiya, default) ya <code>LogAppendTime</code> (broker ne append hone pe, topic config <code>message.timestamp.type</code>).</li>
+<li><b>offset</b>: broker assign karta hai, producer nahi.</li>
+</ul>
+<p>Kafka ke liye key aur value bas bytes hain. Serialization ka kaam client ka hai (section 9).</p>
+
+<svg viewBox="0 0 770 330" width="770" role="img" aria-label="Topic partitions aur consumer groups ka mapping">
+<defs>
+<marker id="a1g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#81c784"/></marker>
+<marker id="a1o" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffb74d"/></marker>
+<marker id="a1b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker>
+</defs>
+<text x="20" y="18" fill="#4fc3f7" font-size="13" font-weight="bold">Topic: orders</text>
+<rect x="20" y="100" width="100" height="80" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="70" y="136" text-anchor="middle" fill="#d8dee9" font-size="13">Producer</text>
+<text x="70" y="154" text-anchor="middle" fill="#8b97a7" font-size="11">hash(key)%3</text>
+<line x1="120" y1="130" x2="176" y2="52" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a1b)"/>
+<line x1="120" y1="140" x2="176" y2="122" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a1b)"/>
+<line x1="120" y1="150" x2="176" y2="192" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a1b)"/>
+<g font-size="12" fill="#d8dee9" text-anchor="middle">
+<text x="190" y="26" fill="#ffb74d">P0</text><text x="190" y="96" fill="#ffb74d">P1</text><text x="190" y="166" fill="#ffb74d">P2</text>
+<rect x="180" y="30" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="202" y="57">0</text>
+<rect x="224" y="30" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="246" y="57">1</text>
+<rect x="268" y="30" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="290" y="57">2</text>
+<rect x="312" y="30" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="334" y="57">3</text>
+<rect x="356" y="30" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="378" y="57">4</text>
+<rect x="400" y="30" width="44" height="44" fill="#0f1419" stroke="#8b97a7" stroke-dasharray="4"/><text x="422" y="57" fill="#8b97a7">next</text>
+<rect x="180" y="100" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="202" y="127">0</text>
+<rect x="224" y="100" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="246" y="127">1</text>
+<rect x="268" y="100" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="290" y="127">2</text>
+<rect x="312" y="100" width="44" height="44" fill="#0f1419" stroke="#8b97a7" stroke-dasharray="4"/><text x="334" y="127" fill="#8b97a7">next</text>
+<rect x="180" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="202" y="197">0</text>
+<rect x="224" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="246" y="197">1</text>
+<rect x="268" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="290" y="197">2</text>
+<rect x="312" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="334" y="197">3</text>
+<rect x="356" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="378" y="197">4</text>
+<rect x="400" y="170" width="44" height="44" fill="#1e2631" stroke="#4fc3f7"/><text x="422" y="197">5</text>
+<rect x="444" y="170" width="44" height="44" fill="#0f1419" stroke="#8b97a7" stroke-dasharray="4"/><text x="466" y="197" fill="#8b97a7">next</text>
+</g>
+<rect x="540" y="20" width="220" height="190" rx="8" fill="none" stroke="#81c784" stroke-dasharray="5"/>
+<text x="550" y="38" fill="#81c784" font-size="12" font-weight="bold">Group A (group.id=billing)</text>
+<rect x="555" y="50" width="190" height="40" rx="6" fill="#1e2631" stroke="#81c784"/>
+<text x="650" y="75" text-anchor="middle" fill="#d8dee9" font-size="12">A-C1  reads P0, P1</text>
+<rect x="555" y="130" width="190" height="40" rx="6" fill="#1e2631" stroke="#81c784"/>
+<text x="650" y="155" text-anchor="middle" fill="#d8dee9" font-size="12">A-C2  reads P2</text>
+<line x1="446" y1="52" x2="553" y2="66" stroke="#81c784" stroke-width="1.5" marker-end="url(#a1g)"/>
+<line x1="358" y1="122" x2="553" y2="78" stroke="#81c784" stroke-width="1.5" marker-end="url(#a1g)"/>
+<line x1="490" y1="192" x2="553" y2="152" stroke="#81c784" stroke-width="1.5" marker-end="url(#a1g)"/>
+<rect x="540" y="235" width="220" height="70" rx="8" fill="none" stroke="#ffb74d" stroke-dasharray="5"/>
+<text x="550" y="253" fill="#ffb74d" font-size="12" font-weight="bold">Group B (search-indexer)</text>
+<rect x="555" y="262" width="190" height="32" rx="6" fill="#1e2631" stroke="#ffb74d"/>
+<text x="650" y="283" text-anchor="middle" fill="#d8dee9" font-size="12">B-C1  reads P0, P1, P2</text>
+<path d="M466 214 V230 H505 V272 H553" fill="none" stroke="#ffb74d" stroke-width="1.5" stroke-dasharray="5" marker-end="url(#a1o)"/>
+<text x="20" y="250" fill="#8b97a7" font-size="12">Har group ke offsets alag. Ek partition ek group me sirf ek consumer ko milta hai.</text>
+<text x="20" y="268" fill="#8b97a7" font-size="12">Alag groups ek hi data independently padhte hain (pub/sub).</text>
+<text x="20" y="286" fill="#8b97a7" font-size="12">Offset sirf partition ke andar order dikhata hai; P0 aur P1 ke beech koi order nahi.</text>
+</svg>
+
+<h3>Topic, partition aur consumer group ki rule</h3>
+<ul>
+<li>Ek partition ek hi consumer group ke <b>ek hi member</b> ko assign hota hai (ek time pe). Isliye <b>max useful consumers = partitions</b>. Zyada consumers idle baithenge.</li>
+<li>Ek consumer kai partitions pad sakta hai.</li>
+<li>Alag consumer groups ek hi topic ko independently padhte hain, har group ka apna offset hai.</li>
+<li>Partition ke andar ordering guaranteed hai. Partitions ke beech nahi.</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: highway ki lanes</b>Topic ek highway hai, partitions uski lanes. Zyada lanes = zyada gaadiyan parallel. Par ek gaadi ke group (consumer group) me har lane pe ek hi traffic-police (consumer) khada hota hai. Aur kisi ek lane me gaadiyan order me nikalti hain, par do lanes ke beech ye guarantee nahi ki pehle kaun pahunchega.</div>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Soch lena ki offset topic-wide hota hai. Nahi, offset partition-wise hai: <code>(topic, partition, offset)</code> teeno milke ek record uniquely identify karte hain. (2) Consumers ki sankhya partitions se zyada rakhna aur expect karna ki throughput badhegi.</div>
+
+<details><summary>Q. Ek topic me 6 partitions hain aur group me 10 consumers. Kya hoga?</summary>
+<p>6 consumers ko ek-ek partition milega, 4 idle rahenge (kuch nahi padhenge). Wo sirf standby ki tarah kaam aate hain: agar koi active consumer mar gaya to rebalance ke baad uski partition unko mil jayegi. Throughput badhane ke liye partitions badhane padenge (aur uske side effects section 5 me hain).</p></details>
+<details><summary>Q. Controller kya karta hai?</summary>
+<p>Controller cluster metadata ka owner hai: partition leaders elect karna jab broker fail ho, ISR changes track karna, topics create/delete, partition reassignment coordinate karna, aur brokers ko metadata updates bhejna. ZooKeeper mode me ek broker controller ban jata tha (ZK me ephemeral znode ke through). KRaft mode me dedicated (ya combined) controller quorum Raft se active controller choose karta hai. Detail section 7 me.</p></details>
+<h2 id="s4">4. Storage internals: log, segments, retention, compaction</h2>
+
+<div class="box analogy"><b class="t">Analogy: register ke notebooks</b>Ek partition ek bahut lamba register hai, par ek hi gigantic notebook me nahi likha jata. Jab notebook bhar jaata hai to naya notebook shuru hota hai, aur us notebook ke cover pe likha hota hai ki isme kaunsa pehla entry number hai. Purani notebooks poori ki poori kabaadi me jaa sakti hain (retention), par kisi notebook ka beech ka ek page nahi phaada jaata. Ye notebooks hi <b>segments</b> hain.</div>
+
+<h3>Partition = ordered append-only log</h3>
+<p>Disk pe har partition ek directory hai, jaise <code>/var/kafka-logs/orders-0/</code>. Directory ke andar kai <b>segment</b> files hoti hain. Sirf last wala segment <b>active segment</b> hota hai, usi me writes hoti hain. Baaki segments immutable (closed) hote hain.</p>
+
+<svg viewBox="0 0 800 300" width="800" role="img" aria-label="Partition ke segment files">
+<defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b97a7"/></marker></defs>
+<text x="20" y="20" fill="#4fc3f7" font-size="13" font-weight="bold">Directory: orders-0/</text>
+<g font-size="12" text-anchor="middle">
+<rect x="20" y="35" width="235" height="150" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="137" y="55" fill="#ffb74d" font-weight="bold">00000000000000000000</text>
+<text x="137" y="70" fill="#8b97a7" font-size="11">segment: offsets 0 - 4999 (closed)</text>
+<rect x="35" y="82" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="137" y="101" fill="#d8dee9">.log  (records)</text>
+<rect x="35" y="116" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="137" y="135" fill="#d8dee9">.index  (offset -> file position)</text>
+<rect x="35" y="150" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="137" y="169" fill="#d8dee9">.timeindex  (timestamp -> offset)</text>
+<rect x="282" y="35" width="235" height="150" rx="8" fill="#1e2631" stroke="#4fc3f7"/>
+<text x="400" y="55" fill="#ffb74d" font-weight="bold">00000000000000005000</text>
+<text x="400" y="70" fill="#8b97a7" font-size="11">segment: offsets 5000 - 9999 (closed)</text>
+<rect x="297" y="82" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="400" y="101" fill="#d8dee9">.log</text>
+<rect x="297" y="116" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="400" y="135" fill="#d8dee9">.index</text>
+<rect x="297" y="150" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="400" y="169" fill="#d8dee9">.timeindex</text>
+<rect x="545" y="35" width="235" height="150" rx="8" fill="#1e2631" stroke="#81c784" stroke-width="2"/>
+<text x="662" y="55" fill="#81c784" font-weight="bold">00000000000000010000</text>
+<text x="662" y="70" fill="#8b97a7" font-size="11">ACTIVE segment (writes yahin)</text>
+<rect x="560" y="82" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="662" y="101" fill="#d8dee9">.log  (append)</text>
+<rect x="560" y="116" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="662" y="135" fill="#d8dee9">.index</text>
+<rect x="560" y="150" width="205" height="28" fill="#0b0f14" stroke="#2a3441"/><text x="662" y="169" fill="#d8dee9">.timeindex</text>
+</g>
+<line x1="20" y1="225" x2="780" y2="225" stroke="#8b97a7" stroke-width="1.5" marker-end="url(#a2)"/>
+<text x="20" y="245" fill="#ffb74d" font-size="12">Log Start Offset (0)</text>
+<text x="20" y="262" fill="#8b97a7" font-size="11">retention ke baad ye aage badhta hai</text>
+<text x="780" y="245" fill="#81c784" font-size="12" text-anchor="end">Log End Offset (LEO): agla offset jo likha jaayega</text>
+<text x="400" y="215" fill="#8b97a7" font-size="11" text-anchor="middle">file ka naam = us segment ka base offset (pehla offset)</text>
+<text x="400" y="285" fill="#8b97a7" font-size="12" text-anchor="middle">Retention poore segment ko delete karta hai, individual record ko nahi.</text>
+</svg>
+
+<h3>Files kya hain</h3>
+<ul>
+<li><b><code>.log</code></b>: actual record batches, binary format me. File ka naam us segment ka <b>base offset</b> hai (20 digit zero-padded).</li>
+<li><b><code>.index</code></b>: <b>sparse</b> offset index. Har ~<code>log.index.interval.bytes</code> (default 4096 bytes) ke baad ek entry: offset &rarr; file position. Offset search: pehle segment file naam se (binary search over base offsets), phir index me binary search, phir .log me thoda sequential scan.</li>
+<li><b><code>.timeindex</code></b>: timestamp &rarr; offset. <code>offsetsForTimes()</code> aur "timestamp se reset" isi se chalta hai.</li>
+<li>Aur bhi files: <code>.snapshot</code> (producer state, idempotence/transactions ke liye), <code>leader-epoch-checkpoint</code>, <code>.txnindex</code> (aborted transactions).</li>
+</ul>
+
+<h3>Segment roll kab hota hai</h3>
+<p>Active segment tab close hokar naya banta hai jab size <code>log.segment.bytes</code> (default 1 GB) cross kare ya age <code>segment.ms / log.roll.ms</code> (default 7 din) cross kare. Segment size ka asar: bahut chhote segments = zyada files / file handles; bahut bade = retention ya compaction late hoti hai, kyunki sirf closed segment hi delete / compact hota hai.</p>
+
+<h3>Retention (delete cleanup policy)</h3>
+<p>Default <code>cleanup.policy=delete</code>. Background thread periodically (<code>log.retention.check.interval.ms</code>, default 5 min) closed segments dekhta hai aur poora segment delete karta hai agar:</p>
+<ul>
+<li><b>Time:</b> <code>retention.ms</code> (broker level <code>log.retention.hours</code>, default 168 = 7 din). Segment ki <i>sabse bade timestamp wale record</i> ki age dekhi jaati hai.</li>
+<li><b>Size:</b> <code>retention.bytes</code> (per partition, default -1 = unlimited).</li>
+</ul>
+<p>Dono set hon to jo pehle trigger ho. Delete hone pe <b>log start offset</b> aage badhta hai. Agar kisi consumer ka committed offset log start offset se pehle ka ho gaya (consumer bahut din off tha), to <code>auto.reset.offset</code> policy kaam karti hai (ya <code>OffsetOutOfRangeException</code>).</p>
+
+<h3>Log compaction (compact cleanup policy)</h3>
+<p>Kuch topics ke liye "pura history" nahi, balki "har key ki <b>latest value</b>" chahiye hoti hai: jaise <code>user-profile</code>, config changelog, Kafka Streams ke state-store changelog topics, <code>__consumer_offsets</code> khud. <code>cleanup.policy=compact</code> me background cleaner threads purane records hata deti hain jinki key ka naya record aa chuka ho.</p>
+<pre>
+Before compaction (offset:key=value)
+ 0:A=1  1:B=1  2:A=2  3:C=1  4:B=null  5:A=3
+
+After compaction (offsets preserve rehte hain, gaps aa jaate hain)
+ 3:C=1  4:B=null(tombstone)  5:A=3
+</pre>
+<ul>
+<li><b>Tombstone:</b> value=null wala record us key ko delete maanta hai. Wo tombstone khud bhi <code>delete.retention.ms</code> (default 24h) tak rakha jaata hai taaki slow consumers ko bhi delete dikh jaye, phir hat jata hai.</li>
+<li>Active segment compact nahi hota. Cleaning tab shuru hoti hai jab "dirty ratio" <code>min.cleanable.dirty.ratio</code> (default 0.5) cross kare.</li>
+<li>Compaction offsets nahi badalti. Order preserve rehta hai. Latest value ki guarantee hai, par har intermediate update ki nahi.</li>
+<li><code>cleanup.policy=compact,delete</code> dono saath bhi ho sakte hain (latest per key + time limit).</li>
+<li>Compacted topic me <b>null key</b> allowed nahi.</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy</b>Delete policy = purani diaries godown se hata dena (poori diary, jab 7 din ho jaye). Compaction = ek hi bank account ki passbook me sirf aakhri balance entry rakhna aur purani entries ko mita dena, par page numbers wahi rehte hain.</div>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Retention default 7 din hai, aur "unbounded retention" (<code>retention.ms=-1</code>) bina disk planning ke rakhna: disk full = broker down. (2) Soch lena ki compacted topic me exact one record per key turant milega. Compaction lazy hoti hai, consumers ko purane duplicates dikh sakte hain. (3) Compacted topic me tombstone bhejna bhul jana aur phir sochna ki key delete kyun nahi hui.</div>
+
+<details><summary>Q. Kafka me 7 din ki retention ke baad message kaise delete hota hai? Ek message ya poora segment?</summary>
+<p>Poora segment. Retention thread closed segments check karti hai, aur jis segment ki max timestamp retention se purani ho jaye wo file delete ho jati hai. Isiliye kabhi kabhi 7 din se purana data bhi dikhta hai (agar wo segment ab tak active tha ya segment ke andar koi naya record tha).</p></details>
+<details><summary>Q. Offset ke basis pe record kaise dhundha jata hai?</summary>
+<p>Base offset ke filenames pe binary search se sahi segment chuna jata hai, us segment ke sparse <code>.index</code> me binary search se nearest entry se chhota offset milta hai (position), phir <code>.log</code> me us position se sequentially scan karke exact offset milta hai. Sparse index chhota hota hai aur mmap hota hai.</p></details>
+
+<h2 id="s5">5. Partitioning aur ordering guarantees</h2>
+
+<div class="box analogy"><b class="t">Analogy: bank ki alag queues</b>Bank me 3 counters hain. Aap apne account ke saare kaam ek hi counter pe karwao to wahan order se hote hain (deposit pehle, withdraw baad me). Par counter 1 aur counter 2 ke beech koi order guarantee nahi: kaun pehle khatam karega kuch pata nahi. Kafka me counter = partition, aur "account number" = record key.</div>
+
+<h3>Rules</h3>
+<ul>
+<li>Ordering <b>sirf ek partition ke andar</b> guaranteed hai (offset order = write order).</li>
+<li>Producer ek record ko ek partition me bhejta hai. Agar key hai to <code>partition = murmur2(keyBytes) % numPartitions</code> (positive masked). Same key hamesha same partition me jayegi, <b>jab tak partition count same hai</b>.</li>
+<li>Key null hai to default partitioner (Kafka 2.4+ <b>sticky</b>) ek batch ke liye ek partition chunta hai jab tak batch bhar na jaye ya <code>linger.ms</code> khatam na ho, phir doosri partition. Isse batches bade bante hain. Kafka 3.3 (KIP-794) me ise aur improve kiya gaya taaki skewed brokers pe kam load jaye. Null keys me ordering ka koi meaning nahi hai.</li>
+<li>Custom partitioner: <code>Partitioner</code> interface implement karke <code>partitioner.class</code> set karo (jaise tenant-id se ya VIP customers ko dedicated partitions).</li>
+<li>Consumer side: ek partition ek group ke ek consumer ke paas hota hai, to wo records order se milte hain. Par agar consumer andar se multi-thread parallel processing kare to order tut sakta hai.</li>
+</ul>
+
+<h3>Ordering kaise paayein (per-entity)</h3>
+<ol>
+<li>Entity id ko key banao (orderId, accountId, userId).</li>
+<li>Producer: <code>enable.idempotence=true</code> (3.0+ default) so retries se reorder ya duplicate na ho. Idempotence ke saath <code>max.in.flight.requests.per.connection</code> &le; 5 rakhne se ordering safe rehti hai.</li>
+<li>Consumer: partition ke records ek-ek ya key-wise serial process karo.</li>
+<li>Partition count mat badlo (ya plan ke saath badlo).</li>
+</ol>
+
+<div class="box warn"><b class="t">Partition count badalne se key mapping toot jati hai</b>Maan lo 6 partitions pe <code>hash(key)%6</code>. Aap 12 kar do to naye records ka mapping alag ho jayega: key K pehle P2 me jati thi, ab P8 me jaa sakti hai. Purane records P2 me hi pade rahe, naye P8 me. Ab ek key ke events do partitions me bate hain aur consumer ko order guarantee nahi milta jab tak purana data drain na ho jaye. Isiliye partitions pehle se thoda generous plan karo. Aur partition count <b>kam nahi</b> kiya ja sakta (sirf badha sakte ho).</div>
+
+<h3>Hot partition / skew</h3>
+<p>Agar ek key bahut heavy hai (ek celebrity user, ek bada tenant, ya <code>country=IN</code> as key) to uski partition overloaded ho jati hai. Ek partition ek hi consumer padhega, to us consumer ka lag badhta jata hai jabki baaki idle hain. Options:</p>
+<ul>
+<li>Key ko aur granular banao (<code>tenantId + userId</code>) agar ordering requirement allow kare.</li>
+<li>Salting: <code>key = baseKey + "-" + random(0..N)</code> (par us key ki ordering chali jati hai, sirf unordered aggregation ke liye).</li>
+<li>Custom partitioner jo heavy keys ko spread / dedicated partitions de.</li>
+<li>Monitoring: per-partition bytes in aur per-partition lag dekho.</li>
+</ul>
+
+<h3>Global ordering chahiye to?</h3>
+<p>Ek hi partition ka topic (parallelism = 1) ya "order ki zaroorat actually per key hi hoti hai" ye realize karo. Aksar global ordering ka requirement over-specification hota hai.</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Keys null chhodna aur ordering expect karna. (2) Retry ke saath <code>max.in.flight &gt; 1</code> aur idempotence off: batch 1 fail hua, batch 2 pehle likh gaya, batch 1 retry hokar baad me gaya, order bigad gaya. (3) Retry topic ya DLQ me message bhej dena aur baaki messages aage badhne dena: us key ka order toot jaata hai (section 14). (4) Consumer me thread-pool se parallel process karna bina key-based dispatch ke.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Kafka me ordering kaise guarantee karte ho?" Strong answer: "Partition level pe hi guarantee hai. Entity id ko key banata hoon taaki ek entity ke events ek partition me jayen. Producer pe idempotence on, in-flight &le; 5. Consumer pe serial per-partition processing. Aur partitions ki count pehle se plan karta hoon kyunki badalne se key mapping shift ho jati hai."</div>
+
+<details><summary>Q. Murmur2 kya hai aur Kafka usse kyun use karta hai?</summary>
+<p>Murmur2 ek fast, non-cryptographic hash function hai jo achha uniform distribution deta hai. Default partitioner key bytes pe murmur2 lagata hai aur modulo number of partitions leta hai. Deterministic hai, isliye same key same partition. Dhyan rahe: har client library ka default partitioner Java jaisa nahi hota (jaise librdkafka ka default CRC32 based hai, Java-compatible mapping ke liye <code>murmur2_random</code> set karna padta hai). Mixed-language producers hon aur same key same partition chahiye to ye check karna zaroori hai.</p></details>
+<details><summary>Q. Kya partitions kam kar sakte hain? Aur badhane ke kya side-effects hain?</summary>
+<p>Kam nahi kar sakte (topic delete + recreate / migrate karna padega). Badhane se: (1) key-to-partition mapping badal jati hai, (2) compacted topics me same key ke records alag partitions me aa sakte hain, (3) consumer groups me rebalance, (4) Kafka Streams jaise co-partitioned joins me issue, aur stateful apps me state locality toot sakti hai.</p></details>
+<h2 id="s6">6. Replication: leader, follower, ISR, high watermark</h2>
+
+<div class="box analogy"><b class="t">Analogy: class ka notes-taker</b>Class me ek topper (leader) lecture ke notes likhta hai, aur do dost (followers) uski copy se apni copy update karte rehte hain. "Pakka notes" wahi maana jayega jo tino ne likh liya ho. Agar topper bimar pad jaye to un dostoin me se jiske notes sabse updated hain wo naya topper banega. Par agar ek aisa dost topper ban gaya jiske notes adhoore the, to wo notes ka kuch hissa kho dega. Yahi unclean leader election ka risk hai.</div>
+
+<h3>Basic setup</h3>
+<ul>
+<li>Har partition ki <code>replication.factor</code> (RF) copies hoti hain, alag brokers pe. Production me RF=3 standard hai.</li>
+<li>Un copies me se ek <b>leader</b> hai. Saare reads / writes (normally) leader pe hi hote hain. Baaki <b>followers</b> hain.</li>
+<li>Followers leader se <b>fetch</b> request bhej kar data kheenchte hain (wahi mechanism jo consumers use karte hain). Leader push nahi karta.</li>
+<li><b>ISR (In-Sync Replicas)</b>: wo replicas (leader included) jo leader ke saath "caught up" hain. Follower ISR me tab tak hai jab tak wo <code>replica.lag.time.max.ms</code> (default 30 sec) ke andar leader ke log end tak fetch kar chuka ho.</li>
+<li><b>High Watermark (HW)</b>: wo offset jahan tak sab ISR replicas ne data likh liya. HW ke neeche ke records <b>committed</b> hain, consumers sirf wahi dekh sakte hain. Uske upar ke records leader pe hain par consumers ko invisible.</li>
+<li><b>LEO (Log End Offset)</b>: har replica ka apna agla write offset.</li>
+</ul>
+
+<svg viewBox="0 0 720 270" width="720" role="img" aria-label="Replication, ISR aur high watermark">
+<defs><marker id="a3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text x="10" y="18" fill="#4fc3f7" font-size="13" font-weight="bold">Partition orders-0, RF=3, ISR = {B1, B2, B3}</text>
+<g font-size="12" text-anchor="middle">
+<text x="140" y="68" fill="#ffb74d" text-anchor="end">B1 (Leader)</text>
+<text x="140" y="128" fill="#d8dee9" text-anchor="end">B2 (Follower)</text>
+<text x="140" y="188" fill="#d8dee9" text-anchor="end">B3 (Follower)</text>
+</g>
+<g font-size="12" text-anchor="middle" fill="#d8dee9">
+<!-- Leader: offsets 0..7 -->
+<rect x="150" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="170" y="67">0</text>
+<rect x="190" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="210" y="67">1</text>
+<rect x="230" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="250" y="67">2</text>
+<rect x="270" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="290" y="67">3</text>
+<rect x="310" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="330" y="67">4</text>
+<rect x="350" y="45" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="370" y="67">5</text>
+<rect x="390" y="45" width="40" height="34" fill="#4a3516" stroke="#ffb74d"/><text x="410" y="67">6</text>
+<rect x="430" y="45" width="40" height="34" fill="#4a3516" stroke="#ffb74d"/><text x="450" y="67">7</text>
+<!-- B2: 0..6 -->
+<rect x="150" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="170" y="127">0</text>
+<rect x="190" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="210" y="127">1</text>
+<rect x="230" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="250" y="127">2</text>
+<rect x="270" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="290" y="127">3</text>
+<rect x="310" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="330" y="127">4</text>
+<rect x="350" y="105" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="370" y="127">5</text>
+<rect x="390" y="105" width="40" height="34" fill="#4a3516" stroke="#ffb74d"/><text x="410" y="127">6</text>
+<!-- B3: 0..5 -->
+<rect x="150" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="170" y="187">0</text>
+<rect x="190" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="210" y="187">1</text>
+<rect x="230" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="250" y="187">2</text>
+<rect x="270" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="290" y="187">3</text>
+<rect x="310" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="330" y="187">4</text>
+<rect x="350" y="165" width="40" height="34" fill="#1b3a26" stroke="#81c784"/><text x="370" y="187">5</text>
+</g>
+<line x1="390" y1="30" x2="390" y2="215" stroke="#e57373" stroke-width="2" stroke-dasharray="6 3"/>
+<text x="390" y="228" fill="#e57373" font-size="12" text-anchor="middle">High Watermark = 6</text>
+<text x="390" y="244" fill="#8b97a7" font-size="11" text-anchor="middle">(min LEO of ISR; consumers sirf offset 0-5 dekhte hain)</text>
+<text x="475" y="67" fill="#8b97a7" font-size="11">LEO=8</text>
+<text x="435" y="127" fill="#8b97a7" font-size="11">LEO=7</text>
+<text x="395" y="187" fill="#8b97a7" font-size="11">LEO=6</text>
+<path d="M500 122 H530 V62 H515" fill="none" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a3)" stroke-dasharray="4"/>
+<path d="M500 182 H545 V72 H515" fill="none" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a3)" stroke-dasharray="4"/>
+<text x="560" y="125" fill="#4fc3f7" font-size="12">followers leader se</text>
+<text x="560" y="141" fill="#4fc3f7" font-size="12">FETCH karte hain</text>
+<rect x="560" y="160" width="14" height="14" fill="#1b3a26" stroke="#81c784"/><text x="580" y="172" fill="#d8dee9" font-size="11">committed</text>
+<rect x="560" y="180" width="14" height="14" fill="#4a3516" stroke="#ffb74d"/><text x="580" y="192" fill="#d8dee9" font-size="11">uncommitted</text>
+</svg>
+
+<h3>Write path (acks=all) step by step</h3>
+<ol>
+<li>Producer partition ke leader ko ProduceRequest bhejta hai.</li>
+<li>Leader apne log me append karta hai (LEO badhta hai).</li>
+<li>ISR followers fetch request bhejte hain, naya data kheenchte hain, apne log me likhte hain.</li>
+<li>Leader dekhta hai ki sab ISR ne ye offset replicate kar liya. HW aage badhta hai.</li>
+<li>Tab leader producer ko ack bhejta hai (agar <code>acks=all</code>). Aur ab consumers is record ko padh sakte hain.</li>
+</ol>
+<p>Follower ko HW ki khabar next fetch response me milti hai. Isliye followers ka HW leader se thoda peeche chalta hai.</p>
+
+<h3>Leader epoch</h3>
+<p>Har leader term ko ek <b>leader epoch</b> number milta hai (naye leader ke saath badhta hai). Replica restart ya leadership change ke baad apne log ko truncate kis offset tak karna hai ye epoch se decide hota hai (leader se pooch kar "epoch N kahan khatam hua"). Pehle sirf HW pe depend karte the, jisme specific failure sequences me replicas diverge ho sakte the (KIP-101 ne ye fix kiya). Interview me bas itna bolna kaafi hai: <i>leader epoch log divergence aur incorrect truncation se bachata hai.</i></p>
+
+<h3>Producer acks</h3>
+<table>
+<tr><th>acks</th><th>Matlab</th><th>Durability</th><th>Latency</th></tr>
+<tr><td><code>0</code></td><td>Fire and forget, ack ka intezar nahi</td><td>Loss ho sakta hai, leader down ya network issue pe</td><td>Sabse kam</td></tr>
+<tr><td><code>1</code></td><td>Sirf leader ne likh liya</td><td>Leader ack dekar mar jaye aur follower ne copy nahi kiya to record gaya</td><td>Medium</td></tr>
+<tr><td><code>all</code> (-1)</td><td>Saare <b>current ISR</b> ne likh liya</td><td>Sabse strong (<code>min.insync.replicas</code> ke saath)</td><td>Zyada</td></tr>
+</table>
+<p>Kafka 3.0+ me producer default <code>acks=all</code> aur <code>enable.idempotence=true</code> hai.</p>
+
+<h3>min.insync.replicas (minISR)</h3>
+<p><code>acks=all</code> ka matlab "saare ISR". Par agar ISR sirf leader ke liye shrink ho gaya (followers slow/down), to "saare ISR" = 1 replica = <code>acks=1</code> jaisa. <code>min.insync.replicas=2</code> kehta hai ki write tabhi accept karo jab ISR me kam se kam 2 replicas hon, warna <code>NotEnoughReplicasException</code> deke reject karo. Ye <b>availability ke badle consistency</b> ka trade-off hai.</p>
+<div class="box tip"><b class="t">Golden production setting</b><code>replication.factor=3</code>, <code>min.insync.replicas=2</code>, <code>acks=all</code>, <code>enable.idempotence=true</code>, <code>unclean.leader.election.enable=false</code>. Isse ek broker fail hone pe na data loss, na write unavailability. Do broker ek saath fail ho jayen to writes rok diye jate hain (consistency chuni gayi).</div>
+
+<h3>Broker failure pe kya hota hai (step by step)</h3>
+<ol>
+<li>Broker B1 (jo P0 ka leader hai) mar jaata hai. Controller ko session expiry / heartbeat miss se pata chalta hai (ZK mode me ZK session, KRaft me controller heartbeats).</li>
+<li>Controller un sab partitions ke liye jinke leader B1 the, <b>ISR list me se</b> naya leader choose karta hai (replica assignment list order me pehla jo ISR me ho).</li>
+<li>Naya leader epoch assign hota hai. Controller metadata update sab brokers ko push karta hai.</li>
+<li>Clients ko <code>NotLeaderOrFollower</code> error milta hai, wo metadata refresh karke naye leader ko connect karte hain, <code>retries</code> ke andar.</li>
+<li>Naya leader HW pe se aage record serve karta hai. Jo records purane leader pe the par kisi ne replicate nahi kiye wo <b>uncommitted</b> the (acks=all me producer ko ack bhi nahi gaya tha), to koi committed data loss nahi.</li>
+<li>B1 wapas aaye to wo follower ban kar aata hai, leader epoch ke hisab se apna log truncate karta hai (jo naye leader me nahi hai), catch-up karta hai aur ISR me re-join karta hai.</li>
+<li>Agar <code>auto.leader.rebalance.enable=true</code> hai to kuch der baad leadership "<b>preferred leader</b>" (replica list ka pehla) pe wapas shift ho jati hai, taaki load balanced rahe.</li>
+</ol>
+
+<h3>Unclean leader election</h3>
+<p>Agar saare ISR replicas down hain aur sirf ek out-of-sync replica bacha hai, to do choices: (a) partition ko unavailable rakho jab tak ISR wala wapas na aaye (<code>unclean.leader.election.enable=false</code>, default), ya (b) out-of-sync replica ko leader bana do (available, par committed data bhi lost ho sakta hai). Ye <b>CAP-type choice</b> hai: consistency vs availability. Payments / orders me false, metrics/logs me kabhi true.</p>
+
+<h3>Rack awareness</h3>
+<p>Broker config <code>broker.rack=az-1</code>. Kafka replicas ko alag racks / AZs me spread karta hai taaki ek AZ down hone pe bhi ISR bachi rahe. Consumers ke liye <code>client.rack</code> + <code>replica.selector.class=RackAwareReplicaSelector</code> (KIP-392, 2.4+) se nearest follower se fetch (cross-AZ network cost bachane ke liye) possible hai.</p>
+
+<h3>Data loss ke scenarios aur bachav</h3>
+<table>
+<tr><th>Scenario</th><th>Kyun loss</th><th>Fix</th></tr>
+<tr><td><code>acks=0/1</code>, leader crash</td><td>Ack mil gaya par replicate nahi hua</td><td><code>acks=all</code> + minISR=2</td></tr>
+<tr><td>RF=1</td><td>Single copy, disk/broker gaya</td><td>RF=3</td></tr>
+<tr><td>minISR=1 + acks=all</td><td>ISR sirf leader tak shrink, wo mara</td><td>minISR=2</td></tr>
+<tr><td>Unclean leader election</td><td>Out-of-sync replica leader bana, committed records gaye</td><td><code>unclean.leader.election.enable=false</code></td></tr>
+<tr><td>Producer <code>delivery.timeout.ms</code> khatam</td><td>Send fail, app ne callback ignore kiya</td><td>Callback me error handle / retry / outbox</td></tr>
+<tr><td>Consumer offset pehle commit</td><td>Process se pehle commit, phir crash</td><td>Process ke baad commit (at-least-once)</td></tr>
+<tr><td>Retention chhoti</td><td>Consumer lag retention se zyada ho gaya</td><td>Lag alert + retention buffer</td></tr>
+<tr><td>Sab replicas ek saath power loss (fsync nahi)</td><td>Page cache ka data gaya</td><td>Multi-AZ/rack, properly spread RF</td></tr>
+</table>
+
+<div class="box warn"><b class="t">Common galti</b>(1) "acks=all hai to data loss impossible": minISR=1 ho to ISR sirf leader tak simat sakta hai. (2) RF=3 par minISR=3 rakhna: ek broker down hote hi writes band. (3) Sab replicas ek hi AZ/rack me. (4) Replication.factor ko topic banane ke baad badalna bhool jana (default RF=1, auto-created topics me).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"RF=3, minISR=2, acks=all hai. Ek broker down hai. Kya writes chalenge? Dusra bhi down ho gaya to?" Pehle case: ISR me 2 bachi, writes chalte hain. Dusre case me ISR=1 &lt; minISR, to producers ko <code>NotEnoughReplicas</code>, writes band, par reads (committed data) chalte rahenge. Data safe hai.</div>
+
+<details><summary>Q. High watermark kya hai aur consumer ko uske upar ka record kyun nahi dikhta?</summary>
+<p>HW woh offset hai jahan tak sab ISR replicas ne data replicate kar liya. Uske upar ka data sirf leader pe hai. Agar leader tab fail ho jaye to naya leader (jo ISR se aaya) us data ko nahi jaanta, data lost ho jata. Consumer ko wo dikha dete to "dekha hua data baad me gayab" wali inconsistency hoti. Isliye sirf committed (HW tak) data visible hai.</p></details>
+<details><summary>Q. Follower ISR se bahar kab nikalta hai aur wapas kab aata hai?</summary>
+<p>Agar follower <code>replica.lag.time.max.ms</code> (default 30s) tak leader ke LEO tak catch up nahi karta (slow disk, GC pause, network issue, crash), leader use ISR se hata deta hai (ISR shrink) aur controller ko batata hai. Jab follower phir se leader ke LEO tak pahunch jaye to wapas ISR me aa jaata hai (ISR expand). Metrics: <code>IsrShrinksPerSec</code>, <code>IsrExpandsPerSec</code>. Baar baar shrink/expand = unstable broker.</p></details>
+
+<h2 id="s7">7. Controller aur metadata: ZooKeeper vs KRaft</h2>
+
+<h3>Purana tareeka: ZooKeeper</h3>
+<p>Kafka ke early versions me cluster metadata (brokers, topics, partitions, ISR, ACLs, configs) <b>ZooKeeper</b> me store hota tha. Ek broker <b>controller</b> ban jata tha (ZK me ephemeral <code>/controller</code> znode jeet kar), aur wo ZK se metadata padhkar baaki brokers ko propagate karta tha. Problems: do alag systems (Kafka + ZK) operate karna, controller failover pe ZK se poora metadata reload (partitions bahut ho to dheere), aur ZK ek scalability bottleneck tha (partition limit).</p>
+
+<h3>Naya tareeka: KRaft (Kafka Raft)</h3>
+<p>KRaft me metadata <b>Kafka ke andar hi</b> ek internal topic <code>__cluster_metadata</code> me Raft consensus (quorum) se store hota hai. Kuch nodes <b>controller</b> role me hote hain (<code>process.roles=controller</code>, ya <code>broker,controller</code> combined dev ke liye). Ek active controller hota hai, baaki standby (hot). Brokers metadata log ko fetch karte hain.</p>
+<pre>
+ZooKeeper mode                       KRaft mode
+--------------                       ----------
+ [ZK ensemble 3/5]                   [Controller quorum 3/5 (Raft)]
+        |                                  |   __cluster_metadata log
+   [Controller broker]                [Active controller] + standbys
+        |                                  |
+   [Brokers ...]                      [Brokers ...] (fetch metadata)
+</pre>
+<h4>Version timeline (dhyan se bolo)</h4>
+<ul>
+<li>KRaft (KIP-500) early access ~2.8. <b>Production-ready: 3.3</b> (new clusters ke liye).</li>
+<li>ZooKeeper mode <b>deprecated 3.5</b>. ZK to KRaft migration support 3.6-3.7 ke dauran mature hui.</li>
+<li><b>Kafka 4.0 (2025): ZooKeeper support completely removed</b>, sirf KRaft. 3.x se 4.0 jaane ke liye pehle KRaft pe migrate karna padta hai.</li>
+</ul>
+<h4>KRaft ke fayde</h4>
+<ul>
+<li>Ek hi system operate karna, simpler deployment.</li>
+<li>Controller failover bahut tez (standby already metadata ke saath ready).</li>
+<li>Bahut zyada partitions per cluster scale (lakhon) kyunki metadata ek log hai jo incremental propagate hota hai.</li>
+<li>Quorum size odd rakhte hain (3 ya 5). Majority alive chahiye, warna metadata changes (leader election, topic create) ruk jate hain. Existing data plane (reads/writes jab leaders fixed hain) kuch der chal sakta hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Interview me "Kafka ko ZooKeeper chahiye" bolna bina version context ke. Sahi: 4.0 se nahi chahiye, 3.3+ me KRaft production-ready. (2) Production me combined mode (broker+controller same node) use karna: controller load aur broker load alag nahi raha, bade clusters me dedicated controllers recommended hain. (3) Controller quorum even number (2 ya 4) rakhna.</div>
+
+<details><summary>Q. Controller fail ho jaye to kya hota hai?</summary>
+<p>KRaft me Raft election se standby controller turant active ban jata hai, kyunki uske paas pehle se replicated metadata log hai. Is dauran naye leader elections / topic changes pause hote hain (seconds), par existing partition leaders data serve karte rehte hain. ZK mode me controller broker mare to naya broker controller elect hota tha aur wo ZK se saara state reload karta tha (slow on large clusters). Metric: <code>ActiveControllerCount</code> poore cluster me sum = 1 hona chahiye.</p></details>
+<details><summary>Q. ZooKeeper aur KRaft me metadata kahan store hota hai?</summary>
+<p>ZK me znodes ke andar. KRaft me <code>__cluster_metadata</code> naam ke Raft-replicated internal log me, jo controller quorum nodes pe hota hai aur brokers use fetch karke apne memory me snapshot / image rakhte hain.</p></details>
+<h2 id="s8">8. Producer internals</h2>
+
+<div class="box analogy"><b class="t">Analogy: courier ka godown</b>Aap har parcel ke liye alag gaadi nahi bhejte. Parcels destination (partition) ke hisab se alag-alag tokri (batch) me jama hote rehte hain. Tokri bhar jaye (<code>batch.size</code>) ya thoda wait ho jaye (<code>linger.ms</code>) to gaadi (network request) nikalti hai. Ek gaadi me kai tokriyan ek hi broker ke liye ja sakti hain.</div>
+
+<svg viewBox="0 0 820 250" width="820" role="img" aria-label="Producer batching pipeline">
+<defs><marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<g font-size="12" text-anchor="middle" fill="#d8dee9">
+<rect x="10" y="80" width="90" height="60" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="55" y="107">app thread</text><text x="55" y="124" fill="#8b97a7" font-size="11">send(record)</text>
+<rect x="125" y="80" width="90" height="60" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="170" y="107">Serializer</text><text x="170" y="124" fill="#8b97a7" font-size="11">key + value</text>
+<rect x="240" y="80" width="90" height="60" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="285" y="107">Partitioner</text><text x="285" y="124" fill="#8b97a7" font-size="11">murmur2 / sticky</text>
+<rect x="355" y="20" width="230" height="170" rx="8" fill="none" stroke="#ffb74d" stroke-dasharray="5"/>
+<text x="470" y="38" fill="#ffb74d" font-weight="bold">RecordAccumulator (buffer.memory)</text>
+<rect x="370" y="50" width="200" height="34" rx="4" fill="#1e2631" stroke="#ffb74d"/><text x="470" y="72">P0 batch [r r r r]</text>
+<rect x="370" y="92" width="200" height="34" rx="4" fill="#1e2631" stroke="#ffb74d"/><text x="470" y="114">P1 batch [r r]</text>
+<rect x="370" y="134" width="200" height="34" rx="4" fill="#1e2631" stroke="#ffb74d"/><text x="470" y="156">P2 batch [r r r]</text>
+<text x="470" y="184" fill="#8b97a7" font-size="11">batch.size, linger.ms, compression</text>
+<rect x="610" y="80" width="90" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text x="655" y="107">Sender</text><text x="655" y="124" fill="#8b97a7" font-size="11">I/O thread</text>
+<rect x="725" y="80" width="85" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text x="767" y="107">Broker</text><text x="767" y="124" fill="#8b97a7" font-size="11">leader</text>
+</g>
+<line x1="100" y1="110" x2="123" y2="110" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a4)"/>
+<line x1="215" y1="110" x2="238" y2="110" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a4)"/>
+<line x1="330" y1="110" x2="353" y2="110" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a4)"/>
+<line x1="585" y1="110" x2="608" y2="110" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a4)"/>
+<line x1="700" y1="110" x2="723" y2="110" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a4)"/>
+<path d="M767 142 V215 H55 V142" fill="none" stroke="#81c784" stroke-width="1.5" stroke-dasharray="5" marker-end="url(#a4)"/>
+<text x="410" y="232" fill="#81c784" font-size="12" text-anchor="middle">ack -> Future / Callback (retries delivery.timeout.ms ke andar)</text>
+</svg>
+
+<h3>Flow ko samjho</h3>
+<ol>
+<li><code>producer.send()</code> <b>asynchronous</b> hai: record serialize hota hai, partition chuni jati hai, aur record <b>RecordAccumulator</b> me us partition ke batch me add ho jata hai. Call turant return karta hai (<code>Future</code> ke saath).</li>
+<li>Ek alag <b>Sender thread</b> accumulator se ready batches uthata hai (batch bhar gaya, ya <code>linger.ms</code> khatam, ya buffer pressure) aur broker-wise group karke request bhejta hai.</li>
+<li>Broker ack deta hai (acks setting ke hisab se). Future complete hota hai ya callback chalta hai. Failure pe retry (<code>retries</code>, <code>delivery.timeout.ms</code> tak).</li>
+</ol>
+
+<h3>Key producer configs</h3>
+<table>
+<tr><th>Config</th><th>Default (modern)</th><th>Kya karta hai</th></tr>
+<tr><td><code>batch.size</code></td><td>16384 (16 KB)</td><td>Per-partition batch ka max size (bytes). Bada = better throughput/compression, thodi zyada memory.</td></tr>
+<tr><td><code>linger.ms</code></td><td>0 (4.0 me 5 kiya gaya)</td><td>Batch bharne ka extra wait. Thoda wait = bade batches. Latency vs throughput knob.</td></tr>
+<tr><td><code>buffer.memory</code></td><td>32 MB</td><td>Accumulator ka total memory. Bhar gaya to <code>send()</code> block hota hai.</td></tr>
+<tr><td><code>max.block.ms</code></td><td>60000</td><td><code>send()</code>/<code>partitionsFor()</code> kitni der block karega (buffer full ya metadata na mile to) phir <code>TimeoutException</code>.</td></tr>
+<tr><td><code>compression.type</code></td><td>none</td><td>gzip / snappy / lz4 / zstd. Batch-level compression.</td></tr>
+<tr><td><code>acks</code></td><td>all (3.0+)</td><td>Kitne replicas ack karen.</td></tr>
+<tr><td><code>retries</code></td><td>Integer.MAX_VALUE</td><td>Practically <code>delivery.timeout.ms</code> bound karta hai.</td></tr>
+<tr><td><code>delivery.timeout.ms</code></td><td>120000</td><td><code>send()</code> return hone se success/fail report hone tak ka upper bound (retries include).</td></tr>
+<tr><td><code>request.timeout.ms</code></td><td>30000</td><td>Ek request ke response ka wait.</td></tr>
+<tr><td><code>max.in.flight.requests.per.connection</code></td><td>5</td><td>Ek broker connection pe bina ack ke kitni requests. Idempotence on ho to &le;5 ordering safe.</td></tr>
+<tr><td><code>enable.idempotence</code></td><td>true (3.0+)</td><td>Duplicate-free, ordered retries (per partition, single producer session).</td></tr>
+<tr><td><code>max.request.size</code></td><td>1 MB</td><td>Ek request / record ka max size.</td></tr>
+</table>
+<p><code>delivery.timeout.ms</code> &ge; <code>linger.ms + request.timeout.ms</code> hona chahiye. Isse "retries" ko ginne ke bajaye time se control karna recommended hai.</p>
+
+<h4>Producer config example</h4>
+<pre>
+bootstrap.servers=b1:9092,b2:9092,b3:9092
+key.serializer=org.apache.kafka.common.serialization.StringSerializer
+value.serializer=org.apache.kafka.common.serialization.StringSerializer
+acks=all
+enable.idempotence=true
+compression.type=lz4
+linger.ms=10
+batch.size=65536
+delivery.timeout.ms=120000
+max.in.flight.requests.per.connection=5
+</pre>
+
+<h4>Java sketch: callback ke saath send</h4>
+<pre>
+ProducerRecord&lt;String, String&gt; rec =
+    new ProducerRecord&lt;&gt;("orders", order.getId(), json);
+rec.headers().add("event-type", "OrderCreated".getBytes(UTF_8));
+
+producer.send(rec, (meta, ex) -&gt; {
+    if (ex != null) {
+        // retriable errors producer ne already retry kar liye; yahan final failure hai
+        log.error("send failed key={}", order.getId(), ex);
+        // fallback: outbox table / alert / metric
+    } else {
+        log.debug("ok {}-{}@{}", meta.topic(), meta.partition(), meta.offset());
+    }
+});
+// app shutdown pe: producer.flush(); producer.close();
+</pre>
+
+<h3>Idempotent producer: PID + sequence</h3>
+<p>Problem: producer ne batch bheja, broker ne likh liya, par ack network me kho gaya. Producer retry karta hai to <b>duplicate</b> ban jata hai. Idempotence ke saath:</p>
+<ul>
+<li>Broker producer ko ek <b>PID (Producer ID)</b> assign karta hai (aur epoch).</li>
+<li>Producer har <code>(topic, partition)</code> ke liye record batches pe <b>monotonic sequence number</b> lagata hai.</li>
+<li>Broker har <code>(PID, partition)</code> ke last sequence ko yaad rakhta hai (last 5 batches ka metadata). Naya batch ka sequence expected se chhota/barabar hai to duplicate maan ke drop (par ack deta hai). Agar gap hai (sequence bahut aage) to <code>OutOfOrderSequenceException</code>.</li>
+<li>Isliye retry ke saath <b>no duplicates</b> aur <b>order preserved</b> (max in-flight &le; 5 tak).</li>
+</ul>
+<div class="box warn"><b class="t">Limits idempotence ki</b>Ye sirf <b>ek producer session aur ek partition</b> ke andar guarantee deta hai. Producer process restart hota hai to naya PID milta hai, to application-level resend (jaise tumne apni DB se dobara publish kiya) dedupe nahi hota. Cross-partition atomicity ke liye transactions chahiye (section 12). Aur ye consumer-side duplicate (reprocessing) ko nahi rokta.</div>
+
+<h4>Batching tuning ka intuition</h4>
+<ul>
+<li>High throughput: <code>linger.ms</code> 5-50, <code>batch.size</code> 64-256 KB, <code>compression.type=lz4</code> ya <code>zstd</code>.</li>
+<li>Low latency: <code>linger.ms=0..1</code>, compression light/none.</li>
+<li><code>zstd</code> best ratio, <code>lz4</code>/<code>snappy</code> low CPU, <code>gzip</code> high CPU. Text/JSON pe compression bahut kaam karta hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>(1) <code>send()</code> ko sync samajhna aur result check na karna: fire-and-forget se failure silent ho jaata hai. (2) Har message ke baad <code>flush()</code> ya <code>send().get()</code>: throughput barbaad. (3) Producer ko har request pe naya banana (thread-safe hai, singleton ki tarah share karo). (4) <code>close()</code> / <code>flush()</code> shutdown pe na karna: buffer me pade records lost. (5) Bahut bade messages bhejna (default 1 MB limit; broker <code>message.max.bytes</code>, topic <code>max.message.bytes</code>, producer <code>max.request.size</code>, consumer <code>max.partition.fetch.bytes</code> sab align karne padte hain). Better: payload S3 me, Kafka me reference (claim-check pattern).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Producer se duplicates kaise aate hain aur kaise rokte ho?" Retry + lost ack. Fix: <code>enable.idempotence=true</code> (PID+sequence). Aur end-to-end ke liye consumer idempotency / transactions.</div>
+
+<details><summary>Q. send() block kab hota hai?</summary>
+<p>Do jagah: (1) Metadata (topic ki partition info / leader) available nahi ho to <code>max.block.ms</code> tak wait. (2) <code>buffer.memory</code> bhar gaya (producer broker se tez hai) to jagah milne tak wait, warna <code>max.block.ms</code> ke baad <code>TimeoutException</code>. Isiliye production me buffer fill hone ko monitor karte hain (<code>buffer-available-bytes</code> metric).</p></details>
+<details><summary>Q. retries aur delivery.timeout.ms ka relation?</summary>
+<p><code>retries</code> ab by default bahut bada hai, asli limit <code>delivery.timeout.ms</code> hai (send() ke baad total time budget). Us time me producer retriable errors pe retry karta rahega. Time khatam to callback me <code>TimeoutException</code>. Non-retriable errors (jaise <code>RecordTooLargeException</code>) turant fail hote hain.</p></details>
+
+<h2 id="s9">9. Serialization, Schema Registry aur compatibility</h2>
+<p>Kafka bas bytes jaanta hai. Serialization format tum chunte ho: String, JSON, Avro, Protobuf, JSON Schema.</p>
+<table>
+<tr><th>Format</th><th>Pro</th><th>Con</th></tr>
+<tr><td>JSON</td><td>Human-readable, easy debugging</td><td>Bada size, schema enforcement nahi, field type drift</td></tr>
+<tr><td>Avro</td><td>Compact binary, schema evolution rules strong, Confluent ecosystem me popular</td><td>Schema chahiye padhne ke liye; tooling</td></tr>
+<tr><td>Protobuf</td><td>Compact, language support, field numbers se evolution</td><td>Schema management ke liye registry chahiye</td></tr>
+</table>
+
+<h3>Schema Registry (Confluent ka component, Apache Kafka me built-in nahi)</h3>
+<p>Ek alag service jo schemas ko versions ke saath <b>subject</b> (default <code>&lt;topic&gt;-value</code>, TopicNameStrategy) ke andar store karti hai. Producer serialize karte waqt schema register karta/check karta hai aur message me sirf <b>schema id</b> bhejta hai. Wire format: <code>[magic byte 0][4-byte schema id][payload]</code>. Consumer id se schema fetch karke (cache) deserialize karta hai. Isse har message me poora schema nahi jaata aur compatibility rules enforce hote hain.</p>
+
+<h3>Compatibility modes</h3>
+<table>
+<tr><th>Mode</th><th>Meaning</th><th>Safe changes</th><th>Upgrade order</th></tr>
+<tr><td><b>BACKWARD</b> (default)</td><td>Naya schema purana data padh sakta hai</td><td>Field delete, default ke saath optional field add</td><td>Consumers pehle</td></tr>
+<tr><td><b>FORWARD</b></td><td>Purana schema naya data padh sakta hai</td><td>Field add, optional field delete</td><td>Producers pehle</td></tr>
+<tr><td><b>FULL</b></td><td>Dono directions</td><td>Sirf default wali optional fields add/delete</td><td>Koi bhi order</td></tr>
+<tr><td><b>NONE</b></td><td>Koi check nahi</td><td>Kuch bhi (khatarnak)</td><td>Coordinated</td></tr>
+</table>
+<p>Inke <code>_TRANSITIVE</code> variants latest ke saath nahi, <b>saare purane versions</b> ke saath check karte hain (jab topic me purana data retention ya compaction se der tak rehta ho, ye zaroori hai).</p>
+<div class="box analogy"><b class="t">Analogy</b>Schema ek contract hai, jaise API ka versioning. Kafka topic me data lamba rehta hai (replay ke liye), to "consumer purane data ko naye code se padhta hai" (BACKWARD) sabse zaroori compatibility hai. Naya field hamesha default ke saath add karo.</div>
+<div class="box warn"><b class="t">Common galti</b>(1) Field rename ya type change (int to string) directly: consumers toot jaate hain. Naya field add karo, purana deprecate, phir hatao. (2) JSON ke saath schema discipline ke bina kaam chalana: ek producer ne field rename kiya, 5 consumers silently null padhte hain. (3) Registry down hone pe producers/consumers ka behavior plan na karna (client caches hote hain, par naya schema register nahi hoga). (4) Ek hi topic me alag-alag incompatible event shapes bina envelope / eventType ke.</div>
+<details><summary>Q. Naye service version me ek field add karna hai. Kaise rollout karoge?</summary>
+<p>Avro/Protobuf me field add karo <b>default ke saath</b> (optional). Compatibility FULL ya BACKWARD+FORWARD ho to koi bhi order chalega. Rollout: schema registry compatibility check CI me, phir consumers ko pehle deploy (jo naye field ko ignore ya handle kar sakein), phir producer. Breaking change chahiye to naya topic / naya event version (<code>OrderCreated.v2</code>) aur dual-publish migration.</p></details>
+<h2 id="s10">10. Consumer internals: poll loop, offsets, commits</h2>
+
+<div class="box analogy"><b class="t">Analogy: kitaab ka bookmark</b>Consumer ko broker "push" nahi karta. Consumer khud jaa kar bolta hai "mere bookmark ke aage ke pages do" (<b>pull model</b>). Isse consumer apni speed se padhta hai, broker slow consumer ki wajah se overload nahi hota (backpressure natural hai), aur batch me padhna aasan hai. Bookmark ka naam <b>committed offset</b> hai, aur wo ek internal topic <code>__consumer_offsets</code> me save hota hai.</div>
+
+<h3>Poll loop: kya hota hai</h3>
+<ol>
+<li><code>consumer.poll(timeout)</code> call karte ho. Pehli baar group join hota hai (coordinator se), partitions assign hote hain, fetch positions set hoti hain.</li>
+<li>Poll ke andar fetch requests jaati hain. Broker data tab bhejta hai jab <code>fetch.min.bytes</code> (default 1) ho gaya ya <code>fetch.max.wait.ms</code> (default 500 ms) khatam. Response me max <code>max.partition.fetch.bytes</code> (1 MB) per partition aur <code>fetch.max.bytes</code> (50 MB) total.</li>
+<li>Poll tumhe max <code>max.poll.records</code> (default 500) records deta hai.</li>
+<li>Tum process karte ho, aur phir wapas poll. Heartbeat ek <b>alag background thread</b> bhejta hai (<code>heartbeat.interval.ms</code>, default 3s), par tumhara poll ke beech ka gap <code>max.poll.interval.ms</code> (default 5 min) se chhota hona chahiye, warna consumer "stuck" maana jata hai aur group se nikaal diya jata hai (rebalance).</li>
+</ol>
+
+<h3>Do alag timeouts: liveness vs progress</h3>
+<table>
+<tr><th>Config</th><th>Kya check karta hai</th><th>Default</th></tr>
+<tr><td><code>session.timeout.ms</code></td><td>Heartbeat thread se: process zinda hai? Is time tak heartbeat nahi to dead.</td><td>45000 (3.0+; pehle 10000)</td></tr>
+<tr><td><code>heartbeat.interval.ms</code></td><td>Heartbeat ki frequency (session timeout ka ~1/3 tak rakho).</td><td>3000</td></tr>
+<tr><td><code>max.poll.interval.ms</code></td><td>Application logic ki progress: poll() ke beech max gap.</td><td>300000</td></tr>
+<tr><td><code>max.poll.records</code></td><td>Ek poll me records ki max sankhya.</td><td>500</td></tr>
+</table>
+<p>Is separation ki wajah: process zinda hai par processing me atka hua hai (deadlock, slow DB) to session timeout kabhi nahi bolega, par max.poll.interval bolega. Aur process mar gaya to session timeout detect karega.</p>
+
+<h3>Offset commit kaise hota hai</h3>
+<p>Commit ka matlab: "main is partition me ye offset tak process kar chuka hoon, <b>agla</b> offset (last processed + 1) yahan se padhna". Consumer group ka coordinator ye <code>__consumer_offsets</code> (compacted topic, default 50 partitions) me <code>key=(group, topic, partition)</code>, <code>value=offset</code> ke roop me store karta hai. Restart ya rebalance pe naya owner wahin se padhta hai.</p>
+<ul>
+<li><b><code>enable.auto.commit=true</code></b> (default): har <code>auto.commit.interval.ms</code> (5s) me poll ke andar background me commit hota hai. <b>Pitfall</b>: poll() ka result abhi process nahi hua par agle poll pe un offsets ko commit kar diya (jinhe tumne process karna tha). Crash ho gaya to data lost (at-most-once jaisa), ya uske ulta, commit se pehle crash to duplicates (at-least-once). Business logic ke liye unpredictable. Isliye <code>false</code> karke manual commit karo.</li>
+<li><b><code>commitSync()</code></b>: blocking, retry karta hai, safe. Throughput thoda kam.</li>
+<li><b><code>commitAsync()</code></b>: non-blocking, retry nahi (kyunki purana commit baad me ja kar naye commit ko overwrite kar sakta hai). Callback me failure handle karo. Standard pattern: loop me <code>commitAsync</code>, shutdown / rebalance (<code>onPartitionsRevoked</code>) pe <code>commitSync</code>.</li>
+</ul>
+
+<h4>Manual commit ke saath consumer loop (at-least-once)</h4>
+<pre>
+Properties p = new Properties();
+p.put("bootstrap.servers", "b1:9092,b2:9092");
+p.put("group.id", "billing-service");
+p.put("enable.auto.commit", "false");
+p.put("auto.offset.reset", "earliest");
+p.put("max.poll.records", "200");
+p.put("key.deserializer", StringDeserializer.class.getName());
+p.put("value.deserializer", StringDeserializer.class.getName());
+
+try (KafkaConsumer&lt;String, String&gt; consumer = new KafkaConsumer&lt;&gt;(p)) {
+    consumer.subscribe(List.of("orders"));
+    while (running) {
+        ConsumerRecords&lt;String, String&gt; records = consumer.poll(Duration.ofMillis(500));
+        for (ConsumerRecord&lt;String, String&gt; r : records) {
+            handle(r);                  // idempotent processing
+        }
+        if (!records.isEmpty()) {
+            consumer.commitSync();      // process ke BAAD commit
+        }
+    }
+}
+</pre>
+<div class="box tip"><b class="t">Per-partition commit</b>Bade batch me beech me fail ho jaye to <code>commitSync(Map&lt;TopicPartition, OffsetAndMetadata&gt;)</code> se wahi tak ka offset commit karo jahan tak sach me process hua. Dhyan rahe: commit karte waqt value <code>lastProcessedOffset + 1</code> hoti hai.</div>
+
+<h3>auto.offset.reset</h3>
+<p>Jab group ka koi committed offset nahi (naya group) ya committed offset invalid (retention se delete) ho tab kya karna hai: <code>latest</code> (default, sirf naye records), <code>earliest</code> (log start se), <code>none</code> (exception). Naya group start karte waqt <b>latest</b> rakha to purane records skip ho jayenge: bahut jagah ye silent data skip ka reason hota hai. Ye sirf tab apply hota hai jab valid committed offset nahi hai.</p>
+
+<h3>Delivery patterns (consumer side)</h3>
+<ul>
+<li><b>At-most-once:</b> pehle commit, phir process. Crash pe message lost, kabhi duplicate nahi.</li>
+<li><b>At-least-once:</b> pehle process, phir commit. Crash pe reprocess, duplicates possible. <b>Default sensible choice</b> + idempotent consumer.</li>
+<li><b>Exactly-once (effect):</b> idempotent processing ya Kafka transactions (section 12).</li>
+</ul>
+
+<h3>Consumer lag</h3>
+<p><b>Lag = log end offset &minus; committed offset</b> (per partition). Lag badhna matlab consumer producer se slow hai. Total lag + trend (badh raha hai ya gir raha hai) dekho. <code>kafka-consumer-groups.sh --describe</code> se milta hai (section 20).</p>
+
+<h3>Seek / replay</h3>
+<ul>
+<li><code>seek(partition, offset)</code>, <code>seekToBeginning</code>, <code>seekToEnd</code>, <code>offsetsForTimes()</code> se time-based replay.</li>
+<li>Admin tool se group offsets reset: <code>kafka-consumer-groups.sh --reset-offsets</code> (group inactive hona chahiye).</li>
+</ul>
+
+<h3>subscribe vs assign</h3>
+<table>
+<tr><th></th><th><code>subscribe(topics)</code></th><th><code>assign(partitions)</code></th></tr>
+<tr><td>Group management</td><td>Haan: coordinator, rebalance, auto assignment</td><td>Nahi: tum khud partitions chunte ho</td></tr>
+<tr><td>Failover</td><td>Automatic</td><td>Khud handle karna padega</td></tr>
+<tr><td>Use case</td><td>Normal apps</td><td>Specific partition replay, tooling, ya state ke saath tight coupling (jaise ek partition ek instance)</td></tr>
+</table>
+
+<div class="box warn"><b class="t">Common galti</b>
+<ul>
+<li>Auto-commit on rakhke heavy processing karna (commit hua par process nahi hua, ya ulta).</li>
+<li>Process karne se pehle <code>commitSync()</code> call kar dena.</li>
+<li>Poll loop me lamba blocking kaam (<code>max.poll.interval.ms</code> cross) &rarr; rebalance &rarr; same records dobara &rarr; phir se slow &rarr; <b>rebalance loop</b>. Fix: <code>max.poll.records</code> kam, ya <code>max.poll.interval.ms</code> zyada, ya processing ko speed up / async worker pool (offset tracking ke saath).</li>
+<li><code>KafkaConsumer</code> ko multi-thread share karna: ye <b>thread-safe nahi</b> hai (sirf <code>wakeup()</code> safe). Ek thread = ek consumer.</li>
+<li>Rebalance listener me commit na karna.</li>
+</ul></div>
+
+<details><summary>Q. Commit kaunsa offset hota hai: last processed ya last processed + 1?</summary>
+<p>Committed offset = <b>next offset to read</b>, yaani last processed + 1. <code>commitSync()</code> bina argument ke current position (poll ne jo last return kiya +1) commit karta hai.</p></details>
+<details><summary>Q. Consumer ko pull model kyun banaya?</summary>
+<p>Consumer apni capacity ke hisab se padhta hai (natural backpressure). Broker ko har consumer ki speed ke hisab se rate-control nahi karna padta. Batching aasan hai, long-poll (<code>fetch.max.wait.ms</code>) se empty polling ka CPU waste bhi nahi hota. Consumer ka offset par control hone se replay trivial hai.</p></details>
+
+<h2 id="s11">11. Consumer groups aur rebalancing</h2>
+
+<div class="box analogy"><b class="t">Analogy: ek hi table ke waiters</b>Restaurant ke 12 tables (partitions) hain aur waiters (consumers) ka team (group). Ek table ka ek waiter. Naya waiter aaya, ya ek chala gaya to manager (group coordinator) tables ka dobara batwara karta hai. Agar batwara karte time <b>saare waiters kaam rok kar</b> khade ho jayen (eager rebalance) to restaurant ruk jata hai. Agar sirf wahi tables transfer ho jinka waiter badal raha hai (cooperative) to baaki chalte rehte hain.</div>
+
+<h3>Group coordinator aur protocol</h3>
+<ul>
+<li>Har consumer group ka ek <b>group coordinator</b> hota hai: wo broker jo <code>__consumer_offsets</code> ki us partition ka leader hai jise <code>hash(group.id) % 50</code> map karta hai.</li>
+<li>Classic protocol: consumers <code>JoinGroup</code> bhejte hain, coordinator ek member ko <b>group leader</b> banata hai, leader client-side <code>PartitionAssignor</code> chala kar assignment banata hai, <code>SyncGroup</code> se coordinator sab ko unka assignment deta hai. Phir <code>Heartbeat</code> chalte rehte hain.</li>
+</ul>
+
+<h3>Rebalance kab trigger hota hai</h3>
+<ul>
+<li>Naya consumer group join kare / koi leave kare (graceful ya crash).</li>
+<li>Heartbeat <code>session.timeout.ms</code> me nahi aaya (crash, long GC pause, network).</li>
+<li><code>max.poll.interval.ms</code> exceed (slow processing).</li>
+<li>Subscribed topic ke partitions badh gaye ya regex subscription me naya topic match hua.</li>
+<li>Consumer ne subscription change ki.</li>
+</ul>
+
+<h3>Partition assignment strategies (<code>partition.assignment.strategy</code>)</h3>
+<table>
+<tr><th>Strategy</th><th>Kaise baantta hai</th><th>Note</th></tr>
+<tr><td><code>RangeAssignor</code></td><td>Topic-wise contiguous ranges. Multiple topics me first consumers ko extra partitions jama ho sakti hain (imbalance).</td><td>Co-partitioned topics ko same consumer pe rakhne ke kaam aata hai.</td></tr>
+<tr><td><code>RoundRobinAssignor</code></td><td>Saari partitions ko cyclic baantta hai.</td><td>Zyada even, par rebalance me bahut movement.</td></tr>
+<tr><td><code>StickyAssignor</code></td><td>Even + jitna ho sake purani assignment barkarar.</td><td>Eager protocol hi.</td></tr>
+<tr><td><code>CooperativeStickyAssignor</code></td><td>Sticky + <b>incremental cooperative rebalance</b>.</td><td>Kafka 2.4+ (KIP-429). Stop-the-world kam.</td></tr>
+</table>
+<p>Kafka 3.0+ me default list <code>[RangeAssignor, CooperativeStickyAssignor]</code> hai (rolling upgrade ke liye): shuru me Range use hota hai, jab saare members Cooperative support karte hain tab cooperative chalta hai. Migration ke liye pehle list me dono daalo, phir Range hata do.</p>
+
+<h3>Eager vs Cooperative rebalance</h3>
+<svg viewBox="0 0 760 330" width="760" role="img" aria-label="Eager aur cooperative rebalance timeline">
+<g font-size="12" fill="#d8dee9">
+<text x="10" y="22" fill="#e57373" font-weight="bold">EAGER (stop-the-world): naya consumer C3 aaya</text>
+<text x="10" y="58" text-anchor="start">C1</text>
+<rect x="60" y="40" width="190" height="26" fill="#1b3a26" stroke="#81c784"/><text x="155" y="58" text-anchor="middle">P0, P1 processing</text>
+<rect x="250" y="40" width="190" height="26" fill="#4a1c1c" stroke="#e57373"/><text x="345" y="58" text-anchor="middle">sab revoke + JoinGroup/Sync</text>
+<rect x="440" y="40" width="300" height="26" fill="#1b3a26" stroke="#81c784"/><text x="590" y="58" text-anchor="middle">P0 processing (naya assignment)</text>
+<text x="10" y="96">C2</text>
+<rect x="60" y="78" width="190" height="26" fill="#1b3a26" stroke="#81c784"/><text x="155" y="96" text-anchor="middle">P2, P3 processing</text>
+<rect x="250" y="78" width="190" height="26" fill="#4a1c1c" stroke="#e57373"/><text x="345" y="96" text-anchor="middle">PAUSED</text>
+<rect x="440" y="78" width="300" height="26" fill="#1b3a26" stroke="#81c784"/><text x="590" y="96" text-anchor="middle">P2 processing</text>
+<text x="10" y="134">C3</text>
+<rect x="250" y="116" width="190" height="26" fill="#4a1c1c" stroke="#e57373"/><text x="345" y="134" text-anchor="middle">joining...</text>
+<rect x="440" y="116" width="300" height="26" fill="#1b3a26" stroke="#81c784"/><text x="590" y="134" text-anchor="middle">P1, P3 processing</text>
+<text x="10" y="186" fill="#81c784" font-weight="bold">COOPERATIVE (incremental): wahi scenario</text>
+<text x="10" y="222">C1</text>
+<rect x="60" y="204" width="190" height="26" fill="#1b3a26" stroke="#81c784"/><text x="155" y="222" text-anchor="middle">P0, P1</text>
+<rect x="250" y="204" width="90" height="26" fill="#4a3516" stroke="#ffb74d"/><text x="295" y="222" text-anchor="middle">P1 revoke</text>
+<rect x="340" y="204" width="400" height="26" fill="#1b3a26" stroke="#81c784"/><text x="540" y="222" text-anchor="middle">P0 kabhi nahi ruka</text>
+<text x="10" y="260">C2</text>
+<rect x="60" y="242" width="190" height="26" fill="#1b3a26" stroke="#81c784"/><text x="155" y="260" text-anchor="middle">P2, P3</text><rect x="250" y="242" width="90" height="26" fill="#4a3516" stroke="#ffb74d"/><text x="295" y="260" text-anchor="middle">P3 revoke</text><rect x="340" y="242" width="400" height="26" fill="#1b3a26" stroke="#81c784"/><text x="540" y="260" text-anchor="middle">P2 kabhi nahi ruka</text>
+<text x="10" y="298">C3</text>
+<rect x="250" y="280" width="90" height="26" fill="#1e2631" stroke="#8b97a7"/><text x="295" y="298" text-anchor="middle">wait</text>
+<rect x="340" y="280" width="400" height="26" fill="#1b3a26" stroke="#81c784"/><text x="540" y="298" text-anchor="middle">P1, P3 processing (2nd round me assign)</text>
+</g>
+</svg>
+<p>Eager me har rebalance pe <b>saari</b> partitions revoke hoti hain, sab consumers JoinGroup barrier pe rukte hain, phir naya assignment aata hai (isko "stop-the-world" kehte hain). Bade groups aur stateful consumers (cache warm-up, Streams state) me ye bahut dukh deta hai. Cooperative rebalance 2 rounds me hota hai: pehle round me sirf wahi partitions revoke hoti hain jo move honi hain, baaki consumers apna kaam karte rehte hain; doosre round me revoked partitions naye owner ko milti hain.</p>
+
+<h3>Static membership</h3>
+<p><code>group.instance.id=billing-pod-3</code> set karo (unique per consumer instance, restart ke baad bhi same). Ab member ke leave / join pe turant rebalance nahi hota. Coordinator <code>session.timeout.ms</code> tak wait karta hai. Restart session timeout ke andar ho gaya to same assignment wapas mil jati hai. Kubernetes me rolling deploy ke time rebalance storm rokne ke liye bahut useful. Trade-off: member sach me mar gaya to uski partitions session timeout tak orphan rehti hain, to timeout ko balance karke rakhna padta hai.</p>
+
+<h3>New consumer group protocol (KIP-848)</h3>
+<p>Kafka 4.0 me <b>next-generation consumer rebalance protocol (KIP-848)</b> GA hua (pehle 3.7+ me early access / preview). Client me <code>group.protocol=consumer</code> set karke opt-in hota hai (classic protocol bhi chalta rahta hai). Idea: assignment ka kaam <b>broker (group coordinator)</b> karta hai, client-side leader nahi, aur global "sync barrier" nahi hota. Consumers apni heartbeat me apni state report karte hain aur coordinator incrementally partitions revoke / assign karta hai. Result: bade groups me rebalance bahut kam disruptive, aur ek slow member baaki sab ko rok nahi pata. Is protocol me <code>session.timeout.ms</code> / <code>partition.assignment.strategy</code> jaise kuch configs ab client ki jagah broker side (group config) se control hote hain.</p>
+
+<h3>Rebalance storm se bachne ke tareeke</h3>
+<ul>
+<li>CooperativeStickyAssignor / KIP-848 protocol use karo.</li>
+<li>Static membership (<code>group.instance.id</code>) + session.timeout.ms thoda bada (jaise 30-60s) Kubernetes ke liye.</li>
+<li><code>max.poll.records</code> kam / processing fast rakho taaki <code>max.poll.interval.ms</code> kabhi cross na ho.</li>
+<li>Rolling restarts ek ek instance karke (surge limit), autoscaler me flapping mat hone do (HPA stabilisation window).</li>
+<li>GC pauses aur container CPU throttling monitor karo (heartbeat miss ka chhupa reason).</li>
+<li>Rebalance listener me <code>onPartitionsRevoked</code> pe commit + state flush, light rakho.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>(1) "Zyada consumers = zyada throughput": partitions se zyada pods bekaar. (2) Autoscaling (HPA) CPU pe jahan har scale up/down rebalance trigger karta hai aur lag aur badhta hai. (3) Heavy processing ko poll thread me karna aur <code>max.poll.interval.ms</code> ko ignore karna. (4) Alag service ko same <code>group.id</code> de dena: partitions aapas me bant jaati hain aur dono ko adhura data milta hai. Har logical consumer ka alag group.id chahiye.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Rebalance kya hai, kya problem hai, kaise kam karoge?" Short model: group membership ya subscription badalne pe partitions ka re-assignment. Eager me sab consumers ruk jaate hain (lag spike, duplicate processing kyunki commit nahi hua), isliye cooperative sticky + static membership + processing time control (<code>max.poll.records</code>) + KIP-848 protocol.</div>
+
+<details><summary>Q. Ek hi consumer group me 2 consumers ko same message mil sakta hai?</summary>
+<p>Normal steady-state me nahi (ek partition ek member). Par rebalance ke dauran / baad: pehle member ne record process kiya par commit nahi kiya tha, partition naye member ko mili, naye member ne dobara process kiya. Isiliye at-least-once me duplicates possible hain aur consumer idempotent hona chahiye.</p></details>
+<details><summary>Q. Cooperative rebalance me "do rounds" kyun lagte hain?</summary>
+<p>Round 1: coordinator naya assignment compute karta hai, par consumers ko batata hai ki kaun si partitions unhe revoke karni hain. Wo sirf wahi chhodte hain. Round 2: ab jo partitions free hain (kisi ke paas nahi) wo naye owner ko assign hoti hain. Is design me ek partition kabhi do consumers ke paas ek saath nahi hoti, par jinko change nahi hona unka processing continue rehta hai.</p></details>
+<h2 id="s12">12. Delivery semantics aur exactly-once</h2>
+
+<div class="box analogy"><b class="t">Analogy: registered post</b>At-most-once: letter daal diya, pahunchi ya nahi, koi tracking nahi. At-least-once: jab tak receipt nahi aati bhejte raho, to kabhi do copies pahunch sakti hain. Exactly-once: receiver ke paas "ye letter number pehle aa chuka hai" ka register hai, to duplicate aaya bhi to ignore. Yaani exactly-once asli me <b>at-least-once + dedupe</b> hai.</div>
+
+<table>
+<tr><th>Semantic</th><th>Producer side</th><th>Consumer side</th><th>Risk</th></tr>
+<tr><td>At-most-once</td><td><code>acks=0</code>, retries off</td><td>Commit pehle, process baad me</td><td>Loss</td></tr>
+<tr><td>At-least-once</td><td><code>acks=all</code> + retries</td><td>Process pehle, commit baad me</td><td>Duplicates</td></tr>
+<tr><td>Exactly-once</td><td>Idempotent producer + transactions</td><td><code>isolation.level=read_committed</code> + atomic offset commit, ya idempotent consumer</td><td>Complexity, latency</td></tr>
+</table>
+
+<h3>Building blocks</h3>
+<h4>1. Idempotent producer (single partition, single session)</h4>
+<p>PID + sequence se retry duplicates nahi banate (section 8).</p>
+
+<h4>2. Transactions (atomic multi-partition writes)</h4>
+<p>Producer ko <code>transactional.id</code> do (stable, har logical producer instance ke liye unique, restart pe same). Kafka ek <b>transaction coordinator</b> (broker, <code>__transaction_state</code> topic ke through) se kaam karta hai. Producer API:</p>
+<pre>
+props.put("transactional.id", "payment-processor-1");  // enable.idempotence auto true
+producer.initTransactions();       // purane same-id producers ko fence karta hai (epoch bump)
+
+while (true) {
+  ConsumerRecords&lt;String,String&gt; recs = consumer.poll(Duration.ofMillis(500));
+  if (recs.isEmpty()) continue;
+  producer.beginTransaction();
+  try {
+    for (var r : recs) {
+      producer.send(new ProducerRecord&lt;&gt;("payments-out", r.key(), transform(r.value())));
+    }
+    // input offsets ko isi transaction ke andar commit karo
+    producer.sendOffsetsToTransaction(currentOffsets(recs), consumer.groupMetadata());
+    producer.commitTransaction();
+  } catch (Exception e) {
+    producer.abortTransaction();   // fenced producer ho to close karna padega
+    // consumer ko last committed offset pe seek karna padega
+  }
+}
+</pre>
+<p>Consumer side <code>isolation.level=read_committed</code> set karo (default <code>read_uncommitted</code>). Tab consumer sirf committed transactions ke records padhta hai aur open / aborted transactions ke records skip hote hain. Uske liye broker log me <b>control markers</b> (COMMIT / ABORT) likhta hai, aur consumer ko <b>LSO (Last Stable Offset)</b> tak hi data dikhta hai: ek open transaction LSO ko rok deta hai, isse read_committed consumers ka latency badh sakta hai.</p>
+<pre>
+Consume-transform-produce atomic:
+
+ input topic  --poll--> [ app ] --send--> output topic
+      ^                    |
+      |                    +-- sendOffsetsToTransaction --> __consumer_offsets
+      |                    |
+      +---- sab ek hi transaction: commit ya abort (all-or-nothing) ----+
+</pre>
+<ul>
+<li><b>Zombie fencing:</b> same <code>transactional.id</code> ka naya instance aate hi purane instance ka epoch invalid ho jata hai (<code>ProducerFencedException</code>). Isse split-brain / duplicate writers rukte hain.</li>
+<li>Kafka Streams me ye sab <code>processing.guarantee=exactly_once_v2</code> se automatic hai.</li>
+</ul>
+
+<h3>Sabse important sach: EOS sirf Kafka ke andar</h3>
+<div class="box warn"><b class="t">Exactly-once ka scope</b>Kafka ki exactly-once guarantee <b>Kafka topic se Kafka topic</b> tak (read, process, write, offset commit sab Kafka me) hai. Agar tumhara consumer <b>external DB / payment gateway / email / REST API</b> ko call karta hai to Kafka transaction us side-effect ko rollback nahi kar sakta. Wahan tumhe khud <b>idempotent writes</b> ya <b>dedupe</b> karna padega.</div>
+
+<h3>External side-effects ke liye patterns</h3>
+<ol>
+<li><b>Idempotent consumer / inbox:</b> har event ka unique <code>eventId</code> (ya natural business key). DB me <code>processed_events(event_id PRIMARY KEY)</code> table. Business update aur eventId insert <b>ek hi DB transaction</b> me. Duplicate aaya to unique constraint fail / skip.</li>
+<li><b>Upsert natural idempotence:</b> <code>INSERT ... ON CONFLICT (order_id) DO UPDATE ... WHERE version &lt; :newVersion</code>. Last-write-wins with version number.</li>
+<li><b>Idempotency key external API ko:</b> payment gateways (jaise Stripe-style) idempotency-key header support karte hain: eventId ko hi key bana do.</li>
+<li><b>Outbox (producer side):</b> DB write aur event publish ko atomic karna (section 13).</li>
+<li><b>Offsets ko apni DB me store karna:</b> result aur offset ek hi DB transaction me, aur start pe <code>seek()</code>. Ye bhi valid pattern hai (Kafka Connect JDBC sinks ke saath nahi, apni app ke saath).</li>
+</ol>
+
+<h4>Idempotent consumer sketch</h4>
+<pre>
+void handle(ConsumerRecord&lt;String, String&gt; r) {
+    String eventId = headerAsString(r, "event-id");          // producer set karta hai
+    jdbc.inTransaction(tx -&gt; {
+        int inserted = tx.update(
+            "INSERT INTO processed_events(event_id, processed_at) VALUES (?, now()) " +
+            "ON CONFLICT (event_id) DO NOTHING", eventId);
+        if (inserted == 0) return;                           // duplicate, skip
+        applyBusinessChange(tx, r.value());                  // same transaction
+    });
+}
+// poll loop me: handle() success ke baad hi commitSync()
+</pre>
+<p>Processed-events table ko time-bound rakho (TTL cleanup, retention se zyada purana na ho) warna table bada hota jata hai.</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) "Kafka exactly-once hai to mera DB update bhi ek hi baar hoga": nahi. (2) Dedupe key banane me <code>topic-partition-offset</code> use karna jab producer retry se alag offset pe duplicate land ho sakta hai (producer-level duplicates alag offset pe aate hain agar idempotence off hai). Business event id use karo. (3) <code>transactional.id</code> random UUID per restart: fencing aur continuity ka fayda khatam. (4) Transactions ko chhote batches pe use karna: overhead zyada.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Exactly-once kaise achieve karoge payments me?" Model answer: "Kafka ke andar idempotent producer + transactions + read_committed. Par payment gateway / DB side effect Kafka ke scope ke bahar hai, wahan idempotency key aur DB unique constraint se effectively-once banta hai: at-least-once delivery + idempotent processing."</div>
+
+<details><summary>Q. Kya at-least-once + idempotent consumer, exactly-once ke barabar hai?</summary>
+<p>Effect ke level pe haan (<i>effectively-once</i>): message do baar aa sakta hai par uska effect ek hi baar hota hai. Ye aksar transactions se simple, saste aur external systems ke saath kaam karne wala hai.</p></details>
+<details><summary>Q. Transaction abort ho jaye to read_uncommitted consumers kya dekhte hain?</summary>
+<p>Wo aborted transaction ke records bhi dekh lete hain (read_uncommitted default hai). Isliye transactional producers ke topics ko consume karne wale consumers ko <code>read_committed</code> rakhna chahiye.</p></details>
+
+<h2 id="s13">13. Outbox pattern, CDC aur dual-write problem</h2>
+
+<div class="box analogy"><b class="t">Analogy: dukaan ki dairy aur courier</b>Shopkeeper ko order register me likhna bhi hai aur courier ko call bhi karna hai. Pehle register me likha, phir call lagane se pehle bijli chali gayi: order hai par courier ko pata nahi. Ya pehle call kiya aur register me likhna bhool gaya. Fix: pehle register me hi ek "bhejna baaki" column me likho (dono ek hi pen-stroke me), aur ek alag aadmi register padh kar courier ko call karta rahe. Wo aadmi = CDC tool.</div>
+
+<h3>Dual-write problem</h3>
+<p>Service ko DB update bhi karna hai aur Kafka me event bhi bhejna hai. Dono alag systems hain, ek distributed transaction (2PC) nahi hota:</p>
+<ul>
+<li>DB commit hua, Kafka send fail: event kho gaya, downstream ko pata nahi.</li>
+<li>Kafka send hua, DB commit fail (rollback): ghost event, downstream ne kuch aisa dekha jo hua hi nahi.</li>
+</ul>
+
+<h3>Transactional Outbox</h3>
+<p>Business table update aur ek <code>outbox</code> table me event row insert, <b>ek hi local DB transaction</b> me. Alag process outbox rows ko Kafka me publish karta hai. DB atomicity se ye guarantee hoti hai ki ya to dono hain ya dono nahi.</p>
+<p>Outbox ko Kafka tak pahunchane ke 2 tareeke:</p>
+<ol>
+<li><b>Polling publisher:</b> scheduled job <code>SELECT ... FROM outbox WHERE published=false ORDER BY id LIMIT n</code>, Kafka me bheje, mark published. Simple, par DB pe poll load, latency, aur order / multiple instances ka dhyan (<code>FOR UPDATE SKIP LOCKED</code>).</li>
+<li><b>Log-based CDC (Debezium):</b> DB ka transaction log (MySQL binlog, PostgreSQL WAL logical decoding, etc.) padhkar changes Kafka me stream hote hain. Low latency, DB pe kam load, commit order preserved. Debezium ka <b>Outbox Event Router</b> SMT outbox row ko seedha clean event ke roop me route karta hai (aggregate id ko key banakar, topic aggregate type se).</li>
+</ol>
+
+<svg viewBox="0 0 820 270" width="820" role="img" aria-label="Outbox plus CDC flow">
+<defs><marker id="a6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<g font-size="12" text-anchor="middle" fill="#d8dee9">
+<rect x="10" y="40" width="130" height="70" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="75" y="70">Order Service</text><text x="75" y="88" fill="#8b97a7" font-size="11">1 local txn</text>
+<rect x="190" y="20" width="170" height="150" rx="8" fill="none" stroke="#ffb74d" stroke-dasharray="5"/>
+<text x="275" y="38" fill="#ffb74d" font-weight="bold">Database (same txn)</text>
+<rect x="205" y="50" width="140" height="40" rx="4" fill="#1e2631" stroke="#ffb74d"/><text x="275" y="75">orders table</text>
+<rect x="205" y="105" width="140" height="40" rx="4" fill="#1e2631" stroke="#ffb74d"/><text x="275" y="130">outbox table</text>
+<text x="275" y="163" fill="#8b97a7" font-size="11">WAL / binlog</text>
+<rect x="400" y="60" width="130" height="70" rx="8" fill="#1e2631" stroke="#81c784"/><text x="465" y="90">Debezium</text><text x="465" y="108" fill="#8b97a7" font-size="11">(Kafka Connect)</text>
+<rect x="570" y="60" width="110" height="70" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="625" y="90">Kafka topic</text><text x="625" y="108" fill="#8b97a7" font-size="11">order.events</text>
+<rect x="720" y="20" width="90" height="40" rx="6" fill="#1e2631" stroke="#81c784"/><text x="765" y="45">Payment</text>
+<rect x="720" y="75" width="90" height="40" rx="6" fill="#1e2631" stroke="#81c784"/><text x="765" y="100">Search</text>
+<rect x="720" y="130" width="90" height="40" rx="6" fill="#1e2631" stroke="#81c784"/><text x="765" y="155">Notify</text>
+</g>
+<line x1="140" y1="75" x2="203" y2="70" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<line x1="140" y1="85" x2="203" y2="122" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<line x1="360" y1="100" x2="398" y2="100" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)" stroke-dasharray="4"/>
+<line x1="530" y1="95" x2="568" y2="95" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<line x1="680" y1="80" x2="718" y2="42" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<line x1="680" y1="95" x2="718" y2="95" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<line x1="680" y1="110" x2="718" y2="150" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a6)"/>
+<text x="10" y="205" fill="#8b97a7" font-size="12">1) Business row + outbox row ek hi DB transaction me (atomic).</text>
+<text x="10" y="223" fill="#8b97a7" font-size="12">2) Debezium WAL/binlog padhta hai, outbox insert ko event bana ke Kafka me daalta hai (key = aggregate id).</text>
+<text x="10" y="241" fill="#8b97a7" font-size="12">3) Delivery at-least-once, to consumers idempotent hone chahiye (eventId se dedupe).</text>
+<text x="10" y="259" fill="#8b97a7" font-size="12">4) Outbox rows baad me cleanup (ya Debezium me insert ke turant baad delete, WAL se padh liya jata hai).</text>
+</svg>
+
+<h3>CDC (Change Data Capture) ke aur use cases</h3>
+<ul>
+<li>DB &rarr; Kafka &rarr; Elasticsearch / OpenSearch (search index sync).</li>
+<li>DB &rarr; Kafka &rarr; data warehouse / data lake.</li>
+<li>Cache invalidation / materialized views, legacy monolith se microservices migration (strangler pattern).</li>
+</ul>
+<p>Debezium initial <b>snapshot</b> leta hai (existing rows) aur phir log stream karta hai. Event me <code>before</code> / <code>after</code>, <code>op</code> (c/u/d/r), source metadata (LSN/binlog position) hota hai. Delete pe tombstone alag record bhi bhej sakta hai (compacted topics ke liye).</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Outbox ke bina <code>save(); kafkaTemplate.send();</code> ko "@Transactional" me daalkar sochna ki atomic hai: DB transaction Kafka ko cover nahi karta. (2) CDC ko consumers idempotent banaye bina use karna: connector restart pe duplicates aate hain. (3) Outbox table cleanup bhool jaana. (4) Event me poora internal table schema leak karna (DB schema = public contract ban jata hai). Outbox me clean domain event rakho. (5) Replication slot (Postgres) ko monitor na karna: connector down hone pe WAL jama hota rehta hai aur disk bhar jaati hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"DB me save karke Kafka me event bhejna hai, atomically kaise?" Outbox pattern: same transaction me outbox row, phir Debezium ya poller se publish; at-least-once + idempotent consumers. 2PC / XA Kafka ke saath practical nahi hai.</div>
+
+<details><summary>Q. Outbox vs polling vs CDC: kab kya?</summary>
+<p>Chhote scale / infra simple chahiye: polling publisher. Low latency, high throughput, commit-order guarantee, DB load kam: Debezium CDC. Kafka Connect ops sambhalne ki team capacity ho to CDC. Dono me ordering per aggregate ke liye <code>aggregateId</code> ko key rakho.</p></details>
+
+<h2 id="s14">14. Error handling: retry, DLQ aur poison pill</h2>
+
+<h3>Errors ke types</h3>
+<ul>
+<li><b>Transient / retriable:</b> downstream timeout, DB deadlock, rate limit. Retry se theek ho sakta hai.</li>
+<li><b>Permanent / non-retriable:</b> validation fail, business rule violation, missing reference. Retry se kabhi theek nahi hoga.</li>
+<li><b>Poison pill:</b> aisa record jo consumer ko har baar crash/exception deta hai (jaise malformed JSON, deserialization error). Agar handle nahi kiya to consumer usi offset pe atka rahega (infinite loop) aur partition aage nahi badhega.</li>
+</ul>
+
+<h3>Strategies</h3>
+<ol>
+<li><b>In-place bounded retry:</b> chhote exponential backoff ke saath 2-3 baar retry (consumer thread me). Simple, par partition block hota hai aur <code>max.poll.interval.ms</code> ka dhyan.</li>
+<li><b>Retry topics (non-blocking):</b> fail hone pe message ko <code>orders.retry.1</code> (delay 10s), phir <code>orders.retry.2</code> (1 min), phir ... me daalo. Alag consumer in topics ko delay ke baad padhta hai (consumer <code>pause()</code> karke ya timestamp dekh kar). Main topic aage badhta rehta hai. <b>Trade-off: ordering toot jaata hai</b> us key ke liye.</li>
+<li><b>Dead Letter Queue (DLQ / DLT):</b> retries khatam hone par ya non-retriable error par message ko <code>orders.dlq</code> me original metadata (headers: original topic/partition/offset, exception class, message, timestamp, retry count) ke saath bhejo. Alert lagao, aur manual / tooling se inspect aur replay.</li>
+<li><b>Deserialization errors:</b> deserializer me exception aaye to poll() hi fail hota hai. Fix: error-handling deserializer wrapper (Spring ka <code>ErrorHandlingDeserializer</code> ya khud ka wrapper) jo bytes ko headers me rakh kar bad record ko DLQ bhejta hai. Ya consumer ko byte[] se padho aur khud parse karo.</li>
+<li><b>Skip + log + metric</b> sirf tab jab data loss acceptable ho.</li>
+</ol>
+
+<svg viewBox="0 0 820 300" width="820" role="img" aria-label="Retry topics aur DLQ flow">
+<defs>
+<marker id="a7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker>
+<marker id="a7r" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e57373"/></marker>
+<marker id="a7g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#81c784"/></marker>
+</defs>
+<g font-size="12" text-anchor="middle" fill="#d8dee9">
+<rect x="10" y="30" width="110" height="50" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="65" y="60">orders</text>
+<rect x="170" y="30" width="130" height="50" rx="8" fill="#1e2631" stroke="#81c784"/><text x="235" y="52">Main consumer</text><text x="235" y="68" fill="#8b97a7" font-size="11">process + commit</text>
+<rect x="360" y="30" width="110" height="50" rx="8" fill="#1e2631" stroke="#81c784"/><text x="415" y="60">DB / API OK</text>
+<rect x="170" y="130" width="130" height="50" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="235" y="152">orders.retry.1</text><text x="235" y="168" fill="#8b97a7" font-size="11">delay ~10s</text>
+<rect x="360" y="130" width="130" height="50" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="425" y="152">orders.retry.2</text><text x="425" y="168" fill="#8b97a7" font-size="11">delay ~1-5 min</text>
+<rect x="550" y="130" width="120" height="50" rx="8" fill="#1e2631" stroke="#e57373"/><text x="610" y="152">orders.dlq</text><text x="610" y="168" fill="#8b97a7" font-size="11">+ error headers</text>
+<rect x="700" y="130" width="110" height="50" rx="8" fill="#1e2631" stroke="#e57373"/><text x="755" y="152">Alert +</text><text x="755" y="168">replay tool</text>
+<rect x="110" y="230" width="440" height="44" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="330" y="250">Retry consumers: delay ke baad main logic dobara chalate hain</text><text x="330" y="266" fill="#8b97a7" font-size="11">fail hone pe agle retry topic me (attempt header badhta hai)</text>
+</g>
+<line x1="120" y1="55" x2="168" y2="55" stroke="#4fc3f7" stroke-width="1.5" marker-end="url(#a7)"/>
+<line x1="300" y1="55" x2="358" y2="55" stroke="#81c784" stroke-width="1.5" marker-end="url(#a7g)"/>
+<text x="330" y="46" fill="#81c784" font-size="11" text-anchor="middle">ok</text>
+<line x1="235" y1="80" x2="235" y2="128" stroke="#e57373" stroke-width="1.5" marker-end="url(#a7r)"/>
+<text x="268" y="108" fill="#e57373" font-size="11">fail (retriable)</text>
+<line x1="300" y1="155" x2="358" y2="155" stroke="#ffb74d" stroke-width="1.5" marker-end="url(#a7)"/>
+<text x="330" y="146" fill="#ffb74d" font-size="11" text-anchor="middle">fail</text>
+<line x1="490" y1="155" x2="548" y2="155" stroke="#e57373" stroke-width="1.5" marker-end="url(#a7r)"/>
+<text x="520" y="146" fill="#e57373" font-size="11" text-anchor="middle">fail</text>
+<line x1="670" y1="155" x2="698" y2="155" stroke="#e57373" stroke-width="1.5" marker-end="url(#a7r)"/>
+<path d="M170 68 H145 V210 H610 V182" fill="none" stroke="#e57373" stroke-width="1.2" stroke-dasharray="4" marker-end="url(#a7r)"/>
+<text x="380" y="203" fill="#e57373" font-size="11" text-anchor="middle">non-retriable / poison pill: seedha DLQ</text>
+</svg>
+
+<h3>Ordering aur retry ka conflict</h3>
+<p>Maan lo key=order-7 ke events E1, E2 aaye. E1 fail hua aur retry topic me chala gaya, E2 main topic pe process ho gaya. Ab E1 baad me chalega: <b>E2 ke baad E1</b>. Options: (a) ordering zaroori nahi to koi issue nahi; (b) zaroori hai to us key ke saare events ko <b>block-in-place retry</b> karo (partition rok kar, bounded retries, phir DLQ); (c) <b>"parked key"</b>: jis key ka event retry/DLQ me gaya, usko state store / DB flag me mark karo aur us key ke naye events bhi seedhe retry/park topic me bhej do jab tak wo clear na ho; (d) event me version / sequence number rakho taaki consumer stale event pehchan kar ignore kare (state-based design).</p>
+
+<div class="box tip"><b class="t">DLQ best practices</b>DLQ ko monitor karo (depth, age). Replay tool ya script banao jo DLQ ko wapas main topic me republish kare (fix deploy hone ke baad). DLQ ka retention bada rakho. Poison messages ko "kyun fail hua" ke context ke saath rakho. Aur DLQ me bhi ek hi record baar baar fail ho kar infinite loop na bane.</div>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Poison pill pe consumer ko crash-loop hone dena: partition stuck, lag badhta jata. (2) Har error pe retry (validation errors bhi). (3) Retry topics ka delay <code>Thread.sleep</code> se karna (<code>max.poll.interval.ms</code> toot ke rebalance). Use <code>consumer.pause()</code> aur wapas poll karte raho heartbeat ke liye. (4) DLQ ka koi owner / alert nahi: wo kabristan ban jata hai. (5) DLQ me original headers / key preserve na karna.</div>
+
+<details><summary>Q. Poison pill aaya aur consumer baar baar fail ho raha hai. Kya karoge?</summary>
+<p>Pehle pehchano: deserialization hai ya business logic. Deserialization: error-handling deserializer se bad bytes ko DLQ me bhejo aur aage badho. Business: bounded retry ke baad DLQ + alert. Immediate relief ke liye consumer group offset ko us bad record ke aage seek / reset kar sakte ho (<code>--reset-offsets --shift-by 1</code> ya specific offset), par pehle record ko kahin save karo. Aur uska root cause (producer ne kya galat bheja, schema compatibility) fix karo.</p></details>
+<details><summary>Q. Retry topic me delay kaise implement hota hai jab Kafka me native delay nahi hai?</summary>
+<p>Record ke timestamp / header me "process-after" time rakho. Retry consumer record uthata hai, agar abhi time nahi hua to us partition ko <code>pause()</code> karta hai (poll chalta rehta hai, heartbeat jaata rehta hai) aur time hone pe <code>resume()</code>. Alag topic per delay tier (10s, 1m, 10m) rakhne se head-of-line blocking kam hota hai, kyunki ek topic me hamesha same delay ke records hote hain.</p></details>
+<h2 id="s15">15. Kafka Connect</h2>
+
+<div class="box analogy"><b class="t">Analogy: plug-and-play adapter</b>Kafka ke bahar ke systems (MySQL, S3, Elasticsearch) ko Kafka se jodne ke liye har baar custom producer/consumer code likhna ghar ki wiring har baar naye tareeke se karna jaisa hai. Kafka Connect ek framework hai jisme ready-made adapters (connectors) lagate ho, sirf JSON config dete ho.</div>
+
+<h3>Concepts</h3>
+<ul>
+<li><b>Source connector:</b> external system &rarr; Kafka (jaise Debezium MySQL/Postgres, JDBC source, file source).</li>
+<li><b>Sink connector:</b> Kafka &rarr; external system (S3 sink, Elasticsearch/OpenSearch sink, JDBC sink).</li>
+<li><b>Worker:</b> Connect process (JVM). <b>Connector</b> config ka logical job; <b>Task</b> actual parallel unit (<code>tasks.max</code>).</li>
+<li><b>Standalone mode:</b> single worker, dev/test, offsets local file me. <b>Distributed mode:</b> production; workers cluster banate hain (same <code>group.id</code>), tasks workers me balance hote hain, failure pe reassign.</li>
+<li><b>Internal topics</b> (distributed): <code>config.storage.topic</code> (connector configs), <code>offset.storage.topic</code> (source connector offsets, jaise DB log position), <code>status.storage.topic</code>. Sink connectors apne offsets normal consumer group offsets me rakhte hain.</li>
+<li><b>Converters:</b> Connect ke internal data (Struct/Schema) &harr; Kafka bytes. <code>JsonConverter</code>, <code>AvroConverter</code>, <code>StringConverter</code>, Protobuf converter. Key/value ke liye alag set hote hain.</li>
+<li><b>SMT (Single Message Transforms):</b> light per-record transforms (field rename/mask, route by topic, extract key, flatten, add timestamp). Heavy logic / joins/ aggregation SMT me nahi, stream processing me.</li>
+<li><b>Error handling:</b> <code>errors.tolerance=all</code> + <code>errors.deadletterqueue.topic.name</code> (sink connectors ke liye DLQ), <code>errors.log.enable</code>, retry settings.</li>
+<li>Exactly-once source connectors support Kafka 3.3+ (KIP-618) me aaya, connector-dependent. Sink side typically at-least-once + idempotent writes (upsert).</li>
+</ul>
+
+<h4>Sink connector config sketch (JSON, REST API se POST)</h4>
+<pre>
+{
+  "name": "orders-es-sink",
+  "config": {
+    "connector.class": "io.confluent.connect.elasticsearch.ElasticsearchSinkConnector",
+    "topics": "orders",
+    "tasks.max": "3",
+    "key.ignore": "false",
+    "behavior.on.null.values": "delete",
+    "errors.tolerance": "all",
+    "errors.deadletterqueue.topic.name": "orders.es.dlq",
+    "errors.deadletterqueue.context.headers.enable": "true"
+  }
+}
+</pre>
+<p>(Class names aur property naam connector version ke hisab se alag ho sakte hain; connector ke docs se verify karna.)</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) <code>tasks.max</code> ko partitions se zyada rakhna (sink me tasks &le; partitions kaam ke). (2) Connect cluster ke internal topics ka RF=1 chhod dena. (3) Converter mismatch (producer ne Avro likha, connector JsonConverter se padh raha) &rarr; garbage / errors. (4) Connect me heavy business logic SMT me daalna. (5) Debezium connector ko lamba down chhodna (DB log retention / replication slot growth). (6) Source connector offsets reset karne ka plan na hona.</div>
+
+<details><summary>Q. Connect me offsets kahan store hote hain?</summary>
+<p>Source connectors ke offsets (jaise MySQL binlog position) Connect ke <code>offset.storage.topic</code> me (distributed mode) store hote hain; standalone me local file me. Sink connectors ke offsets normal consumer group (<code>connect-&lt;connector-name&gt;</code>) ke taur par <code>__consumer_offsets</code> me.</p></details>
+<details><summary>Q. Connect vs apna consumer likhna?</summary>
+<p>Standard integration (DB, S3, ES) ho aur transforms light hon to Connect: scalability, offset management, retry, config-driven, community connectors. Business logic zyada ya custom protocol ho to apna consumer / Streams app.</p></details>
+
+<h2 id="s16">16. Kafka Streams, ksqlDB aur Flink (overview)</h2>
+
+<h3>Kafka Streams</h3>
+<p>Ek <b>Java library</b> (cluster nahi). Tumhari normal Java app ke andar chalti hai, Kafka se padhti hai, transform karti hai, Kafka me likhti hai. Scaling: app ke zyada instances chalao, wo consumer group ki tarah partitions baant lete hain. Fault tolerance: state ka changelog Kafka topic me hota hai.</p>
+<ul>
+<li><b>KStream:</b> unbounded record stream (har record independent event, insert semantics).</li>
+<li><b>KTable:</b> changelog stream ka latest value per key (update semantics, compacted topic jaisa). <b>GlobalKTable:</b> poora table har instance pe replicate (chhote reference data ke liye, co-partitioning ki zaroorat nahi).</li>
+<li><b>Stateful ops:</b> <code>aggregate</code>, <code>count</code>, <code>reduce</code>, joins, windowing. State <b>state store</b> (default RocksDB, local disk) me, aur uski changelog Kafka me backup. Failure pe naya instance changelog se state rebuild karta hai (<b>standby replicas</b> <code>num.standby.replicas</code> se recovery tez).</li>
+<li><b>Windowing:</b> tumbling (fixed, non-overlap), hopping (fixed, overlap), sliding, session (activity gaps se). Late arriving events ke liye grace period.</li>
+<li><b>Joins:</b> KStream-KStream (windowed), KStream-KTable (enrichment), KTable-KTable, KStream-GlobalKTable, foreign-key KTable join. Normal joins ke liye dono topics <b>co-partitioned</b> (same partitions count, same key partitioner) hone chahiye.</li>
+<li><b>Exactly-once:</b> <code>processing.guarantee=exactly_once_v2</code>.</li>
+<li><code>repartition</code> topics: key change (<code>selectKey</code>/<code>groupBy</code>) hone pe data shuffle ke liye internal topics banate hain.</li>
+</ul>
+<pre>
+StreamsBuilder b = new StreamsBuilder();
+KStream&lt;String, Order&gt; orders = b.stream("orders");
+KTable&lt;String, Long&gt; ordersPerCustomer = orders
+    .groupBy((k, v) -&gt; v.getCustomerId())
+    .count(Materialized.as("orders-per-customer"));
+ordersPerCustomer.toStream().to("orders-per-customer-out");
+</pre>
+
+<h3>ksqlDB</h3>
+<p>Streams ke upar <b>SQL</b> layer (Confluent ka). <code>CREATE STREAM ... AS SELECT ...</code> jaise persistent queries. Analysts / simple pipelines ke liye achha. Complex logic ya custom code ke liye Streams / Flink. (License Confluent Community License hai, Apache nahi.)</p>
+
+<h3>Streams vs Flink</h3>
+<table>
+<tr><th></th><th>Kafka Streams</th><th>Apache Flink</th></tr>
+<tr><td>Deployment</td><td>Library, normal app ki tarah deploy</td><td>Alag cluster (JobManager/TaskManager, ya managed service)</td></tr>
+<tr><td>Sources/sinks</td><td>Kafka-to-Kafka (Connect bahar se)</td><td>Bahut saare (Kafka, files, DBs, CDC...)</td></tr>
+<tr><td>Event-time, complex windows, large state</td><td>Theek-thaak, state RocksDB local</td><td>Bahut mature, savepoints, large state management</td></tr>
+<tr><td>Ops overhead</td><td>Kam</td><td>Zyada</td></tr>
+<tr><td>Language</td><td>Java/Scala</td><td>Java, Scala, Python, SQL</td></tr>
+</table>
+<div class="box tip"><b class="t">Rule of thumb</b>Kafka-to-Kafka, microservice ke andar chhota-mota aggregation / enrichment: Kafka Streams. Complex event-time analytics, multi-source joins, bahut bada state, SQL-first platform, ya batch+stream unified: Flink.</div>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Co-partitioning ignore karke join karna. (2) State store disk size / RocksDB tuning na dekhna. (3) Partition count badalna aur Streams app ke repartition / state ko tod dena. (4) Windowed aggregation me late data (grace) ka plan na hona. (5) Streams ko Spring ke har request path me use karna instead of consumer.</div>
+
+<details><summary>Q. KStream aur KTable ka fark ek example se?</summary>
+<p>Ek user ka location topic: records <code>(u1, Delhi)</code>, <code>(u1, Pune)</code>. KStream me dono events alag hain (do movements). KTable me u1 ki current value sirf <code>Pune</code> hai (latest). Aggregate "kitni baar location badla" ke liye stream; "abhi kahan hai" ke liye table.</p></details>
+
+<h2 id="s17">17. Topic design, partition planning aur schema design</h2>
+
+<h3>Partition count kaise decide karein</h3>
+<p>Thumb rule: <code>partitions = max( T / P, T / C )</code>, jahan T = target throughput (MB/s), P = ek partition ka producer throughput, C = ek partition ka consumer throughput (consumer processing speed). Plus consumer parallelism ki zaroorat (kitne max consumers chahiye) aur future growth (1-2 saal ka 2-3x). Example: target 100 MB/s, ek partition pe producer ~20 MB/s, consumer processing ~5 MB/s &rarr; <code>max(5, 20) = 20</code> partitions. Real numbers apne hardware pe <code>kafka-producer-perf-test.sh</code> se measure karo; benchmark numbers ko blindly mat maano.</p>
+
+<h3>Zyada partitions ke costs</h3>
+<ul>
+<li>Har partition ke segment files: open file handles, memory.</li>
+<li>Replication zyada: zyada follower fetch overhead, <b>leader election</b> time broker failure pe (ZK mode me zyada bura, KRaft me behtar).</li>
+<li>End-to-end latency badhna (zyada partitions pe replication parallelism ke baavjood per-partition batches chhote).</li>
+<li>Producer memory: har partition ke liye batch buffer (<code>batch.size</code> * partitions).</li>
+<li>Consumers me rebalance time, offsets commit load.</li>
+<li>Controller metadata size.</li>
+<li><b>Partitions kam nahi kar sakte</b> (sirf badha sakte ho, aur wo bhi key mapping todke).</li>
+</ul>
+<p>Isliye "1000 partitions per topic, kya pata kab kaam aaye" mat karo. Typically kai production topics 6-60 partitions range me hote hain, high-volume wale zyada. Broker ke hisaab se kuch guidance: per-broker ke liye hazaaron partitions tak (KRaft me zyada comfortable), par apne cluster pe test karo.</p>
+
+<h3>Topic design</h3>
+<ul>
+<li><b>Naming:</b> <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event-or-purpose&gt;.v&lt;n&gt;</code> jaise <code>payments.order.events</code>, <code>orders.created.v1</code>. Consistent, lowercase, dots/hyphens. Environment ko topic name me mat daalo (cluster alag rakho) agar possible ho. Collision se bachne ke liye dots aur underscores mix mat karo (metrics me dono <code>.</code> aur <code>_</code> same ho jaate hain).</li>
+<li><b>Ek topic = ek entity ke related events:</b> ek aggregate (order) ke saare lifecycle events (created, paid, shipped) <b>ek hi topic</b> me, ek hi key (orderId) se, taaki unka order partition ke andar bacha rahe. Alag topics me daaloge to unke beech order guarantee nahi.</li>
+<li>Event types alag schemas ho to envelope me <code>eventType</code> + schema registry (union / subject name strategy) rakho.</li>
+<li><b>Key design:</b> aggregate id. Null key sirf jahan ordering nahi chahiye.</li>
+<li><b>Retention / cleanup per topic:</b> events = time based; state / changelog = compact.</li>
+<li><b>Auto topic creation off</b> (<code>auto.create.topics.enable=false</code>) production me, warna typo se topic ban jata hai default RF/partitions ke saath.</li>
+</ul>
+
+<h3>Event design aur versioning</h3>
+<ul>
+<li><b>Event notification vs event-carried state transfer:</b> sirf "orderId changed" bhejo (consumer API se details laaye) ya poora state bhejo (consumer independent, par bada payload aur schema coupling). Zyada decoupling ke liye state-carrying; sensitive data / size ke liye thin events.</li>
+<li>Envelope: <code>eventId</code> (UUID), <code>eventType</code>, <code>occurredAt</code>, <code>aggregateId</code>, <code>version</code>/<code>sequence</code>, <code>traceId</code>, payload.</li>
+<li>Schema evolution: additive changes + defaults; breaking change = naya topic/version. Registry me compatibility rules.</li>
+<li>PII: payload me raw PII kam rakho, encryption / tokenization; compaction + GDPR delete ke liye tombstone strategy.</li>
+</ul>
+
+<h3>Retention planning</h3>
+<p>Retention ko "consumer outage tolerance + replay window" ke hisaab se rakho. Jaise: consumers weekend me down ho sakte hain aur incident ke baad 3 din replay chahiye to 7+ din retention. Disk = <code>throughput * retention * replication factor</code> (section 18). Compliance data ke liye Kafka ko system of record mat banao jab tak tiered storage / compaction / backup plan na ho.</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Pehle se 3 partitions banaye aur baad me growth ke time badhana. (2) Ek aggregate ke events alag-alag topics me. (3) Ek "god topic" jisme sab kuch alag-alag shape ka, bina eventType. (4) Topic name me version / env mix. (5) Auto-create topics ON.</div>
+
+<details><summary>Q. Order service ke liye topics kaise design karoge?</summary>
+<p><code>orders.events.v1</code> topic, key=orderId, events: OrderCreated, OrderPaid, OrderShipped, OrderCancelled (envelope me eventType). Partitions throughput + max consumers ke hisaab se (jaise 12-24), RF=3, minISR=2, retention 7-14 din. Alag state table chahiye to <code>orders.state</code> compacted topic. Downstream services ka apna consumer group. Schema registry me Avro/Protobuf BACKWARD (ya FULL) compatibility.</p></details>
+<h2 id="s18">18. Capacity planning aur performance tuning</h2>
+
+<h3>Capacity planning ka basic math</h3>
+<p>Maan lo: producer throughput ingress = 50 MB/s (compressed on-wire jo broker ko milta hai), RF=3, retention 7 din, consumer groups = 3.</p>
+<ul>
+<li><b>Disk:</b> <code>50 MB/s * 86400 s * 7 days * RF 3</code> = lagbhag 90 TB (= 50*86400 = 4.32 TB/day, *7 = 30.2 TB, *3 = 90.7 TB). Isme 20-30% headroom aur growth jodo. Compression ratio se asli ingress kam bhi ho sakta hai.</li>
+<li><b>Network (cluster-wide):</b> ingress 50 MB/s; replication traffic <code>50 * (RF-1)</code> = 100 MB/s (inter-broker); egress to consumers = <code>50 * number of consumer groups</code> = 150 MB/s (agar sab tail se padhte hain). Ye sab brokers me baantna hai, to per-broker NIC (jaise 10 Gbps = ~1.25 GB/s theoretical) aur utilization 50-60% se kam rakho.</li>
+<li><b>Brokers ki sankhya:</b> disk ke hisab se, network ke hisab se, aur failure tolerance (ek broker fail ho to bacha cluster load sambhal sake) dekh kar. Partitions per broker limit bhi dekho.</li>
+<li><b>Memory:</b> heap chhota (~6 GB), baaki RAM page cache. Tail consumers ka working set page cache me aana chahiye: <code>throughput * (kuch seconds se minutes tak ka data)</code>.</li>
+<li><b>Disk type:</b> sequential ke liye HDD bhi chalta hai (cheap, large), par latency-sensitive aur zyada partitions pe SSD/NVMe behtar. Multiple disks JBOD ya RAID10. XFS ya ext4. <code>noatime</code> mount.</li>
+</ul>
+<div class="box tip"><b class="t">Practical headroom</b>Cluster ko normal load pe ~50-60% capacity pe chalao, taaki ek broker/AZ failure ke baad bhi baaki cluster survive kare, aur rebalancing / reassignment / catch-up replication ke liye bandwidth bachi rahe.</div>
+
+<h3>Producer tuning</h3>
+<ul>
+<li><code>linger.ms</code> 5-20, <code>batch.size</code> 64-256 KB, <code>compression.type=lz4/zstd</code>.</li>
+<li><code>buffer.memory</code> ko traffic ke hisaab se; <code>acks=all</code> ke saath bhi throughput batching se aati hai.</li>
+<li>Ek producer instance share karo (connections kam).</li>
+</ul>
+
+<h3>Consumer tuning</h3>
+<ul>
+<li><code>fetch.min.bytes</code> badhao (jaise 64 KB-1 MB) aur <code>fetch.max.wait.ms</code> 100-500: fewer, bigger fetches (throughput up, latency thoda up).</li>
+<li><code>max.partition.fetch.bytes</code>, <code>fetch.max.bytes</code> bade messages ke hisaab se.</li>
+<li><code>max.poll.records</code> processing capacity ke hisaab se. Consumer parallelism &le; partitions.</li>
+<li>Processing bottleneck (DB call) ho to batching (bulk insert), connection pools, ya bounded worker pool with ordered commit.</li>
+</ul>
+
+<h3>Broker tuning</h3>
+<ul>
+<li><code>num.network.threads</code> (default 3): network request receive/send. <code>num.io.threads</code> (default 8): disk I/O requests. Disks aur CPU cores ke hisab se badhao. Metrics: <code>NetworkProcessorAvgIdlePercent</code>, <code>RequestHandlerAvgIdlePercent</code> (20-30% se neeche gaya to threads saturated).</li>
+<li><code>num.replica.fetchers</code> replication parallelism.</li>
+<li>JVM: G1GC, heap ~6 GB, <code>-XX:MaxGCPauseMillis</code>, bahut bada heap mat do.</li>
+<li>OS: file descriptors limit bada (100k+), <code>vm.swappiness</code> kam (1), <code>vm.max_map_count</code> badhao (har segment index mmap hota hai), dirty page ratios sensible, <code>noatime</code>.</li>
+<li>Quotas: producer / consumer byte rate quotas (noisy neighbour se bachne ke liye).</li>
+<li>TLS use ho to CPU planning (zero-copy gone).</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Capacity planning me replication traffic bhool jaana. (2) Heap ko 32-64 GB kar dena. (3) Bina benchmark ke partition count ya batch settings copy-paste. (4) Ek hi disk pe sab, ya disk 90% full hone dena (broker disk full pe crash hota hai aur wapas aane me dikkat). (5) Rebalance / reassignment ko throttle kiye bina peak time pe chalana.</div>
+
+<details><summary>Q. Throughput badhana hai. Pehle kya check karoge?</summary>
+<p>Pehle bottleneck pehchano: producer side (batching, compression, acks), broker (network/IO thread idle %, disk, partition skew), consumer (processing time, partitions &lt; consumers). Phir batching/compression, partitions, hardware. Metrics dekhe bina tuning guess-work hai.</p></details>
+
+<h2 id="s19">19. Security: TLS, SASL, ACLs</h2>
+<p>Default Kafka me <b>koi security nahi</b> (PLAINTEXT). Production me teen cheezein chahiye:</p>
+<ul>
+<li><b>Encryption in transit:</b> TLS (<code>SSL</code> / <code>SASL_SSL</code> listeners). Client-broker aur broker-broker dono. TLS ka cost: CPU badhta hai aur zero-copy nahi milta.</li>
+<li><b>Authentication:</b> mTLS (client certificates), ya <b>SASL</b>: <code>PLAIN</code> (username/password, TLS ke upar hi), <code>SCRAM-SHA-256/512</code> (password salted hash, credentials Kafka me store), <code>GSSAPI</code> (Kerberos), <code>OAUTHBEARER</code> (OAuth tokens). Cloud setups me IAM-based auth (jaise AWS MSK ka IAM) bhi hota hai.</li>
+<li><b>Authorization (ACLs):</b> principal ko resource (topic, group, cluster, transactionalId) pe operation (Read, Write, Create, Describe...) ki permission. <code>kafka-acls.sh</code> se manage. Authorizer: KRaft me <code>StandardAuthorizer</code>, ZK mode me <code>AclAuthorizer</code>. Principle of least privilege: har service ko sirf apne topics ka Write/Read aur apne group ka Read.</li>
+</ul>
+<pre>
+# orders-service ko orders topic pe write
+kafka-acls.sh --bootstrap-server b1:9093 --command-config admin.properties \
+  --add --allow-principal User:orders-svc --operation Write --operation Describe --topic orders
+
+# billing-service ko read + apna consumer group
+kafka-acls.sh --bootstrap-server b1:9093 --command-config admin.properties \
+  --add --allow-principal User:billing-svc --operation Read --topic orders --group billing-service
+</pre>
+<ul>
+<li>Encryption at rest: Kafka khud nahi karta, disk / volume level encryption (EBS, LUKS) ya application-level payload encryption.</li>
+<li>Network: private subnets, security groups, brokers ko internet pe expose mat karo.</li>
+<li>Secrets: keystore passwords / SASL credentials vault me.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>(1) PLAINTEXT listener ko prod me chhod dena. (2) SASL/PLAIN bina TLS: password sniff. (3) Sabko <code>allow.everyone.if.no.acl.found=true</code> ya super.users zyada dena. (4) Consumer group resource pe ACL bhool jana (consumer start nahi hota). (5) Broker listeners (internal vs external advertised.listeners) galat: client connect hota hai par metadata me galat hostname milta hai.</div>
+<details><summary>Q. Consumer ko topic read karna hai par authorization error aa raha hai. Kya check karoge?</summary>
+<p>ACL do jagah chahiye: topic pe <code>Read</code> aur consumer <code>group</code> resource pe <code>Read</code>. Offsets commit ke liye group ACL zaroori hai. Principal ka naam (mTLS DN / SASL user) sahi hai, aur listener security protocol match karta hai.</p></details>
+
+<h2 id="s20">20. Monitoring aur observability</h2>
+<h3>Consumer lag</h3>
+<pre>
+kafka-consumer-groups.sh --bootstrap-server b1:9092 --describe --group billing-service
+
+GROUP            TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID ...
+billing-service  orders  0          10450           10460           10   consumer-1-...
+billing-service  orders  1          9980            12010           2030 consumer-2-...
+</pre>
+<p>Lag number se zyada <b>trend</b> aur <b>time lag</b> (kitne seconds peeche) meaningful hai. Burrow (LinkedIn) lag ko threshold ki jagah trend/status (OK / WARN / ERR / STALL) se evaluate karta hai. Alag exporters (Prometheus ke saath kafka-lag-exporter jaisa) Grafana dashboards ke liye.</p>
+
+<h3>Broker / cluster ke key metrics (JMX)</h3>
+<table>
+<tr><th>Metric</th><th>Matlab / action</th></tr>
+<tr><td><code>UnderReplicatedPartitions</code></td><td>Followers peeche hain. Normal me 0. Non-zero = broker slow/down, network, disk. Sabse important alert.</td></tr>
+<tr><td><code>UnderMinIsrPartitionCount</code></td><td>ISR &lt; min.insync.replicas: acks=all writes fail ho rahe hain.</td></tr>
+<tr><td><code>OfflinePartitionsCount</code></td><td>Koi leader nahi: data unavailable. Critical.</td></tr>
+<tr><td><code>ActiveControllerCount</code></td><td>Cluster me sum = 1 hona chahiye. 0 ya &gt;1 = problem.</td></tr>
+<tr><td><code>IsrShrinksPerSec / IsrExpandsPerSec</code></td><td>Baar baar shrink/expand = unstable replicas (GC, disk, network).</td></tr>
+<tr><td><code>LeaderElectionRateAndTimeMs</code>, <code>UncleanLeaderElectionsPerSec</code></td><td>Election frequency; unclean elections 0 hone chahiye.</td></tr>
+<tr><td>Request <code>TotalTimeMs</code> (Produce, FetchConsumer, FetchFollower)</td><td>Request latency break-down (queue, local, remote, response). Remote time high = replication slow.</td></tr>
+<tr><td><code>RequestHandlerAvgIdlePercent</code>, <code>NetworkProcessorAvgIdlePercent</code></td><td>Thread pools ki saturation.</td></tr>
+<tr><td>Disk usage, log dir offline</td><td>Disk full = broker crash. Alerts 70-80% par.</td></tr>
+<tr><td><code>BytesInPerSec / BytesOutPerSec</code> per broker/topic</td><td>Skew aur capacity.</td></tr>
+<tr><td>JVM GC pause, heap, open file descriptors</td><td>Long GC = ISR shrink.</td></tr>
+</table>
+<h3>Tools</h3>
+<ul>
+<li><b>Cruise Control</b> (LinkedIn): cluster load analyze karke partition rebalance proposals, broker add/remove, self-healing.</li>
+<li><b>Burrow:</b> consumer lag evaluation.</li>
+<li>Prometheus JMX exporter + Grafana, Datadog, CloudWatch (MSK).</li>
+<li>Producer metrics: <code>record-error-rate</code>, <code>record-retry-rate</code>, <code>request-latency-avg</code>, <code>buffer-available-bytes</code>, <code>batch-size-avg</code>. Consumer: <code>records-lag-max</code>, rebalance rate, <code>commit-latency</code>.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>(1) Sirf broker up/down monitor karna, lag aur URP nahi. (2) Lag ko record count me alert karna jab messages ke size / rate alag hon (time lag better). (3) Alert noise: ISR shrink pe har baar page. (4) Consumer-side rebalance rate monitor nahi.</div>
+<details><summary>Q. UnderReplicatedPartitions &gt; 0 aaya. Kaise debug karoge?</summary>
+<p>Pehle dekho kaun sa broker ka follower peeche hai (<code>kafka-topics.sh --describe --under-replicated-partitions</code>): ek hi broker involved hai to us broker ki health (down, GC, disk latency, network). Sab partitions ek leader ke saath hain to us leader ki load. Recent change (reassignment, throttle, deploy)? Phir broker logs aur ISR shrink events dekho.</p></details>
+
+<h2 id="s21">21. Operations: CLI, reassignment, MirrorMaker 2, tiered storage</h2>
+
+<h3>Rozmarra ke CLI commands</h3>
+<pre>
+# Topic create / describe / alter
+kafka-topics.sh --bootstrap-server b1:9092 --create --topic orders \
+  --partitions 12 --replication-factor 3 --config min.insync.replicas=2 --config retention.ms=604800000
+kafka-topics.sh --bootstrap-server b1:9092 --describe --topic orders
+kafka-topics.sh --bootstrap-server b1:9092 --alter --topic orders --partitions 24   # sirf badh sakta hai
+kafka-topics.sh --bootstrap-server b1:9092 --list
+
+# Topic config change
+kafka-configs.sh --bootstrap-server b1:9092 --alter --entity-type topics --entity-name orders \
+  --add-config retention.ms=259200000
+
+# Console producer / consumer (debug)
+kafka-console-producer.sh --bootstrap-server b1:9092 --topic orders \
+  --property parse.key=true --property key.separator=:
+kafka-console-consumer.sh --bootstrap-server b1:9092 --topic orders --from-beginning \
+  --property print.key=true --property print.timestamp=true --max-messages 10
+
+# Consumer groups
+kafka-consumer-groups.sh --bootstrap-server b1:9092 --list
+kafka-consumer-groups.sh --bootstrap-server b1:9092 --describe --group billing-service
+
+# Offsets reset (group INACTIVE hona chahiye; pehle --dry-run)
+kafka-consumer-groups.sh --bootstrap-server b1:9092 --group billing-service --topic orders \
+  --reset-offsets --to-datetime 2025-01-15T10:00:00.000 --dry-run
+kafka-consumer-groups.sh ... --reset-offsets --to-earliest --execute
+kafka-consumer-groups.sh ... --reset-offsets --shift-by -1000 --execute
+kafka-consumer-groups.sh ... --reset-offsets --to-offset 5000 --execute   # specific partition ke saath
+</pre>
+<p>Options: <code>--to-earliest</code>, <code>--to-latest</code>, <code>--to-offset</code>, <code>--to-datetime</code>, <code>--shift-by</code>, <code>--by-duration</code>, <code>--to-current</code>. Reset ke liye consumer group me koi active member nahi hona chahiye.</p>
+
+<h3>Partition reassignment</h3>
+<p>Broker add karne ke baad existing partitions apne aap naye broker pe nahi aate. <code>kafka-reassign-partitions.sh</code> (<code>--generate</code> proposal, <code>--execute</code> JSON ke saath, <code>--verify</code>) se move karo. Move me data copy hota hai, to <b>throttle</b> (<code>--throttle</code> bytes/sec) lagao taaki production traffic na dabe, aur verify ke baad throttle hatao. Cruise Control ye automate karta hai. Preferred leader election: <code>kafka-leader-election.sh --election-type PREFERRED</code>.</p>
+
+<h3>Rolling restart / upgrade</h3>
+<ol>
+<li>Ek time pe ek broker. Controlled shutdown (<code>controlled.shutdown.enable=true</code> default) leadership gracefully transfer karta hai.</li>
+<li>Broker wapas aaye, <b>UnderReplicatedPartitions=0</b> hone tak wait karo, tab agla.</li>
+<li>Version upgrade me rolling upgrade ka official guide follow karo (protocol / metadata version steps, KRaft me controllers pehle). Is wajah se <code>min.insync.replicas</code> aur RF=3 zaroori hai: ek broker restart me writes chalte rehte hain.</li>
+</ol>
+
+<h3>Multi-cluster / multi-region: MirrorMaker 2</h3>
+<p>MirrorMaker 2 (MM2) Kafka Connect ke upar bana hai (source connectors): topics, consumer group offsets (checkpoints), topic configs/ACLs ek cluster se doosre me replicate karta hai. Default replication policy me remote topics ka naam <b>source cluster alias ke prefix</b> ke saath hota hai (<code>us-east.orders</code>), jisse active-active me replication loop nahi banta. Offsets destination me alag hote hain, MM2 checkpoints / offset translation se consumers ko failover pe sahi position map karne me madad karta hai (client side <code>RemoteClusterUtils</code>/translation; ye perfect nahi hai, kuch duplicates normal). Details scenario section me hain.</p>
+
+<h3>Tiered storage</h3>
+<p>KIP-405: topic ka <b>recent data local disk (hot tier)</b> pe, purana data <b>remote storage (jaise S3 / object store)</b> me. Retention bahut lambi karne par broker disk cost aur scaling decouple ho jata hai, aur broker add/remove tez (kam local data move karna padta hai). Early access 3.6 me aaya, <b>production-ready 3.9</b>. Constraints: sab topics ke liye nahi (initial releases me compacted topics supported nahi, aur tiered storage enable/disable ke rules docs se verify karo), remote reads ki latency zyada, aur ek remote storage manager plugin chahiye. Topic level pe <code>remote.storage.enable=true</code> aur <code>local.retention.ms</code> vs <code>retention.ms</code> set hote hain.</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) Offsets reset active group pe try karna. (2) Reassignment bina throttle ke. (3) Ek saath kai brokers restart. (4) Partitions badhana production me bina key-mapping impact soche. (5) MM2 ke baad offsets ko same maan lena.</div>
+<details><summary>Q. Naya broker add kiya, par usme koi data nahi aa raha. Kyun?</summary>
+<p>Kafka existing partitions ko khud migrate nahi karta. Naye topics ke partitions naye broker pe aayenge, par purane ke liye <code>kafka-reassign-partitions.sh</code> ya Cruise Control se explicit rebalance karna padta hai (throttle ke saath).</p></details>
+
+<h2 id="s22">22. Common pitfalls (ek jagah pe)</h2>
+<table>
+<tr><th>Galti</th><th>Nateeja</th><th>Fix</th></tr>
+<tr><td>Auto commit ON, heavy processing</td><td>Process se pehle/baad commit mismatch: loss ya duplicates</td><td>Manual commit after processing</td></tr>
+<tr><td>Poll loop me long processing</td><td>max.poll.interval exceed, rebalance loop</td><td>Chhota <code>max.poll.records</code>, fast processing, worker pool</td></tr>
+<tr><td>Bahut kam partitions</td><td>Scale nahi hota, baad me badhane se key mapping tootti</td><td>Pehle se plan</td></tr>
+<tr><td>Null keys par ordering expect</td><td>Random partition, no order</td><td>Entity id key</td></tr>
+<tr><td>Bade messages (&gt;1 MB)</td><td>RecordTooLarge, memory pressure</td><td>Claim-check (S3 + reference), compression</td></tr>
+<tr><td>Unbounded retention</td><td>Disk full</td><td>Retention + tiered storage / compaction</td></tr>
+<tr><td>Offset commit before side effect</td><td>Side effect lost on crash</td><td>Side effect, phir commit</td></tr>
+<tr><td>Consumer idempotent nahi</td><td>Duplicates ka asar (double charge)</td><td>Inbox table / unique constraint / upsert</td></tr>
+<tr><td>Global ordering pe bharosa</td><td>Partitions ke beech koi order nahi</td><td>Per-key ordering design</td></tr>
+<tr><td>Hot key</td><td>Ek partition overloaded, lag</td><td>Granular key, salting, custom partitioner</td></tr>
+<tr><td>Kafka ko database ki tarah (random query)</td><td>Key se lookup / index nahi</td><td>Materialize into DB / Streams state store</td></tr>
+<tr><td>Request-reply RPC over Kafka</td><td>Latency, correlation complexity, timeouts</td><td>HTTP/gRPC for sync calls</td></tr>
+<tr><td>Schema breaking changes</td><td>Consumers crash</td><td>Registry compatibility + additive changes</td></tr>
+<tr><td>RF=1 / minISR=1 in prod</td><td>Data loss</td><td>RF=3, minISR=2, acks=all</td></tr>
+<tr><td>Auto topic creation ON</td><td>Typos se junk topics</td><td>Disable; IaC se topics</td></tr>
+<tr><td>Same group.id do alag services me</td><td>Dono ko partial data</td><td>Har service ka unique group.id</td></tr>
+<tr><td>Consumer non-thread-safe share</td><td>ConcurrentModificationException</td><td>Ek thread = ek consumer</td></tr>
+</table>
+<h2 id="s23">23. Cheat sheet: key configs aur kya karte hain</h2>
+<h3>Producer</h3>
+<table>
+<tr><th>Config</th><th>Default</th><th>Kya karta hai / kab badalna</th></tr>
+<tr><td><code>acks</code></td><td>all (3.0+)</td><td>Durability. Critical data me <code>all</code>.</td></tr>
+<tr><td><code>enable.idempotence</code></td><td>true (3.0+)</td><td>Retry duplicates + reorder rokta hai.</td></tr>
+<tr><td><code>transactional.id</code></td><td>null</td><td>Transactions on, zombie fencing. Stable per instance.</td></tr>
+<tr><td><code>linger.ms</code></td><td>0 (4.0: 5)</td><td>Batch ke liye wait. Throughput up, latency up.</td></tr>
+<tr><td><code>batch.size</code></td><td>16 KB</td><td>Per-partition batch size.</td></tr>
+<tr><td><code>buffer.memory</code></td><td>32 MB</td><td>Total accumulator memory.</td></tr>
+<tr><td><code>max.block.ms</code></td><td>60 s</td><td>send() block limit.</td></tr>
+<tr><td><code>compression.type</code></td><td>none</td><td>lz4/zstd/snappy/gzip. Network + disk bachata hai.</td></tr>
+<tr><td><code>delivery.timeout.ms</code></td><td>120 s</td><td>Total send time budget (retries included).</td></tr>
+<tr><td><code>request.timeout.ms</code></td><td>30 s</td><td>Ek request ka response wait.</td></tr>
+<tr><td><code>max.in.flight.requests.per.connection</code></td><td>5</td><td>Idempotence ke saath &le;5 pe ordering safe.</td></tr>
+<tr><td><code>max.request.size</code></td><td>1 MB</td><td>Record/request ki upper limit.</td></tr>
+</table>
+<h3>Consumer</h3>
+<table>
+<tr><th>Config</th><th>Default</th><th>Kya karta hai</th></tr>
+<tr><td><code>group.id</code></td><td>-</td><td>Consumer group identity.</td></tr>
+<tr><td><code>enable.auto.commit</code></td><td>true</td><td>Prod me aksar false + manual commit.</td></tr>
+<tr><td><code>auto.offset.reset</code></td><td>latest</td><td>Valid committed offset na ho to kahan se (earliest/latest/none).</td></tr>
+<tr><td><code>max.poll.records</code></td><td>500</td><td>Ek poll me max records.</td></tr>
+<tr><td><code>max.poll.interval.ms</code></td><td>5 min</td><td>Do poll ke beech max gap, warna rebalance.</td></tr>
+<tr><td><code>session.timeout.ms</code></td><td>45 s</td><td>Heartbeat nahi aaya to dead.</td></tr>
+<tr><td><code>heartbeat.interval.ms</code></td><td>3 s</td><td>Heartbeat frequency (&le; 1/3 session timeout).</td></tr>
+<tr><td><code>fetch.min.bytes</code> / <code>fetch.max.wait.ms</code></td><td>1 / 500 ms</td><td>Broker kab response bheje: batch banane ke liye.</td></tr>
+<tr><td><code>max.partition.fetch.bytes</code>, <code>fetch.max.bytes</code></td><td>1 MB / 50 MB</td><td>Per-partition / total fetch size.</td></tr>
+<tr><td><code>isolation.level</code></td><td>read_uncommitted</td><td>Transactions ke saath <code>read_committed</code>.</td></tr>
+<tr><td><code>group.instance.id</code></td><td>null</td><td>Static membership.</td></tr>
+<tr><td><code>partition.assignment.strategy</code></td><td>Range, CooperativeSticky</td><td>Assignor. Cooperative se stop-the-world kam.</td></tr>
+<tr><td><code>group.protocol</code></td><td>classic</td><td><code>consumer</code> = KIP-848 new protocol (4.0+).</td></tr>
+</table>
+<h3>Broker / topic</h3>
+<table>
+<tr><th>Config</th><th>Default</th><th>Kya karta hai</th></tr>
+<tr><td><code>replication.factor</code></td><td>topic create time</td><td>Prod: 3.</td></tr>
+<tr><td><code>min.insync.replicas</code></td><td>1</td><td>acks=all me minimum ISR. Prod: 2.</td></tr>
+<tr><td><code>unclean.leader.election.enable</code></td><td>false</td><td>Out-of-sync leader allow karna (data loss risk).</td></tr>
+<tr><td><code>replica.lag.time.max.ms</code></td><td>30 s</td><td>Follower ISR se kab bahar.</td></tr>
+<tr><td><code>retention.ms</code> / <code>retention.bytes</code></td><td>7 din / -1</td><td>Delete policy limits.</td></tr>
+<tr><td><code>cleanup.policy</code></td><td>delete</td><td>delete / compact / compact,delete.</td></tr>
+<tr><td><code>segment.bytes</code> / <code>segment.ms</code></td><td>1 GB / 7 din</td><td>Segment roll.</td></tr>
+<tr><td><code>delete.retention.ms</code></td><td>24 h</td><td>Tombstone kitni der rakhe.</td></tr>
+<tr><td><code>max.message.bytes</code> (topic) / <code>message.max.bytes</code> (broker)</td><td>~1 MB</td><td>Max record batch size.</td></tr>
+<tr><td><code>auto.create.topics.enable</code></td><td>true</td><td>Prod me false.</td></tr>
+<tr><td><code>num.network.threads</code> / <code>num.io.threads</code></td><td>3 / 8</td><td>Request handling threads.</td></tr>
+<tr><td><code>auto.leader.rebalance.enable</code></td><td>true</td><td>Preferred leaders pe wapas.</td></tr>
+<tr><td><code>broker.rack</code></td><td>-</td><td>Rack/AZ awareness.</td></tr>
+<tr><td><code>process.roles</code>, <code>controller.quorum.voters</code></td><td>-</td><td>KRaft node roles aur quorum.</td></tr>
+</table>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick: "3-2-all"</b>Replication factor <b>3</b>, min.insync.replicas <b>2</b>, acks=<b>all</b>. Saath me idempotence on, unclean election off.</div>
+
+<h2 id="s24">24. Scenario / system design questions</h2>
+
+<h3>S1. Order processing pipeline</h3>
+<p><b>Requirement:</b> order place &rarr; payment &rarr; inventory &rarr; shipping &rarr; notification. Reliable, scalable, no double-charge.</p>
+<p><b>Design:</b></p>
+<ul>
+<li>Order service apni DB me order + <b>outbox</b> row ek transaction me likhta hai. Debezium outbox ko <code>orders.events</code> (key=orderId) me publish karta hai.</li>
+<li>Payment, Inventory, Shipping, Notification alag <b>consumer groups</b> hain. Har service apne domain events publish karti hai (<code>PaymentCompleted</code>, <code>InventoryReserved</code>...).</li>
+<li><b>Saga (choreography):</b> har service event pe react karke agla event nikalti hai; failure pe <b>compensating events</b> (<code>PaymentFailed</code> &rarr; inventory release &rarr; order cancelled). Services zyada ho / flow complex ho to <b>orchestrator</b> service (state machine) better visibility deti hai.</li>
+<li>Har consumer <b>idempotent</b> (inbox table, eventId). Payment gateway ko idempotency key (orderId + attempt).</li>
+<li>Config: RF=3, minISR=2, acks=all; keys=orderId (ordering per order); partitions 12-24; retention 7+ din.</li>
+<li>Failure: retry topics + DLQ (service-wise), alerts on lag/DLQ depth. Order status API DB se, Kafka se nahi (read model).</li>
+</ul>
+<p><b>Trade-offs:</b> eventual consistency (UI "processing" state dikhao), saga complexity, debugging ke liye correlation id / tracing zaroori.</p>
+
+<h3>S2. CDC to search (DB &rarr; Elasticsearch)</h3>
+<ul>
+<li>Debezium source connector DB ke WAL/binlog se changes Kafka topics me (per table topic, key = primary key).</li>
+<li>Sink: Elasticsearch/OpenSearch sink connector ya custom consumer jo <b>upsert by id</b> karta hai. Delete event / tombstone &rarr; document delete.</li>
+<li><b>Ordering:</b> same primary key same partition, to us row ke updates order me. Idempotent upsert: ES <code>version</code> ko source LSN/updated_at se external versioning pe rakho taaki stale update ignore ho.</li>
+<li><b>Initial load:</b> Debezium snapshot. <b>Reindex / backfill:</b> naya index banao, naye consumer group se earliest (ya fresh snapshot) se replay, alias swap.</li>
+<li><b>Schema change:</b> Schema Registry compatibility; mapping change = reindex.</li>
+<li><b>Monitor:</b> consumer lag (search freshness SLA), connector task status, DB replication slot size, DLQ.</li>
+<li>Search index ko DB ka eventual replica maano: search stale ho sakta hai, writes ko search ke upar depend mat karo.</li>
+</ul>
+
+<h3>S3. Notification fanout</h3>
+<ul>
+<li>Domain events (<code>OrderShipped</code>) <code>notifications.requests</code> ya domain topic pe aate hain.</li>
+<li><b>Fanout via consumer groups:</b> email-service, push-service, sms-service, in-app-service alag groups: har ek ko poora stream milta hai, alag offsets, ek slow channel (SMS provider) dusron ko nahi rokta.</li>
+<li>Ya ek "notification-router" user preferences dekh kar channel-specific topics (<code>notify.email</code>, <code>notify.push</code>) me route kare.</li>
+<li><b>Dedupe:</b> notificationId (eventId + channel) se idempotency, warna retry pe user ko double SMS.</li>
+<li><b>Provider rate limits:</b> consumer-side throttling, <code>pause()</code>; bulk campaigns ke liye alag low-priority topic aur alag consumer group (transactional notifications ke saath mix na ho).</li>
+<li><b>Retries:</b> retry topics with backoff, DLQ. Time-sensitive messages (OTP) ke liye TTL: purani ho gayi to drop karo, delay se bhejna galat hai.</li>
+</ul>
+
+<h3>S4. Exactly-once payments</h3>
+<p>Sach: end-to-end exactly-once ek illusion hai jo <b>at-least-once + idempotency</b> se banti hai.</p>
+<ul>
+<li><b>Producer:</b> idempotent + acks=all; payment request ko <b>idempotency key</b> (paymentId) ke saath.</li>
+<li><b>Kafka-internal pipeline</b> (validate, enrich, route): transactions (<code>read_committed</code>, consume-transform-produce).</li>
+<li><b>Payment processor consumer:</b> inbox table me <code>payment_id</code> unique; ledger update + inbox insert same DB transaction. Duplicate aaya to skip. Gateway call ko bhi idempotency key (agar gateway support kare), response ko store karo (retry pe wahi result).</li>
+<li><b>Crash windows:</b> gateway call ho gaya par DB commit se pehle crash &rarr; retry pe gateway idempotency key wahi response dega. Isliye state machine (INITIATED &rarr; SENT &rarr; CONFIRMED) aur reconciliation job jo gateway ke settlement report se compare kare.</li>
+<li><b>Ledger:</b> append-only (double entry), updates nahi.</li>
+<li>unclean.leader.election off, RF=3, minISR=2. Offsets process ke baad commit.</li>
+</ul>
+
+<h3>S5. Ordering guarantees</h3>
+<ul>
+<li>Requirement: ek account ke events order me (deposit, withdraw). Key=accountId, same topic, producer idempotent, in-flight &le; 5.</li>
+<li>Consumer: partition-wise serial processing. Multi-threading chahiye to <b>key-hash se worker select</b> (same key same worker queue), taaki per-key order bacha rahe, aur commit sirf contiguous processed offset tak.</li>
+<li>Retry/DLQ ke saath conflict: block-in-place retry ya parked-key approach (section 14).</li>
+<li>Partition count freeze ya naya topic migration (dual-write + cutover) agar badhana ho.</li>
+<li>Global ordering = 1 partition = no scaling; usually requirement over-specified. Alternative: event me sequence number / version rakho aur consumer stale events discard kare.</li>
+</ul>
+
+<h3>S6. Poison messages handle karna</h3>
+<ol>
+<li>Detect: deserialization errors (wrapper deserializer), repeated failure same offset (retry count header).</li>
+<li>Classify: retriable (timeout) vs non-retriable (validation). Non-retriable: seedha DLQ.</li>
+<li>Retriable: bounded retries with backoff (retry topics), phir DLQ.</li>
+<li>DLQ record me original topic/partition/offset/key/value + exception + stacktrace summary + attempt count headers.</li>
+<li>Alert (DLQ rate/depth), dashboard, runbook. Replay tool fix deploy hone ke baad.</li>
+<li>Ordering-critical flows: us key ko park karo, ya partition halt + page on-call (data loss se behtar).</li>
+<li>Root cause: producer-side validation, schema registry compatibility enforcement, contract tests.</li>
+</ol>
+
+<h3>S7. Consumer lag spike</h3>
+<p><b>Pehle triage:</b> kya sab partitions pe lag hai ya kuch pe (skew)? Lag badh raha hai ya sirf ek bump? Rebalances ho rahe hain? Producer rate badha?</p>
+<table>
+<tr><th>Observation</th><th>Probable cause</th><th>Action</th></tr>
+<tr><td>Sab partitions, producer rate normal</td><td>Consumer slow (downstream DB/API slow, GC, CPU)</td><td>Downstream check, batching, consumers scale (&le; partitions), profile</td></tr>
+<tr><td>Sab partitions, producer rate spike</td><td>Burst traffic</td><td>Scale consumers temporarily, backlog drain hone do, capacity review</td></tr>
+<tr><td>Ek/do partitions</td><td>Hot key / poison message / stuck consumer</td><td>Key distribution, DLQ, thread dump</td></tr>
+<tr><td>Lag saw-tooth / frequent rebalances</td><td>max.poll.interval exceeded, pod restarts, autoscaling flapping</td><td>Static membership, cooperative, reduce max.poll.records, stabilize HPA</td></tr>
+<tr><td>Lag with high produce latency, URP</td><td>Broker issue (disk, network)</td><td>Broker metrics, ISR, reassign</td></tr>
+<tr><td>Consumers = partitions already</td><td>Parallelism limit</td><td>Increase partitions (with ordering/mapping plan) or faster processing / bounded worker pool</td></tr>
+</table>
+<p>Aur fix ke baad dekho ki lag wapas retention se pehle drain ho jaye warna data expire ho kar loss ho jata hai. Alert design: lag threshold + trend + time-lag.</p>
+
+<h3>S8. Reprocessing / backfill</h3>
+<ul>
+<li><b>Same group, offsets reset:</b> consumers band karo, <code>--reset-offsets --to-datetime</code> / <code>--to-earliest</code>, restart. Consumers idempotent hone chahiye (duplicates side effects ke liye).</li>
+<li><b>Naya consumer group</b> (<code>billing-replay-2025-01</code>) <code>auto.offset.reset=earliest</code> se: live group ko disturb nahi karta. Output ko naya table / index me likho, validate, cutover.</li>
+<li><b>Retention check:</b> jitna purana data chahiye utna retention me hai? Nahi to source system / data lake / tiered storage se re-ingest.</li>
+<li><b>Load control:</b> replay se live traffic na dabe: alag cluster/topic copy, consumer quotas, off-peak, rate limit.</li>
+<li><b>Compacted topics:</b> latest state per key milti hai, poori history nahi.</li>
+<li>Side effects (emails, payments) pe replay safe nahi: replay mode me side-effect disable ya dedupe.</li>
+</ul>
+
+<h3>S9. Multi-region</h3>
+<ul>
+<li><b>Active-passive (DR):</b> primary region me producers/consumers, MirrorMaker 2 se standby region me replicate (async, to <b>RPO &gt; 0</b>: kuch recent data lost ho sakta hai). Failover: consumers standby ke <code>us-east.orders</code> remote topics ya mirrored topics se, translated offsets se.</li>
+<li><b>Active-active:</b> dono regions me local producers/consumers, MM2 cross-replicate (prefixes se loop avoid). Conflict resolution / idempotent design, per-key ownership (ek key ka write ek hi region me) ya CRDT/LWW. Global ordering nahi milti.</li>
+<li><b>Stretch cluster:</b> ek logical cluster 3 AZs / low-latency regions me (<code>broker.rack</code>, RF=3 ek per AZ, minISR=2). Synchronous replication, RPO=0, par inter-AZ latency / cost; high-latency regions ke across practical nahi (producers' acks=all latency).</li>
+<li><b>Offsets:</b> mirrored topic me offsets alag; MM2 checkpoints se translation, failover pe thode duplicates accept (idempotent consumers).</li>
+<li><b>Data residency / compliance, bandwidth cost</b> bhi dekho. Managed alternatives (cluster linking jaise vendor features) bhi hote hain par vendor-specific.</li>
+</ul>
+
+<h2 id="s25">25. Kab use karein / kab NAHI + comparison</h2>
+
+<h3>Kafka kab use karein</h3>
+<ul>
+<li>High throughput event streams (clickstream, logs, metrics, IoT).</li>
+<li>Multiple independent consumers ek hi stream pe, replay / reprocessing ki zaroorat.</li>
+<li>Event-driven microservices, event sourcing / audit log, CDC pipelines.</li>
+<li>Stream processing (aggregations, joins, real-time analytics).</li>
+<li>Ordering per key + horizontal scaling zaroori ho.</li>
+</ul>
+<h3>Kafka kab NAHI</h3>
+<ul>
+<li><b>Simple task queue</b> (background jobs, per-message ack/retry/delay, priority): RabbitMQ / SQS better.</li>
+<li><b>Request-reply / synchronous RPC:</b> HTTP/gRPC.</li>
+<li><b>Low volume, small team, no ops capacity:</b> managed queue (SQS/SNS) simpler; Kafka overhead (cluster, partitions, monitoring) justified nahi.</li>
+<li><b>Database ki tarah random access queries / transactions</b> chahiye: DB use karo.</li>
+<li><b>Per-message routing / complex routing rules / TTL per message / delayed delivery:</b> RabbitMQ.</li>
+<li><b>Bahut bade payloads</b> (video, large files): object storage + Kafka me reference.</li>
+<li><b>Millions of tiny topics / queue-per-user</b> model: Kafka ko ye pasand nahi (partition overhead).</li>
+</ul>
+
+<h3>Comparison table</h3>
+<table>
+<tr><th></th><th>Kafka</th><th>RabbitMQ</th><th>SQS / SNS</th><th>Kinesis Data Streams</th><th>Pulsar</th></tr>
+<tr><td>Model</td><td>Distributed log, pull</td><td>Broker queues + exchanges, push</td><td>SQS: queue (pull). SNS: pub/sub topic push</td><td>Sharded log (Kafka jaisa)</td><td>Log + queue semantics, segment-based</td></tr>
+<tr><td>Message retention</td><td>Time/size based, replay</td><td>Delete after ack (streams plugin alag)</td><td>SQS: up to 14 days, delete on consume; no replay</td><td>24h default, upto 365 days; replay</td><td>Retention + backlog TTL, replay</td></tr>
+<tr><td>Ordering</td><td>Per partition</td><td>Per queue (single consumer)</td><td>SQS FIFO per MessageGroupId; standard unordered</td><td>Per shard (partition key)</td><td>Per partition / key_shared</td></tr>
+<tr><td>Throughput</td><td>Very high (100s MB/s - GB/s clusters)</td><td>Moderate (tens of thousands msg/s)</td><td>Standard nearly unlimited; FIFO limits</td><td>Per shard 1 MB/s in, 2 MB/s out (provisioned); on-demand mode</td><td>Very high</td></tr>
+<tr><td>Consumer model</td><td>Consumer groups, offset commit</td><td>Per-message ack, prefetch</td><td>Visibility timeout, delete message</td><td>KCL / enhanced fan-out, checkpoints</td><td>Subscriptions (exclusive/shared/failover/key_shared)</td></tr>
+<tr><td>Per-message ack / retry / DLQ</td><td>Manual design</td><td>Native (nack, requeue, DLX)</td><td>Native (visibility, redrive DLQ)</td><td>Manual</td><td>Native ack/nack, DLQ, retry</td></tr>
+<tr><td>Delayed messages</td><td>No native</td><td>Plugin / TTL+DLX</td><td>SQS delay up to 15 min</td><td>No</td><td>Native delayed delivery</td></tr>
+<tr><td>Ops burden</td><td>High (or managed MSK / Confluent)</td><td>Medium</td><td>None (serverless)</td><td>Low (managed)</td><td>High (brokers + BookKeeper)</td></tr>
+<tr><td>Ecosystem</td><td>Largest: Connect, Streams, Schema Registry</td><td>Mature, many client libs</td><td>AWS integration</td><td>AWS integration (Lambda, Firehose)</td><td>Growing; geo-replication, multi-tenancy built-in</td></tr>
+<tr><td>Best for</td><td>Event backbone, streaming, CDC, replay</td><td>Task queues, complex routing, RPC patterns</td><td>Simple decoupling, serverless, fanout (SNS+SQS)</td><td>AWS-native streaming without ops</td><td>Multi-tenant, queue+stream unified, geo</td></tr>
+</table>
+<p><i>Numbers vendor limits hain aur time ke saath badalte rehte hain; interview me exact limits ke bajaye model aur trade-off batao, aur "docs se verify karna padega" bol do.</i></p>
+
+<div class="box analogy"><b class="t">Ek line me samajh lo</b>RabbitMQ/SQS = <b>kaam baantne wala</b> manager (task done to kaam khatam). Kafka = <b>CCTV recording</b> (jo hua wo record hai, kai log apni speed se dekh sakte hain, rewind bhi).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"SQS+SNS ke hote hue Kafka kyun?" Jawab: replay, multiple independent consumers with their own offsets, high throughput + per-key ordering, stream processing aur ecosystem (Connect/Streams). Agar sirf simple decoupled async jobs hain to SQS saste aur simple honge, Kafka over-engineering hoga.</div>
+<h2 id="s26">26. Most asked interview questions (crisp model answers)</h2>
+<p>Har answer ko 30-60 second me bolne layak rakha hai. Zarurat ho to upar ke sections se depth me jao.</p>
+
+<details><summary>1. Kafka kya hai aur kab use karte ho?</summary>
+<p>Distributed, replicated, partitioned commit log / event streaming platform. High-throughput event streams, microservice events, CDC, log/metrics pipelines, stream processing, replay aur multiple independent consumers ke liye.</p></details>
+
+<details><summary>2. Kafka fast kyun hai?</summary>
+<p>Sequential disk I/O, OS page cache, zero-copy <code>sendfile</code> (TLS me nahi), batching, batch-level compression aur partitioned parallelism.</p></details>
+
+<details><summary>3. Topic, partition aur offset me kya relation hai?</summary>
+<p>Topic logical stream hai, partition uska ordered append-only log (parallelism ki unit), offset partition ke andar record ka sequential id. Record ki identity <code>(topic, partition, offset)</code>.</p></details>
+
+<details><summary>4. Kafka me ordering kaise guarantee hoti hai?</summary>
+<p>Sirf partition ke andar. Same key same partition (murmur2 hash), to per-key ordering milti hai. Idempotent producer / in-flight &le;5 retries me order bachata hai. Global ordering nahi.</p></details>
+
+<details><summary>5. Partition count badhane se kya problem hoti hai?</summary>
+<p>Key-to-partition mapping badal jati hai: same key ke naye events alag partition me jaate hain, per-key ordering aur compaction semantic toot sakte hain. Partitions kam nahi ho sakte.</p></details>
+
+<details><summary>6. Consumer group kya hai? Max consumers kitne ho sakte hain?</summary>
+<p>Same <code>group.id</code> ke consumers jo partitions baant lete hain. Ek partition ek group me ek hi consumer ko, to useful consumers = partitions. Alag groups independent data padhte hain.</p></details>
+
+<details><summary>7. Rebalance kab hota hai aur kaise kam karein?</summary>
+<p>Member join/leave, heartbeat/poll timeout, partitions ya subscription change. Kam karne ke liye CooperativeStickyAssignor / KIP-848 protocol, static membership (<code>group.instance.id</code>), chhota <code>max.poll.records</code>, stable autoscaling aur rolling restarts.</p></details>
+
+<details><summary>8. Eager aur cooperative rebalance ka fark?</summary>
+<p>Eager me sab partitions revoke hoti hain aur poora group ruk jata hai. Cooperative me sirf move hone wali partitions revoke hoti hain (2 rounds), baaki consumers chalte rehte hain.</p></details>
+
+<details><summary>9. session.timeout.ms aur max.poll.interval.ms me fark?</summary>
+<p>Session timeout heartbeat thread se process ki liveness check karta hai. <code>max.poll.interval.ms</code> application ki progress (poll ke beech ka gap). Dono me se koi miss ho to consumer group se nikal jata hai aur rebalance hota hai.</p></details>
+
+<details><summary>10. auto commit ke kya risk hain?</summary>
+<p>Offsets time-based commit hote hain, processing se unka link nahi. Commit ho gaya par process crash &rarr; message loss; process hua par commit se pehle crash &rarr; duplicates. Manual commit after processing use karo.</p></details>
+
+<details><summary>11. commitSync vs commitAsync?</summary>
+<p><code>commitSync</code> blocking aur retry karta hai, safe par thoda slow. <code>commitAsync</code> fast par retry nahi (ordering issue), callback se failure handle karo. Pattern: loop me async, shutdown/rebalance pe sync.</p></details>
+
+<details><summary>12. At-most-once, at-least-once, exactly-once kaise banate hain?</summary>
+<p>At-most: commit pehle process baad. At-least: process pehle commit baad (default sensible). Exactly-once: Kafka ke andar idempotent producer + transactions + read_committed; external side effects ke liye idempotent consumer / unique constraint.</p></details>
+
+<details><summary>13. Idempotent producer kaise kaam karta hai?</summary>
+<p>Broker PID assign karta hai, producer har partition ke batches pe sequence number lagata hai. Broker duplicate sequence ko drop karta hai (ack ke saath), gap pe error deta hai. Scope: ek producer session, ek partition.</p></details>
+
+<details><summary>14. Kafka transactions kab chahiye?</summary>
+<p>Consume-transform-produce ya multiple partitions/topics me atomic write chahiye ho. <code>transactional.id</code>, <code>initTransactions</code>, <code>sendOffsetsToTransaction</code>, <code>commitTransaction</code>; consumers <code>read_committed</code>. Zombie producers epoch se fence hote hain.</p></details>
+
+<details><summary>15. Kya Kafka exactly-once DB writes ke liye bhi guarantee deta hai?</summary>
+<p>Nahi. EOS Kafka ke andar hi hai. External DB/API ke liye idempotent writes (upsert, unique event id, inbox table) ya outbox/transactional approach chahiye.</p></details>
+
+<details><summary>16. acks, min.insync.replicas aur replication.factor kaise milke durability dete hain?</summary>
+<p>RF=3 copies, <code>acks=all</code> ISR ki saari replicas se ack, <code>min.insync.replicas=2</code> guarantee karta hai ki ISR kam se kam 2 ho warna write reject. Isse ek broker failure par data loss nahi aur availability bhi bachi.</p></details>
+
+<details><summary>17. ISR aur high watermark kya hain?</summary>
+<p>ISR = leader ke saath caught-up replicas. HW = wo offset jahan tak saari ISR ne replicate kar liya; consumers sirf HW tak ka (committed) data dekhte hain.</p></details>
+
+<details><summary>18. Leader fail ho jaye to kya hota hai?</summary>
+<p>Controller ISR me se naya leader chunta hai, leader epoch badhta hai, clients metadata refresh karke naye leader pe jaate hain. Committed data safe (ISR me tha). Purana leader wapas aake follower banta hai aur epoch ke hisab se truncate karke catch up karta hai.</p></details>
+
+<details><summary>19. Unclean leader election kya hai?</summary>
+<p>Saari ISR replicas down hon to out-of-sync replica ko leader bana dena. Availability milti hai par committed data loss ho sakta hai. Default false; payments/orders me false rakho.</p></details>
+
+<details><summary>20. ZooKeeper vs KRaft?</summary>
+<p>ZK me metadata ZooKeeper me aur ek broker controller. KRaft me metadata Kafka ke andar Raft quorum (<code>__cluster_metadata</code>) me. KRaft production-ready 3.3 se, ZK 3.5 me deprecated, 4.0 me removed. KRaft me simpler ops, fast failover, zyada partitions.</p></details>
+
+<details><summary>21. Log compaction kya hai?</summary>
+<p>Cleanup policy jo har key ka latest value rakhti hai, purane values hata deti hai. Tombstone (null value) delete marker. Changelog topics, <code>__consumer_offsets</code>, state restore ke liye. Offsets preserve rehte hain, active segment compact nahi hota, process lazy hai.</p></details>
+
+<details><summary>22. Retention kaise kaam karti hai?</summary>
+<p>Time (<code>retention.ms</code>) ya size (<code>retention.bytes</code>) ke basis pe poore closed segments delete hote hain, record-wise nahi. Consume hone se delete nahi hota.</p></details>
+
+<details><summary>23. Consumer lag kya hai aur kaise monitor/reduce karte ho?</summary>
+<p>Log end offset minus committed offset. <code>kafka-consumer-groups.sh --describe</code>, Burrow, exporters. Reduce: processing fast, batching, consumers scale (&le; partitions), partitions badhana (plan ke saath), downstream fix, rebalance storms rokna.</p></details>
+
+<details><summary>24. Dead letter queue aur retry topics kaise design karoge?</summary>
+<p>Retriable errors par delay tiers wale retry topics, non-retriable ya retries khatam par DLQ original metadata + error headers ke saath. Alerts, replay tool. Ordering trade-off samjhao (retry topic order tod deta hai).</p></details>
+
+<details><summary>25. Poison pill kya hai aur kaise handle karte hain?</summary>
+<p>Aisa record jo baar baar fail ho (jaise deserialization error) aur partition ko atka de. Error-handling deserializer, bounded retries, DLQ, offset skip tabhi jab record save ho, alert.</p></details>
+
+<details><summary>26. Outbox pattern kyun?</summary>
+<p>DB write aur Kafka publish ko atomic karne ke liye (dual-write problem). Business row + outbox row ek DB transaction me, phir Debezium/poller se Kafka. Delivery at-least-once, consumers idempotent.</p></details>
+
+<details><summary>27. Debezium kaise kaam karta hai?</summary>
+<p>Kafka Connect source connector jo DB transaction log (binlog/WAL) padhta hai, initial snapshot ke baad row changes ko events (before/after/op) me Kafka me daalta hai. Low-latency, commit order preserve karta hai.</p></details>
+
+<details><summary>28. Schema Registry aur compatibility modes?</summary>
+<p>Schemas ko versions ke saath store karta hai, messages me sirf schema id. BACKWARD (naya reader purana data), FORWARD (purana reader naya data), FULL (dono), NONE, aur transitive variants. Default BACKWARD; naya field default ke saath add karo.</p></details>
+
+<details><summary>29. Kafka Streams me KStream vs KTable?</summary>
+<p>KStream = events ka infinite stream (insert). KTable = per-key latest value (update, changelog ka materialized view). State stores RocksDB + changelog topics. Joins ke liye co-partitioning chahiye.</p></details>
+
+<details><summary>30. Kafka Streams vs Flink?</summary>
+<p>Streams: library, Kafka-to-Kafka, simple ops. Flink: alag cluster, rich event-time / state management, kai sources/sinks, SQL, bade analytics jobs.</p></details>
+
+<details><summary>31. Kafka Connect kya hai? Source vs sink?</summary>
+<p>Framework jo external systems ko Kafka se jodta hai bina code ke. Source = system se Kafka, sink = Kafka se system. Distributed mode me workers/tasks scalable aur fault-tolerant, converters aur SMTs, DLQ for sinks.</p></details>
+
+<details><summary>32. Partition count kaise decide karte ho?</summary>
+<p>Target throughput / per-partition producer aur consumer throughput ka max, plus max consumer parallelism aur growth headroom. Zyada partitions ke cost (file handles, election time, memory, rebalance) bhi dekho, aur kam nahi kar sakte.</p></details>
+
+<details><summary>33. Hot partition kaise handle karoge?</summary>
+<p>Pehle metrics se confirm. Key ko granular banao, salting jahan ordering nahi chahiye, custom partitioner, heavy tenants ke liye dedicated topics/partitions, consumer-side batching.</p></details>
+
+<details><summary>34. Kafka me message size limit aur bade messages?</summary>
+<p>Default ~1 MB (broker <code>message.max.bytes</code>, topic <code>max.message.bytes</code>, producer <code>max.request.size</code>, consumer fetch sizes align karne padte hain). Bade payloads ke liye claim-check: object storage me file, Kafka me reference.</p></details>
+
+<details><summary>35. Kafka me security kaise lagate ho?</summary>
+<p>TLS in transit, mTLS ya SASL (SCRAM, OAUTHBEARER, GSSAPI) authentication, ACLs least privilege (topic + group), private network, disk encryption, secrets vault.</p></details>
+
+<details><summary>36. Consumer thread-safe hai? Parallel processing kaise?</summary>
+<p><code>KafkaConsumer</code> thread-safe nahi. Ek thread = ek consumer, ya poll thread + worker pool (key-wise dispatch, per-partition contiguous offset commit, backpressure via <code>pause()</code>). Ya zyada consumers (partitions tak).</p></details>
+
+<details><summary>37. Consumer offsets reset kaise karte ho?</summary>
+<p>Group inactive karke <code>kafka-consumer-groups.sh --reset-offsets</code> (<code>--to-earliest</code>, <code>--to-datetime</code>, <code>--shift-by</code>, <code>--to-offset</code>), pehle <code>--dry-run</code>, phir <code>--execute</code>. Ya code me <code>seek()</code>.</p></details>
+
+<details><summary>38. MirrorMaker 2 kya hai aur multi-region me kya limits hain?</summary>
+<p>Kafka Connect based cross-cluster replication (topics, offsets checkpoints, configs). Async to RPO &gt; 0, remote topics prefixed, offsets translation imperfect, duplicates expected. Active-active me conflict handling tumhari zimmedari.</p></details>
+
+<details><summary>39. Tiered storage kya hai?</summary>
+<p>Purana data remote object storage me, recent data local disk pe. Lambi retention sasti, brokers scaling aur recovery tez. KIP-405, production-ready 3.9; compacted topics wagairah ke constraints docs se check karo.</p></details>
+
+<details><summary>40. Kafka ko database ya RPC ke liye kyun nahi use karna chahiye?</summary>
+<p>Random key lookup / secondary indexes / transactions across entities nahi hain; log hai. Request-reply me latency aur correlation complexity. Kafka se events nikal ke DB me materialize karo, sync calls ke liye HTTP/gRPC.</p></details>
+
+<details><summary>41. Consumer group me naya consumer add kiya par lag kam nahi hua. Kyun?</summary>
+<p>Consumers pehle se partitions ke barabar hain, ya lag ek hot partition pe hai, ya bottleneck downstream hai (DB), ya naye consumer ke aane se rebalance ne kuch der ke liye processing roki. Per-partition lag aur processing time dekhna padega.</p></details>
+
+<details><summary>42. Kafka me duplicates kahan se aate hain?</summary>
+<p>Producer retries (idempotence off), consumer reprocess (commit se pehle crash / rebalance), connector restarts, CDC redelivery, upstream resend. Defense: idempotent producer + idempotent consumer with business event id.</p></details>
+
+<details><summary>43. Ek broker add/remove kaise karte ho bina downtime?</summary>
+<p>Add: broker start, phir <code>kafka-reassign-partitions.sh</code> / Cruise Control se throttle ke saath partitions move. Remove: pehle partitions ko doosre brokers pe reassign, phir controlled shutdown. Rolling operations me URP=0 check.</p></details>
+
+<details><summary>44. "Exactly-once" ka asli matlab interview me kya bologe?</summary>
+<p>Delivery nahi, <b>processing effect</b> exactly once. Mechanism at-least-once + idempotency/dedupe, ya Kafka ke andar atomic transactions. Network pe truly exactly-once delivery possible nahi.</p></details>
+
+</main>
+</div>
+</body>
+</html>

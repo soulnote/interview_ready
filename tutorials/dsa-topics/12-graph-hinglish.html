@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphs: BFS, DFS, Topo Sort, DSU, Shortest Path, MST (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Graphs: BFS, DFS, Topo Sort, DSU, Dijkstra aur MST</h1>
+<p class="sub">Java | Hinglish | graph kaise dikhta hai, kaunsa algorithm kab, aur 10 problems ke saath verified code</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Graph ke concepts (representation, BFS vs DFS)</a>
+<a href="#decide">B. Kaunsa algorithm kab</a>
+<a href="#g1">1. Number of Islands</a>
+<a href="#g2">2. Course Schedule (cycle)</a>
+<a href="#g3">3. Course Schedule II (topological order)</a>
+<a href="#g4">4. Number of Provinces (DSU)</a>
+<a href="#g5">5. Redundant Connection</a>
+<a href="#g6">6. Min Cost to Connect (Kruskal MST)</a>
+<a href="#g7">7. Network Delay Time (Dijkstra)</a>
+<a href="#g8">8. Cheapest Flights Within K Stops (Bellman-Ford)</a>
+<a href="#g9">9. Word Ladder (BFS)</a>
+<a href="#g10">10. Rotting Oranges (multi-source BFS)</a>
+<a href="#g11">11. Bipartite Check</a>
+<a href="#g12">12. Cycle Detection (directed, DFS)</a>
+<a href="#g13">13. Prim MST</a>
+<a href="#g14">14. Bellman-Ford</a>
+<a href="#g15">15. Floyd-Warshall</a>
+<a href="#g16">16. Strongly Connected Components (Kosaraju)</a>
+<a href="#g17">17. Clone Graph</a>
+<a href="#g18">18. Pacific Atlantic Water Flow</a>
+<a href="#g19">19. Alien Dictionary</a>
+<a href="#g20">20. Word Ladder II (saare shortest paths)</a>
+<a href="#g21">21. Reconstruct Itinerary (Eulerian path)</a>
+<a href="#g22">22. Min Cost to Connect All Points (Prim)</a>
+<a href="#g23">23. Swim in Rising Water (minimax Dijkstra)</a>
+<a href="#lcform">24. LeetCode-format solutions (pasted code)</a>
+<a href="#complex">C. Complexity kaise nikalein</a>
+<a href="#wrap">D. Summary aur practice list</a>
+</nav>
+<h2 id="concepts">A. Graph ke concepts</h2>
+<p>Graph = <b>nodes (vertices)</b> aur <b>edges</b> (jodne wali lines). Edge directed ho sakti hai (A to B, B to A nahi), undirected ho sakti hai, aur weighted ho sakti hai (har edge ka cost). Tree bhi ek graph hai, jisme koi cycle nahi aur n-1 edges hain. Graph mein cycle ho sakta hai, isliye <b>visited</b> array zaroori hai, warna recursion ya BFS infinite loop mein chala jaayega.</p>
+<figure><svg viewBox="0 0 420 284" width="100%" style="max-width:420px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">5 nodes, 5 undirected edges, ek cycle: 0 - 1 - 4 - 3 - 2 - 0</text><defs><marker id="arr1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa5b1"/></marker></defs><line x1="60.0" y1="114.0" x2="60.0" y2="192.0" stroke="#4a5866" stroke-width="1.6"/><line x1="79.8" y1="91.2" x2="178.2" y2="77.1" stroke="#4a5866" stroke-width="1.6"/><line x1="79.8" y1="216.8" x2="178.2" y2="230.9" stroke="#4a5866" stroke-width="1.6"/><line x1="215.6" y1="86.5" x2="282.8" y2="140.3" stroke="#4a5866" stroke-width="1.6"/><line x1="284.4" y1="166.5" x2="217.2" y2="220.3" stroke="#4a5866" stroke-width="1.6"/><circle cx="60.0" cy="94.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="60.0" y="99.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><circle cx="60.0" cy="214.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="60.0" y="219.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><circle cx="200.0" cy="74.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="200.0" y="79.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">2</text><circle cx="300.0" cy="154.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="300.0" y="159.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">3</text><circle cx="200.0" cy="234.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="200.0" y="239.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">4</text></svg><figcaption>Fig A.1: Ye graph undirected hai. Ek hi edge do taraf se use hoti hai. Cycle dekhne ke liye koi node do baar visit karo to pata chalega.</figcaption></figure>
+<h3>Representation: adjacency list vs matrix</h3>
+<table><tr><th>Cheez</th><th>Adjacency list</th><th>Adjacency matrix</th></tr>
+<tr><td>Space</td><td>O(V + E)</td><td>O(V<sup>2</sup>)</td></tr>
+<tr><td>Edge check (u-v hai?)</td><td>O(deg(u))</td><td>O(1)</td></tr>
+<tr><td>Saare neighbours</td><td>O(deg(u))</td><td>O(V)</td></tr>
+<tr><td>Kab use karein</td><td>Sparse graph (E chhota), zyadatar problems</td><td>Dense graph, ya n chhota (<= 500)</td></tr>
+</table>
+<p>Zyadatar interview graph problems mein <b>adjacency list</b> use karte hain. Java mein <code>List&lt;List&lt;Integer&gt;&gt;</code> ya <code>int[][]</code> (edges ka array) se banate hain. Grid problems mein grid hi graph hai: har cell ek node, aur 4 neighbours (ya 8) edges.</p>
+<h3>BFS vs DFS: kya alag hai</h3>
+<table><tr><th></th><th>BFS</th><th>DFS</th></tr>
+<tr><td>Data structure</td><td>Queue (FIFO)</td><td>Stack (recursion ya explicit stack)</td></tr>
+<tr><td>Order</td><td>Level by level (center se bahar)</td><td>Ek branch poora, phir wapas</td></tr>
+<tr><td>Unweighted shortest path</td><td>Haan, pehli baar mila to shortest</td><td>Nahi, ye dhoondhta hai, shortest nahi</td></tr>
+<tr><td>Components, cycle, topo</td><td>Kar sakte hain</td><td>Natural fit, zyadatar yahi use hota hai</td></tr>
+<tr><td>Space</td><td>O(V) (queue mein sabse chauda level)</td><td>O(V) (recursion depth)</td></tr>
+</table>
+<p>Dono ka time <b>O(V + E)</b> hai: har node ek baar queue/stack mein jaata hai, aur har edge ek baar dekhi jaati hai. Ye formula graph ke har traversal problem ka base hai.</p>
+<h2 id="decide">B. Kaunsa algorithm kab</h2>
+<table><tr><th>Problem ka sawal</th><th>Algorithm</th><th>Time</th></tr>
+<tr><td>Unweighted shortest path (ya grid mein minimum steps)</td><td>BFS</td><td>O(V + E)</td></tr>
+<tr><td>Bahut sare sources se ek saath (multi-source)</td><td>BFS (sab sources queue mein)</td><td>O(V + E)</td></tr>
+<tr><td>Weighted, sab weights >= 0, single source</td><td>Dijkstra (priority queue)</td><td>O((V + E) log V)</td></tr>
+<tr><td>Negative weight ho sakta hai, ya "K stops ke andar"</td><td>Bellman-Ford (K+1 rounds)</td><td>O(K E)</td></tr>
+<tr><td>Kitne connected components / provinces</td><td>DFS ya DSU</td><td>O(V + E) ya O(E α(V))</td></tr>
+<tr><td>Cycle hai ya nahi (directed)</td><td>Kahn (indegree) ya DFS (3 colours)</td><td>O(V + E)</td></tr>
+<tr><td>Prerequisites ka order</td><td>Topological sort (Kahn)</td><td>O(V + E)</td></tr>
+<tr><td>Sabse sasta tree jo sab nodes ko jodta hai</td><td>Kruskal (sort + DSU) ya Prim (PQ)</td><td>O(E log E) ya O(E log V)</td></tr>
+</table>
+<div class="box ok"><b class="t">Yaad rakhne ka tareeqa</b><ul><li>Edges ka weight nahi, sirf steps? BFS.</li><li>Weight hai, sab positive? Dijkstra.</li><li>Weight negative ya "at most K edges"? Bellman-Ford.</li><li>Order / dependency? Topological sort.</li><li>Groups / jodna? DSU.</li></ul></div>
+<h2 id="g1">1. Number of Islands</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Grid = graph, connected components (DFS)</td><td>O(rows x cols)</td><td>O(rows x cols)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Grid mein <code>1</code> land aur <code>0</code> paani hai. Land ke connected tukde (island) kitne hain? Diagonal nahi, sirf 4 directions.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Har land cell ek node hai. 4 neighbours (up, down, left, right) agar land hain to edge. Ek island = ek connected component. Island ke har cell ko ek baar visit karo, phir count badhao.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>// Disjoint set union (path compression + union by size), G3-G5 mein use hota hai
+static class DSU {
+    int[] parent, size;
+    DSU(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+    }
+    int find(int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    }
+    boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] &lt; size[rb]) { int t = ra; ra = rb; rb = t; }
+        parent[rb] = ra;
+        size[ra] += size[rb];
+        return true;
+    }
+}
+
+static class Islands {
+    static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    // dfs: ek island ke saare cells visited mark karo, phir count badhao
+    static void dfs(char[][] g, boolean[][] seen, int r, int c) {
+        if (r &lt; 0 || c &lt; 0 || r &gt;= g.length || c &gt;= g[0].length) return;
+        if (seen[r][c] || g[r][c] == &#x27;0&#x27;) return;
+        seen[r][c] = true;
+        for (int[] d : DIRS) dfs(g, seen, r + d[0], c + d[1]);
+    }
+
+    static int count(char[][] g) {
+        boolean[][] seen = new boolean[g.length][g[0].length];
+        int islands = 0;
+        for (int r = 0; r &lt; g.length; r++) {
+            for (int c = 0; c &lt; g[0].length; c++) {
+                if (g[r][c] == &#x27;1&#x27; &amp;&amp; !seen[r][c]) {
+                    islands++;
+                    dfs(g, seen, r, c);
+                }
+            }
+        }
+        return islands;
+    }
+
+    static int unionFind(char[][] g) {
+        int rows = g.length, cols = g[0].length;
+        DSU dsu = new DSU(rows * cols);
+        int islands = 0;
+        for (int r = 0; r &lt; rows; r++) {
+            for (int c = 0; c &lt; cols; c++) {
+                if (g[r][c] != &#x27;1&#x27;) continue;
+                islands++;
+                for (int[] d : new int[][]{{0, 1}, {1, 0}}) {
+                    int nr = r + d[0], nc = c + d[1];
+                    if (nr &lt; rows &amp;&amp; nc &lt; cols &amp;&amp; g[nr][nc] == &#x27;1&#x27; &amp;&amp; dsu.union(r * cols + c, nr * cols + nc)) {
+                        islands--;
+                    }
+                }
+            }
+        }
+        return islands;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Grid pe loop chalao. Jab <code>1</code> aur unvisited cell mile, to island count++ karo, aur DFS se uske poore island ko visited mark karo. Visited ke bina same cell baar baar count hota.</p>
+<table><tr><th>Step</th><th>Cell (r,c)</th><th>Kya hota hai</th><th>islands</th></tr>
+<tr><td>1</td><td>(0,0) = 1</td><td>Naya island, DFS se (0,0),(0,1),(1,0),(1,1) visited</td><td>1</td></tr>
+<tr><td>2</td><td>(0,2) = 0</td><td>Paani, skip</td><td>1</td></tr>
+<tr><td>3</td><td>(2,2) = 1</td><td>Naya island (koi connection nahi), DFS se (2,2) visited</td><td>2</td></tr>
+<tr><td>4</td><td>(3,3) = 1</td><td>Naya island, DFS se (3,3),(3,4) visited</td><td>3</td></tr>
+</table>
+<p>Oracle: <code>unionFind</code> method alag tareeqa hai, har land cell ko DSU mein jodo, aur har successful union par island count ek kam karo. Dono same answer dete hain, aur test 500 random grids par match karta hai.</p>
+<div class="box warn"><b class="t">Dhyan do</b>DFS recursion grid ke size tak gehri ho sakti hai (poora land ek chain). Bahut bade grid (1000 x 1000) par BFS ya explicit stack lo, warna StackOverflowError.</div>
+<h2 id="g2">2. Course Schedule (cycle detection)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Directed graph, cycle check (Kahn)</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n</code> courses (0 se n-1). <code>prerequisites[i] = [a, b]</code> matlab b pehle lena hoga a se. Kya saare courses finish ho sakte hain? (Cycle ho to nahi.)</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Directed edge <code>b -&gt; a</code>. Courses finish ho sakte hain agar graph mein cycle nahi hai. Kahn: indegree (kitne prerequisites) 0 wale nodes queue mein daalo, unhe process karo, unke neighbours ka indegree ghatao. Agar sab <code>n</code> nodes process ho gaye, to cycle nahi.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class CourseSchedule {
+    // prereq[i] = {a, b} : b pehle, phir a. Edge b -&gt; a.
+    static boolean canFinish(int n, int[][] prereq) {
+        List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) adj.add(new ArrayList&lt;&gt;());
+        int[] indeg = new int[n];
+        for (int[] p : prereq) {
+            adj.get(p[1]).add(p[0]);
+            indeg[p[0]]++;
+        }
+        Deque&lt;Integer&gt; queue = new ArrayDeque&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) if (indeg[i] == 0) queue.add(i);
+        int done = 0;
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            done++;
+            for (int v : adj.get(u)) {
+                if (--indeg[v] == 0) queue.add(v);
+            }
+        }
+        return done == n;
+    }
+
+    // Oracle: Floyd-Warshall reachability, koi i khud tak pahunche to cycle
+    static boolean canFinishReach(int n, int[][] prereq) {
+        boolean[][] reach = new boolean[n][n];
+        for (int[] p : prereq) reach[p[1]][p[0]] = true;
+        for (int k = 0; k &lt; n; k++)
+            for (int i = 0; i &lt; n; i++)
+                for (int j = 0; j &lt; n; j++)
+                    if (reach[i][k] &amp;&amp; reach[k][j]) reach[i][j] = true;
+        for (int i = 0; i &lt; n; i++) if (reach[i][i]) return false;
+        return true;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Cycle ka matlab: ek course ka prerequisite chain wapas usi course tak pahunch jaaye. Kahn mein cycle wale nodes ka indegree kabhi 0 nahi hota, isliye wo queue mein nahi aate.</p>
+<table><tr><th>Step</th><th>Queue</th><th>indegree (0,1)</th><th>done</th></tr>
+<tr><td>start</td><td>[] (dono 1 ke)</td><td>(1, 1)</td><td>0</td></tr>
+<tr><td>check</td><td>koi indegree 0 nahi</td><td>(1, 1)</td><td>0 != 2, cycle</td></tr>
+</table>
+<p>Oracle: Floyd-Warshall reachability. Agar koi node khud tak pahunch jaaye (<code>reach[i][i]</code>), to cycle hai. Ye alag method hai, isliye test ka bharosa badhta hai.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Self-loop <code>[a, a]</code> bhi cycle hai. Kahn mein ye sahi pakda jaata hai, kyunki uska indegree kabhi 0 nahi hota.</div>
+<h2 id="g3">3. Course Schedule II (topological order)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Directed acyclic graph, order (Kahn)</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Same setup, lekin ab order bhi chahiye: ek valid order batao jisme har course apne prerequisites ke baad aaye. Cycle ho to khaali array.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Topological order = nodes ka aisa order jisme har edge <code>u -&gt; v</code> ke liye u pehle aata hai. Ye sirf DAG (cycle-free directed graph) par hota hai. Kahn ka queue order hi valid topological order hai.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class TopoOrder {
+    // Kahn: indegree 0 wale nodes queue mein; order length n nahi to cycle
+    static int[] order(int n, int[][] prereq) {
+        List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) adj.add(new ArrayList&lt;&gt;());
+        int[] indeg = new int[n];
+        for (int[] p : prereq) {
+            adj.get(p[1]).add(p[0]);
+            indeg[p[0]]++;
+        }
+        Deque&lt;Integer&gt; queue = new ArrayDeque&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) if (indeg[i] == 0) queue.add(i);
+        int[] res = new int[n];
+        int k = 0;
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            res[k++] = u;
+            for (int v : adj.get(u)) {
+                if (--indeg[v] == 0) queue.add(v);
+            }
+        }
+        return k == n ? res : new int[0];
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Dry run: <code>n = 4</code>, prerequisites <code>[1,0], [2,0], [3,1], [3,2]</code>, yaani 0 -&gt; 1, 0 -&gt; 2, 1 -&gt; 3, 2 -&gt; 3.</p>
+<table><tr><th>Step</th><th>indegree (0,1,2,3)</th><th>queue</th><th>pop karke order mein</th><th>neighbours ka indegree kam</th></tr>
+<tr><td>init</td><td>0, 1, 1, 2</td><td>[0]</td><td>-</td><td>-</td></tr>
+<tr><td>1</td><td>0, 1, 1, 2</td><td>[]</td><td>0</td><td>1: 1 -> 0 (push), 2: 1 -> 0 (push)</td></tr>
+<tr><td>2</td><td>0, 0, 0, 2</td><td>[1, 2]</td><td>1</td><td>3: 2 -> 1</td></tr>
+<tr><td>3</td><td>0, 0, 0, 1</td><td>[2]</td><td>2</td><td>3: 1 -> 0 (push)</td></tr>
+<tr><td>4</td><td>0, 0, 0, 0</td><td>[3]</td><td>3</td><td>-</td></tr>
+</table>
+<p>Order <code>[0, 1, 2, 3]</code>. Count = 4 = n, isliye DAG hai.</p>
+<p>Oracle: har edge ke liye check karo <code>pos[b] &lt; pos[a]</code>, aur order ki length n ho. Cycle wale random graphs par bhi test karta hai ki empty array aaye.</p>
+<h2 id="g4">4. Number of Provinces (DSU)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Undirected graph, connected components (DSU)</td><td>O(n<sup>2</sup> alpha(n))</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n</code> cities, <code>isConnected[i][j] = 1</code> matlab direct connection. Kitne provinces (connected groups) hain?</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Adjacency matrix ko edges mein badlo: har (i, j) jahan 1 hai. Har successful union ek component ko kam karta hai. Start mein n components.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>// Disjoint set union (path compression + union by size), G3-G5 mein use hota hai
+static class DSU {
+    int[] parent, size;
+    DSU(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+    }
+    int find(int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    }
+    boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] &lt; size[rb]) { int t = ra; ra = rb; rb = t; }
+        parent[rb] = ra;
+        size[ra] += size[rb];
+        return true;
+    }
+}
+
+static class Provinces {
+    // isConnected[i][j] = 1 matlab i aur j seedhe judte hain
+    static int dsu(int[][] isConnected) {
+        int n = isConnected.length;
+        DSU d = new DSU(n);
+        int comps = n;
+        for (int i = 0; i &lt; n; i++)
+            for (int j = i + 1; j &lt; n; j++)
+                if (isConnected[i][j] == 1 &amp;&amp; d.union(i, j)) comps--;
+        return comps;
+    }
+
+    static int dfs(int[][] isConnected) {
+        int n = isConnected.length;
+        boolean[] seen = new boolean[n];
+        int comps = 0;
+        for (int i = 0; i &lt; n; i++) {
+            if (seen[i]) continue;
+            comps++;
+            Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+            stack.push(i);
+            seen[i] = true;
+            while (!stack.isEmpty()) {
+                int u = stack.pop();
+                for (int v = 0; v &lt; n; v++) {
+                    if (isConnected[u][v] == 1 &amp;&amp; !seen[v]) {
+                        seen[v] = true;
+                        stack.push(v);
+                    }
+                }
+            }
+        }
+        return comps;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Example: <code>isConnected = [[1,1,0],[1,1,0],[0,0,1]]</code>, n = 3. DSU do operations deta hai: <code>find</code> (group ka leader) aur <code>union</code> (do groups jodo). Path compression aur union by size se dono almost O(1) (α(n), ek bahut chhota function) hote hain. Components = n minus successful unions = 3 - 1 = 2.</p>
+<table><tr><th>i, j</th><th>find(i) != find(j)?</th><th>union?</th><th>components</th></tr>
+<tr><td>start</td><td>-</td><td>-</td><td>3</td></tr>
+<tr><td>(0,1) = 1</td><td>find(0) != find(1)</td><td>union, comps 3 -> 2</td><td>2</td></tr>
+<tr><td>(0,2) = 0</td><td>matrix 0, skip</td><td>-</td><td>2</td></tr>
+<tr><td>(1,2) = 0</td><td>matrix 0, skip</td><td>-</td><td>2</td></tr>
+</table>
+<p>Oracle: DFS. Adjacency matrix par stack se har unvisited node ka component nikaalo. Dono 500 random matrices par match karte hain.</p>
+<h2 id="g5">5. Redundant Connection</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Graph ka tree + ek extra edge, cycle wali edge</td><td>O(n alpha(n))</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>n nodes ka graph jo tree hai jisme ek extra edge hai. Edges ko order mein dekho: jo edge pehli baar cycle banaye, wahi batao.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Edge <code>(u, v)</code> cycle banaati hai, agar u aur v pehle se connected hain. DSU mein ye check <code>find(u) == find(v)</code> se hota hai. Is check ko union se pehle karo.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>// Disjoint set union (path compression + union by size), G3-G5 mein use hota hai
+static class DSU {
+    int[] parent, size;
+    DSU(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+    }
+    int find(int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    }
+    boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] &lt; size[rb]) { int t = ra; ra = rb; rb = t; }
+        parent[rb] = ra;
+        size[ra] += size[rb];
+        return true;
+    }
+}
+
+static class RedundantConnection {
+    // edges ko order mein add karo, jo edge pehle se judi nodes ko jodti hai wahi answer
+    static int[] find(int n, int[][] edges) {
+        DSU d = new DSU(n);
+        for (int[] e : edges) {
+            if (!d.union(e[0], e[1])) return e;
+        }
+        return new int[0];
+    }
+
+    // Oracle: har edge i ke liye pehle i edges par BFS, connected ho to yahi answer
+    static int[] brute(int n, int[][] edges) {
+        for (int i = 0; i &lt; edges.length; i++) {
+            List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
+            for (int v = 0; v &lt; n; v++) adj.add(new ArrayList&lt;&gt;());
+            for (int j = 0; j &lt; i; j++) {
+                adj.get(edges[j][0]).add(edges[j][1]);
+                adj.get(edges[j][1]).add(edges[j][0]);
+            }
+            boolean[] seen = new boolean[n];
+            Deque&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
+            q.add(edges[i][0]);
+            seen[edges[i][0]] = true;
+            while (!q.isEmpty()) {
+                int u = q.poll();
+                for (int v : adj.get(u)) if (!seen[v]) { seen[v] = true; q.add(v); }
+            }
+            if (seen[edges[i][1]]) return edges[i];
+        }
+        return new int[0];
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Dry run: edges <code>[0,1], [1,2], [2,0]</code>. Pehli do edges jodti hain (0-1-2). Teesri edge <code>[2,0]</code> ke liye <code>find(2) == find(0)</code>, yaani cycle. Answer <code>[2,0]</code>.</p>
+<table><tr><th>edge</th><th>find(u) == find(v)?</th><th>action</th></tr>
+<tr><td>[0,1]</td><td>no</td><td>union</td></tr>
+<tr><td>[1,2]</td><td>no</td><td>union</td></tr>
+<tr><td>[2,0]</td><td>yes</td><td>cycle, answer</td></tr>
+</table>
+<p>Oracle: har edge i ke liye pehle i edges par BFS, aur check karo ki edge i ke dono endpoints connected hain ya nahi. Ye DSU ka bina-DSU version hai, O(n (n + e)).</p>
+<h2 id="g6">6. Min Cost to Connect (Kruskal MST)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Minimum Spanning Tree, greedy + DSU</td><td>O(E log E)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Undirected weighted graph. Sab nodes ko jodne ka sabse sasta tareeqa (minimum total weight) batao. Graph connected na ho to -1.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>MST = n-1 edges ka set jo sab nodes ko jodta hai aur total weight minimum hai. Kruskal: edges ko weight ke order mein lo, jo edge cycle na banaye use lo (DSU se check).</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>// Disjoint set union (path compression + union by size), G3-G5 mein use hota hai
+static class DSU {
+    int[] parent, size;
+    DSU(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i &lt; n; i++) {
+            parent[i] = i;
+            size[i] = 1;
+        }
+    }
+    int find(int x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    }
+    boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] &lt; size[rb]) { int t = ra; ra = rb; rb = t; }
+        parent[rb] = ra;
+        size[ra] += size[rb];
+        return true;
+    }
+}
+
+static class Kruskal {
+    // edges: {u, v, w}; graph connected na ho to -1
+    static int minCost(int n, int[][] edges) {
+        int[][] sorted = edges.clone();
+        Arrays.sort(sorted, Comparator.comparingInt(e -&gt; e[2]));
+        DSU d = new DSU(n);
+        int total = 0, used = 0;
+        for (int[] e : sorted) {
+            if (d.union(e[0], e[1])) {
+                total += e[2];
+                used++;
+            }
+        }
+        return used == n - 1 ? total : -1;
+    }
+
+    // Oracle: Prim, O(n^2) adjacency matrix par
+    static int prim(int n, int[][] edges) {
+        final int INF = Integer.MAX_VALUE / 2;
+        int[][] w = new int[n][n];
+        for (int[] row : w) Arrays.fill(row, INF);
+        for (int[] e : edges) {
+            w[e[0]][e[1]] = Math.min(w[e[0]][e[1]], e[2]);
+            w[e[1]][e[0]] = Math.min(w[e[1]][e[0]], e[2]);
+        }
+        int[] key = new int[n];
+        boolean[] inTree = new boolean[n];
+        Arrays.fill(key, INF);
+        key[0] = 0;
+        int total = 0;
+        for (int it = 0; it &lt; n; it++) {
+            int u = -1;
+            for (int v = 0; v &lt; n; v++) if (!inTree[v] &amp;&amp; (u == -1 || key[v] &lt; key[u])) u = v;
+            if (key[u] &gt;= INF) return -1;
+            inTree[u] = true;
+            total += key[u];
+            for (int v = 0; v &lt; n; v++) if (!inTree[v] &amp;&amp; w[u][v] &lt; key[v]) key[v] = w[u][v];
+        }
+        return total;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Dry run: n = 4, edges <code>(0,1,1), (1,2,2), (2,3,3), (0,3,4)</code>. Sorted order weight se: 1, 2, 3, 4.</p>
+<table><tr><th>edge (u,v,w)</th><th>cycle banegi?</th><th>action</th><th>total</th></tr>
+<tr><td>(0,1,1)</td><td>no</td><td>lo</td><td>1</td></tr>
+<tr><td>(1,2,2)</td><td>no</td><td>lo</td><td>3</td></tr>
+<tr><td>(2,3,3)</td><td>no</td><td>lo</td><td>6</td></tr>
+<tr><td>(0,3,4)</td><td>yes (0,1,2,3 pehle se jude)</td><td>chhodo</td><td>6</td></tr>
+</table>
+<p>Used edges = 3 = n - 1, to answer 6.</p>
+<p>Prim (O(V<sup>2</sup>) adjacency matrix version) oracle ke roop mein hai. Har step par sabse chhoti key wala unvisited node lo. Kruskal aur Prim ka total weight har random connected aur disconnected graph par match karta hai.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Edges sort karne mein <code>Comparator</code> ka <code>e[2]</code> hona chahiye, <code>e[0]</code> nahi. Dono se sort karne par answer galat aayega.</div>
+<h2 id="g7">7. Network Delay Time (Dijkstra)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Weighted shortest path, single source, weights >= 0</td><td>O((V + E) log V)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n</code> nodes, directed weighted edges <code>(u, v, w)</code>. Source <code>k</code> se har node tak sabse chhota distance. Sab tak pahunch sakte hain to sabse bada distance (wo signal kitni der mein sabko milega), warna -1.</p>
+<h3>Graph model</h3>
+<p>Edge ka weight = travel time. Dijkstra greedy hai: abhi tak ka sabse chhota unvisited node finalize ho jaata hai, kyunki negative weight nahi hai. Priority queue se ye node O(log V) mein nikalta hai.</p>
+<figure><svg viewBox="0 0 420 284" width="100%" style="max-width:420px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">source 2, edges 2-&gt;1 (1), 2-&gt;3 (1), 3-&gt;0 (1)</text><defs><marker id="arr2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#9aa5b1"/></marker></defs><line x1="77.9" y1="145.1" x2="180.3" y2="93.8" stroke="#4a5866" stroke-width="1.6" marker-end="url(#arr2)"/><text x="138.0" y="113.0" font-size="12" text-anchor="middle" style="fill:#ffca28">1</text><line x1="77.9" y1="162.9" x2="180.3" y2="214.2" stroke="#4a5866" stroke-width="1.6" marker-end="url(#arr2)"/><text x="138.0" y="183.0" font-size="12" text-anchor="middle" style="fill:#ffca28">1</text><line x1="217.9" y1="215.1" x2="320.3" y2="163.8" stroke="#4a5866" stroke-width="1.6" marker-end="url(#arr2)"/><text x="278.0" y="183.0" font-size="12" text-anchor="middle" style="fill:#ffca28">1</text><circle cx="60.0" cy="154.0" r="18" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="60.0" y="159.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">2</text><text x="60.0" y="190.0" font-size="12" text-anchor="middle" style="fill:#9aa5b1">d=0</text><circle cx="200.0" cy="84.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="200.0" y="89.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><text x="200.0" y="120.0" font-size="12" text-anchor="middle" style="fill:#9aa5b1">d=1</text><circle cx="200.0" cy="224.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="200.0" y="229.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">3</text><text x="200.0" y="260.0" font-size="12" text-anchor="middle" style="fill:#9aa5b1">d=1</text><circle cx="340.0" cy="154.0" r="18" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="340.0" y="159.0" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><text x="340.0" y="190.0" font-size="12" text-anchor="middle" style="fill:#9aa5b1">d=2</text></svg><figcaption>Fig 7.1: node 0 tak sabse chhota raasta 2 -&gt; 3 -&gt; 0, total 2. Isliye answer 2.</figcaption></figure>
+<h3>Java code: Dijkstra aur Floyd oracle</h3>
+<pre><code>static class NetworkDelay {
+    // times: {u, v, w} directed. Source k se sab nodes tak max distance, koi unreachable ho to -1
+    static int dijkstra(int n, int[][] times, int k) {
+        List&lt;List&lt;int[]&gt;&gt; adj = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) adj.add(new ArrayList&lt;&gt;());
+        for (int[] t : times) adj.get(t[0]).add(new int[]{t[1], t[2]});
+        int[] dist = new int[n];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[k] = 0;
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;(Comparator.comparingInt(a -&gt; a[1]));
+        pq.add(new int[]{k, 0});
+        while (!pq.isEmpty()) {
+            int[] cur = pq.poll();
+            int u = cur[0];
+            if (cur[1] &gt; dist[u]) continue;   // purani entry, skip
+            for (int[] e : adj.get(u)) {
+                int nd = dist[u] + e[1];
+                if (nd &lt; dist[e[0]]) {
+                    dist[e[0]] = nd;
+                    pq.add(new int[]{e[0], nd});
+                }
+            }
+        }
+        int best = 0;
+        for (int d : dist) {
+            if (d == Integer.MAX_VALUE) return -1;
+            best = Math.max(best, d);
+        }
+        return best;
+    }
+
+    // Oracle: Floyd-Warshall
+    static int floyd(int n, int[][] times, int k) {
+        final int INF = Integer.MAX_VALUE / 2;
+        int[][] d = new int[n][n];
+        for (int[] row : d) Arrays.fill(row, INF);
+        for (int i = 0; i &lt; n; i++) d[i][i] = 0;
+        for (int[] t : times) d[t[0]][t[1]] = Math.min(d[t[0]][t[1]], t[2]);
+        for (int m = 0; m &lt; n; m++)
+            for (int i = 0; i &lt; n; i++)
+                for (int j = 0; j &lt; n; j++)
+                    if (d[i][m] + d[m][j] &lt; d[i][j]) d[i][j] = d[i][m] + d[m][j];
+        int best = 0;
+        for (int j = 0; j &lt; n; j++) {
+            if (d[k][j] &gt;= INF) return -1;
+            best = Math.max(best, d[k][j]);
+        }
+        return best;
+    }
+}</code></pre>
+<h3>Dry run: priority queue ke steps</h3>
+<table><tr><th>pop (node, dist)</th><th>relax kya hua</th><th>dist[]</th></tr>
+<tr><td>(2, 0)</td><td>2->1 dist 1, 2->3 dist 1 push</td><td>[INF, 1, 0, 1]</td></tr>
+<tr><td>(1, 1)</td><td>1 ka koi outgoing edge nahi</td><td>[INF, 1, 0, 1]</td></tr>
+<tr><td>(3, 1)</td><td>3->0 dist 2 push</td><td>[2, 1, 0, 1]</td></tr>
+<tr><td>(0, 2)</td><td>koi outgoing edge nahi, final</td><td>[2, 1, 0, 1]</td></tr>
+<tr><td>end</td><td>max(dist) = 2</td><td>answer 2</td></tr>
+</table>
+<div class="box warn"><b class="t">Stale entry skip karo</b>PQ mein ek node ki purani (bade) distance wali entry bhi hoti hai. <code>if (cur[1] &gt; dist[u]) continue;</code> ye skip karta hai. Iske bina complexity bigad sakti hai, par correctness wahi rehti hai.</div>
+<p>Oracle: Floyd-Warshall (O(V<sup>3</sup>)). Saare pairs ka shortest distance nikalta hai, aur us source ki row se max lete hain. Dono random directed graphs par match karte hain.</p>
+<h2 id="g8">8. Cheapest Flights Within K Stops (Bellman-Ford)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Shortest path jisme edges ki limit (K+1) hai, Bellman-Ford rounds</td><td>O(K x E)</td><td>O(V)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Flights <code>(from, to, price)</code>. <code>src</code> se <code>dst</code> tak sabse sasta raasta jisme <b>K stops se zyada nahi</b> (matlab K+1 flights se zyada nahi). Nahi ho sakta to -1.</p>
+<h3>Graph model: Dijkstra kyun nahi</h3>
+<p>Dijkstra har node ka sabse sasta raasta nikalta hai, lekin wo raasta 5 flights ka bhi ho sakta hai, jabki yahan limit 2 flights ki hai. Dijkstra ka state sirf node hai, aur "kitni flights use hui" wo track nahi karta. Bellman-Ford mein <b>round r</b> ke baad <code>dist</code> wo best cost hai jo <b>r flights</b> mein pahunch sakta hai.</p>
+<h3>Java code: Bellman-Ford aur DFS oracle</h3>
+<pre><code>static class CheapestFlights {
+    static int bellman(int n, int[][] flights, int src, int dst, int k) {
+        final int INF = Integer.MAX_VALUE / 2;
+        int[] dist = new int[n];
+        Arrays.fill(dist, INF);
+        dist[src] = 0;
+        // har round mein ek aur flight; k stops = k+1 flights
+        for (int round = 0; round &lt;= k; round++) {
+            int[] next = dist.clone();
+            for (int[] f : flights) {
+                if (dist[f[0]] &lt; INF &amp;&amp; dist[f[0]] + f[2] &lt; next[f[1]]) {
+                    next[f[1]] = dist[f[0]] + f[2];
+                }
+            }
+            dist = next;
+        }
+        return dist[dst] &gt;= INF ? -1 : dist[dst];
+    }
+
+    // Oracle: saare walks jo max k+1 flights ke hain, DFS se
+    static int brute(int n, int[][] flights, int src, int dst, int k) {
+        final int INF = Integer.MAX_VALUE / 2;
+        int best = dfs(flights, src, dst, k + 1, 0, INF);
+        return best &gt;= INF ? -1 : best;
+    }
+
+    // at se dst tak, max flightsLeft flights mein sabse sasta; prices positive hain
+    static int dfs(int[][] flights, int at, int dst, int flightsLeft, int cost, int inf) {
+        if (at == dst) return cost;
+        if (flightsLeft == 0) return inf;
+        int best = inf;
+        for (int[] f : flights) {
+            if (f[0] == at) best = Math.min(best, dfs(flights, f[1], dst, flightsLeft - 1, cost + f[2], inf));
+        }
+        return best;
+    }
+}</code></pre>
+<h3>Dry run: src 0, dst 3, K = 1 (2 flights tak)</h3>
+<table><tr><th>Round</th><th>dist[0], dist[1], dist[2], dist[3]</th><th>kya badla</th></tr>
+<tr><td>0 (start)</td><td>0, INF, INF, INF</td><td>sirf src</td></tr>
+<tr><td>1 (1 flight)</td><td>0, 100, INF, INF</td><td>0 -> 1 (100)</td></tr>
+<tr><td>2 (2 flights)</td><td>0, 100, 200, 700</td><td>1 -> 2 (200), 1 -> 3 (700)</td></tr>
+</table>
+<p>Round 2 ke baad <code>dist[3] = 700</code>, yaani 0 -&gt; 1 -&gt; 3. Round ke andar <code>next</code> array ko pichhle round ke <code>dist</code> se bharte hain, taaki ek round mein ek hi flight ho (ek round mein 2 flights chain na ho jaayein).</p>
+<p>Oracle: DFS jo har raaste ko max <code>K+1</code> flights tak explore karta hai aur minimum leta hai. Random 2 se 5 nodes wale graphs par match karta hai.</p>
+<div class="box warn"><b class="t">Round ke andar snapshot</b>Agar round mein <code>dist</code> ko hi update karoge (copy nahi), to ek round mein ek saath kai flights chain ho jaati hain, aur K stops ki limit tootti hai.</div>
+<h2 id="g9">9. Word Ladder (BFS)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>BFS on implicit graph (node = word, edge = ek letter ka farq)</td><td>O(N<sup>2</sup> L) (N words, L length)</td><td>O(N L)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>beginWord</code> se <code>endWord</code> tak har step par ek letter badal kar ek word banao. Har intermediate word <code>wordList</code> mein hona chahiye. Shortest sequence ki length (words ki ginti) batao, na ho to 0.</p>
+<h3>Graph model</h3>
+<p>Har word ek node hai. Do words ke beech edge hai agar wo <b>exactly ek letter</b> mein alag hain. Ye implicit graph hai: edges pehle se store nahi, har baar compare karke nikalte hain. Unweighted hai, to BFS se shortest path milta hai.</p>
+<h3>Java code: BFS aur Floyd oracle</h3>
+<pre><code>static class WordLadder {
+    static boolean oneDiff(String a, String b) {
+        int diff = 0;
+        for (int i = 0; i &lt; a.length(); i++) if (a.charAt(i) != b.charAt(i)) diff++;
+        return diff == 1;
+    }
+
+    // BFS: shortest sequence length (words count), na ho to 0
+    static int ladder(String begin, String end, List&lt;String&gt; wordList) {
+        List&lt;String&gt; nodes = new ArrayList&lt;&gt;();
+        nodes.add(begin);
+        for (String w : wordList) if (!w.equals(begin)) nodes.add(w);
+        int endIdx = nodes.indexOf(end);
+        if (endIdx == -1) return 0;
+        int n = nodes.size();
+        int[] dist = new int[n];
+        Arrays.fill(dist, -1);
+        dist[0] = 1;
+        Deque&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
+        q.add(0);
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            for (int v = 0; v &lt; n; v++) {
+                if (dist[v] == -1 &amp;&amp; oneDiff(nodes.get(u), nodes.get(v))) {
+                    dist[v] = dist[u] + 1;
+                    q.add(v);
+                }
+            }
+        }
+        return dist[endIdx] == -1 ? 0 : dist[endIdx];
+    }
+
+    // Oracle: Floyd-Warshall, edges = ek letter ka farq
+    static int floyd(String begin, String end, List&lt;String&gt; wordList) {
+        List&lt;String&gt; nodes = new ArrayList&lt;&gt;();
+        nodes.add(begin);
+        for (String w : wordList) if (!w.equals(begin)) nodes.add(w);
+        int endIdx = nodes.indexOf(end);
+        if (endIdx == -1) return 0;
+        int n = nodes.size();
+        final int INF = 1000000;
+        int[][] d = new int[n][n];
+        for (int i = 0; i &lt; n; i++) {
+            Arrays.fill(d[i], INF);
+            d[i][i] = 0;
+            for (int j = 0; j &lt; n; j++) if (i != j &amp;&amp; oneDiff(nodes.get(i), nodes.get(j))) d[i][j] = 1;
+        }
+        for (int m = 0; m &lt; n; m++)
+            for (int i = 0; i &lt; n; i++)
+                for (int j = 0; j &lt; n; j++)
+                    if (d[i][m] + d[m][j] &lt; d[i][j]) d[i][j] = d[i][m] + d[m][j];
+        return d[0][endIdx] &gt;= INF ? 0 : d[0][endIdx] + 1;
+    }
+}</code></pre>
+<h3>Dry run: hit -&gt; cog</h3>
+<table><tr><th>BFS level</th><th>words (dist)</th></tr>
+<tr><td>1</td><td>hit (1)</td></tr>
+<tr><td>2</td><td>hot (2)</td></tr>
+<tr><td>3</td><td>dot (3), lot (3)</td></tr>
+<tr><td>4</td><td>dog (4), log (4)</td></tr>
+<tr><td>5</td><td>cog (5)</td></tr>
+</table>
+<p>Answer 5 (hit, hot, dot, dog, cog). BFS ki wajah se pehli baar <code>endWord</code> mila, wahi shortest.</p>
+<div class="box warn"><b class="t">Edge check ka cost</b>Har do words ka compare O(L) hai. N words par saare pairs N<sup>2</sup> x L. Bade N ke liye ek trick hai: word ke har position par wildcard (<code>h*t</code>) ka map banao, to neighbours O(L) mein milte hain. Ye interview mein optimisation ke roop mein bolo.</div>
+<p>Oracle: Floyd-Warshall, jisme edge ka weight 1 hai. Distance + 1 words ki ginti deta hai. Random 3-letter words wale 500 tests match karte hain.</p>
+<h2 id="g10">10. Rotting Oranges (multi-source BFS)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-source BFS, har level = ek minute</td><td>O(rows x cols)</td><td>O(rows x cols)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Grid: <code>0</code> khaali, <code>1</code> fresh orange, <code>2</code> rotten orange. Har minute rotten orange apne 4 neighbours ko rot kar deta hai. Saare fresh oranges kitne minute mein rotenge? Kabhi nahi to -1.</p>
+<h3>Graph model</h3>
+<p>Grid = graph, har cell node. Sab rotten cells ek saath queue mein daalo (multi-source). BFS ka har level ek minute hai, kyunki level ke sab nodes ek hi time par rotten hote hain. Ek hi baar rotten hone wala cell dobara queue mein nahi jaata (grid mein 1 se 2 karte hi visited ho jaata hai).</p>
+<h3>Java code: BFS aur simulation oracle</h3>
+<pre><code>static class RottingOranges {
+    static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    // sab rotten cells ek saath queue mein (multi-source), har level = ek minute
+    static int minutes(int[][] g) {
+        int rows = g.length, cols = g[0].length;
+        Deque&lt;int[]&gt; q = new ArrayDeque&lt;&gt;();
+        int fresh = 0;
+        for (int r = 0; r &lt; rows; r++)
+            for (int c = 0; c &lt; cols; c++) {
+                if (g[r][c] == 2) q.add(new int[]{r, c});
+                else if (g[r][c] == 1) fresh++;
+            }
+        int time = 0;
+        while (!q.isEmpty() &amp;&amp; fresh &gt; 0) {
+            int size = q.size();
+            for (int s = 0; s &lt; size; s++) {
+                int[] cur = q.poll();
+                for (int[] d : DIRS) {
+                    int nr = cur[0] + d[0], nc = cur[1] + d[1];
+                    if (nr &gt;= 0 &amp;&amp; nr &lt; rows &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; cols &amp;&amp; g[nr][nc] == 1) {
+                        g[nr][nc] = 2;
+                        fresh--;
+                        q.add(new int[]{nr, nc});
+                    }
+                }
+            }
+            time++;
+        }
+        return fresh == 0 ? time : -1;
+    }
+
+    // Oracle: har minute par poora grid scan karo jab tak badlaav ruk na jaaye
+    static int simulate(int[][] g0) {
+        int rows = g0.length, cols = g0[0].length;
+        int[][] g = new int[rows][cols];
+        for (int r = 0; r &lt; rows; r++) g[r] = g0[r].clone();
+        int time = 0;
+        while (true) {
+            int[][] nxt = new int[rows][];
+            boolean changed = false;
+            for (int r = 0; r &lt; rows; r++) nxt[r] = g[r].clone();
+            for (int r = 0; r &lt; rows; r++)
+                for (int c = 0; c &lt; cols; c++) {
+                    if (g[r][c] != 2) continue;
+                    for (int[] d : DIRS) {
+                        int nr = r + d[0], nc = c + d[1];
+                        if (nr &gt;= 0 &amp;&amp; nr &lt; rows &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; cols &amp;&amp; g[nr][nc] == 1) {
+                            nxt[nr][nc] = 2;
+                            changed = true;
+                        }
+                    }
+                }
+            if (!changed) break;
+            g = nxt;
+            time++;
+        }
+        for (int[] row : g) for (int x : row) if (x == 1) return -1;
+        return time;
+    }
+}</code></pre>
+<h3>Dry run: [[2,1,1],[1,1,0],[0,1,1]]</h3>
+<table><tr><th>minute</th><th>queue (naye rotten)</th><th>fresh bache</th></tr>
+<tr><td>0</td><td>(0,0)</td><td>6</td></tr>
+<tr><td>1</td><td>(0,1), (1,0)</td><td>4</td></tr>
+<tr><td>2</td><td>(0,2), (1,1)</td><td>2</td></tr>
+<tr><td>3</td><td>(2,1)</td><td>1</td></tr>
+<tr><td>4</td><td>(2,2)</td><td>0</td></tr>
+<tr><td>answer</td><td>4 minute</td><td></td></tr>
+</table>
+<p>Minute 3 tak (2,2) abhi fresh hai, minute 4 mein (2,1) se rotta hai. Isliye answer 4. Ye Java main ka bhi output hai.</p>
+<p>Oracle: har minute poora grid scan karke naye rotten cells lagao, jab tak kuch badal raha ho. Dono 500 random grids par same answer dete hain.</p>
+<h2 id="g11">11. Bipartite Check (2-coloring)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>BFS coloring, odd cycle detect</td><td>O(V + E)</td><td>O(V)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Graph ke nodes ko do colors (A aur B) mein baanto ki har edge ke dono end alag color mein hon. Ye ho sakta hai? Odd cycle ho to nahi.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Ek node ko color 0 do, uske neighbours ko color 1, unke neighbours ko color 0, aur aise hi. Agar kisi edge ke dono end ka color same mile, to graph bipartite nahi hai (odd cycle hai).</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Bipartite {
+    // graph[u] = u ke neighbours (undirected). Adjacent nodes ka color alag hona chahiye.
+    static boolean isBipartite(int[][] graph) {
+        int n = graph.length;
+        int[] color = new int[n];
+        Arrays.fill(color, -1);
+        for (int s = 0; s &lt; n; s++) {
+            if (color[s] != -1) continue;
+            color[s] = 0;
+            Deque&lt;Integer&gt; q = new ArrayDeque&lt;&gt;();
+            q.add(s);
+            while (!q.isEmpty()) {
+                int u = q.poll();
+                for (int v : graph[u]) {
+                    if (color[v] == -1) {
+                        color[v] = 1 - color[u];
+                        q.add(v);
+                    } else if (color[v] == color[u]) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    // Oracle: saare 2^n colorings try karo
+    static boolean brute(int[][] graph) {
+        int n = graph.length;
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++) {
+            boolean ok = true;
+            for (int u = 0; u &lt; n &amp;&amp; ok; u++) {
+                for (int v : graph[u]) {
+                    if (((mask &gt;&gt; u) &amp; 1) == ((mask &gt;&gt; v) &amp; 1)) {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (ok) return true;
+        }
+        return false;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Dry run: <code>graph = [[1,3],[0,2],[1,3],[2,0]]</code> (4-cycle 0-1-2-3-0).</p>
+<table><tr><th>queue se nikala</th><th>neighbour</th><th>neighbour ka color</th><th>check</th></tr>
+<tr><td>start 0 (color 0)</td><td>1, 3</td><td>1, 1</td><td>naya, color 1 do</td></tr>
+<tr><td>1 (color 1)</td><td>0, 2</td><td>0 (pehle se 0), 0</td><td>0 ka color 0 != 1 (theek), 2 naya color 0</td></tr>
+<tr><td>3 (color 1)</td><td>2, 0</td><td>0, 0</td><td>sab alag color, theek</td></tr>
+<tr><td>2 (color 0)</td><td>1, 3</td><td>1, 1</td><td>sab alag color, theek</td></tr>
+</table>
+<p>Koi conflict nahi, to bipartite = true. Triangle <code>0-1-2</code> mein 0, 1, 2 ke colors 0, 1, 0 hote, aur 2 aur 0 ka color same milta, isliye false.</p>
+<p>Oracle: 2^n saare colorings, jo independent tareeqa hai. Har random graph par BFS aur brute same answer dete hain.</p>
+<h2 id="g12">12. Cycle Detection in Directed Graph (DFS, 3 colours)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>DFS, gray node ka dobara milna = back edge</td><td>O(V + E)</td><td>O(V)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Directed graph mein cycle hai ya nahi? (Course Schedule ka dusra tareeqa, Kahn ki jagah DFS.)</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Har node 3 states mein: <b>white</b> (abhi nahi dekha), <b>gray</b> (DFS stack par, abhi khatam nahi), <b>black</b> (poora khatam). Agar DFS kisi gray node tak edge dekhe, to wo back edge hai, aur cycle hai. Black node ka cycle nahi banega, kyunki wo pehle se khatam hai.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class DirectedCycle {
+    // white = 0 (unvisited), gray = 1 (stack par), black = 2 (poora ho gaya)
+    static boolean hasCycle(int n, int[][] edges) {
+        List&lt;List&lt;Integer&gt;&gt; adj = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) adj.add(new ArrayList&lt;&gt;());
+        for (int[] e : edges) adj.get(e[0]).add(e[1]);
+        int[] color = new int[n];
+        for (int s = 0; s &lt; n; s++) {
+            if (color[s] == 0 &amp;&amp; dfs(adj, s, color)) return true;
+        }
+        return false;
+    }
+
+    // gray node dobara mila = back edge = cycle
+    static boolean dfs(List&lt;List&lt;Integer&gt;&gt; adj, int u, int[] color) {
+        color[u] = 1;
+        for (int v : adj.get(u)) {
+            if (color[v] == 1) return true;
+            if (color[v] == 0 &amp;&amp; dfs(adj, v, color)) return true;
+        }
+        color[u] = 2;
+        return false;
+    }
+
+    // Oracle: Floyd reachability, koi i khud tak pahunche
+    static boolean hasCycleReach(int n, int[][] edges) {
+        boolean[][] reach = new boolean[n][n];
+        for (int[] e : edges) reach[e[0]][e[1]] = true;
+        for (int k = 0; k &lt; n; k++)
+            for (int i = 0; i &lt; n; i++)
+                for (int j = 0; j &lt; n; j++)
+                    if (reach[i][k] &amp;&amp; reach[k][j]) reach[i][j] = true;
+        for (int i = 0; i &lt; n; i++) if (reach[i][i]) return true;
+        return false;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>call</th><th>color (0,1,2)</th><th>edge dekhi</th><th>action</th></tr>
+<tr><td>dfs(0)</td><td>[1, 0, 0]</td><td>0 -> 1</td><td>dfs(1)</td></tr>
+<tr><td>dfs(1)</td><td>[1, 1, 0]</td><td>1 -> 2</td><td>dfs(2)</td></tr>
+<tr><td>dfs(2)</td><td>[1, 1, 1]</td><td>2 -> 1 (1 gray hai)</td><td>back edge = cycle, true</td></tr>
+</table>
+<p>Edges <code>0-&gt;1, 1-&gt;2, 2-&gt;1</code>: node 1 aur 2 ka cycle hai, answer true. Kahn ka indegree wala tareeqa bhi same answer deta hai, bas ye DFS version hai.</p>
+<p>Oracle: Floyd-Warshall reachability. Agar koi i khud tak pahunche (<code>reach[i][i]</code>), to cycle hai. Random graphs (cycle wale 370 / 500) par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Undirected graph par ye same DFS galat hai: parent par wapas jaana bhi "gray" dikhega. Undirected ke liye DSU ya parent check chahiye.</div>
+<h2 id="g13">13. Prim MST (Priority Queue)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Greedy, sabse sasta bahar nikalne wala edge</td><td>O(E log V)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Connected weighted undirected graph ka minimum spanning tree (MST). Kruskal (sort + DSU) ka dusra tareeqa.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Ek node se shuru karo. Tree mein jo nodes hain unke bahar ka sabse sasta edge lo, aur uska naya node tree mein daalo. Priority queue se ye sabse sasta edge O(log E) mein milta hai.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Prim {
+    // edges: {u, v, w} undirected; connected na ho to -1
+    static int mst(int n, int[][] edges) {
+        List&lt;List&lt;int[]&gt;&gt; adj = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) adj.add(new ArrayList&lt;&gt;());
+        for (int[] e : edges) {
+            adj.get(e[0]).add(new int[]{e[1], e[2]});
+            adj.get(e[1]).add(new int[]{e[0], e[2]});
+        }
+        boolean[] inTree = new boolean[n];
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;(Comparator.comparingInt(a -&gt; a[1]));
+        pq.add(new int[]{0, 0});
+        int total = 0, taken = 0;
+        while (!pq.isEmpty()) {
+            int[] cur = pq.poll();
+            int u = cur[0];
+            if (inTree[u]) continue;     // purani entry
+            inTree[u] = true;
+            total += cur[1];
+            taken++;
+            for (int[] e : adj.get(u)) {
+                if (!inTree[e[0]]) pq.add(new int[]{e[0], e[1]});
+            }
+        }
+        return taken == n ? total : -1;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>pop (node, cost)</th><th>tree mein le liya?</th><th>PQ mein daala</th><th>total</th></tr>
+<tr><td>(0, 0)</td><td>haan</td><td>(1,1), (3,4)</td><td>0</td></tr>
+<tr><td>(1, 1)</td><td>haan</td><td>(2,2)</td><td>1</td></tr>
+<tr><td>(2, 2)</td><td>haan</td><td>(3,3)</td><td>3</td></tr>
+<tr><td>(3, 3)</td><td>haan</td><td>-</td><td>6</td></tr>
+<tr><td>(3, 4)</td><td>nahi, 3 pehle se tree mein (purani entry)</td><td>-</td><td>6</td></tr>
+</table>
+<p>Answer 6 (1 + 2 + 3). Kruskal se bhi 6 aata hai (section 6).</p>
+<p>Oracle: Kruskal (section 6). Dono random connected aur disconnected graphs par same total, aur disconnected par -1.</p>
+<div class="box warn"><b class="t">Dhyan do</b>PQ mein purani entry (jo tree mein ho chuka node hai) skip karna zaroori hai: <code>if (inTree[u]) continue;</code>. Warna same node ka cost do baar jud jaayega.</div>
+<h2 id="g14">14. Bellman-Ford (negative weight, negative cycle)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>V-1 rounds, sab edges relax</td><td>O(V x E)</td><td>O(V)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Single source se shortest distance, jab edge weight negative ho sakta hai. Aur check karo ki source se reachable negative cycle to nahi.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Har round mein sab edges ko ek baar relax karo. Ek shortest path mein zyadatar V-1 edges hote hain, to V-1 rounds ke baad sab distances final hain. V-th round mein bhi koi distance ghat jaaye to negative cycle hai (kyunki cycle ke saath distance bar-bar ghat sakti hai).</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class BellmanFord {
+    static final int INF = Integer.MAX_VALUE / 2;
+
+    // dist[] return; agar src se reachable negative cycle ho to null
+    static int[] shortest(int n, int[][] edges, int src) {
+        int[] dist = new int[n];
+        Arrays.fill(dist, INF);
+        dist[src] = 0;
+        for (int i = 0; i &lt; n - 1; i++) {
+            for (int[] e : edges) {
+                if (dist[e[0]] &lt; INF &amp;&amp; dist[e[0]] + e[2] &lt; dist[e[1]]) dist[e[1]] = dist[e[0]] + e[2];
+            }
+        }
+        // n-th round mein bhi relax ho sakta hai to negative cycle hai
+        for (int[] e : edges) {
+            if (dist[e[0]] &lt; INF &amp;&amp; dist[e[0]] + e[2] &lt; dist[e[1]]) return null;
+        }
+        return dist;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>round</th><th>dist[0], dist[1], dist[2]</th><th>kya relax hua</th></tr>
+<tr><td>start</td><td>0, INF, INF</td><td>sirf source</td></tr>
+<tr><td>1</td><td>0, 4, 5</td><td>0->1 (4), 0->2 (5)</td></tr>
+<tr><td>2</td><td>0, 2, 5</td><td>2->1: 5 + (-3) = 2 < 4, update</td></tr>
+<tr><td>check (round 3)</td><td>0, 2, 5</td><td>koi change nahi, negative cycle nahi</td></tr>
+</table>
+<p>Negative cycle example: edges <code>0-&gt;1 (1), 1-&gt;2 (-2), 2-&gt;1 (-1)</code>. Cycle 1 -&gt; 2 -&gt; 1 ka total -3 hai. Har round mein dist[1] ghatta rahega, aur extra round mein bhi relax hoga, isliye null return hota hai.</p>
+<p>Oracle: Floyd-Warshall. Agar <code>dist[src][i]</code> finite ho aur <code>dist[i][i] &lt; 0</code> ho, to src se negative cycle reachable hai. Bellman ka null answer aur distances dono match karte hain.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Dijkstra negative weight par galat hota hai (ek baar finalize hua node dobara change ho sakta hai). Negative edge ho to Bellman-Ford hi lo.</div>
+<h2 id="g15">15. Floyd-Warshall (All Pairs Shortest Path)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>DP on intermediate node k</td><td>O(V<sup>3</sup>)</td><td>O(V<sup>2</sup>)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Har pair (i, j) ka shortest distance ek saath. Negative weight chal sakta hai (negative cycle ka check bhi).</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p><code>d[i][j]</code> = i se j tak shortest path, jo sirf nodes <code>0..k-1</code> ko beech mein use kar sakta hai. Har naye k par check karo: kya <code>i -&gt; k -&gt; j</code> sasta hai? <code>d[i][j] = min(d[i][j], d[i][k] + d[k][j])</code>.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class FloydWarshall {
+    static final int INF = Integer.MAX_VALUE / 2;
+
+    // d[i][j] = i se j ka shortest; INF = unreachable; d[i][i] &lt; 0 = i negative cycle par hai
+    static int[][] allPairs(int n, int[][] edges) {
+        int[][] d = new int[n][n];
+        for (int[] row : d) Arrays.fill(row, INF);
+        for (int i = 0; i &lt; n; i++) d[i][i] = 0;
+        for (int[] e : edges) d[e[0]][e[1]] = Math.min(d[e[0]][e[1]], e[2]);
+        for (int k = 0; k &lt; n; k++)
+            for (int i = 0; i &lt; n; i++)
+                for (int j = 0; j &lt; n; j++)
+                    if (d[i][k] &lt; INF &amp;&amp; d[k][j] &lt; INF &amp;&amp; d[i][k] + d[k][j] &lt; d[i][j])
+                        d[i][j] = d[i][k] + d[k][j];
+        return d;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>k (beech ka node)</th><th>d[0][2] pehle</th><th>d[0][1] + d[1][2]</th><th>d[0][2] baad</th></tr>
+<tr><td>start</td><td>10 (edge 0->2)</td><td>-</td><td>10</td></tr>
+<tr><td>k = 0</td><td>10</td><td>d[0][0] + d[0][2] = 10</td><td>10</td></tr>
+<tr><td>k = 1</td><td>10</td><td>d[0][1] + d[1][2] = 3 + 4 = 7</td><td>7</td></tr>
+<tr><td>k = 2</td><td>7</td><td>-</td><td>7</td></tr>
+</table>
+<p>Edges <code>0-&gt;1 (3)</code>, <code>1-&gt;2 (4)</code>, <code>0-&gt;2 (10)</code>. Teen loops (k, i, j) ka order zaroori hai: k sabse bahar.</p>
+<p>Oracle: har source par Bellman-Ford (non-negative weights). Random graphs par saare pairs match.</p>
+<div class="box warn"><b class="t">Dhyan do</b><code>INF + INF</code> int overflow karega. Har addition se pehle check karo ki dono INF se chhote hon.</div>
+<h2 id="g16">16. Strongly Connected Components (Kosaraju)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do DFS: pehle finish order, phir ulte graph par</td><td>O(V + E)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Directed graph mein wo group jahan har node dusre tak pahunch sakta hai (strongly connected component, SCC). Har SCC ka id nikalo.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Pass 1: DFS karo, aur node ko finish hone par stack mein daalo. Pass 2: edges ulti karke (reverse graph), stack se nikal kar DFS karo. Har DFS ek poora SCC deta hai, kyunki pass 1 ke finish order se source SCC pehle aata hai.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Kosaraju {
+    // comp[u] = SCC id; return SCC count
+    static int scc(int n, int[][] edges, int[] comp) {
+        List&lt;List&lt;Integer&gt;&gt; g = new ArrayList&lt;&gt;(), rg = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) {
+            g.add(new ArrayList&lt;&gt;());
+            rg.add(new ArrayList&lt;&gt;());
+        }
+        for (int[] e : edges) {
+            g.get(e[0]).add(e[1]);
+            rg.get(e[1]).add(e[0]);
+        }
+        // pass 1: finish order (stack ki top = sabse akhir mein finish hua)
+        boolean[] seen = new boolean[n];
+        Deque&lt;Integer&gt; order = new ArrayDeque&lt;&gt;();
+        for (int s = 0; s &lt; n; s++) if (!seen[s]) dfsOrder(g, s, seen, order);
+        // pass 2: ulte graph par finish order ke ulte se
+        Arrays.fill(comp, -1);
+        int count = 0;
+        while (!order.isEmpty()) {
+            int s = order.pop();
+            if (comp[s] == -1) {
+                dfsAssign(rg, s, comp, count);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    static void dfsOrder(List&lt;List&lt;Integer&gt;&gt; g, int u, boolean[] seen, Deque&lt;Integer&gt; order) {
+        seen[u] = true;
+        for (int v : g.get(u)) if (!seen[v]) dfsOrder(g, v, seen, order);
+        order.push(u);
+    }
+
+    static void dfsAssign(List&lt;List&lt;Integer&gt;&gt; rg, int u, int[] comp, int id) {
+        comp[u] = id;
+        for (int v : rg.get(u)) if (comp[v] == -1) dfsAssign(rg, v, comp, id);
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>step</th><th>kya hua</th><th>stack (top pehle)</th></tr>
+<tr><td>Pass 1 dfs(0)</td><td>0 -> 1 -> 2 -> 0 (seen), 2 -> 3, 3 khatam</td><td>-</td></tr>
+<tr><td>finish 3, 2, 1, 0</td><td>finish order</td><td>[0, 1, 2, 3] (top = 0)</td></tr>
+<tr><td>Pass 2 pop 0</td><td>ulte graph par 0 -> 2 -> 1: comp 0 = {0, 1, 2}</td><td>-</td></tr>
+<tr><td>pop 3</td><td>comp 1 = {3}</td><td>-</td></tr>
+</table>
+<p>Answer: 2 SCCs, <code>{0,1,2}</code> aur <code>{3}</code>. Edge <code>2-&gt;3</code> ek SCC se doosre tak ja sakta hai, par wapas nahi, isliye 3 alag hai.</p>
+<p>Oracle: Floyd reachability. Do nodes ek hi SCC mein hain tabhi <code>reach[i][j] &amp;&amp; reach[j][i]</code>. Random graphs par partition match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Pass 2 mein edges ulti karna zaroori hai. Seedhe graph par stack se DFS karoge to ek SCC ke bahar ke nodes bhi shaamil ho sakte hain.</div>
+<h2 id="g17">17. Clone Graph</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>DFS / BFS + map (original -> copy)</td><td>O(V + E)</td><td>O(V)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek connected undirected graph ki deep copy banao. Cycle ho to bhi infinite loop na ho.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>DFS mein har original node ke liye ek copy banao, aur map mein store karo. Neighbour ke liye: agar map mein hai to wahi copy use karo (naya mat banao), warna DFS se banao.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class CloneGraph {
+    static class Node {
+        int val;
+        List&lt;Node&gt; neighbors = new ArrayList&lt;&gt;();
+        Node(int v) { val = v; }
+    }
+
+    // map: original -&gt; clone. Already bana hua node dobara nahi banta (cycle safe)
+    static Node clone(Node node) {
+        if (node == null) return null;
+        return dfs(node, new HashMap&lt;&gt;());
+    }
+
+    static Node dfs(Node u, Map&lt;Node, Node&gt; map) {
+        if (map.containsKey(u)) return map.get(u);
+        Node c = new Node(u.val);
+        map.put(u, c);
+        for (Node v : u.neighbors) c.neighbors.add(dfs(v, map));
+        return c;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>visit</th><th>map mein pehle se?</th><th>action</th></tr>
+<tr><td>node 1</td><td>nahi</td><td>copy1 banao, map {1: copy1}, neighbour 2 par DFS</td></tr>
+<tr><td>node 2</td><td>nahi</td><td>copy2 banao, map {1,2}, neighbour 1 par</td></tr>
+<tr><td>node 1 (from 2)</td><td>haan, copy1</td><td>copy1 return, cycle ruk gaya</td></tr>
+</table>
+<p>Oracle: har copy original se alag object hai, aur neighbour values set same. Random connected graphs par test.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Map mein node ko <b>pehle</b> daalo, neighbours ke DFS se pehle. Warna cycle mein wahi node dobara bana, aur infinite recursion.</div>
+<h2 id="g18">18. Pacific Atlantic Water Flow</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-source DFS, dono border se uphill</td><td>O(rows x cols)</td><td>O(rows x cols)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Grid mein heights hain. Paani top-left (Pacific) ya bottom-right (Atlantic) border tak bahega jab wo neeche ya barabar jaa sakta hai. Jo cells dono oceans tak pahunchte hain, unki list.</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Ulta socho: Pacific ke border cells se shuru karo, aur sirf wahan jaao jahan height barabar ya zyada ho (paani ulta chadh sakta hai). Jo cells yahan se pahunch gaye, wo Pacific tak pahunch sakte hain. Atlantic ke liye same.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class PacificAtlantic {
+    static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    static List&lt;int[]&gt; flow(int[][] h) {
+        int rows = h.length, cols = h[0].length;
+        boolean[][] pac = new boolean[rows][cols], atl = new boolean[rows][cols];
+        for (int r = 0; r &lt; rows; r++) {
+            dfs(h, pac, r, 0, Integer.MIN_VALUE);
+            dfs(h, atl, r, cols - 1, Integer.MIN_VALUE);
+        }
+        for (int c = 0; c &lt; cols; c++) {
+            dfs(h, pac, 0, c, Integer.MIN_VALUE);
+            dfs(h, atl, rows - 1, c, Integer.MIN_VALUE);
+        }
+        List&lt;int[]&gt; res = new ArrayList&lt;&gt;();
+        for (int r = 0; r &lt; rows; r++)
+            for (int c = 0; c &lt; cols; c++)
+                if (pac[r][c] &amp;&amp; atl[r][c]) res.add(new int[]{r, c});
+        return res;
+    }
+
+    // seen mark karo, aur sirf wahan jaao jahan height barabar ya zyada ho (paani ulta ja sakta hai)
+    static void dfs(int[][] h, boolean[][] seen, int r, int c, int prev) {
+        if (r &lt; 0 || c &lt; 0 || r &gt;= h.length || c &gt;= h[0].length) return;
+        if (seen[r][c] || h[r][c] &lt; prev) return;
+        seen[r][c] = true;
+        for (int[] d : DIRS) dfs(h, seen, r + d[0], c + d[1], h[r][c]);
+    }
+
+    // Oracle: har cell se forward (neeche ya barabar) chalo, dono oceans check karo
+    static List&lt;int[]&gt; brute(int[][] h) {
+        int rows = h.length, cols = h[0].length;
+        List&lt;int[]&gt; res = new ArrayList&lt;&gt;();
+        for (int r = 0; r &lt; rows; r++)
+            for (int c = 0; c &lt; cols; c++)
+                if (reachesBoth(h, r, c)) res.add(new int[]{r, c});
+        return res;
+    }
+
+    static boolean reachesBoth(int[][] h, int r0, int c0) {
+        int rows = h.length, cols = h[0].length;
+        boolean[][] vis = new boolean[rows][cols];
+        boolean pac = false, atl = false;
+        Deque&lt;int[]&gt; st = new ArrayDeque&lt;&gt;();
+        st.push(new int[]{r0, c0});
+        vis[r0][c0] = true;
+        while (!st.isEmpty()) {
+            int[] cur = st.pop();
+            int r = cur[0], c = cur[1];
+            if (r == 0 || c == 0) pac = true;
+            if (r == rows - 1 || c == cols - 1) atl = true;
+            for (int[] d : DIRS) {
+                int nr = r + d[0], nc = c + d[1];
+                if (nr &gt;= 0 &amp;&amp; nc &gt;= 0 &amp;&amp; nr &lt; rows &amp;&amp; nc &lt; cols &amp;&amp; !vis[nr][nc] &amp;&amp; h[nr][nc] &lt;= h[r][c]) {
+                    vis[nr][nc] = true;
+                    st.push(new int[]{nr, nc});
+                }
+            }
+        }
+        return pac &amp;&amp; atl;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<p>Example: <code>heights = [[1,2,2,3,5],[3,2,3,4,4],[2,4,5,3,1],[6,7,1,4,5],[5,1,1,2,4]]</code>. Answer (r, c): <code>[0,4] [1,3] [1,4] [2,2] [3,0] [3,1] [4,0]</code>, total 7 cells.</p>
+<p>Har DFS sirf uphill jaata hai, to ek hi cell ko do baar process karne ka kaam nahi. Teen DFS calls (pacific border, atlantic border) ka total O(rows x cols).</p>
+<p>Oracle: har cell se forward (neeche ya barabar) BFS-stack, aur dekho ki dono ocean tak pahunchta hai. Random grids par same set.</p>
+<h2 id="g19">19. Alien Dictionary (topological sort on letters)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Adjacent words se edges, phir topo sort</td><td>O(total chars + V + E)</td><td>O(V + E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Alien language ke words sorted order mein diye hain. Letters ka order batao. Galat ho (contradiction) to "".</p>
+<h3>Graph model: node kya hai, edge kya hai</h3>
+<p>Adjacent do words ko dekho: pehla mismatch letter <code>a[j]</code> aur <code>b[j]</code> ka matlab <code>a[j] -&gt; b[j]</code> edge (a[j] pehle). Phir topo sort (Kahn). Do edge cases: <code>abc</code> ke baad <code>ab</code> galat hai (prefix longer), aur cycle galat hai.</p>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class AlienOrder {
+    // words sorted hain alien order mein. Letters ka order. Galat ho to &quot;&quot;.
+    static String order(String[] words) {
+        Map&lt;Character, Set&lt;Character&gt;&gt; adj = new TreeMap&lt;&gt;();
+        Map&lt;Character, Integer&gt; indeg = new TreeMap&lt;&gt;();
+        for (String w : words) for (char ch : w.toCharArray()) {
+            adj.putIfAbsent(ch, new TreeSet&lt;&gt;());
+            indeg.putIfAbsent(ch, 0);
+        }
+        for (int i = 0; i + 1 &lt; words.length; i++) {
+            String a = words[i], b = words[i + 1];
+            int len = Math.min(a.length(), b.length()), j = 0;
+            while (j &lt; len &amp;&amp; a.charAt(j) == b.charAt(j)) j++;
+            if (j == len) {
+                if (a.length() &gt; b.length()) return &quot;&quot;;   // &quot;abc&quot; &quot;ab&quot; jaisa galat order
+                continue;
+            }
+            char from = a.charAt(j), to = b.charAt(j);
+            if (adj.get(from).add(to)) indeg.put(to, indeg.get(to) + 1);
+        }
+        Deque&lt;Character&gt; q = new ArrayDeque&lt;&gt;();
+        for (Map.Entry&lt;Character, Integer&gt; e : indeg.entrySet()) if (e.getValue() == 0) q.add(e.getKey());
+        StringBuilder sb = new StringBuilder();
+        while (!q.isEmpty()) {
+            char u = q.poll();
+            sb.append(u);
+            for (char v : adj.get(u)) {
+                indeg.put(v, indeg.get(v) - 1);
+                if (indeg.get(v) == 0) q.add(v);
+            }
+        }
+        return sb.length() == indeg.size() ? sb.toString() : &quot;&quot;;
+    }
+}</code></pre>
+<h3>Dry run / kaam ka tareeqa</h3>
+<table><tr><th>adjacent pair</th><th>pehla mismatch</th><th>edge</th></tr>
+<tr><td>wrt, wrf</td><td>index 2: t vs f</td><td>t -> f</td></tr>
+<tr><td>wrf, er</td><td>index 0: w vs e</td><td>w -> e</td></tr>
+<tr><td>er, ett</td><td>index 1: r vs t</td><td>r -> t</td></tr>
+<tr><td>ett, rftt</td><td>index 0: e vs r</td><td>e -> r</td></tr>
+</table>
+<p>Edges: t-&gt;f, w-&gt;e, r-&gt;t, e-&gt;r. Topo sort: <code>w, e, r, t, f</code>. Answer <code>wertf</code>. Ek se zyada valid order ho sakte hain, ye bas ek hai.</p>
+<p>Oracle: letters ki saari permutations (4 letters tak 24), aur check karo koi order words ko sorted rakhta hai ya nahi. Result empty ho to brute bhi koi valid order nahi batata.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Duplicate edge ko do baar indegree mein mat jodo. Sets se edge add karo, aur sirf naya edge ho to indegree badhao.</div>
+<h2 id="g20">20. Word Ladder II (saare shortest paths)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>BFS (level-wise parents map) + backtracking</td><td>O(N L 26) BFS, + paths ka output</td><td>O(N L) + output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Word Ladder ka extension: sirf length nahi, sabhi shortest transformation sequences chahiye. Har sequence ek list ho.</p>
+<h3>Idea aur steps</h3>
+<ol><li>BFS level by level chalao. Har naye word ke <code>parents</code> mein wo words daalo jinse wo ek step par aata hai.</li><li>Ek level jisme <code>endWord</code> mil jaye, uske baad BFS rok do. Usse aage ke paths shortest nahi honge.</li><li>Ek word ko visited wo level tak maano jab tak uska level poora na ho jaye. Taaki same level ke do words ek doosre ke parent na bane.</li><li>Backtrack: <code>endWord</code> se parents ke zariye <code>beginWord</code> tak DFS. Har complete path ko result mein daalo.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class Ladder2Sol {
+    public List&lt;List&lt;String&gt;&gt; findLadders(String beginWord, String endWord, List&lt;String&gt; wordList) {
+        Set&lt;String&gt; wordSet = new HashSet&lt;&gt;(wordList);
+        if (!wordSet.contains(endWord)) {
+            return new ArrayList&lt;&gt;();
+        }
+        Map&lt;String, List&lt;String&gt;&gt; parents = new HashMap&lt;&gt;();
+        Set&lt;String&gt; currentLevel = new HashSet&lt;&gt;();
+        currentLevel.add(beginWord);
+        Set&lt;String&gt; visited = new HashSet&lt;&gt;();
+        boolean found = false;
+
+        while (!currentLevel.isEmpty() &amp;&amp; !found) {
+            Set&lt;String&gt; nextLevel = new HashSet&lt;&gt;();
+            visited.addAll(currentLevel);
+            for (String word : currentLevel) {
+                char[] chars = word.toCharArray();
+                for (int i = 0; i &lt; chars.length; i++) {
+                    char original = chars[i];
+                    for (char c = &#x27;a&#x27;; c &lt;= &#x27;z&#x27;; c++) {
+                        if (c == original) continue;
+                        chars[i] = c;
+                        String nextWord = new String(chars);
+                        if (!wordSet.contains(nextWord) || visited.contains(nextWord)) {
+                            continue;
+                        }
+                        parents.computeIfAbsent(nextWord, k -&gt; new ArrayList&lt;&gt;()).add(word);
+                        if (nextWord.equals(endWord)) {
+                            found = true;
+                        }
+                        nextLevel.add(nextWord);
+                    }
+                    chars[i] = original;
+                }
+            }
+            currentLevel = nextLevel;
+        }
+
+        List&lt;List&lt;String&gt;&gt; result = new ArrayList&lt;&gt;();
+        if (found) {
+            List&lt;String&gt; path = new LinkedList&lt;&gt;();
+            backtrack(endWord, beginWord, parents, path, result);
+        }
+        return result;
+    }
+
+    private void backtrack(String word, String beginWord, Map&lt;String, List&lt;String&gt;&gt; parents,
+                           List&lt;String&gt; path, List&lt;List&lt;String&gt;&gt; result) {
+        if (word.equals(beginWord)) {
+            path.add(0, word);
+            result.add(new ArrayList&lt;&gt;(path));
+            path.remove(0);
+            return;
+        }
+        if (!parents.containsKey(word)) {
+            return;
+        }
+        path.add(0, word);
+        for (String parent : parents.get(word)) {
+            backtrack(parent, beginWord, parents, path, result);
+        }
+        path.remove(0);
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>level</th><th>currentLevel</th><th>nextLevel (parents ke saath)</th></tr>
+<tr><td>0</td><td>{hit}</td><td>hot (parent: hit)</td></tr>
+<tr><td>1</td><td>{hot}</td><td>dot (hot), lot (hot)</td></tr>
+<tr><td>2</td><td>{dot, lot}</td><td>dog (dot), log (lot)</td></tr>
+<tr><td>3</td><td>{dog, log}</td><td>cog (dog), cog (log)  -> found</td></tr>
+</table>
+<p><code>cog</code> ke parents = <code>[dog, log]</code>. Backtrack se do paths: <code>hit-hot-dot-dog-cog</code> aur <code>hit-hot-lot-log-cog</code>. Output order alag ho sakta hai (HashSet ki wajah se).</p>
+<p>Oracle: BFS distance se shortest path count (DP: har node ke shortest-path count ka jod) aur har path ki validity (length, start, end, ek letter ka farq). Random tests par count aur validity match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Parents ko visited check <b>se pehle</b> nahi, balki current level ke baad mark karo. Warna same level ke words ek doosre se judte aur path length galat ho jaati.</div>
+<h2 id="g21">21. Reconstruct Itinerary (Hierholzer, Eulerian path)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Eulerian path, DFS + priority queue</td><td>O(E log E)</td><td>O(E)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Tickets ki list (from, to). JFK se shuru hokar sab tickets ek baar use karke itinerary banao. Lexicographically sabse chhota.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Har airport ke liye destinations ka min-heap (PriorityQueue) banao. Poll karne par hamesha sabse chhota destination milta hai.</li><li>DFS: current airport se jitne tickets bache hain, unhe use karte jao. Jab airport ke aur tickets khatam, wo airport answer mein <code>addFirst</code> karo.</li><li>Answer ulta isliye banta hai kyunki dead end wala airport sabse aakhir mein add hota hai. <code>addFirst</code> se list sahi order mein ban jaati hai.</li><li>Ye Eulerian path hai: har ticket ek edge hai, aur sab edges ek baar use hote hain.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class ItinSol {
+    private Map&lt;String, PriorityQueue&lt;String&gt;&gt; graph;
+    private List&lt;String&gt; itinerary;
+
+    public List&lt;String&gt; findItinerary(List&lt;List&lt;String&gt;&gt; tickets) {
+        graph = new HashMap&lt;&gt;();
+        itinerary = new LinkedList&lt;&gt;();
+        for (List&lt;String&gt; ticket : tickets) {
+            String from = ticket.get(0);
+            String to = ticket.get(1);
+            graph.computeIfAbsent(from, k -&gt; new PriorityQueue&lt;&gt;()).add(to);
+        }
+        dfs(&quot;JFK&quot;);
+        return itinerary;
+    }
+
+    private void dfs(String u) {
+        while (graph.containsKey(u) &amp;&amp; !graph.get(u).isEmpty()) {
+            String v = graph.get(u).poll();
+            dfs(v);
+        }
+        ((LinkedList&lt;String&gt;) itinerary).addFirst(u);
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>call stack (dfs)</th><th>airport</th><th>tickets bache (heap)</th><th>action</th></tr>
+<tr><td>dfs(JFK)</td><td>JFK</td><td>MUC</td><td>MUC lo, dfs(MUC)</td></tr>
+<tr><td>dfs(MUC)</td><td>MUC</td><td>LHR</td><td>LHR lo, dfs(LHR)</td></tr>
+<tr><td>dfs(LHR)</td><td>LHR</td><td>SFO</td><td>SFO lo, dfs(SFO)</td></tr>
+<tr><td>dfs(SFO)</td><td>SFO</td><td>SJC</td><td>SJC lo, dfs(SJC)</td></tr>
+<tr><td>dfs(SJC)</td><td>SJC</td><td>khaali</td><td>addFirst(SJC)</td></tr>
+<tr><td>wapas SFO</td><td>SFO</td><td>khaali</td><td>addFirst(SFO)</td></tr>
+<tr><td>wapas LHR, MUC, JFK</td><td>...</td><td>khaali</td><td>addFirst(LHR), addFirst(MUC), addFirst(JFK)</td></tr>
+</table>
+<p>Answer <code>[JFK, MUC, LHR, SFO, SJC]</code>. Dusre example mein <code>JFK</code> ke do tickets hain (SFO aur ATL). Heap ki wajah se ATL pehle, aur answer <code>[JFK, ATL, JFK, SFO, ATL, SFO]</code>.</p>
+<p>Oracle: saare ticket orders brute force se try karo, sirf valid itineraries (jo sab tickets use karein) mein se lexicographically sabse chhota. Random ticket sets (random walk se, to valid itinerary hamesha hota hai) par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Heap ki jagah <code>List</code> use karoge to har baar sort karna padega. Aur ulta answer bhool gaye to <code>Collections.reverse</code> karna hoga.</div>
+<h2 id="g22">22. Min Cost to Connect All Points (Prim, Manhattan distance)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>MST on complete graph, Prim with priority queue</td><td>O(n<sup>2</sup> log n)</td><td>O(n<sup>2</sup>) PQ entries</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>points[i] = [x, y]</code>. Har do points ke beech cost = Manhattan distance <code>|x1-x2| + |y1-y2|</code>. Saare points connect karne ka minimum total cost.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Ye MST hai. Har point complete graph ka node hai, aur har pair ek edge (cost = Manhattan distance).</li><li>Prim: point 0 se shuru karo. Jo point MST mein aa chuka hai, uske baahar ke sabhi points ke edges PQ mein daalo.</li><li>PQ se sabse sasta edge lo. Agar uska target already MST mein hai to skip (purani entry). Warna cost add karo aur usse edges daalo.</li><li>Saare <code>n</code> points MST mein aa jaayein to ruko.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class MinConnSol {
+    public int minCostConnectPoints(int[][] points) {
+        int n = points.length;
+        if (n &lt;= 1) {
+            return 0;
+        }
+        boolean[] visited = new boolean[n];
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;((a, b) -&gt; a[0] - b[0]);
+        pq.offer(new int[]{0, 0});
+        int minCost = 0;
+        int connectedPoints = 0;
+        while (!pq.isEmpty() &amp;&amp; connectedPoints &lt; n) {
+            int[] current = pq.poll();
+            int cost = current[0];
+            int idx = current[1];
+            if (visited[idx]) {
+                continue;
+            }
+            visited[idx] = true;
+            minCost += cost;
+            connectedPoints++;
+            if (connectedPoints == n) {
+                break;
+            }
+            for (int i = 0; i &lt; n; i++) {
+                if (!visited[i]) {
+                    int dist = Math.abs(points[idx][0] - points[i][0]) + Math.abs(points[idx][1] - points[i][1]);
+                    pq.offer(new int[]{dist, i});
+                }
+            }
+        }
+        return minCost;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>PQ se pop (cost, point)</th><th>MST mein le liya?</th><th>total</th></tr>
+<tr><td>(0, p0)</td><td>haan (start)</td><td>0</td></tr>
+<tr><td>(4, p1)</td><td>haan, dist(p0,p1) = 2+2 = 4</td><td>4</td></tr>
+<tr><td>(3, p3)</td><td>haan, dist(p1,p3) = 3+0 = 3</td><td>7</td></tr>
+<tr><td>(4, p4)</td><td>haan, dist(p3,p4) = 2+2 = 4</td><td>11</td></tr>
+<tr><td>(9, p2)</td><td>haan, dist(p1,p2) = 1+8 = 9</td><td>20</td></tr>
+<tr><td>(7, p3), (7, p4), ...</td><td>purani entries, skip</td><td>20</td></tr>
+</table>
+<p>Example <code>[[0,0],[2,2],[3,10],[5,2],[7,0]]</code> ka answer 20. Har pop par PQ ka sabse chhota entry hi lete hain, purane entries (jo point pehle se MST mein hai) skip ho jaate hain.</p>
+<p>Oracle: Kruskal (section 6) ko complete graph par chalao, aur total cost compare karo. 500 random point sets par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Edges ko pehle se store karne ki zaroorat nahi, par complexity O(n<sup>2</sup>) edges ki hai. n 1000 se bada ho to Prim with O(n<sup>2</sup>) array (bina PQ) bhi use karo.</div>
+<h2 id="g23">23. Swim in Rising Water (minimax path, Dijkstra)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Dijkstra jisme cost = path ka max height</td><td>O(n<sup>2</sup> log n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n x n</code> grid, har cell ki height. Pani ka level t hai, to sirf height <= t wale cells mein ja sakte ho. <code>(0,0)</code> se <code>(n-1,n-1)</code> tak ka minimum t.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Path ka cost <code>max</code> height hai, sum nahi. Ye Dijkstra se milta hai, bas <code>dist + w</code> ki jagah <code>max(curMax, grid[next])</code> hai.</li><li>PQ mein <code>[maxSoFar, row, col]</code> daalo. Sabse chhota maxSoFar pehle nikalta hai.</li><li>Target pe pahuncho to usi ka maxSoFar answer hai, kyunki PQ order mein pehla pop hi minimum hai.</li><li>Monotone hai: maxSoFar kabhi ghatta nahi, isliye Dijkstra ka greedy sahi hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class SwimSol {
+    public int swimInRisingWater(int[][] grid) {
+        int n = grid.length;
+        int[][] dist = new int[n][n];
+        for (int[] row : dist) {
+            Arrays.fill(row, Integer.MAX_VALUE);
+        }
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;((a, b) -&gt; a[0] - b[0]);
+        dist[0][0] = grid[0][0];
+        pq.offer(new int[]{grid[0][0], 0, 0});
+        int[][] directions = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+        while (!pq.isEmpty()) {
+            int[] current = pq.poll();
+            int currentMaxHeight = current[0];
+            int r = current[1];
+            int c = current[2];
+            if (r == n - 1 &amp;&amp; c == n - 1) {
+                return currentMaxHeight;
+            }
+            if (currentMaxHeight &gt; dist[r][c]) {
+                continue;
+            }
+            for (int[] dir : directions) {
+                int nr = r + dir[0];
+                int nc = c + dir[1];
+                if (nr &gt;= 0 &amp;&amp; nr &lt; n &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; n) {
+                    int newMaxHeight = Math.max(currentMaxHeight, grid[nr][nc]);
+                    if (newMaxHeight &lt; dist[nr][nc]) {
+                        dist[nr][nc] = newMaxHeight;
+                        pq.offer(new int[]{newMaxHeight, nr, nc});
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>pop (max, r, c)</th><th>neighbours (newMax = max(max, grid))</th><th>dist update</th></tr>
+<tr><td>(0, 0, 0)</td><td>(0,1): max(0,2)=2; (1,0): max(0,1)=1</td><td>dist[0][1]=2, dist[1][0]=1</td></tr>
+<tr><td>(1, 1, 0)</td><td>(1,1): max(1,3)=3</td><td>dist[1][1]=3</td></tr>
+<tr><td>(2, 0, 1)</td><td>(1,1): max(2,3)=3, not < 3</td><td>no change</td></tr>
+<tr><td>(3, 1, 1)</td><td>target pahuncha</td><td>answer 3</td></tr>
+</table>
+<p>Grid <code>[[0,2],[1,3]]</code> ka answer 3. Ye bhi dikhata hai ki pehla pop jo target par ho, wahi minimax answer hai.</p>
+<p>Oracle: t = 0, 1, 2, ... ke liye BFS karo, pehla t jisme (n-1,n-1) reachable ho. Random permutation grids par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Cell ka cost uski height nahi, path ka <b>max</b> height hai. Sum se banaoge to answer galat aayega.</div>
+<h2 id="lcform">24. LeetCode-format solutions (pasted code, tested)</h2>
+<p>Upar wale sections ke saath ye code same problems ka LeetCode format hai (class <code>Solution</code>). Har code random tests se verify hai. Ek bug mila: Pacific Atlantic wale pasted code mein <code>bfs</code> method <code>pacific</code> naam ka field refer karta tha, jo class mein hai hi nahi, to compile nahi hota. Neeche wahan <code>mark</code> parameter diya hai.</p>
+<h3>Clone Graph</h3>
+<p>Section 17 (DFS + map) ka BFS version: queue mein original nodes, map mein clone.</p>
+<pre><code>class Node {
+    public int val;
+    public List&lt;Node&gt; neighbors;
+
+    public Node() {
+        val = 0;
+        neighbors = new ArrayList&lt;Node&gt;();
+    }
+
+    public Node(int _val) {
+        val = _val;
+        neighbors = new ArrayList&lt;Node&gt;();
+    }
+
+    public Node(int _val, ArrayList&lt;Node&gt; _neighbors) {
+        val = _val;
+        neighbors = _neighbors;
+    }
+}
+
+class CloneSol {
+    public Node cloneGraph(Node node) {
+        if (node == null) {
+            return null;
+        }
+        Map&lt;Node, Node&gt; map = new HashMap&lt;&gt;();
+        Node clone = new Node(node.val);
+        map.put(node, clone);
+        Queue&lt;Node&gt; queue = new LinkedList&lt;&gt;();
+        queue.add(node);
+        while (!queue.isEmpty()) {
+            Node current = queue.poll();
+            for (Node neighbor : current.neighbors) {
+                if (!map.containsKey(neighbor)) {
+                    Node neighborClone = new Node(neighbor.val);
+                    map.put(neighbor, neighborClone);
+                    queue.add(neighbor);
+                }
+                map.get(current).neighbors.add(map.get(neighbor));
+            }
+        }
+        return clone;
+    }
+}</code></pre>
+<h3>Pacific Atlantic Water Flow (fixed)</h3>
+<p>Section 18 ka BFS version: border se ulta (neighbour >= current) BFS. Pacific ke liye mark 1, Atlantic ke liye 2.</p>
+<pre><code>class PacificSol {
+    int[] dR = new int[]{1, -1, 0, 0};
+    int[] dC = new int[]{0, 0, 1, -1};
+
+    public List&lt;List&lt;Integer&gt;&gt; pacificAtlantic(int[][] heights) {
+        int m = heights.length;
+        int n = heights[0].length;
+        int[][] pacific = new int[m][n];
+        int[][] atlantic = new int[m][n];
+        Queue&lt;int[]&gt; q = new LinkedList&lt;&gt;();
+
+        // Pacific: top row aur left column
+        for (int i = 0; i &lt; m; i++) {
+            pacific[i][0] = 1;
+            q.add(new int[]{i, 0});
+        }
+        for (int j = 0; j &lt; n; j++) {
+            if (pacific[0][j] == 0) {
+                pacific[0][j] = 1;
+                q.add(new int[]{0, j});
+            }
+        }
+        bfs(q, heights, pacific, 1);
+
+        q.clear();
+
+        // Atlantic: bottom row aur right column
+        for (int j = 0; j &lt; n; j++) {
+            atlantic[m - 1][j] = 2;
+            q.add(new int[]{m - 1, j});
+        }
+        for (int i = 0; i &lt; m; i++) {
+            if (atlantic[i][n - 1] == 0) {
+                atlantic[i][n - 1] = 2;
+                q.add(new int[]{i, n - 1});
+            }
+        }
+        bfs(q, heights, atlantic, 2);
+
+        List&lt;List&lt;Integer&gt;&gt; ans = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; m; i++) {
+            for (int j = 0; j &lt; n; j++) {
+                if (pacific[i][j] == 1 &amp;&amp; atlantic[i][j] == 2) {
+                    ans.add(Arrays.asList(i, j));
+                }
+            }
+        }
+        return ans;
+    }
+
+    // mark: is ocean ki pehchaan (pacific = 1, atlantic = 2). Paani ulta chadhta hai, isliye neighbour &gt;= current.
+    public void bfs(Queue&lt;int[]&gt; q, int[][] grid, int[][] reachable, int mark) {
+        int m = grid.length;
+        int n = grid[0].length;
+        while (!q.isEmpty()) {
+            int[] present = q.poll();
+            int row = present[0];
+            int col = present[1];
+            for (int k = 0; k &lt; 4; k++) {
+                int nRow = row + dR[k];
+                int nCol = col + dC[k];
+                if (nRow &gt;= 0 &amp;&amp; nRow &lt; m &amp;&amp; nCol &gt;= 0 &amp;&amp; nCol &lt; n &amp;&amp; reachable[nRow][nCol] == 0) {
+                    if (grid[nRow][nCol] &gt;= grid[row][col]) {
+                        reachable[nRow][nCol] = mark;
+                        q.offer(new int[]{nRow, nCol});
+                    }
+                }
+            }
+        }
+    }
+}</code></pre>
+<h3>Course Schedule (Kahn)</h3>
+<p>Section 2 ka same algorithm. Processed count == n to true.</p>
+<pre><code>class CourseSol {
+    public boolean canFinish(int n, int[][] prerequisites) {
+        List&lt;Integer&gt;[] adj = new List[n];
+        for (int i = 0; i &lt; n; i++) {
+            adj[i] = new ArrayList&lt;&gt;();
+        }
+        int[] indegree = new int[n];
+        for (int[] pair : prerequisites) {
+            int course = pair[0];
+            int prerequisite = pair[1];
+            adj[prerequisite].add(course);
+            indegree[course]++;
+        }
+        Queue&lt;Integer&gt; queue = new LinkedList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) {
+            if (indegree[i] == 0) {
+                queue.offer(i);
+            }
+        }
+        int coursesFinishedCount = 0;
+        while (!queue.isEmpty()) {
+            int currentCourse = queue.poll();
+            coursesFinishedCount++;
+            for (int nextCourse : adj[currentCourse]) {
+                indegree[nextCourse]--;
+                if (indegree[nextCourse] == 0) {
+                    queue.offer(nextCourse);
+                }
+            }
+        }
+        return coursesFinishedCount == n;
+    }
+}</code></pre>
+<h3>Course Schedule II (Kahn, order)</h3>
+<p>Section 3 ka same algorithm. Order list, size n ho to array, warna empty.</p>
+<pre><code>class CourseSol2 {
+    public int[] findOrder(int n, int[][] prerequisites) {
+        List&lt;Integer&gt;[] adj = new List[n];
+        for (int i = 0; i &lt; n; i++) {
+            adj[i] = new ArrayList&lt;&gt;();
+        }
+        int[] indegree = new int[n];
+        for (int[] pair : prerequisites) {
+            int course = pair[0];
+            int prerequisite = pair[1];
+            adj[prerequisite].add(course);
+            indegree[course]++;
+        }
+        Queue&lt;Integer&gt; queue = new LinkedList&lt;&gt;();
+        for (int i = 0; i &lt; n; i++) {
+            if (indegree[i] == 0) {
+                queue.offer(i);
+            }
+        }
+        List&lt;Integer&gt; ans = new ArrayList&lt;&gt;();
+        while (!queue.isEmpty()) {
+            int currentCourse = queue.poll();
+            ans.add(currentCourse);
+            for (int nextCourse : adj[currentCourse]) {
+                indegree[nextCourse]--;
+                if (indegree[nextCourse] == 0) {
+                    queue.offer(nextCourse);
+                }
+            }
+        }
+        if (ans.size() == n) {
+            int[] resultArr = new int[n];
+            for (int i = 0; i &lt; n; i++) {
+                resultArr[i] = ans.get(i);
+            }
+            return resultArr;
+        }
+        return new int[0];
+    }
+}</code></pre>
+<h3>Redundant Connection (DSU)</h3>
+<p>Section 5 ka same DSU. Nodes 1-indexed, isliye parent array size n+1.</p>
+<pre><code>class RedundantSol {
+    private int[] parent;
+
+    private int find(int i) {
+        if (parent[i] == i) {
+            return i;
+        }
+        return parent[i] = find(parent[i]);
+    }
+
+    private boolean union(int i, int j) {
+        int rootI = find(i);
+        int rootJ = find(j);
+        if (rootI != rootJ) {
+            parent[rootI] = rootJ;
+            return true;
+        }
+        return false;
+    }
+
+    public int[] findRedundantConnection(int[][] edges) {
+        int n = edges.length;
+        parent = new int[n + 1];
+        for (int i = 1; i &lt;= n; i++) {
+            parent[i] = i;
+        }
+        for (int[] edge : edges) {
+            if (!union(edge[0], edge[1])) {
+                return edge;
+            }
+        }
+        return new int[0];
+    }
+}</code></pre>
+<h3>Word Ladder (BFS)</h3>
+<p>Section 9 ka same BFS. Pehli baar endWord pop ho to level number.</p>
+<pre><code>class LadderSol {
+    public int ladderLength(String beginWord, String endWord, List&lt;String&gt; wordList) {
+        Set&lt;String&gt; wordSet = new HashSet&lt;&gt;(wordList);
+        if (!wordSet.contains(endWord)) {
+            return 0;
+        }
+        Queue&lt;String&gt; queue = new LinkedList&lt;&gt;();
+        queue.add(beginWord);
+        Set&lt;String&gt; visited = new HashSet&lt;&gt;();
+        visited.add(beginWord);
+        int changes = 1;
+        int wordLength = beginWord.length();
+        while (!queue.isEmpty()) {
+            int levelSize = queue.size();
+            for (int i = 0; i &lt; levelSize; i++) {
+                String currentWord = queue.poll();
+                if (currentWord.equals(endWord)) {
+                    return changes;
+                }
+                char[] charArray = currentWord.toCharArray();
+                for (int j = 0; j &lt; wordLength; j++) {
+                    char originalChar = charArray[j];
+                    for (char c = &#x27;a&#x27;; c &lt;= &#x27;z&#x27;; c++) {
+                        charArray[j] = c;
+                        String newWord = new String(charArray);
+                        if (wordSet.contains(newWord) &amp;&amp; !visited.contains(newWord)) {
+                            queue.add(newWord);
+                            visited.add(newWord);
+                        }
+                    }
+                    charArray[j] = originalChar;
+                }
+            }
+            changes++;
+        }
+        return 0;
+    }
+}</code></pre>
+<h3>Network Delay Time (Dijkstra)</h3>
+<p>Section 7 ka same Dijkstra, nodes 1-indexed.</p>
+<pre><code>class DelaySol {
+    public int networkDelayTime(int[][] times, int n, int k) {
+        Map&lt;Integer, List&lt;int[]&gt;&gt; graph = new HashMap&lt;&gt;();
+        for (int[] time : times) {
+            int u = time[0];
+            int v = time[1];
+            int w = time[2];
+            graph.computeIfAbsent(u, x -&gt; new ArrayList&lt;&gt;()).add(new int[]{v, w});
+        }
+        int[] dist = new int[n + 1];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[k] = 0;
+        PriorityQueue&lt;int[]&gt; pq = new PriorityQueue&lt;&gt;((a, b) -&gt; a[0] - b[0]);
+        pq.offer(new int[]{0, k});
+        while (!pq.isEmpty()) {
+            int[] current = pq.poll();
+            int d = current[0];
+            int u = current[1];
+            if (d &gt; dist[u]) {
+                continue;
+            }
+            if (graph.containsKey(u)) {
+                for (int[] neighbor : graph.get(u)) {
+                    int v = neighbor[0];
+                    int weight = neighbor[1];
+                    if (dist[u] + weight &lt; dist[v]) {
+                        dist[v] = dist[u] + weight;
+                        pq.offer(new int[]{dist[v], v});
+                    }
+                }
+            }
+        }
+        int maxTime = 0;
+        for (int i = 1; i &lt;= n; i++) {
+            if (dist[i] == Integer.MAX_VALUE) {
+                return -1;
+            }
+            maxTime = Math.max(maxTime, dist[i]);
+        }
+        return maxTime;
+    }
+}</code></pre>
+<h3>Alien Dictionary (Kahn)</h3>
+<p>Section 19 ka same topo sort. Invalid (prefix longer) ya cycle wale case mein "".</p>
+<pre><code>class AlienSol {
+    public String alienOrder(String[] words) {
+        Map&lt;Character, List&lt;Character&gt;&gt; adj = new HashMap&lt;&gt;();
+        Map&lt;Character, Integer&gt; inDegree = new HashMap&lt;&gt;();
+        for (String word : words) {
+            for (char c : word.toCharArray()) {
+                inDegree.put(c, 0);
+                adj.put(c, new ArrayList&lt;&gt;());
+            }
+        }
+        for (int i = 0; i &lt; words.length - 1; i++) {
+            String w1 = words[i];
+            String w2 = words[i + 1];
+            if (w1.length() &gt; w2.length() &amp;&amp; w1.startsWith(w2)) {
+                return &quot;&quot;;
+            }
+            int len = Math.min(w1.length(), w2.length());
+            for (int j = 0; j &lt; len; j++) {
+                char char1 = w1.charAt(j);
+                char char2 = w2.charAt(j);
+                if (char1 != char2) {
+                    adj.get(char1).add(char2);
+                    inDegree.put(char2, inDegree.get(char2) + 1);
+                    break;
+                }
+            }
+        }
+        Queue&lt;Character&gt; q = new LinkedList&lt;&gt;();
+        for (char c : inDegree.keySet()) {
+            if (inDegree.get(c) == 0) {
+                q.offer(c);
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        while (!q.isEmpty()) {
+            char u = q.poll();
+            result.append(u);
+            for (char v : adj.get(u)) {
+                inDegree.put(v, inDegree.get(v) - 1);
+                if (inDegree.get(v) == 0) {
+                    q.offer(v);
+                }
+            }
+        }
+        if (result.length() != inDegree.size()) {
+            return &quot;&quot;;
+        }
+        return result.toString();
+    }
+}</code></pre>
+<h3>Cheapest Flights Within K Stops (Bellman-Ford rounds)</h3>
+<p>Section 8 ka same K+1 round relaxation, round ke liye copy array.</p>
+<pre><code>class FlightSol {
+    public int findCheapestPrice(int n, int[][] flights, int src, int dst, int k) {
+        int[] dist = new int[n];
+        Arrays.fill(dist, Integer.MAX_VALUE);
+        dist[src] = 0;
+        for (int i = 0; i &lt;= k; i++) {
+            int[] tempDist = Arrays.copyOf(dist, n);
+            for (int[] flight : flights) {
+                int u = flight[0];
+                int v = flight[1];
+                int price = flight[2];
+                if (dist[u] != Integer.MAX_VALUE) {
+                    if (dist[u] + price &lt; tempDist[v]) {
+                        tempDist[v] = dist[u] + price;
+                    }
+                }
+            }
+            dist = tempDist;
+        }
+        return dist[dst] == Integer.MAX_VALUE ? -1 : dist[dst];
+    }
+}</code></pre>
+<h2 id="complex">C. Complexity kaise nikalein</h2>
+<p>Graph complexity ka formula: <b>traversal = O(V + E)</b>, kyunki har node ek baar aur har edge ek baar (ya do baar, undirected mein) dekhi jaati hai. Extra factor PQ se log V, DSU se α(V), aur Bellman-Ford se K.</p>
+<table><tr><th>Algorithm</th><th>Time</th><th>Space</th><th>Factor kahan se aata hai</th></tr>
+<tr><td>BFS / DFS</td><td>O(V + E)</td><td>O(V)</td><td>Har node, har edge</td></tr>
+<tr><td>Topo sort (Kahn)</td><td>O(V + E)</td><td>O(V + E)</td><td>Indegree + adjacency list</td></tr>
+<tr><td>DSU (path compression + union by size)</td><td>O(E α(V))</td><td>O(V)</td><td>α(V) practically 4 se chhota</td></tr>
+<tr><td>Kruskal MST</td><td>O(E log E)</td><td>O(V + E)</td><td>Edges ka sort</td></tr>
+<tr><td>Prim (PQ)</td><td>O((V + E) log V)</td><td>O(V + E)</td><td>Har edge push/pop log V</td></tr>
+<tr><td>Dijkstra (PQ)</td><td>O((V + E) log V)</td><td>O(V + E)</td><td>Priority queue ops</td></tr>
+<tr><td>Bellman-Ford (K rounds)</td><td>O(K E)</td><td>O(V)</td><td>K+1 rounds, har round sab edges</td></tr>
+<tr><td>Floyd-Warshall</td><td>O(V<sup>3</sup>)</td><td>O(V<sup>2</sup>)</td><td>Teen nested loops, sab pairs</td></tr>
+<tr><td>Word Ladder (BFS, naive)</td><td>O(N<sup>2</sup> L)</td><td>O(N L)</td><td>Har pair ka compare O(L)</td></tr>
+<tr><td>Grid BFS (rows x cols)</td><td>O(rows x cols)</td><td>O(rows x cols)</td><td>Har cell, 4 neighbours (constant)</td></tr>
+<tr><td>Bipartite (BFS coloring)</td><td>O(V + E)</td><td>O(V)</td><td>Har node aur edge ek baar</td></tr>
+<tr><td>Directed cycle (DFS, 3 colours)</td><td>O(V + E)</td><td>O(V)</td><td>Har edge ek baar dekhi</td></tr>
+<tr><td>Prim MST (PQ)</td><td>O(E log V)</td><td>O(V + E)</td><td>Har edge push/pop log</td></tr>
+<tr><td>Bellman-Ford</td><td>O(V E)</td><td>O(V)</td><td>V-1 rounds, har round sab edges</td></tr>
+<tr><td>Floyd-Warshall</td><td>O(V<sup>3</sup>)</td><td>O(V<sup>2</sup>)</td><td>Teen nested loops</td></tr>
+<tr><td>Kosaraju SCC</td><td>O(V + E)</td><td>O(V + E)</td><td>Do DFS, graph aur reverse graph</td></tr>
+<tr><td>Clone graph (DFS + map)</td><td>O(V + E)</td><td>O(V)</td><td>Har node aur edge ek baar</td></tr>
+<tr><td>Pacific Atlantic (multi-source DFS)</td><td>O(rows x cols)</td><td>O(rows x cols)</td><td>Har cell do baar max</td></tr>
+<tr><td>Alien dictionary (topo)</td><td>O(total chars + V + E)</td><td>O(V + E)</td><td>Adjacent words + Kahn</td></tr>
+<tr><td>Word Ladder II (BFS + backtrack)</td><td>O(N L 26) + paths output</td><td>O(N L)</td><td>Paths ki ginti exponential ho sakti hai</td></tr>
+<tr><td>Reconstruct Itinerary (Hierholzer)</td><td>O(E log E)</td><td>O(E)</td><td>Har airport ka PQ</td></tr>
+<tr><td>Min Cost Connect Points (Prim)</td><td>O(n<sup>2</sup> log n)</td><td>O(n<sup>2</sup>)</td><td>Complete graph, n<sup>2</sup> edges</td></tr>
+<tr><td>Swim in Rising Water (Dijkstra)</td><td>O(n<sup>2</sup> log n)</td><td>O(n<sup>2</sup>)</td><td>Grid ke n<sup>2</sup> cells</td></tr>
+</table>
+<div class="box ok"><b class="t">Shortcut: dense vs sparse</b>E ko V<sup>2</sup> ke saath compare karo. Sparse (E ~ V) mein BFS/Dijkstra O(V log V) hai, dense (E ~ V<sup>2</sup>) mein Prim O(V<sup>2</sup>) array version bhi theek hai, aur Floyd O(V<sup>3</sup>) chhote V ke liye.</div>
+<h3>Common mistakes</h3>
+<ul><li><b>Visited bhoolna</b>: cycle ho to infinite loop. Undirected graph mein parent ko skip karna bhi zaroori hai.</li><li><b>BFS mein visited queue ke baad mark karna</b>: same node do baar queue mein jaata hai. Push karte waqt mark karo.</li><li><b>Dijkstra ko negative weight par chalana</b>: greedy galat ho jaata hai. Negative ho to Bellman-Ford.</li><li><b>Kahn mein indegree update bhoolna</b>: topo order incomplete aata hai, aur cycle galat detect hota hai.</li><li><b>DSU mein union se pehle find check nahi</b>: cycle detect nahi hota (Redundant Connection).</li></ul>
+<h2 id="wrap">D. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Graph</th><th>Algorithm</th><th>Time</th></tr>
+<tr><td>1. Number of Islands</td><td>grid, 4-neighbour</td><td>DFS / DSU</td><td>O(rc)</td></tr>
+<tr><td>2. Course Schedule</td><td>directed, cycle</td><td>Kahn</td><td>O(V+E)</td></tr>
+<tr><td>3. Course Schedule II</td><td>DAG, order</td><td>Kahn (order)</td><td>O(V+E)</td></tr>
+<tr><td>4. Number of Provinces</td><td>undirected, matrix</td><td>DSU / DFS</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>5. Redundant Connection</td><td>tree + 1 edge</td><td>DSU</td><td>O(n α)</td></tr>
+<tr><td>6. Min Cost to Connect</td><td>undirected, weighted</td><td>Kruskal</td><td>O(E log E)</td></tr>
+<tr><td>7. Network Delay Time</td><td>directed, w >= 0</td><td>Dijkstra</td><td>O((V+E) log V)</td></tr>
+<tr><td>8. Cheapest Flights K</td><td>directed, K limit</td><td>Bellman-Ford</td><td>O(K E)</td></tr>
+<tr><td>9. Word Ladder</td><td>implicit, 1 letter diff</td><td>BFS</td><td>O(N<sup>2</sup> L)</td></tr>
+<tr><td>10. Rotting Oranges</td><td>grid, multi-source</td><td>BFS</td><td>O(rc)</td></tr>
+<tr><td>11. Bipartite Check</td><td>undirected, 2 colours</td><td>BFS coloring</td><td>O(V+E)</td></tr>
+<tr><td>12. Directed cycle</td><td>directed</td><td>DFS 3 colours</td><td>O(V+E)</td></tr>
+<tr><td>13. Prim MST</td><td>undirected, weighted</td><td>Prim (PQ)</td><td>O(E log V)</td></tr>
+<tr><td>14. Bellman-Ford</td><td>negative weights</td><td>V-1 rounds + check</td><td>O(V E)</td></tr>
+<tr><td>15. Floyd-Warshall</td><td>all pairs</td><td>DP on k</td><td>O(V<sup>3</sup>)</td></tr>
+<tr><td>16. Kosaraju SCC</td><td>directed, SCC</td><td>DFS x2</td><td>O(V+E)</td></tr>
+<tr><td>17. Clone Graph</td><td>graph copy</td><td>DFS + map</td><td>O(V+E)</td></tr>
+<tr><td>18. Pacific Atlantic</td><td>grid, 2 oceans</td><td>multi-source DFS</td><td>O(rc)</td></tr>
+<tr><td>19. Alien Dictionary</td><td>letters from words</td><td>topo sort</td><td>O(total)</td></tr>
+<tr><td>20. Word Ladder II</td><td>shortest paths list</td><td>BFS + backtrack</td><td>O(N L 26)</td></tr>
+<tr><td>21. Reconstruct Itinerary</td><td>Eulerian path</td><td>Hierholzer + PQ</td><td>O(E log E)</td></tr>
+<tr><td>22. Min Cost Connect Points</td><td>complete graph MST</td><td>Prim</td><td>O(n^2 log n)</td></tr>
+<tr><td>23. Swim in Rising Water</td><td>minimax path</td><td>Dijkstra on grid</td><td>O(n^2 log n)</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye)</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Clone Graph</td><td>DFS / BFS + map</td><td>Old node -> new node map</td></tr>
+<tr><td>Pacific Atlantic Water Flow</td><td>multi-source DFS (dono border se)</td><td>Reverse: border se andar ki taraf</td></tr>
+<tr><td>Path with Minimum Effort</td><td>Dijkstra on grid</td><td>Cost = max edge diff</td></tr>
+<tr><td>Cheapest Flights (Dijkstra version)</td><td>Dijkstra with state (node, stops)</td><td>Stops ko state mein daalo</td></tr>
+<tr><td>Accounts Merge</td><td>DSU on emails</td><td>Email -> index map</td></tr>
+<tr><td>Alien Dictionary</td><td>topo sort from words</td><td>Pehle mismatch se edge</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Islands ka DFS aur DSU dono version khud likho, aur 4 neighbours check karo.</li><li>Kahn ka dry run haath se karo (Course Schedule II).</li><li>Dijkstra aur Bellman-Ford ka fark ek hi graph par likho, K=1 aur K=2 pe.</li></ol></div>
+</div>
+</body>
+</html>

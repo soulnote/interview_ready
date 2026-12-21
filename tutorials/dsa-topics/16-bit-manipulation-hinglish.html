@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bit Manipulation: XOR, masks, lowest bit, shifts (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Bit Manipulation: XOR, Masks aur Bit Tricks</h1>
+<p class="sub">Java | Hinglish | bits ko kaise dekhein, operators, common tricks, aur 10 problems. Har code random tests se verified hai.</p>
+<nav><b>Index</b>
+<a href="#basics">A. Bits ke basics aur operators</a>
+<a href="#tricks">B. Common tricks</a>
+<a href="#decide">C. Kab kaunsa trick</a>
+<a href="#s1">1. Single Number (136)</a>
+<a href="#s2">2. Single Number II (137)</a>
+<a href="#s3">3. Single Number III (260)</a>
+<a href="#s4">4. Number of 1 Bits (191)</a>
+<a href="#s5">5. Reverse Bits (190)</a>
+<a href="#s6">6. Missing Number (268)</a>
+<a href="#s7">7. Sum of Two Integers (371)</a>
+<a href="#s8">8. Power of Two (231)</a>
+<a href="#s9">9. Subsets using Bitmask (78)</a>
+<a href="#s10">10. Bitwise AND of Numbers Range (201)</a>
+<a href="#s11">11. Counting Bits (338)</a>
+<a href="#s12">12. Reverse Integer (7)</a>
+<a href="#pasted">13. LeetCode-format solutions (pasted code)</a>
+<a href="#complex">D. Complexity ek nazar mein</a>
+<a href="#wrap">E. Summary aur practice list</a>
+</nav>
+<h2 id="basics">A. Bits ke basics aur operators</h2>
+<p>Integer ek 32-bit pattern hai. Har bit ka value 2 ka power hai (LSB, sabse right, value 1). Negative numbers <b>two's complement</b> mein hote hain: <code>-x = ~x + 1</code>. Isliye <code>-x</code> ko bits se banane ke liye ulta karke 1 jodo.</p>
+<table><tr><th>Operator</th><th>Matlab</th><th>Example (a=6=110, b=3=011)</th></tr>
+<tr><td><code>a &amp; b</code></td><td>AND: dono 1 ho to 1</td><td>010 = 2</td></tr>
+<tr><td><code>a | b</code></td><td>OR: koi ek 1 ho to 1</td><td>111 = 7</td></tr>
+<tr><td><code>a ^ b</code></td><td>XOR: alag ho to 1</td><td>101 = 5</td></tr>
+<tr><td><code>~a</code></td><td>NOT: har bit ulta</td><td>...11111001 (-7)</td></tr>
+<tr><td><code>a &lt;&lt; k</code></td><td>left shift = a * 2<sup>k</sup></td><td>6 &lt;&lt; 1 = 12</td></tr>
+<tr><td><code>a &gt;&gt; k</code></td><td>signed right shift (sign bit copy)</td><td>-8 &gt;&gt; 1 = -4</td></tr>
+<tr><td><code>a &gt;&gt;&gt; k</code></td><td>unsigned right shift (0 se bharta)</td><td>-8 &gt;&gt;&gt; 1 bahut bada positive</td></tr>
+</table>
+<h3>Bit ko read, set, clear, toggle</h3>
+<table><tr><th>kaam</th><th>expression</th></tr>
+<tr><td>i-th bit lo (0-indexed)</td><td><code>(x &gt;&gt; i) &amp; 1</code></td></tr>
+<tr><td>i-th bit set karo</td><td><code>x | (1 &lt;&lt; i)</code></td></tr>
+<tr><td>i-th bit clear karo</td><td><code>x &amp; ~(1 &lt;&lt; i)</code></td></tr>
+<tr><td>i-th bit toggle karo</td><td><code>x ^ (1 &lt;&lt; i)</code></td></tr>
+</table>
+<h3>XOR ke 3 rules (sabse zyada kaam ke)</h3>
+<ul><li><code>x ^ x = 0</code>: same cheez do baar XOR ho to cancel.</li><li><code>x ^ 0 = x</code>: 0 identity hai.</li><li>Commutative aur associative: order se fark nahi padta. Isliye array ka XOR order-free hai.</li></ul>
+<figure><svg viewBox="0 0 520 198" width="100%" style="max-width:520px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Bit trick ka base: 12 &amp; (12 - 1) = 12 &amp; 11 = 8</text><text x="14" y="56" font-size="12.5" style="fill:#e6e9ee">12</text><rect x="160" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="173" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="190" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="203" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="220" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="233" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="250" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="263" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="280" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="293" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="310" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="323" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="340" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="353" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="370" y="36" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="383" y="54" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><text x="406" y="54" font-size="12" style="fill:#9aa5b1">1100</text><text x="14" y="102" font-size="12.5" style="fill:#e6e9ee">11</text><rect x="160" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="173" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="190" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="203" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="220" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="233" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="250" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="263" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="280" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="293" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="310" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="323" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="340" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="353" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="370" y="82" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="383" y="100" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><text x="406" y="100" font-size="12" style="fill:#9aa5b1">1011</text><text x="14" y="148" font-size="12.5" style="fill:#e6e9ee">12 &amp; 11</text><rect x="160" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="173" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="190" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="203" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="220" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="233" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="250" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="263" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="280" y="128" width="26" height="26" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.4"/><text x="293" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="310" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="323" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="340" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="353" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><rect x="370" y="128" width="26" height="26" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.4"/><text x="383" y="146" font-size="13" text-anchor="middle" style="fill:#e6e9ee">0</text><text x="406" y="146" font-size="12" style="fill:#9aa5b1">1000 (sirf sabse upar wala common bit)</text></svg><figcaption>Fig A.1: 12 ka lowest set bit (value 4) 11 mein clear ho gaya. Common bit 8 bacha.</figcaption></figure>
+<h2 id="tricks">B. Common tricks</h2>
+<table><tr><th>Trick</th><th>Expression</th><th>Matlab</th></tr>
+<tr><td>lowest set bit clear</td><td><code>x &amp; (x - 1)</code></td><td>12 -&gt; 8. Power of two check ka base.</td></tr>
+<tr><td>lowest set bit isolate</td><td><code>x &amp; -x</code></td><td>12 -&gt; 4 (sirf ek bit).</td></tr>
+<tr><td>power of two check</td><td><code>x &gt; 0 &amp;&amp; (x &amp; (x-1)) == 0</code></td><td>Sirf ek set bit.</td></tr>
+<tr><td>set bits ginna</td><td>loop <code>n &amp;= n - 1</code></td><td>Har step ek bit kam (Number of 1 Bits).</td></tr>
+<tr><td>2 ka power se multiply/divide</td><td><code>x &lt;&lt; k</code>, <code>x &gt;&gt; k</code></td><td>O(1) multiply by 2<sup>k</sup>.</td></tr>
+<tr><td>sab bits ka mask</td><td><code>(1 &lt;&lt; n) - 1</code></td><td>Lowest n bits 1 (n &lt; 31).</td></tr>
+</table>
+<h2 id="decide">C. Kab kaunsa trick</h2>
+<table><tr><th>Sawal</th><th>Trick</th></tr>
+<tr><td>Sab elements do-do, ek alag. Wo kaun?</td><td>XOR (section 1)</td></tr>
+<tr><td>Sab elements teen-teen, ek alag</td><td>har bit ka count % 3 (section 2)</td></tr>
+<tr><td>Do alag, baaki do-do</td><td>XOR se a^b, phir lowest set bit se split (section 3)</td></tr>
+<tr><td>Ek number mein kitne set bits?</td><td>n &amp;= n-1 loop (section 4)</td></tr>
+<tr><td>Subsets, n chhote</td><td>mask 0 se 2<sup>n</sup> - 1 (section 9)</td></tr>
+<tr><td>Bina + ke jodna</td><td>XOR = bina carry, AND &lt;&lt; 1 = carry (section 7)</td></tr>
+</table>
+<h2 id="s1">1. Single Number</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>XOR cancel</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein har element do baar, sirf ek element ek baar. Wo element batao (O(1) extra space mein).</p>
+<h3>Idea aur steps</h3>
+<ol><li>XOR sab elements par karo. Pairs cancel (<code>x ^ x = 0</code>), akela bachta hai (<code>x ^ 0 = x</code>).</li><li>Order se fark nahi padta, kyunki XOR commutative hai.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class SingleNumber {
+    // x ^ x = 0, x ^ 0 = x. Pairs cancel.
+    static int solve(int[] nums) {
+        int x = 0;
+        for (int v : nums) x ^= v;
+        return x;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>element</th><th>x (pehle)</th><th>x ^ element</th></tr>
+<tr><td>4</td><td>0</td><td>4</td></tr>
+<tr><td>1</td><td>4</td><td>5</td></tr>
+<tr><td>2</td><td>5</td><td>7</td></tr>
+<tr><td>1</td><td>7</td><td>6</td></tr>
+<tr><td>2</td><td>6</td><td>4</td></tr>
+</table>
+<p>Answer 4. Dusre 1 aur 2 ka pair cancel ho gaya, 4 bacha.</p>
+<p>Oracle: HashMap se counts, jo count 1 ho wahi answer. 1000 random arrays par match.</p>
+<h2 id="s2">2. Single Number II</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Har bit ka count mod 3</td><td>O(32 n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein har element teen baar, sirf ek element ek baar. Wo element batao.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Har bit position <code>i</code> (0 se 31) par dekho: kitne numbers mein bit <code>i</code> set hai.</li><li>Agar ye count 3 ka multiple nahi hai, to answer mein bit <code>i</code> set hoga. Teen-teen wale numbers ka bit count 3 se badhta hai, ek akele ka count ek bar hi aata hai.</li><li>Negative numbers bhi sahi kaam karte hain, kyunki sab 32 bits process hote hain (two's complement).</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class SingleNumberII {
+    // har element teen baar, ek element ek baar. Har bit ka sum mod 3 wahi answer ka bit hai.
+    static int solve(int[] nums) {
+        int result = 0;
+        for (int i = 0; i &lt; 32; i++) {
+            int ones = 0;
+            for (int v : nums) ones += (v &gt;&gt; i) &amp; 1;
+            if (ones % 3 != 0) result |= 1 &lt;&lt; i;
+        }
+        return result;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>bit</th><th>values [2,2,3,2] mein bit set</th><th>count</th><th>count % 3 (bit answer)</th></tr>
+<tr><td>0 (1)</td><td>3</td><td>1</td><td>1 (set)</td></tr>
+<tr><td>1 (2)</td><td>2,2,3,2</td><td>4</td><td>1 (set)</td></tr>
+<tr><td>2+ (4)</td><td>none</td><td>0</td><td>0</td></tr>
+</table>
+<p>Answer <code>2 + 1 = 3</code> (bit 0 aur bit 1 dono set). Array mein 3 akela tha.</p>
+<p>Oracle: HashMap counts. Random arrays jisme teen-teen aur ek akela ho, par match.</p>
+<h2 id="s3">3. Single Number III</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>XOR se do numbers ka XOR, phir split</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein do elements sirf ek baar, baaki sab do-do. Dono akele numbers batao.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Sab XOR karo: <code>xor = a ^ b</code> (pairs cancel). Ye 0 nahi hai kyunki <code>a != b</code>.</li><li>Kisi bhi set bit ko dhoondo jo <code>a</code> aur <code>b</code> mein alag hai. Lowest set bit <code>xor &amp; -xor</code> kaam karta hai.</li><li>Us bit ke basis par array ko do groups mein todo. Har group mein ek akela aur baaki pairs hain. Har group ka XOR ek akela number dega.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class SingleNumberIII {
+    // xor = a ^ b. Koi bit jo a aur b mein alag hai (set in xor), uske basis par split.
+    static int[] solve(int[] nums) {
+        int xor = 0;
+        for (int v : nums) xor ^= v;
+        int lowbit = xor &amp; -xor;
+        int a = 0, b = 0;
+        for (int v : nums) {
+            if ((v &amp; lowbit) != 0) a ^= v;
+            else b ^= v;
+        }
+        return new int[]{a, b};
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>group</th><th>elements (bit 1 set)</th><th>XOR</th><th>elements (bit 1 clear)</th><th>XOR</th></tr>
+<tr><td>xor = 3 ^ 5 = 6 (110), lowbit = 2</td><td>2, 3, 2 (bit 1 set)</td><td>2^3^2 = 3</td><td>1, 1, 5</td><td>1^1^5 = 5</td></tr>
+</table>
+<p>Answer <code>[3, 5]</code>. Dono groups mein pairs cancel hue, bas ek ek akela bacha.</p>
+<p>Oracle: order-independent comparison (dono answers ko sort karke). Random arrays par match.</p>
+<h2 id="s4">4. Number of 1 Bits (Hamming Weight)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>n &amp;= n - 1 har step ek bit kam</td><td>O(number of set bits) &lt;= O(32)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek integer mein kitne bits 1 hain?</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>n &amp; (n - 1)</code> lowest set bit ko 0 karta hai. Har step ek set bit kam.</li><li>Loop tab tak chalo jab tak <code>n</code> 0 na ho jaaye, aur count badhate raho.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class HammingWeight {
+    // n &amp; (n - 1) lowest set bit clear karta hai
+    static int solve(int n) {
+        int count = 0;
+        while (n != 0) {
+            n &amp;= n - 1;
+            count++;
+        }
+        return count;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>n</th><th>binary</th><th>n & (n - 1)</th><th>count</th></tr>
+<tr><td>11</td><td>1011</td><td>1010</td><td>1</td></tr>
+<tr><td>10</td><td>1010</td><td>1000</td><td>2</td></tr>
+<tr><td>8</td><td>1000</td><td>0</td><td>3</td></tr>
+</table>
+<p>Answer 3.</p>
+<p>Oracle: <code>Integer.bitCount</code>. Random int values par match.</p>
+<h2 id="s5">5. Reverse Bits</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Bit-by-bit, result left shift</td><td>O(32)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>32-bit unsigned integer ke bits ulte (reverse) order mein karo.</p>
+<h3>Idea aur steps</h3>
+<ol><li>32 baar loop karo. Har step <code>n</code> ka last bit lo (<code>n &amp; 1</code>), <code>result</code> mein add karo (left shift karke).</li><li><code>n</code> ko unsigned right shift karo (<code>&gt;&gt;&gt;</code>), taaki sign bit ka asar na ho.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class ReverseBits {
+    static int solve(int n) {
+        int result = 0;
+        for (int i = 0; i &lt; 32; i++) {
+            result = (result &lt;&lt; 1) | (n &amp; 1);
+            n &gt;&gt;&gt;= 1;
+        }
+        return result;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>n & 1</th><th>result (binary, last 4 bits dikhaye)</th></tr>
+<tr><td>0</td><td>1</td><td>...0001</td></tr>
+<tr><td>1</td><td>1</td><td>...0011</td></tr>
+<tr><td>2</td><td>0</td><td>...0110</td></tr>
+<tr><td>3</td><td>0</td><td>...1100</td></tr>
+</table>
+<p>4-bit example ki tarah: <code>0011 -&gt; 1100</code>. 32-bit mein yahi 32 steps mein hota hai. Example <code>43261596 -&gt; 964176192</code>.</p>
+<p>Oracle: <code>Integer.reverse</code>. Random int values par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b><code>&gt;&gt;</code> ki jagah <code>&gt;&gt;&gt;</code> use karo, warna negative input par sign bits copy hote hain.</div>
+<h2 id="s6">6. Missing Number</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>XOR of 0..n with array</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>0 se n tak ke n numbers mein se ek missing hai. Wo batao.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Index <code>i</code> aur value <code>nums[i]</code> ka XOR karo, aur <code>n</code> ko shuru mein XOR karo.</li><li>Har number 0..n mein exactly ek baar aata hai (index ya value mein), pair cancel. Missing number bacha.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class MissingNumber {
+    // 0..n ka xor ^ array ka xor = missing number (kyunki baaki sab pair cancel)
+    static int solve(int[] nums) {
+        int x = nums.length;
+        for (int i = 0; i &lt; nums.length; i++) x ^= i ^ nums[i];
+        return x;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>nums[i]</th><th>x (running)</th></tr>
+<tr><td>start</td><td>-</td><td>3</td></tr>
+<tr><td>0</td><td>3</td><td>3 ^ 0 ^ 3 = 0</td></tr>
+<tr><td>1</td><td>0</td><td>0 ^ 1 ^ 0 = 1</td></tr>
+<tr><td>2</td><td>1</td><td>1 ^ 2 ^ 1 = 2</td></tr>
+</table>
+<p>Answer 2. Ye sum formula (n(n+1)/2 - sum) ka bhi ek tareeka hai, par XOR overflow ka darr nahi rakhta.</p>
+<p>Oracle: sum formula (long mein). Random permutations par match.</p>
+<h2 id="s7">7. Sum of Two Integers (bina + ke)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>XOR = sum bina carry, AND &lt;&lt; 1 = carry</td><td>O(32)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>+ operator use kiye bina do integers ka sum.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Bit ke level par jodna: XOR bina carry deta hai (<code>1+0 = 1, 1+1 = 0</code>).</li><li>Carry <code>(a &amp; b) &lt;&lt; 1</code> hai (1+1 se carry agle bit par).</li><li>Ab <code>a = a ^ b</code>, <code>b = carry</code> karke repeat karo jab tak carry 0 na ho jaaye.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class SumNoPlus {
+    // xor = bina carry ka sum, (a &amp; b) &lt;&lt; 1 = carry. Carry 0 hone tak.
+    static int solve(int a, int b) {
+        while (b != 0) {
+            int carry = (a &amp; b) &lt;&lt; 1;
+            a = a ^ b;
+            b = carry;
+        }
+        return a;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>a</th><th>b</th><th>carry = (a & b) << 1</th><th>a ^ b</th></tr>
+<tr><td>1</td><td>101 (5)</td><td>011 (3)</td><td>010 (2)</td><td>110 (6)</td></tr>
+<tr><td>2</td><td>110 (6)</td><td>010 (2)</td><td>100 (4)</td><td>100 (4)</td></tr>
+<tr><td>3</td><td>100 (4)</td><td>100 (4)</td><td>1000 (8)</td><td>000 (0)</td></tr>
+<tr><td>4</td><td>000 (0)</td><td>1000 (8)</td><td>0</td><td>1000 (8)</td></tr>
+</table>
+<p>Answer 8 (5 + 3). Negative numbers two's complement mein kaam karte hain, <code>-2 + 3 = 1</code>.</p>
+<p>Oracle: <code>a + b</code> (int overflow ke bina range mein). Random values par match.</p>
+<h2 id="s8">8. Power of Two</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Ek hi set bit</td><td>O(1)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek integer 2 ka power hai ya nahi?</p>
+<h3>Idea aur steps</h3>
+<ol><li>2 ka power ka binary mein sirf ek 1 hota hai (16 = 10000).</li><li>Ek hi set bit wale number ke liye <code>n &amp; (n-1)</code> 0 hota hai. Aur <code>n &gt; 0</code> check karna zaroori hai (0 aur negative false).</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class PowerOfTwo {
+    // power of two mein sirf ek set bit hota hai
+    static boolean solve(int n) {
+        return n &gt; 0 &amp;&amp; (n &amp; (n - 1)) == 0;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>n</th><th>binary</th><th>n & (n-1)</th><th>answer</th></tr>
+<tr><td>16</td><td>10000</td><td>10000 & 01111 = 0</td><td>true</td></tr>
+<tr><td>6</td><td>110</td><td>110 & 101 = 100</td><td>false</td></tr>
+<tr><td>0</td><td>0</td><td>n > 0 fail</td><td>false</td></tr>
+</table>
+<p>Oracle: <code>Integer.bitCount(n) == 1 &amp;&amp; n &gt; 0</code>. Random values par match.</p>
+<h2 id="s9">9. Subsets using Bitmask</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>mask 0 se 2<sup>n</sup> - 1, bit i = element i include</td><td>O(n 2<sup>n</sup>)</td><td>O(n 2<sup>n</sup>) output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Distinct integers ke sab subsets (power set).</p>
+<h3>Idea aur steps</h3>
+<ol><li>n elements ke liye har subset ka ek mask hai (n bits). Total <code>2^n</code> masks.</li><li>Mask ke har set bit <code>i</code> par <code>nums[i]</code> include karo.</li><li>Ye backtracking (include / exclude) ka iterative version hai, koi recursion nahi.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class SubsetsMask {
+    // mask ka i-th bit = nums[i] include karna hai ya nahi
+    static List&lt;List&lt;Integer&gt;&gt; solve(int[] nums) {
+        List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+        int n = nums.length;
+        for (int mask = 0; mask &lt; (1 &lt;&lt; n); mask++) {
+            List&lt;Integer&gt; sub = new ArrayList&lt;&gt;();
+            for (int i = 0; i &lt; n; i++) {
+                if (((mask &gt;&gt; i) &amp; 1) == 1) sub.add(nums[i]);
+            }
+            res.add(sub);
+        }
+        return res;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>mask</th><th>binary (3 bits)</th><th>subset</th></tr>
+<tr><td>0</td><td>000</td><td>[]</td></tr>
+<tr><td>1</td><td>001</td><td>[1]</td></tr>
+<tr><td>2</td><td>010</td><td>[2]</td></tr>
+<tr><td>3</td><td>011</td><td>[1, 2]</td></tr>
+<tr><td>4</td><td>100</td><td>[3]</td></tr>
+<tr><td>5</td><td>101</td><td>[1, 3]</td></tr>
+<tr><td>6</td><td>110</td><td>[2, 3]</td></tr>
+<tr><td>7</td><td>111</td><td>[1, 2, 3]</td></tr>
+</table>
+<p>Oracle: count <code>2^n</code> aur sab subsets unique. Backtracking (file 07, include / exclude) se bhi same result, sirf order alag ho sakta hai.</p>
+<h2 id="s10">10. Bitwise AND of Numbers in Range</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Common prefix</td><td>O(log n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>left</code> se <code>right</code> tak sab numbers ka bitwise AND.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Range mein numbers badhte hain, to lowest bits har baar change hote hain aur AND mein 0 ho jaate hain.</li><li>Sirf wo bits bachte hain jo <code>left</code> aur <code>right</code> ke common prefix mein hain.</li><li>Dono ko right shift karo jab tak barabar na ho jaayein (count <code>shift</code>), phir <code>left &lt;&lt; shift</code>.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class RangeAnd {
+    // left aur right ka common prefix hi answer hai; baaki bits random bante hain
+    static int solve(int left, int right) {
+        int shift = 0;
+        while (left != right) {
+            left &gt;&gt;= 1;
+            right &gt;&gt;= 1;
+            shift++;
+        }
+        return left &lt;&lt; shift;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>left</th><th>right</th><th>shift</th></tr>
+<tr><td>start</td><td>101 (5)</td><td>111 (7)</td><td>0</td></tr>
+<tr><td>1</td><td>10 (2)</td><td>11 (3)</td><td>1</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>2 (equal)</td></tr>
+</table>
+<p>Answer <code>1 &lt;&lt; 2 = 4</code>. Brute check: <code>5 &amp; 6 &amp; 7 = 4</code>.</p>
+<p>Oracle: range ke har number par AND (brute). Random ranges par match.</p>
+<h2 id="s11">11. Counting Bits (0 se n tak ke set bits)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>dp[i] = dp[i / 2] + (i % 2)</td><td>O(n)</td><td>O(n) output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>0 se <code>n</code> tak har number ke binary mein kitne 1 bits hain, ek array mein.</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>i</code> ka binary dekho: <code>i / 2</code> ek bit right shift hai, jo bits ko <code>i</code> ke baki bits par le jaata hai.</li><li>Isliye <code>dp[i] = dp[i / 2] + (i % 2)</code>: baki bits ka count (jo pehle se dp mein hai), plus last bit.</li><li>Har <code>i</code> sirf ek pichhle value par depend karta hai, isliye ek loop kaafi hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class CountSol {
+    public int[] countBits(int n) {
+        int[] dp = new int[n + 1];
+        dp[0] = 0;
+        for (int i = 1; i &lt;= n; i++) {
+            dp[i] = dp[i / 2] + (i % 2);
+        }
+        return dp;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>binary</th><th>i / 2</th><th>dp[i/2]</th><th>i % 2</th><th>dp[i]</th></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td>10</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>3</td><td>11</td><td>1</td><td>1</td><td>1</td><td>2</td></tr>
+<tr><td>4</td><td>100</td><td>2</td><td>1</td><td>0</td><td>1</td></tr>
+<tr><td>5</td><td>101</td><td>2</td><td>1</td><td>1</td><td>2</td></tr>
+</table>
+<p><code>countBits(5) = [0, 1, 1, 2, 1, 2]</code>.</p>
+<p>Oracle: <code>Integer.bitCount(i)</code> har i ke liye. 0 se 60 tak random n par match.</p>
+<h2 id="s12">12. Reverse Integer (digit math, overflow ke saath)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Last digit nikaalo, reversed = reversed * 10 + digit</td><td>O(log10 |x|)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Signed 32-bit integer ke digits ulte karo. Agar result 32-bit range se bahar ho jaaye to 0.</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>digit = x % 10</code> (negative x ke liye digit bhi negative), phir <code>x /= 10</code>.</li><li><code>reversed * 10</code> se pehle overflow check karo, kyunki overflow ho gaya to multiply ka result hi galat ho jaayega.</li><li>Positive limit: <code>MAX/10</code> par last digit 7 se zyada nahi. Negative limit: <code>MIN/10</code> par last digit -8 se kam nahi.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class RevIntSol {
+    public int reverse(int x) {
+        int reversed = 0;
+        while (x != 0) {
+            int digit = x % 10;
+            if (reversed &gt; Integer.MAX_VALUE / 10 || (reversed == Integer.MAX_VALUE / 10 &amp;&amp; digit &gt; 7)) {
+                return 0;
+            }
+            if (reversed &lt; Integer.MIN_VALUE / 10 || (reversed == Integer.MIN_VALUE / 10 &amp;&amp; digit &lt; -8)) {
+                return 0;
+            }
+            reversed = reversed * 10 + digit;
+            x /= 10;
+        }
+        return reversed;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>x digit (last se)</th><th>reversed (pehle)</th><th>check</th><th>reversed (baad)</th></tr>
+<tr><td>7</td><td>0</td><td>ok</td><td>7</td></tr>
+<tr><td>4</td><td>7</td><td>ok</td><td>74</td></tr>
+<tr><td>6</td><td>74</td><td>ok</td><td>746</td></tr>
+<tr><td>3</td><td>746</td><td>ok</td><td>7463</td></tr>
+<tr><td>8</td><td>7463</td><td>ok</td><td>74638</td></tr>
+<tr><td>4</td><td>74638</td><td>ok</td><td>746384</td></tr>
+<tr><td>7</td><td>746384</td><td>ok</td><td>7463847</td></tr>
+<tr><td>4</td><td>7463847</td><td>ok</td><td>74638474</td></tr>
+<tr><td>1</td><td>74638474</td><td>ok</td><td>746384741</td></tr>
+<tr><td>2</td><td>746384741</td><td>746384741 &gt; 214748364, return 0</td><td>-</td></tr>
+</table>
+<p><code>x = 2147483647</code> ka reverse 7463847412 hota, jo int se bada hai, isliye answer <code>0</code>. Example <code>x = -123</code>: digits -3, -2, -1 se <code>-321</code>.</p>
+<p>Oracle: BigInteger se digits ulta karo aur 32-bit range check. Random int values aur MAX/MIN ke aas-paas ki values par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Overflow check bina <code>long</code> ke karna hai. Pehle check, phir multiply: check ke baad hi <code>reversed * 10 + digit</code> chalao.</div>
+<h2 id="pasted">13. LeetCode-format solutions (pasted code)</h2>
+<p>Ye code upar wale sections ke saath same problems ka LeetCode format hai. Har code random tests se verify hai. Single Number, Number of 1 Bits, Reverse Bits, Missing Number aur Sum of Two Integers ka logic sections 1, 4, 5, 6 aur 7 mein already hai.</p>
+<h3>Single Number (136)</h3>
+<p>Section 1 (XOR) ka same code. Pairs cancel, akela bachta hai.</p>
+<pre><code>class SingleSol {
+    public int singleNumber(int[] nums) {
+        int singleNumber = 0;
+        for (int num : nums) {
+            singleNumber ^= num;
+        }
+        return singleNumber;
+    }
+}</code></pre>
+<h3>Number of 1 Bits (191)</h3>
+<p>Section 4 (n &amp;= n - 1) ka same code.</p>
+<pre><code>class HammingSol {
+    public int hammingWeight(int n) {
+        int count = 0;
+        while (n != 0) {
+            n = n &amp; (n - 1);
+            count++;
+        }
+        return count;
+    }
+}</code></pre>
+<h3>Reverse Bits (190)</h3>
+<p>Section 5 ka version: <code>&gt;&gt;=</code> (signed shift). 32 steps mein sirf n &amp; 1 lete hain, isliye sign bits result ko kharab nahi karte.</p>
+<pre><code>class RevBitsSol {
+    public int reverseBits(int n) {
+        int reversedNum = 0;
+        for (int i = 0; i &lt; 32; i++) {
+            reversedNum &lt;&lt;= 1;
+            int lastBit = n &amp; 1;
+            reversedNum |= lastBit;
+            n &gt;&gt;= 1;
+        }
+        return reversedNum;
+    }
+}</code></pre>
+<h3>Missing Number (268)</h3>
+<p>Section 6 (XOR) ka same code, <code>n</code> ko shuru mein XOR kiya.</p>
+<pre><code>class MissSol {
+    public int missingNumber(int[] nums) {
+        int n = nums.length;
+        int missing = n;
+        for (int i = 0; i &lt; n; i++) {
+            missing ^= i;
+            missing ^= nums[i];
+        }
+        return missing;
+    }
+}</code></pre>
+<h3>Sum of Two Integers (371)</h3>
+<p>Section 7 (XOR + carry) ka same code.</p>
+<pre><code>class SumSol {
+    public int getSum(int a, int b) {
+        while (b != 0) {
+            int sumWithoutCarry = a ^ b;
+            int carry = (a &amp; b) &lt;&lt; 1;
+            a = sumWithoutCarry;
+            b = carry;
+        }
+        return a;
+    }
+}</code></pre>
+<h2 id="complex">D. Complexity ek nazar mein</h2>
+<table><tr><th>Problem</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>Single Number (136)</td><td>O(n)</td><td>O(1)</td><td>Ek XOR pass</td></tr>
+<tr><td>Single Number II (137)</td><td>O(32 n)</td><td>O(1)</td><td>32 bits x n</td></tr>
+<tr><td>Single Number III (260)</td><td>O(n)</td><td>O(1)</td><td>Do pass</td></tr>
+<tr><td>Number of 1 Bits (191)</td><td>O(set bits)</td><td>O(1)</td><td>Har loop ek bit kam</td></tr>
+<tr><td>Reverse Bits (190)</td><td>O(32)</td><td>O(1)</td><td>Fixed 32 steps</td></tr>
+<tr><td>Missing Number (268)</td><td>O(n)</td><td>O(1)</td><td>XOR pass</td></tr>
+<tr><td>Sum of Two Integers (371)</td><td>O(32)</td><td>O(1)</td><td>Carry ka loop max 32</td></tr>
+<tr><td>Power of Two (231)</td><td>O(1)</td><td>O(1)</td><td>Ek expression</td></tr>
+<tr><td>Subsets via mask (78)</td><td>O(n 2^n)</td><td>O(n 2^n) output</td><td>2^n masks x n bits</td></tr>
+<tr><td>Range AND (201)</td><td>O(log n)</td><td>O(1)</td><td>Shift tak barabar</td></tr>
+<tr><td>Counting Bits (338)</td><td>O(n)</td><td>O(n) output</td><td>dp[i] = dp[i/2] + i%2</td></tr>
+<tr><td>Reverse Integer (7)</td><td>O(log10 |x|)</td><td>O(1)</td><td>Digits ek-ek karke, overflow check</td></tr>
+</table>
+<div class="box ok"><b class="t">Interview mein kya bolna hai</b><ul><li>Fixed-width ops (32 bits) ko O(1) bolo, lekin wo constant factor hai. Big-O mein 32 ek constant hai.</li><li>XOR problems mein pehle "pairs kaise cancel honge" socho, phir formula.</li><li>Sum of Two Integers mein carry ka loop O(32) hai kyunki carry har step par upar ja ke 0 ho jaata hai (int size tak).</li></ul></div>
+<h2 id="wrap">E. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Trick</th><th>Time</th></tr>
+<tr><td>Single Number</td><td>XOR</td><td>O(n)</td></tr>
+<tr><td>Single Number II</td><td>bit count mod 3</td><td>O(32 n)</td></tr>
+<tr><td>Single Number III</td><td>XOR + lowest set bit split</td><td>O(n)</td></tr>
+<tr><td>Number of 1 Bits</td><td>n &= n-1</td><td>O(set bits)</td></tr>
+<tr><td>Reverse Bits</td><td>shift and build</td><td>O(32)</td></tr>
+<tr><td>Missing Number</td><td>XOR index and value</td><td>O(n)</td></tr>
+<tr><td>Sum of Two Integers</td><td>XOR + carry</td><td>O(32)</td></tr>
+<tr><td>Power of Two</td><td>n & (n-1) == 0</td><td>O(1)</td></tr>
+<tr><td>Subsets</td><td>mask enumeration</td><td>O(n 2^n)</td></tr>
+<tr><td>Range AND</td><td>common prefix</td><td>O(log n)</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye)</h3>
+<table><tr><th>Sawal</th><th>Trick</th><th>Hint</th></tr>
+<tr><td>Hamming Distance (461)</td><td>popcount of x ^ y</td><td>XOR se differing bits</td></tr>
+<tr><td>Maximum XOR of Two Numbers (421)</td><td>bit by bit greedy / trie</td><td>Har bit par prefix set</td></tr>
+<tr><td>Total Hamming Distance (477)</td><td>bit position ke hisaab se count</td><td>Har bit alag: count0 * count1</td></tr>
+<tr><td>Find the Difference (389)</td><td>XOR of both strings</td><td>Extra character ek hi bacha</td></tr>
+<tr><td>Binary Watch (401)</td><td>popcount + combinations</td><td>Hours (4 bits) aur minutes (6 bits)</td></tr>
+</table>
+<div class="box ok"><b class="t">Is file ko kaise padhein</b><ol><li>Operators table dekho aur har expression ko 8-bit example par haath se chalao.</li><li>Single Number III ka dry run khud karo, lowest set bit ka matlab samjho.</li><li>Subsets mask table ko dekho: mask ka har bit ek element ka on/off switch hai.</li></ol></div>
+</div>
+</body>
+</html>

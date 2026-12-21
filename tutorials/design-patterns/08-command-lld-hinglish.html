@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Command Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Command hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Command pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: if-else se queue tak (5 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run (execute, undo, redo)</a>
+  <a href="#example">7. Real example: Text editor ka poora code</a>
+  <a href="#compare">8. Command vs Strategy vs Memento, aur real-world mein Command</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Command hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Command ek <i>behavioral</i> pattern hai. Ek <b>request (action) ko ek object bana do</b>. Us object mein wo sab kuch hota hai jo action chalane ke liye chahiye: kaun sa kaam, kis object par, aur kin parameters ke saath. Object ban jane ke baad usse variable mein rakh sakte ho, kisi ko pass kar sakte ho, queue mein daal sakte ho, log kar sakte ho, baad mein chala sakte ho, aur zarurat ho to <b>undo</b> bhi kar sakte ho.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Restaurant mein order slip. Aap (client) waiter ko bolte ho, waiter ek parchi (Command) likhta hai aur kitchen (Receiver) ko de deta hai. Parchi pe likha hai kya banana hai. Waiter ko khana banana nahi aata, aur kitchen ko ye nahi pata ki parchi kisne di. Parchi queue mein lag sakti hai, baad mein chal sakti hai, aur cancel bhi ho sakti hai. Request ek cheez ban gayi.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li><b>UI aur logic coupled:</b> button ke click handler mein seedha <code>document.insert(...)</code>. Naya button = naya if-else, aur wahi action menu mein bhi chahiye to code duplicate.</li>
+  <li><b>Undo/redo nahi ho sakta:</b> action chal gaya aur uska koi record nahi bacha.</li>
+  <li><b>Action ko baad mein chalana, queue karna, log karna, retry karna</b> mushkil, kyunki action sirf ek method call tha, koi object nahi.</li>
+  <li>Hume chahiye: <b>"kya karna hai" ko "kaun chalayega" aur "kis pe chalega" se alag karna</b>.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Har action ek class hai jo <code>execute()</code> (aur zarurat ho to <code>undo()</code>) implement karti hai, aur Receiver ka reference rakhti hai.</li>
+  <li>Invoker (button, menu, scheduler, history) sirf <code>command.execute()</code> bulata hai. Usse ye pata nahi hota ki andar kya hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li><b>Undo / redo</b> chahiye (editor, drawing app, admin panel).</li>
+      <li>Action ko <b>queue</b> karna hai, baad mein ya doosre thread pe chalana hai (job queue, scheduler).</li>
+      <li>Actions ko <b>log / replay / persist</b> karna hai (audit trail, event sourcing).</li>
+      <li>Ek hi action kai jagah se trigger hota hai (button, menu, shortcut, voice).</li>
+      <li>Kai actions ko ek saath <b>macro</b> ki tarah chalana hai, aur transaction jaisa rollback.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Seedha method call kaafi hai: koi undo, queue, log, ya reuse nahi chahiye.</li>
+      <li>Action ek-line ka hai aur ek hi jagah use hota hai: <code>Runnable</code> lambda kaafi.</li>
+      <li>Action ka asar reverse nahi ho sakta (email bhej diya, payment ho gaya) aur undo ki zarurat hai: wahan compensating action alag se socho, Command akela solve nahi karta.</li>
+      <li>Bahut chhote kaam ke liye har action ke liye class: over-engineering.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Command pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Text editor example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Kaun si actions? Undo/redo chahiye? Macro, queue, log chahiye? Thread-safety?</td><td>Insert, Delete. Undo/redo. Toolbar button se bhi chale. Macro (kai steps ek undo mein). Baad mein chalane ke liye queue.</td></tr>
+<tr><td>2. Receiver pehchano</td><td>Asli kaam kaun karta hai? Usko Command se alag rakho.</td><td><code>Document</code> (insert/delete). Command sirf call karta hai.</td></tr>
+<tr><td>3. Entities</td><td>Command interface, concrete commands, invoker(s), history.</td><td><code>Command</code>, <code>InsertCommand</code>, <code>DeleteCommand</code>, <code>MacroCommand</code>, <code>Toolbar</code>, <code>CommandHistory</code></td></tr>
+<tr><td>4. Undo kaise?</td><td>Inverse operation, ya snapshot (Memento)? Command ko undo ke liye kya yaad rakhna hai?</td><td>Insert ka undo = delete (same pos, length). Delete ko execute ke time <code>removed</code> text save karna hai.</td></tr>
+<tr><td>5. Edge cases</td><td>Fail hua command history mein na jaye, redo kab clear ho, macro beech mein fail ho to rollback, state capture kab hota hai.</td><td>Execute pehle, push baad mein. Nayi action pe redo clear. Macro partial rollback.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Pehle bolo: "Command ko undo ke liye jo chahiye wo <b>execute ke time</b> save karna hai." Delete ka example do: jo text hataya wo yaad nahi rakha to undo kaise karoge? Ye ek line dikhati hai ki aapne undo ka asli problem samjha hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Text editor example</th></tr>
+<tr><td><b>Command</b> (interface)</td><td><code>execute()</code> aur (agar undo chahiye) <code>undo()</code> ka contract.</td><td><code>Command</code></td></tr>
+<tr><td><b>ConcreteCommand</b></td><td>Receiver + parameters pakadta hai, <code>execute</code> mein Receiver ko call karta hai.</td><td><code>InsertCommand</code>, <code>DeleteCommand</code>, <code>MacroCommand</code></td></tr>
+<tr><td><b>Receiver</b></td><td>Asli kaam karne wala object. Command ke baare mein kuch nahi jaanta.</td><td><code>Document</code></td></tr>
+<tr><td><b>Invoker</b></td><td>Command ko trigger karta hai, uske andar ka kuch nahi jaanta.</td><td><code>Toolbar</code>, <code>CommandHistory</code>, <code>CommandQueue</code></td></tr>
+<tr><td><b>Client</b></td><td>Concrete command banata hai aur invoker ko deta hai.</td><td>Editor ka main code</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 440" width="100%" role="img" aria-label="Command class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="arry" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+  </defs>
+
+  <!-- Invokers -->
+  <rect x="10" y="20" width="230" height="120" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="125" y="44" text-anchor="middle" font-size="15" font-weight="bold">Invokers</text>
+  <line x1="10" y1="54" x2="240" y2="54" stroke="#4fc3f7"/>
+  <text x="22" y="76" font-size="12.5">Toolbar: click(label)</text>
+  <text x="22" y="96" font-size="12.5">CommandHistory: run / undo / redo</text>
+  <text x="22" y="116" font-size="12.5">CommandQueue: submit / runAll</text>
+  <text x="22" y="132" font-size="11" style="fill:#9aa5b1">sirf command.execute() jaante hain</text>
+
+  <!-- Command interface -->
+  <rect x="320" y="20" width="250" height="100" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="445" y="44" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; Command</text>
+  <line x1="320" y1="54" x2="570" y2="54" stroke="#4fc3f7"/>
+  <text x="332" y="78" font-size="12.5">+ execute() : void</text>
+  <text x="332" y="98" font-size="12.5">+ undo() : void</text>
+
+  <line x1="240" y1="70" x2="318" y2="70" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="279" y="62" text-anchor="middle" font-size="11">calls</text>
+
+  <!-- Receiver -->
+  <rect x="640" y="20" width="150" height="100" rx="6" fill="#1d2631" stroke="#66bb6a" stroke-width="2"/>
+  <text x="715" y="44" text-anchor="middle" font-size="15" font-weight="bold">Document</text>
+  <text x="715" y="62" text-anchor="middle" font-size="11" style="fill:#66bb6a">(Receiver)</text>
+  <line x1="640" y1="70" x2="790" y2="70" stroke="#66bb6a"/>
+  <text x="650" y="90" font-size="12">+ insert(pos, text)</text>
+  <text x="650" y="108" font-size="12">+ delete(pos, len)</text>
+
+  <!-- Concrete commands -->
+  <rect x="150" y="230" width="170" height="90" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="235" y="254" text-anchor="middle" font-size="14" font-weight="bold">InsertCommand</text>
+  <text x="235" y="274" text-anchor="middle" font-size="11">doc, pos, value</text>
+  <text x="235" y="292" text-anchor="middle" font-size="11">undo = delete(pos, len)</text>
+  <rect x="340" y="230" width="170" height="90" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="425" y="254" text-anchor="middle" font-size="14" font-weight="bold">DeleteCommand</text>
+  <text x="425" y="274" text-anchor="middle" font-size="11">doc, pos, length, removed</text>
+  <text x="425" y="292" text-anchor="middle" font-size="11">undo = insert(pos, removed)</text>
+  <rect x="530" y="230" width="170" height="90" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="615" y="254" text-anchor="middle" font-size="14" font-weight="bold">MacroCommand</text>
+  <text x="615" y="274" text-anchor="middle" font-size="11">steps : List&lt;Command&gt;</text>
+  <text x="615" y="292" text-anchor="middle" font-size="11">undo = reverse order</text>
+
+  <line x1="235" y1="230" x2="400" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="425" y1="230" x2="445" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="615" y1="230" x2="500" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- commands call receiver -->
+  <path d="M425,230 C560,170 640,130 700,122" fill="none" stroke="#ffca28" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arry)"/>
+  <text x="640" y="196" font-size="11" style="fill:#ffca28">commands Receiver ko call karte hain</text>
+
+  <!-- macro contains commands -->
+  <path d="M615,320 C615,360 330,360 330,322" fill="none" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arr)"/>
+  <text x="470" y="378" text-anchor="middle" font-size="11" style="fill:#9aa5b1">Macro apne andar kai Commands rakhta hai (Composite jaisa)</text>
+
+  <text x="400" y="420" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Invoker aur Receiver ek dusre ko nahi jaante. Beech mein Command object hai.</text>
+</svg>
+<figcaption>Fig 1: Command ka class diagram. Invoker sirf interface jaanta hai, Receiver Command ko nahi jaanta.</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Teen log: <b>Invoker</b> (jo chalata hai), <b>Command</b> (parchi), <b>Receiver</b> (jo asli kaam karta hai). Invoker aur Receiver ke beech koi seedhi line nahi hai. Yahi Command ka decoupling hai.
+</div>
+
+<h3>Undo/redo ke do stacks</h3>
+<figure>
+<svg viewBox="0 0 800 280" width="100%" role="img" aria-label="Undo redo stacks">
+  <defs><marker id="us" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <text x="140" y="24" text-anchor="middle" font-size="15" font-weight="bold">undoStack</text>
+  <text x="660" y="24" text-anchor="middle" font-size="15" font-weight="bold">redoStack</text>
+
+  <rect x="60" y="40" width="160" height="40" fill="#1b3a22" stroke="#66bb6a"/><text x="140" y="65" text-anchor="middle" font-size="13">Insert(5," World")  (top)</text>
+  <rect x="60" y="80" width="160" height="40" fill="#1d2631" stroke="#9aa5b1"/><text x="140" y="105" text-anchor="middle" font-size="13">Insert(0,"Hello")</text>
+
+  <rect x="580" y="40" width="160" height="40" fill="#1d2631" stroke="#9aa5b1" stroke-dasharray="4 4"/><text x="660" y="65" text-anchor="middle" font-size="13" style="fill:#9aa5b1">(khaali)</text>
+
+  <line x1="230" y1="60" x2="570" y2="60" stroke="#ef5350" stroke-width="2" marker-end="url(#us)"/>
+  <text x="400" y="52" text-anchor="middle" font-size="12" style="fill:#ef5350">undo(): pop, cmd.undo(), push to redo</text>
+  <line x1="570" y1="110" x2="230" y2="110" stroke="#66bb6a" stroke-width="2" marker-end="url(#us)"/>
+  <text x="400" y="132" text-anchor="middle" font-size="12" style="fill:#66bb6a">redo(): pop, cmd.execute(), push to undo</text>
+
+  <text x="400" y="180" text-anchor="middle" font-size="13">run(newCommand): execute, push to undo, <tspan style="fill:#ffca28">redoStack.clear()</tspan></text>
+  <text x="400" y="204" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Nayi action ke baad purane "redo" ka koi matlab nahi (history ki branch badal gayi).</text>
+  <text x="400" y="240" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Command execute fail ho jaye to wo kisi stack mein nahi jata.</text>
+</svg>
+<figcaption>Fig 2: Do stacks undo aur redo ko chalate hain</figcaption>
+</figure>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: if-else se queue tak (5 steps)</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Command evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="145" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="77" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="77" y="78" text-anchor="middle" font-size="12">Button -&gt; if-else</text>
+  <rect x="165" y="30" width="145" height="70" rx="8" fill="#3d3412" stroke="#ffca28"/>
+  <text x="237" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="237" y="78" text-anchor="middle" font-size="12">Command objects</text>
+  <rect x="325" y="30" width="145" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="397" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="397" y="78" text-anchor="middle" font-size="12">Undo / redo</text>
+  <rect x="485" y="30" width="145" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="557" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="557" y="78" text-anchor="middle" font-size="12">Macro + lambda</text>
+  <rect x="645" y="30" width="150" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="720" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 5</text><text x="720" y="78" text-anchor="middle" font-size="12">Queue (deferred)</text>
+  <line x1="150" y1="65" x2="163" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="310" y1="65" x2="323" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="470" y1="65" x2="483" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="630" y1="65" x2="643" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 3: Evolution ke 5 steps</figcaption>
+</figure>
+
+<p>Sab steps mein ye Receiver use hoga. Ye sirf kaam karta hai, Command ke baare mein kuch nahi jaanta:</p>
+<pre><code>class Document {
+    private final StringBuilder text = new StringBuilder();
+
+    void insert(int pos, String value) { text.insert(pos, value); }
+
+    String delete(int pos, int length) {              // hataya hua text return karta hai (undo ke kaam aayega)
+        String removed = text.substring(pos, pos + length);
+        text.delete(pos, pos + length);
+        return removed;
+    }
+
+    int length()  { return text.length(); }
+    String text() { return text.toString(); }
+}</code></pre>
+
+<!-- Step 1 -->
+<h3>Step 1: Button ke handler mein seedha if-else (bad code)</h3>
+<pre><code>class BadToolbar {
+    private final Document doc;
+
+    BadToolbar(Document doc) { this.doc = doc; }
+
+    void click(String button) {
+        if (button.equals("SIGN")) {
+            doc.insert(doc.length(), " -- Sig");
+        } else if (button.equals("CLEAR")) {
+            doc.delete(0, doc.length());
+        } else {
+            throw new IllegalArgumentException("Unknown button: " + button);
+        }
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li><b>Toolbar Document ke methods jaanta hai.</b> UI aur logic ek dusre se bandhe.</li>
+    <li>Naya button = isi method mein naya <code>else if</code> (OCP violation). Wahi action menu ya shortcut se chalani ho to code duplicate.</li>
+    <li><b>Undo impossible:</b> action chal ke khatam, koi record nahi. Delete ke baad hataya hua text kahin save nahi hua.</li>
+    <li>Action ko queue, log ya retry nahi kar sakte, wo sirf ek method call tha.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Command objects (sirf execute)</h3>
+<pre><code>interface Command {
+    void execute();
+}
+
+class InsertCommand implements Command {
+    private final Document doc;
+    private final int pos;
+    private final String value;
+
+    InsertCommand(Document doc, int pos, String value) {
+        if (pos &lt; 0) throw new IllegalArgumentException("pos must be &gt;= 0");
+        this.doc = Objects.requireNonNull(doc, "doc");
+        this.pos = pos;
+        this.value = Objects.requireNonNull(value, "value");
+    }
+
+    public void execute() { doc.insert(pos, value); }
+}
+
+// Invoker: ab sirf Command jaanta hai
+// Toolbar.bind("Sign", () -&gt; new InsertCommand(doc, doc.length(), " -- P"));</code></pre>
+<p>Toolbar ab Document ya Insert ke baare mein kuch nahi jaanta. Ek hi command menu, shortcut aur toolbar teeno se chal sakta hai.</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Undo / redo</h3>
+<p><code>Command</code> mein <code>undo()</code> jodo. Har command ko undo ke liye jo chahiye wo <b>execute ke time</b> save karna hai.</p>
+<pre><code>interface Command {
+    void execute();
+    void undo();
+}
+
+class InsertCommand implements Command {
+    // ... fields same
+    public void execute() { doc.insert(pos, value); }
+    public void undo()    { doc.delete(pos, value.length()); }           // inverse operation
+    @Override public String toString() { return "Insert(" + pos + ", '" + value + "')"; }
+}
+
+class DeleteCommand implements Command {
+    private final Document doc;
+    private final int pos;
+    private final int length;
+    private String removed;                                              // execute ke time save hota hai
+
+    DeleteCommand(Document doc, int pos, int length) {
+        if (pos &lt; 0 || length &lt;= 0) throw new IllegalArgumentException("bad range");
+        this.doc = Objects.requireNonNull(doc, "doc");
+        this.pos = pos;
+        this.length = length;
+    }
+
+    public void execute() { removed = doc.delete(pos, length); }
+    public void undo()    { doc.insert(pos, removed); }
+    @Override public String toString() { return "Delete(" + pos + ", " + length + ")"; }
+}
+
+class CommandHistory {
+    private final Deque&lt;Command&gt; undoStack = new ArrayDeque&lt;&gt;();
+    private final Deque&lt;Command&gt; redoStack = new ArrayDeque&lt;&gt;();
+
+    void run(Command command) {
+        command.execute();                 // fail hua to niche push nahi hoga
+        undoStack.push(command);
+        redoStack.clear();                 // nayi action ke baad purana redo invalid
+    }
+
+    boolean undo() {
+        if (undoStack.isEmpty()) return false;
+        Command command = undoStack.pop();
+        command.undo();
+        redoStack.push(command);
+        return true;
+    }
+
+    boolean redo() {
+        if (redoStack.isEmpty()) return false;
+        Command command = redoStack.pop();
+        command.execute();
+        undoStack.push(command);
+        return true;
+    }
+
+    int undoSize() { return undoStack.size(); }
+}</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b>Execute pehle, push baad mein.</b> Fail hua command history mein nahi jaata, to undo pe aisa command nahi aayega jo kabhi chala hi nahi.</li>
+    <li><b>Nayi action pe <code>redoStack.clear()</code>.</b> Undo ke baad kuch naya kiya to purani "future" history ka matlab nahi bacha.</li>
+    <li><b>Delete ko <code>removed</code> yaad rakhna.</b> Jis information se undo hoga wo execute mein capture karo.</li>
+    <li><b>Constructor mein validation.</b> Galat range ka command banta hi nahi.</li>
+  </ol>
+</div>
+
+<!-- Step 4 -->
+<h3>Step 4: Macro command aur lambda command</h3>
+<p>Kai commands ko ek hi command bana do (Composite jaisa). Ek undo poore macro ko ulta kar de, aur beech mein fail ho to jo ho chuka hai wo rollback ho.</p>
+<pre><code>class MacroCommand implements Command {
+    private final List&lt;Command&gt; steps;
+
+    MacroCommand(List&lt;Command&gt; steps) { this.steps = List.copyOf(steps); }
+
+    public void execute() {
+        int done = 0;
+        try {
+            for (Command step : steps) {
+                step.execute();
+                done++;
+            }
+        } catch (RuntimeException e) {
+            for (int i = done - 1; i &gt;= 0; i--) steps.get(i).undo();   // aadha macro wapas
+            throw e;
+        }
+    }
+
+    public void undo() {
+        for (int i = steps.size() - 1; i &gt;= 0; i--) steps.get(i).undo(); // ulte order mein
+    }
+
+    @Override public String toString() { return "Macro" + steps; }
+}</code></pre>
+
+<p><b>Lambda command:</b> <code>Command</code> mein do methods hain, isliye seedha lambda nahi ban sakta. Ek static factory se chhote commands ban jaate hain:</p>
+<pre><code>interface Command {
+    void execute();
+    void undo();
+
+    static Command of(Runnable doExec, Runnable doUndo) {
+        return new Command() {
+            public void execute() { doExec.run(); }
+            public void undo()    { doUndo.run(); }
+        };
+    }
+}
+
+// Command star = Command.of(() -&gt; doc.insert(0, "*"), () -&gt; doc.delete(0, 1));</code></pre>
+<p>Agar undo ki zarurat hi nahi, to <code>Runnable</code> khud ek Command hai (<code>execute</code> = <code>run</code>). Isliye Java mein bahut jagah Command pattern bina naam ke chalta hai.</p>
+
+<!-- Step 5 -->
+<h3>Step 5: Queue (deferred execution)</h3>
+<p>Command ek object hai, to use abhi chalane ki zarurat nahi. Queue mein daalo aur baad mein chalao. Ek fail ho jaye to baaki ruke nahi.</p>
+<pre><code>class CommandQueue {
+    private final Queue&lt;Command&gt; queue = new ArrayDeque&lt;&gt;();
+
+    void submit(Command command) { queue.add(command); }
+
+    int runAll() {
+        int done = 0;
+        Command command;
+        while ((command = queue.poll()) != null) {
+            try {
+                command.execute();
+                done++;
+            } catch (RuntimeException e) {
+                System.out.println("[queue] failed: " + command + " -&gt; " + e.getClass().getSimpleName());
+            }
+        }
+        return done;
+    }
+}</code></pre>
+
+<div class="box warn">
+  <b class="t">Gotcha: command banate waqt jo value capture hui wo execute ke waqt purani ho sakti hai</b>
+  Agar do commands ek saath bana ke queue mein daalo, aur dono mein position <code>doc.length()</code> se li ho, to dono ko <b>same</b> position milegi (kyunki document abhi badla nahi). Chalne par dusra command pehle wale ke <i>aage nahi, usi position pe</i> insert hoga, aur order ulta dikhega. Section 7 ke output mein ye asli me hota hai: <code>[q2] [q1]</code>. Fix: position execute ke time compute karo (command ke andar <code>doc.length()</code> pad lo, ya "append" jaisa alag command banao), ya queue mein daalne se pehle state ko stable rakho.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run (execute, undo, redo)</h2>
+
+<p>Maan lo document abhi <code>"Hello"</code> hai aur history mein <code>Insert(0,"Hello")</code> hai. Ab client <code>history.run(new InsertCommand(doc, 5, " World"))</code> chalata hai, aur phir <code>history.undo()</code>.</p>
+
+<figure>
+<svg viewBox="0 0 800 430" width="100%" role="img" aria-label="Command sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+    <marker id="sqy" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+  </defs>
+  <rect x="10" y="10" width="90" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="55" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="190" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="260" y="32" text-anchor="middle" font-size="13">CommandHistory</text>
+  <rect x="440" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="510" y="32" text-anchor="middle" font-size="13">InsertCommand</text>
+  <rect x="680" y="10" width="110" height="34" rx="5" fill="#1d2631" stroke="#66bb6a"/><text x="735" y="32" text-anchor="middle" font-size="13">Document</text>
+  <line x1="55" y1="44" x2="55" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="260" y1="44" x2="260" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="510" y1="44" x2="510" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="735" y1="44" x2="735" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <text x="20" y="66" font-size="12" style="fill:#66bb6a">run(command)</text>
+  <line x1="55" y1="86" x2="258" y2="86" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="65" y="78" font-size="12">1. run(insert " World")</text>
+  <line x1="260" y1="116" x2="508" y2="116" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="270" y="108" font-size="12">2. execute()</text>
+  <line x1="510" y1="146" x2="733" y2="146" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="520" y="138" font-size="12" style="fill:#66bb6a">3. insert(5, " World")</text>
+  <text x="560" y="166" font-size="11" style="fill:#9aa5b1">text = "Hello World"</text>
+  <path d="M260,184 C320,184 320,212 262,212" fill="none" stroke="#ffca28" stroke-width="2" marker-end="url(#sqy)"/>
+  <text x="330" y="204" font-size="12" style="fill:#ffca28">4. undoStack.push(cmd), redoStack.clear()</text>
+
+  <line x1="30" y1="232" x2="770" y2="232" stroke="#2c3743"/>
+  <text x="20" y="256" font-size="12" style="fill:#ef5350">undo()</text>
+  <line x1="55" y1="276" x2="258" y2="276" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="65" y="268" font-size="12">5. undo()</text>
+  <path d="M260,298 C320,298 320,326 262,326" fill="none" stroke="#ffca28" stroke-width="2" marker-end="url(#sqy)"/>
+  <text x="330" y="318" font-size="12" style="fill:#ffca28">6. cmd = undoStack.pop()</text>
+  <line x1="260" y1="352" x2="508" y2="352" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="270" y="344" font-size="12">7. cmd.undo()</text>
+  <line x1="510" y1="378" x2="733" y2="378" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="520" y="370" font-size="12" style="fill:#66bb6a">8. delete(5, 6)</text>
+  <text x="560" y="396" font-size="11" style="fill:#9aa5b1">text = "Hello"</text>
+  <path d="M260,408 C320,408 320,420 262,420" fill="none" stroke="#ffca28" stroke-width="2"/>
+  <text x="330" y="416" font-size="11" style="fill:#ffca28">9. redoStack.push(cmd)</text>
+</svg>
+<figcaption>Fig 4: History command ko execute karke stack mein rakhta hai. Undo pe stack se nikaal ke command ka <code>undo()</code> chalata hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th><th>Document</th></tr>
+<tr><td>1-3</td><td>History, InsertCommand, Document</td><td><code>run</code> command ko <code>execute</code> karta hai, jo Document ko call karta hai</td><td>"Hello World"</td></tr>
+<tr><td>4</td><td>History</td><td>Command undoStack pe, redoStack khaali</td><td>-</td></tr>
+<tr><td>5-6</td><td>History</td><td><code>undo()</code> top command nikalta hai</td><td>-</td></tr>
+<tr><td>7-8</td><td>InsertCommand, Document</td><td>Inverse operation: <code>delete(5, 6)</code> (pos, aur <code>value.length()</code> = 6)</td><td>"Hello"</td></tr>
+<tr><td>9</td><td>History</td><td>Command redoStack pe. <code>redo()</code> ab ise dobara <code>execute</code> kar sakta hai</td><td>-</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Text editor ka poora code</h2>
+
+<p><b>Requirement:</b> Insert aur Delete actions, undo/redo, toolbar button, macro (kai steps ek undo mein, aur beech mein fail ho to rollback), aur ek command queue. Fail hua command history mein nahi jaana chahiye.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+import java.util.function.Supplier;
+
+public class CommandDemo {
+
+    // ---------- Receiver ----------
+    static class Document {
+        private final StringBuilder text = new StringBuilder();
+
+        void insert(int pos, String value) { text.insert(pos, value); }
+
+        String delete(int pos, int length) {
+            String removed = text.substring(pos, pos + length);
+            text.delete(pos, pos + length);
+            return removed;
+        }
+
+        int length()  { return text.length(); }
+        String text() { return text.toString(); }
+    }
+
+    // ---------- Command ----------
+    interface Command {
+        void execute();
+        void undo();
+
+        static Command of(Runnable doExec, Runnable doUndo) {
+            return new Command() {
+                public void execute() { doExec.run(); }
+                public void undo()    { doUndo.run(); }
+            };
+        }
+    }
+
+    static class InsertCommand implements Command {
+        private final Document doc;
+        private final int pos;
+        private final String value;
+
+        InsertCommand(Document doc, int pos, String value) {
+            if (pos &lt; 0) throw new IllegalArgumentException("pos must be &gt;= 0");
+            this.doc = Objects.requireNonNull(doc, "doc");
+            this.pos = pos;
+            this.value = Objects.requireNonNull(value, "value");
+        }
+
+        public void execute() { doc.insert(pos, value); }
+        public void undo()    { doc.delete(pos, value.length()); }
+        @Override public String toString() { return "Insert(" + pos + ", '" + value + "')"; }
+    }
+
+    static class DeleteCommand implements Command {
+        private final Document doc;
+        private final int pos;
+        private final int length;
+        private String removed;
+
+        DeleteCommand(Document doc, int pos, int length) {
+            if (pos &lt; 0 || length &lt;= 0) throw new IllegalArgumentException("bad range");
+            this.doc = Objects.requireNonNull(doc, "doc");
+            this.pos = pos;
+            this.length = length;
+        }
+
+        public void execute() { removed = doc.delete(pos, length); }
+        public void undo()    { doc.insert(pos, removed); }
+        @Override public String toString() { return "Delete(" + pos + ", " + length + ")"; }
+    }
+
+    static class MacroCommand implements Command {
+        private final List&lt;Command&gt; steps;
+
+        MacroCommand(List&lt;Command&gt; steps) { this.steps = List.copyOf(steps); }
+
+        public void execute() {
+            int done = 0;
+            try {
+                for (Command step : steps) {
+                    step.execute();
+                    done++;
+                }
+            } catch (RuntimeException e) {
+                for (int i = done - 1; i &gt;= 0; i--) steps.get(i).undo();
+                throw e;
+            }
+        }
+
+        public void undo() {
+            for (int i = steps.size() - 1; i &gt;= 0; i--) steps.get(i).undo();
+        }
+
+        @Override public String toString() { return "Macro" + steps; }
+    }
+
+    // ---------- Invokers ----------
+    static class CommandHistory {
+        private final Deque&lt;Command&gt; undoStack = new ArrayDeque&lt;&gt;();
+        private final Deque&lt;Command&gt; redoStack = new ArrayDeque&lt;&gt;();
+
+        void run(Command command) {
+            command.execute();
+            undoStack.push(command);
+            redoStack.clear();
+        }
+
+        boolean undo() {
+            if (undoStack.isEmpty()) return false;
+            Command command = undoStack.pop();
+            command.undo();
+            redoStack.push(command);
+            return true;
+        }
+
+        boolean redo() {
+            if (redoStack.isEmpty()) return false;
+            Command command = redoStack.pop();
+            command.execute();
+            undoStack.push(command);
+            return true;
+        }
+
+        int undoSize() { return undoStack.size(); }
+    }
+
+    static class Toolbar {
+        private final Map&lt;String, Supplier&lt;Command&gt;&gt; buttons = new LinkedHashMap&lt;&gt;();
+        private final CommandHistory history;
+
+        Toolbar(CommandHistory history) { this.history = history; }
+
+        void bind(String label, Supplier&lt;Command&gt; factory) { buttons.put(label, factory); }
+
+        void click(String label) {
+            Supplier&lt;Command&gt; factory = buttons.get(label);
+            if (factory == null) throw new IllegalArgumentException("No button: " + label);
+            history.run(factory.get());                // command click ke waqt banta hai, bind ke waqt nahi
+        }
+    }
+
+    static class CommandQueue {
+        private final Queue&lt;Command&gt; queue = new ArrayDeque&lt;&gt;();
+
+        void submit(Command command) { queue.add(command); }
+
+        int runAll() {
+            int done = 0;
+            Command command;
+            while ((command = queue.poll()) != null) {
+                try {
+                    command.execute();
+                    done++;
+                } catch (RuntimeException e) {
+                    System.out.println("[queue] failed: " + command + " -&gt; " + e.getClass().getSimpleName());
+                }
+            }
+            return done;
+        }
+    }
+
+    public static void main(String[] args) {
+        Document doc = new Document();
+        CommandHistory history = new CommandHistory();
+
+        history.run(new InsertCommand(doc, 0, "Hello"));
+        history.run(new InsertCommand(doc, 5, " World"));
+        System.out.println("1. " + doc.text());
+        history.run(new DeleteCommand(doc, 5, 6));
+        System.out.println("2. " + doc.text());
+
+        history.undo();
+        System.out.println("3. undo -&gt; " + doc.text());
+        history.undo();
+        System.out.println("4. undo -&gt; " + doc.text());
+        history.redo();
+        System.out.println("5. redo -&gt; " + doc.text());
+
+        history.run(new InsertCommand(doc, doc.length(), "!"));
+        System.out.println("6. new action -&gt; " + doc.text() + ", redo possible = " + history.redo());
+
+        Command macro = new MacroCommand(List.of(
+                new InsertCommand(doc, doc.length(), " :)"),
+                new InsertCommand(doc, doc.length() + 3, " Bye")));
+        history.run(macro);
+        System.out.println("7. macro -&gt; " + doc.text());
+        history.undo();
+        System.out.println("8. undo macro -&gt; " + doc.text());
+
+        int before = history.undoSize();
+        Command broken = new MacroCommand(List.of(
+                new InsertCommand(doc, 0, "&gt;&gt; "),
+                new DeleteCommand(doc, 100, 5)));
+        try {
+            history.run(broken);
+        } catch (StringIndexOutOfBoundsException e) {
+            System.out.println("9. macro failed, rolled back -&gt; " + doc.text());
+        }
+        System.out.println("   history unchanged = " + (history.undoSize() == before));
+
+        Toolbar toolbar = new Toolbar(history);
+        toolbar.bind("Sign", () -&gt; new InsertCommand(doc, doc.length(), " -- P"));
+        toolbar.click("Sign");
+        System.out.println("10. toolbar -&gt; " + doc.text());
+        history.undo();
+        System.out.println("11. undo toolbar -&gt; " + doc.text());
+
+        Command star = Command.of(() -&gt; doc.insert(0, "*"), () -&gt; doc.delete(0, 1));
+        history.run(star);
+        System.out.println("12. lambda cmd -&gt; " + doc.text());
+        history.undo();
+        System.out.println("13. undo lambda -&gt; " + doc.text());
+
+        CommandQueue queue = new CommandQueue();
+        queue.submit(new InsertCommand(doc, doc.length(), " [q1]"));
+        queue.submit(new DeleteCommand(doc, 500, 1));
+        queue.submit(new InsertCommand(doc, doc.length(), " [q2]"));
+        System.out.println("14. before run -&gt; " + doc.text());
+        int done = queue.runAll();
+        System.out.println("15. queue ran " + done + " -&gt; " + doc.text());
+
+        try {
+            new InsertCommand(doc, -1, "x");
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>1. Hello World
+2. Hello
+3. undo -&gt; Hello World
+4. undo -&gt; Hello
+5. redo -&gt; Hello World
+6. new action -&gt; Hello World!, redo possible = false
+7. macro -&gt; Hello World! :) Bye
+8. undo macro -&gt; Hello World!
+9. macro failed, rolled back -&gt; Hello World!
+   history unchanged = true
+10. toolbar -&gt; Hello World! -- P
+11. undo toolbar -&gt; Hello World!
+12. lambda cmd -&gt; *Hello World!
+13. undo lambda -&gt; Hello World!
+14. before run -&gt; Hello World!
+[queue] failed: Delete(500, 1) -&gt; StringIndexOutOfBoundsException
+15. queue ran 2 -&gt; Hello World! [q2] [q1]
+rejected: pos must be &gt;= 0</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b>Step 5 ka output:</b> do <code>InsertCommand</code> ek hi <code>doc.length()</code> se bane, to dono ek hi position pe gaye aur <code>[q2]</code> pehle dikha. Ye Step 5 ke Gotcha box ka real saboot hai. Isko "bug" ki tarah padho aur khud fix karke dekho (practice question 3).</li>
+  <li><b>Step 9:</b> macro ka pehla step (<code>&gt;&gt; </code> insert) chal chuka tha, dusra fail hua, to <code>MacroCommand</code> ne pehle wale ko undo kiya. Document bilkul pehle jaisa hai, aur history mein ye macro nahi aaya.</li>
+  <li><b>Step 7-8:</b> macro ek hi undo mein poora wapas ho gaya, ulte order mein.</li>
+  <li><b>Step 6:</b> nayi action ke baad <code>history.redo()</code> false deta hai, kyunki redoStack clear ho gaya.</li>
+  <li><b>Toolbar mein <code>Supplier&lt;Command&gt;</code>:</b> command click ke waqt banta hai, taaki <code>doc.length()</code> us waqt ka mile. Pehle se bana command bind karte to position purani hoti (wahi gotcha).</li>
+  <li><b>Error message print nahi kiya:</b> <code>StringIndexOutOfBoundsException</code> ka text JDK version se badalta hai, isliye sirf class ka naam print kiya.</li>
+</ul>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Har command ko akele test karo: execute phir undo se document wapas same hona chahiye
+Document doc = new Document();
+doc.insert(0, "Hello");
+Command delete = new DeleteCommand(doc, 1, 3);
+delete.execute();
+// doc.text() == "Ho"
+delete.undo();
+// doc.text() == "Hello"
+
+// Invoker ko fake command se test karo
+// Command fake = Command.of(() -&gt; log.add("exec"), () -&gt; log.add("undo"));
+// history.run(fake); history.undo();   // log == ["exec", "undo"]</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Command vs Strategy vs Memento, aur real-world mein Command</h2>
+
+<table>
+<tr><th></th><th>Command</th><th>Strategy</th><th>Memento</th><th>Observer</th></tr>
+<tr><td>Kya hai</td><td>Ek action ko object banana</td><td>Ek algorithm ko swap karna</td><td>Object ki state ka snapshot</td><td>Change pe sab ko notify</td></tr>
+<tr><td>Kab chalta hai</td><td>Baad mein, queue se, history se</td><td>Turant, jab Context kaam kare</td><td>Restore pe</td><td>Change hote hi</td></tr>
+<tr><td>Undo</td><td>Haan (inverse ya saved state)</td><td>Nahi</td><td>Haan (poori state wapas)</td><td>Nahi</td></tr>
+<tr><td>Receiver / target</td><td>Haan, command ek Receiver pe kaam karta hai</td><td>Context khud</td><td>Originator</td><td>Subject</td></tr>
+<tr><td>Parameters</td><td>Command ke andar bundled</td><td>Method argument se aate hain</td><td>-</td><td>Event mein</td></tr>
+<tr><td>Example</td><td>Editor actions, job queue</td><td>Shipping cost</td><td>Game save, editor snapshot</td><td>Stock price updates</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">Command vs Strategy ek line mein</b>
+  Strategy ek <i>kaam karne ka tareeka</i> hai, jo turant chalta hai. Command ek <i>kaam ka record</i> hai (kya, kis pe, kin parameters ke saath), jo baad mein chal sakta hai, queue ho sakta hai, aur undo ho sakta hai.
+</div>
+
+<h3>Undo ke do tareeke</h3>
+<table>
+<tr><th></th><th>Inverse operation (is tutorial mein)</th><th>Memento / snapshot</th></tr>
+<tr><td>Kaise</td><td>Command ulta action karta hai (insert ka undo = delete)</td><td>Execute se pehle state ki copy rakho, undo pe wapas laga do</td></tr>
+<tr><td>Memory</td><td>Kam (sirf thoda data)</td><td>Zyada (poori state ki copy)</td></tr>
+<tr><td>Complexity</td><td>Har command ka inverse sochna padta hai</td><td>Simple, par bade object pe mehnga</td></tr>
+<tr><td>Kab</td><td>Chhote, saaf inverse wale actions</td><td>Complex state, inverse mushkil, ya chhota object</td></tr>
+</table>
+
+<h3>Real-world mein Command kahan dikhta hai</h3>
+<ul>
+  <li><b>Java:</b> <code>Runnable</code> aur <code>Callable</code> ek tarah ke Command hain (<code>run</code> / <code>call</code> = execute). <code>ExecutorService.submit(task)</code> mein Invoker thread pool hai aur task Command.</li>
+  <li><b>GUI:</b> Swing ka <code>Action</code>, menu/toolbar/shortcut ek hi action share karte hain. Editors mein undo/redo.</li>
+  <li><b>Job queues aur schedulers:</b> background jobs, retry, delayed tasks, sab "action as data" hain.</li>
+  <li><b>Event sourcing / CQRS:</b> commands (<code>PlaceOrder</code>, <code>CancelOrder</code>) ko data ki tarah store aur replay kiya jata hai. Ye Command pattern ka distributed roop hai.</li>
+  <li><b>Database transactions aur undo logs:</b> operations ko record karke rollback ya replay.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>State capture ka waqt:</b> command banate waqt jo value (position, length) li, wo execute ke waqt purani ho sakti hai (Step 5 ka gotcha). Jo value execute ke waqt chahiye wo execute mein lo, ya command ko us waqt banao (<code>Supplier</code>).</li>
+  <li><b>Undo ke liye data save na karna:</b> <code>DeleteCommand</code> ne <code>removed</code> save nahi kiya to undo impossible. Execute ke andar capture karo.</li>
+  <li><b>Command execute ke baad mutate hona:</b> agar command ke fields badal sakte hain to undo galat jagah chalega. Fields <code>final</code> rakho, sirf undo-data (jaise <code>removed</code>) mutable.</li>
+  <li><b>Fail hua command history mein push karna:</b> pehle <code>execute</code>, phir push. Warna undo pe aisa command aayega jo chala hi nahi.</li>
+  <li><b>Redo clear bhoolna:</b> undo ke baad nayi action karke redo karoge to document corrupt ho sakta hai.</li>
+  <li><b>Irreversible actions:</b> email bhej diya, payment kar diya. Inka <code>undo()</code> sach mein ulta nahi ho sakta. Compensating action (refund, correction email) ya <code>undo</code> ko <code>UnsupportedOperationException</code> do aur UI se undo disable karo.</li>
+  <li><b>Unbounded history:</b> har command memory mein. Lamba session mein stack ki limit lagao (jaise last 100), aur purane drop karo.</li>
+  <li><b>Macro ka partial failure:</b> beech mein fail hone par pehle wale steps rollback karne zaroori hain, warna half-applied state.</li>
+  <li><b>Thread-safety:</b> <code>CommandHistory</code> aur <code>Document</code> dono thread-safe nahi. Multi-thread editing mein synchronization ya single-thread executor se commands serialize karo.</li>
+  <li><b>Queue mein retry:</b> command idempotent nahi hai to retry duplicate side-effect karega. Retry sirf safe commands pe.</li>
+  <li><b>Class explosion:</b> har chhoti action ke liye class. Chhote, undo-less kaam ke liye <code>Runnable</code> ya <code>Command.of(...)</code> lambda.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "RICE"</b>
+  <b>R</b>eceiver (kaam karta hai), <b>I</b>nvoker (chalata hai), <b>C</b>ommand (parchi), <b>E</b>xecute / undo (do methods). Chaar naam yaad, pattern yaad.
+</div>
+
+<div class="box ok">
+  <b class="t">Undo checklist: "SIR"</b>
+  <b>S</b>ave undo-data execute ke time, <b>I</b>nverse ya snapshot choose karo, <b>R</b>edo clear karo nayi action pe.
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  UI handler mein seedha business method call ho raha ho aur "same action doosri jagah se bhi chahiye" ya "undo chahiye" ya "baad mein chalana hai" jaisi requirement aaye, to Command ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Action ko object bana deta hoon: Command, jo Receiver aur parameters rakhta hai."</li>
+  <li>"Invoker sirf <code>execute()</code> jaanta hai, to button, menu aur shortcut ek hi command share kar sakte hain."</li>
+  <li>"Undo ke liye har command execute ke time jo chahiye wo save karta hai, jaise delete ka removed text."</li>
+  <li>"History do stacks se: undo aur redo. Nayi action pe redo clear. Fail hua command push nahi hota."</li>
+  <li>"Macro kai commands ko ek karta hai: undo ulte order mein, aur beech mein fail ho to rollback."</li>
+  <li>"Queue aur log ke liye bhi wahi object kaam aata hai. Dhyan rakhta hoon ki command ki state kab capture hoti hai."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Command aur Strategy mein kya fark hai?</summary>
+<p>Strategy ek algorithm hai jo turant chalta hai aur Context ke saath kaam karta hai. Command ek request ka object hai jisme Receiver aur parameters bundled hain, aur wo baad mein chal sakta hai, queue/log/undo ho sakta hai.</p></details>
+<details><summary>Q: Undo kaise implement karte ho?</summary>
+<p>Do tareeke: inverse operation (insert ka undo = delete) ya state snapshot (Memento). Dono mein jo undo ke liye chahiye wo execute ke time save karna hota hai. History do stacks se: undo aur redo.</p></details>
+<details><summary>Q: Redo stack kab clear hota hai?</summary>
+<p>Jab user undo ke baad koi nayi action karta hai, kyunki history ek nayi branch par chali gayi. Purane "future" commands ab us state par valid nahi.</p></details>
+<details><summary>Q: Macro command mein beech mein fail ho to?</summary>
+<p>Jo steps chal chuke hain unko ulte order mein undo karo aur exception rethrow karo, taaki macro all-or-nothing rahe aur history mein na jaye.</p></details>
+<details><summary>Q: Command ko queue karte waqt kya dhyan rakhein?</summary>
+<p>State capture ka waqt (queue mein daalte waqt vs chalte waqt), idempotency (retry safe ho), thread-safety, aur ek command ke fail hone se baaki queue na ruke.</p></details>
+<details><summary>Q: Runnable aur Command mein kya relation hai?</summary>
+<p>Runnable ek undo-less Command hai (<code>run</code> = <code>execute</code>). <code>ExecutorService</code> Invoker hai. Undo ya metadata (naam, parameters) chahiye to apna Command interface banao.</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya command bina Invoker edit kiye), Single Responsibility (action ek class, kaam Receiver mein), Dependency Inversion (Invoker interface pe depend karta hai).</p></details>
+<details><summary>Q: Command pattern ka downside?</summary>
+<p>Bahut chhoti classes, undo ke liye state management ka bojh, aur history memory. Simple actions ke liye over-engineering.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>Bas ek baar chalana hai, koi undo/queue/log nahi?</td><td>Haan</td><td>Seedha method call</td></tr>
+<tr><td>Undo nahi chahiye par baad mein/thread pe chalana hai?</td><td>Haan</td><td><code>Runnable</code> / lambda</td></tr>
+<tr><td>Undo/redo chahiye, inverse saaf hai?</td><td>Haan</td><td>Command with <code>undo()</code></td></tr>
+<tr><td>Undo chahiye par inverse mushkil, object chhota?</td><td>Haan</td><td>Memento (snapshot)</td></tr>
+<tr><td>Kai actions ek saath, all-or-nothing?</td><td>Haan</td><td>MacroCommand</td></tr>
+<tr><td>Actions ko store aur replay karna hai (audit)?</td><td>Haan</td><td>Command as data / event sourcing</td></tr>
+<tr><td>Algorithm swap karna hai, record nahi?</td><td>Haan</td><td>Strategy</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Smart home remote:</b> Light, Fan, AC Receivers aur On/Off Commands. Remote ke 3 buttons aur ek undo button. Ek "Good Night" macro (light off, fan on, AC 24).</li>
+  <li><b>Bank transfer:</b> <code>TransferCommand</code> (from, to, amount) ka undo kaise? Insufficient balance pe kya ho? Irreversible actions (SMS) ke saath kya karoge?</li>
+  <li><b>Gotcha fix:</b> section 7 ke queue example ko theek karo taaki <code>[q1]</code> pehle aaye aur <code>[q2]</code> baad mein. Do tareeke try karo: (a) <code>AppendCommand</code> jo position execute ke waqt <code>doc.length()</code> se leta hai, (b) commands queue mein daalne se pehle position compute karne ka alag design. Dono ke tradeoff likho.</li>
+  <li><b>Bounded history:</b> <code>CommandHistory</code> mein max 50 commands ki limit lagao. Limit paar hone par sabse purana drop ho. Test likho.</li>
+  <li><b>Drawing app:</b> <code>DrawShapeCommand</code>, <code>MoveShapeCommand</code>, <code>DeleteShapeCommand</code>. Move ka undo kaise (purani position save)?</li>
+  <li><b>Job scheduler:</b> <code>Command</code> ko <code>ExecutorService</code> ke saath chalao, retry (max 3) aur failure log add karo. Idempotency ke bare mein kya socha?</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Adapter, Proxy ya Chain of Responsibility le sakte ho. Command ke saath Chain of Responsibility aur Composite ka relation bhi dekhna (Macro ek Composite hai).
+</div>
+
+</div>
+</body>
+</html>

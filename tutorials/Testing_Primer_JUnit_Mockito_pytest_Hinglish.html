@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Testing Primer (Hinglish): JUnit, Mockito, pytest</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 10.4pt; line-height: 1.55; color: #1b1f24; margin: 0 auto; max-width: 900px; padding: 0 14px; }
+  h1 { font-size: 27pt; line-height: 1.15; margin: 0 0 6px; color: #0b2545; }
+  h2 { font-size: 17pt; color: #0b2545; border-bottom: 3px solid #1f6feb; padding-bottom: 4px; margin: 26px 0 10px; break-after: avoid; }
+  h3 { font-size: 12.6pt; color: #12355b; margin: 16px 0 6px; break-after: avoid; }
+  h4 { font-size: 11pt; color: #1f6feb; margin: 11px 0 4px; break-after: avoid; }
+  p { margin: 5px 0 8px; }
+  ul, ol { margin: 4px 0 9px; padding-left: 22px; }
+  li { margin-bottom: 3px; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 9pt; background: #eef2f7; padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Menlo, Consolas, monospace; font-size: 8.5pt; line-height: 1.4; background: #0f1b2d; color: #e6edf3; padding: 10px 12px; border-radius: 6px; white-space: pre-wrap; margin: 8px 0 12px; orphans: 3; widows: 3; }
+  pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 13px; font-size: 9.4pt; }
+  tr { break-inside: avoid; }
+  th { background: #0b2545; color: #fff; text-align: left; padding: 6px 8px; }
+  td { border: 1px solid #cfd8e3; padding: 5px 8px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f5f8fc; }
+  figure { margin: 12px 0 16px; break-inside: avoid; text-align: center; }
+  figcaption { font-size: 9pt; color: #55606e; margin-top: 4px; font-style: italic; }
+  svg { max-width: 100%; height: auto; }
+  svg text { font-family: -apple-system, Helvetica, Arial, sans-serif; font-size: 11px; fill: #1b1f24; }
+  svg .t-sm { font-size: 9.5px; fill: #44505e; }
+  svg .t-b { font-weight: 700; }
+  svg .t-w { fill: #fff; font-weight: 700; }
+  svg .bx { fill: #eaf2ff; stroke: #1f6feb; stroke-width: 1.4; }
+  svg .bx-g { fill: #e8f7ee; stroke: #1a7f37; stroke-width: 1.4; }
+  svg .bx-o { fill: #fff3e0; stroke: #d97706; stroke-width: 1.4; }
+  svg .bx-r { fill: #fdeaea; stroke: #cf222e; stroke-width: 1.4; }
+  svg .bx-p { fill: #f3ecff; stroke: #8250df; stroke-width: 1.4; }
+  svg .bx-d { fill: #0b2545; stroke: #0b2545; }
+  svg .ln { stroke: #44505e; stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+  svg .ln-d { stroke: #44505e; stroke-width: 1.3; fill: none; stroke-dasharray: 5 4; marker-end: url(#arr); }
+  .box { border-left: 5px solid #1f6feb; background: #f1f6ff; padding: 8px 12px; margin: 10px 0 14px; border-radius: 0 6px 6px 0; }
+  .box.warn { border-color: #d97706; background: #fff7ea; }
+  .box.story { border-color: #8250df; background: #f7f2ff; }
+  .box.good { border-color: #1a7f37; background: #effaf2; }
+  .box.bad { border-color: #cf222e; background: #fff1f1; }
+  .box > b:first-child { display: block; margin-bottom: 2px; }
+  .badge { display: inline-block; font-size: 8.6pt; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-right: 4px; }
+  .pill { font-size: 9pt; background:#0b2545; color:#fff; padding:2px 8px; border-radius: 10px; }
+  .meta { color: #55606e; font-size: 9.3pt; }
+  .toc a { color: #1f6feb; text-decoration: none; }
+  .toc li { margin-bottom: 2px; }
+  .qa { border: 1px solid #d5deea; border-radius: 8px; margin: 9px 0 12px; overflow: hidden; break-inside: avoid; }
+  .qa .q { background: #eaf2ff; padding: 6px 10px; font-weight: 700; color: #0b2545; }
+  .qa .a { padding: 6px 10px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44505e"/>
+    </marker>
+  </defs>
+</svg>
+
+<span class="pill">Testing primer · Hinglish · Interview prep</span>
+<h1>Testing Concepts: JUnit, Mockito, pytest</h1>
+<p class="meta">Ek hi document mein: testing ki soch, JUnit 5 (Java), Mockito (Java mocking), aur pytest (Python). Har chapter mein concept, code, diagram, common mistakes, aur interview Q&amp;A.</p>
+
+<h2 id="intro">0. Ye document kaise padhein</h2>
+<p>Testing ka asli matlab hai: code ke baare mein bharosa dena, bina har baar haath se check kiye. Ye primer concepts ko samajhne ke liye hai: <b>kyun test karte hain, kaise likhte hain, aur kab kya use karna chahiye.</b> Java aur Python dono ke tools cover kiye hain, kyunki interview mein dono aa sakte hain. Technical terms (assertion, fixture, mock, annotation) English mein hi rakhe hain.</p>
+
+<div class="box"><b>Ek line mein poora idea</b>
+Test ek automated check hai jo batata hai ki code expected behaviour deta hai. Achha test: chhota, deterministic, fast, aur us behaviour ko test karta hai jo user ya business ko matter karta hai. JUnit aur pytest test runners hain, Mockito dependencies ko fake (mock) karne ka tool hai.</div>
+
+<h3>Chapter roadmap</h3>
+<table>
+<tr><th>#</th><th>Chapter</th><th>Ek line mein</th></tr>
+<tr><td>1</td><td>Testing ki basics</td><td>Test kyun, test pyramid, AAA, FIRST principles, test doubles</td></tr>
+<tr><td>2</td><td>JUnit 5</td><td>Java test runner: lifecycle, assertions, parameterized, extensions</td></tr>
+<tr><td>3</td><td>Mockito</td><td>Java mocking: stubbing, verification, captors, spies, best practices</td></tr>
+<tr><td>4</td><td>pytest</td><td>Python test runner: fixtures, parametrize, conftest, mocking, markers</td></tr>
+<tr><td>5</td><td>Testing a real service (end-to-end walkthrough)</td><td>Ek order service ko teeno tools se test karna</td></tr>
+<tr><td>6</td><td>Common mistakes aur anti-patterns</td><td>Flaky tests, over-mocking, slow suites</td></tr>
+<tr><td>7</td><td>Interview question bank</td><td>JUnit, Mockito, pytest, aur general testing ke sawaal</td></tr>
+</table>
+
+<h2 id="basics">Chapter 1. Testing ki basics</h2>
+
+<h3>1.1 Test kyun likhte hain?</h3>
+<p><b>Roz ki example:</b> Aap ek chai banate ho. Har baar chakhkar dekhna possible hai, par ek production line par har cup chakhna possible nahi. Isliye ek checklist banate ho: "doodh 150ml, cheeni 1 spoon, temperature 70°C". Test wahi checklist hai, code ke liye.</p>
+<ul>
+<li><b>Bharosa:</b> code change ke baad bhi purana behaviour kaam kar raha hai ya nahi.</li>
+<li><b>Feedback speed:</b> bug developer ke machine par pakda jaaye, production mein nahi.</li>
+<li><b>Design:</b> jo code testable nahi, usme aksar design problem hoti hai (tight coupling).</li>
+<li><b>Documentation:</b> test batata hai function kaise use hona chahiye.</li>
+</ul>
+
+<h3>1.2 Test pyramid</h3>
+<p>Tests ki teen mukhya layers hain. Neeche bahut sare chhote, fast tests; upar kam, bade, slow tests.</p>
+<figure>
+<svg viewBox="0 0 900 260" width="900">
+  <polygon points="450,20 680,110 220,110" class="bx-g" stroke="#1a7f37" stroke-width="1.4"/>
+  <text x="450" y="60" text-anchor="middle" class="t-b">E2E / UI tests</text>
+  <text x="450" y="80" text-anchor="middle" class="t-sm">kam, slow, flaky risk</text>
+  <polygon points="450,120 780,200 120,200" class="bx-o" stroke="#d97706" stroke-width="1.4"/>
+  <text x="450" y="155" text-anchor="middle" class="t-b">Integration tests</text>
+  <text x="450" y="175" text-anchor="middle" class="t-sm">DB, HTTP, queue ke saath real components</text>
+  <rect x="60" y="212" width="780" height="40" rx="6" class="bx"/>
+  <text x="450" y="237" text-anchor="middle" class="t-b">Unit tests: bahut sare, milliseconds mein, koi network/DB nahi</text>
+</svg>
+<figcaption>Fig 1.1 – Test pyramid: unit tests ki sabse zyada sankhya</figcaption>
+</figure>
+<table>
+<tr><th>Layer</th><th>Scope</th><th>Speed</th><th>Cost</th><th>Bharosa (realism)</th></tr>
+<tr><td>Unit</td><td>Ek class/function</td><td>Bahut fast</td><td>Kam</td><td>Logic ke liye achha, integration ke liye nahi</td></tr>
+<tr><td>Integration</td><td>Do ya zyada components, real DB/HTTP</td><td>Medium</td><td>Medium</td><td>Wiring ke liye achha</td></tr>
+<tr><td>End-to-end</td><td>Poora flow user ki tarah</td><td>Slow</td><td>Zyada</td><td>Sabse realistic, sabse fragile</td></tr>
+</table>
+
+<h3>1.3 AAA pattern: Arrange, Act, Assert</h3>
+<p>Har test ko teen hisson mein likho. Isse test padhna aasan hota hai.</p>
+<pre><code>// Arrange: setup (input aur dependencies)
+// Act: function ko call karo
+// Assert: result check karo
+
+@Test
+void discount_gold_customer_par_10_percent() {
+    var customer = new Customer("G-1", Tier.GOLD);   // Arrange
+    var pricing = new PricingService();
+
+    double price = pricing.finalPrice(1000.0, customer); // Act
+
+    assertEquals(900.0, price, 0.001);                    // Assert
+}</code></pre>
+<p class="meta">Ye Java example hai. Python mein wahi structure: <code>arrange → act → assert</code> comments ya blank lines se alag karo.</p>
+
+<h3>1.4 FIRST principles: achhe unit test ki pehchaan</h3>
+<table>
+<tr><th>Letter</th><th>Matlab</th><th>Violation ka example</th></tr>
+<tr><td><b>F</b>ast</td><td>Milliseconds mein chale</td><td>Test real DB se 5 second leta hai</td></tr>
+<tr><td><b>I</b>ndependent</td><td>Ek test doosre par depend na kare, order matter na kare</td><td>Test A ek static variable set karta hai, Test B use padhta hai</td></tr>
+<tr><td><b>R</b>epeatable</td><td>Har run mein same result</td><td>Current time ya random value par assertion</td></tr>
+<tr><td><b>S</b>elf-validating</td><td>Pass ya fail, manual check nahi</td><td>Console print karke insaan ko dekhna padta ho</td></tr>
+<tr><td><b>T</b>imely</td><td>Code ke saath ya usse pehle likha jaye</td><td>Mahine baad "test karenge" wala plan</td></tr>
+</table>
+
+<h3>1.5 Test doubles: 5 types</h3>
+<p>Jab test mein real dependency (DB, email service, payment API) ka use mushkil ho, to uski jagah "test double" lagate hain. Ye ek umbrella term hai, aur Mockito mein zyadatar <i>mock</i> aur <i>spy</i> ban te hain.</p>
+<figure>
+<svg viewBox="0 0 900 220" width="900">
+  <rect x="10" y="20" width="170" height="80" rx="6" class="bx"/><text x="95" y="48" text-anchor="middle" class="t-b">Dummy</text><text x="95" y="68" text-anchor="middle" class="t-sm">sirf parameter bharne ke liye</text><text x="95" y="84" text-anchor="middle" class="t-sm">kuch karta nahi</text>
+  <rect x="200" y="20" width="170" height="80" rx="6" class="bx-o"/><text x="285" y="48" text-anchor="middle" class="t-b">Stub</text><text x="285" y="68" text-anchor="middle" class="t-sm">fixed answer deta hai</text><text x="285" y="84" text-anchor="middle" class="t-sm">"rate = 80 return karo"</text>
+  <rect x="390" y="20" width="170" height="80" rx="6" class="bx-p"/><text x="475" y="48" text-anchor="middle" class="t-b">Spy</text><text x="475" y="68" text-anchor="middle" class="t-sm">real object, calls record</text><text x="475" y="84" text-anchor="middle" class="t-sm">kuch method override</text>
+  <rect x="580" y="20" width="170" height="80" rx="6" class="bx-g"/><text x="665" y="48" text-anchor="middle" class="t-b">Mock</text><text x="665" y="68" text-anchor="middle" class="t-sm">calls verify karta hai</text><text x="665" y="84" text-anchor="middle" class="t-sm">"email send hua ya nahi?"</text>
+  <rect x="200" y="120" width="550" height="80" rx="6" class="bx-d"/><text x="475" y="150" text-anchor="middle" class="t-w">Fake</text><text x="475" y="170" text-anchor="middle" class="t-w" style="font-weight:400;font-size:10px">working lightweight implementation (in-memory repository, fake payment gateway)</text>
+</svg>
+<figcaption>Fig 1.2 – Test doubles ke 5 types (Gerard Meszaros ki taxonomy ke hisaab se)</figcaption>
+</figure>
+<table>
+<tr><th>Type</th><th>Kab</th><th>Example</th></tr>
+<tr><td>Dummy</td><td>Parameter chahiye par use nahi hota</td><td><code>null</code> ya empty logger</td></tr>
+<tr><td>Stub</td><td>Input ke liye fixed output chahiye</td><td>"rates API ne 80 diya"</td></tr>
+<tr><td>Spy</td><td>Real object ki behaviour + call record</td><td>real list, check <code>add</code> kitni baar hua</td></tr>
+<tr><td>Mock</td><td>Interaction verify karna (kya call hua)</td><td>"notification.send() ek baar call hua"</td></tr>
+<tr><td>Fake</td><td>Working but simple implementation</td><td>HashMap-based repository</td></tr>
+</table>
+
+<h3>1.6 State testing vs Behaviour testing</h3>
+<ul>
+<li><b>State testing:</b> function ke baad object ka state check karo. "Cart ka total 900 hai."</li>
+<li><b>Behaviour testing:</b> check karo ki dependencies sahi tarike se call hue. "Payment gateway ko 900 ke saath charge call hua."</li>
+</ul>
+<p>Jitna ho sake state testing prefer karo, kyunki ye implementation detail se kam tootta hai. Behaviour testing tab zaroori hai jab side effect hi asli kaam ho (email bhejna, event publish karna).</p>
+
+<div class="box warn"><b>Test implementation nahi, behaviour test karo</b>
+Agar test private method ke order ya internal call count par fail hota hai, jabki user-visible result same hai, to test brittle hai. Refactor karne par wo tootega, bina bug ke.</div>
+
+<h3>1.7 Code coverage: sahi samajh</h3>
+<p>Coverage batata hai ki code ki kitni lines ya branches test mein execute hui. Ye quality ka guarantee nahi. 100% coverage wale test mein assertions nahi bhi ho sakte.</p>
+<table>
+<tr><th>Type</th><th>Matlab</th></tr>
+<tr><td>Line coverage</td><td>Kitni lines execute hui</td></tr>
+<tr><td>Branch coverage</td><td>if/else ke dono paths execute hue ya nahi</td></tr>
+<tr><td>Mutation testing</td><td>Code mein chhota bug daal kar dekho test pakdta hai ya nahi (PIT for Java, mutmut for Python)</td></tr>
+</table>
+<div class="box good"><b>Practical rule</b>
+Coverage ko floor ki tarah use karo (jaise 80% new code). Asli quality ke liye assertions aur mutation testing dekho.</div>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"Main test pyramid follow karta hoon: zyada unit tests (fast, deterministic), kuch integration tests (real DB ya HTTP wiring), aur kam E2E. Har test AAA structure mein, FIRST principles ke saath. Dependencies ke liye test doubles use karta hoon, aur state testing ko behaviour testing se prefer karta hoon jab tak side effect important na ho."</div>
+
+<div class="qa"><div class="q">Q1.1 Unit test aur integration test mein kya farq hai?</div><div class="a">Unit test ek unit (class/function) ko isolated mein test karta hai, dependencies ko fake karke. Integration test real components ko saath chalata hai (DB, HTTP), to wiring aur contracts check hote hain.</div></div>
+<div class="qa"><div class="q">Q1.2 Mock aur stub mein kya fark hai?</div><div class="a">Stub ko sirf fixed return value chahiye. Mock ke saath hum interaction verify karte hain (kya call hua, kitni baar). Practically dono ko Mockito mein "mock" bola jaata hai, par intent alag hai.</div></div>
+<div class="qa"><div class="q">Q1.3 Flaky test kya hai aur kyun bura hai?</div><div class="a">Ek test jo same code par kabhi pass, kabhi fail hota hai (timing, shared state, network, random data). Team ka trust tootta hai, aur asli failures ignore hone lagte hain.</div></div>
+<div class="qa"><div class="q">Q1.4 100% coverage ka matlab kya quality guarantee hai?</div><div class="a">Nahi. Coverage sirf execution batata hai, correctness nahi. Assertions weak ho sakte hain. Mutation testing se quality check hoti hai.</div></div>
+<div class="qa"><div class="q">Q1.5 Test pyramid ko invert kyun nahi karna chahiye (ice-cream cone)?</div><div class="a">Zyada E2E tests slow, expensive, aur flaky hote hain. Feedback loop lamba ho jata hai, aur debugging mushkil.</div></div>
+<hr>
+<h2 id="junit">Chapter 2. JUnit 5</h2>
+
+<h3>2.1 JUnit kya hai?</h3>
+<p>JUnit Java ka sabse common unit testing framework hai. JUnit 5 (JUnit Jupiter) modern version hai, jisme modules ye hain: <b>Platform</b> (test launch karne ka engine), <b>Jupiter</b> (naye annotations aur APIs), aur <b>Vintage</b> (purane JUnit 4 tests chalane ke liye). Maven ya Gradle se build tool ke saath chalta hai.</p>
+
+<h3>2.2 Sabse simple test</h3>
+<pre><code>import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CalculatorTest {
+
+    @Test
+    void add_do_numbers_ka_sum_deta_hai() {
+        Calculator calc = new Calculator();
+        assertEquals(5, calc.add(2, 3));
+    }
+}</code></pre>
+<ul>
+<li><code>@Test</code> ek method ko test banata hai. Method <code>public</code> hona zaroori nahi (JUnit 5 mein package-private chalta hai).</li>
+<li>Method ka naam descriptive ho, jaise <code>add_do_numbers_ka_sum_deta_hai</code> ya <code>@DisplayName</code> se readable naam do.</li>
+<li><code>assertEquals(expected, actual)</code>: argument order dhyan se, expected pehle.</li>
+</ul>
+
+<h3>2.3 Lifecycle: annotations ka order</h3>
+<p>JUnit 5 har test method ke liye naya test class instance banata hai (default <code>PER_METHOD</code>). Isliye instance variables ek test se doosre mein share nahi hote.</p>
+<figure>
+<svg viewBox="0 0 900 250" width="900">
+  <rect x="10" y="20" width="200" height="50" rx="6" class="bx-d"/><text x="110" y="42" text-anchor="middle" class="t-w">@BeforeAll</text><text x="110" y="60" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">static, class mein ek baar</text>
+  <rect x="10" y="90" width="200" height="50" rx="6" class="bx-p"/><text x="110" y="112" text-anchor="middle" class="t-b">@BeforeEach</text><text x="110" y="130" text-anchor="middle" class="t-sm">har test se pehle</text>
+  <rect x="250" y="90" width="200" height="50" rx="6" class="bx-g"/><text x="350" y="112" text-anchor="middle" class="t-b">@Test (method A)</text><text x="350" y="130" text-anchor="middle" class="t-sm">naya instance</text>
+  <rect x="490" y="90" width="200" height="50" rx="6" class="bx-o"/><text x="590" y="112" text-anchor="middle" class="t-b">@AfterEach</text><text x="590" y="130" text-anchor="middle" class="t-sm">har test ke baad</text>
+  <rect x="250" y="160" width="200" height="50" rx="6" class="bx-g"/><text x="350" y="182" text-anchor="middle" class="t-b">@Test (method B)</text><text x="350" y="200" text-anchor="middle" class="t-sm">phir se naya instance</text>
+  <rect x="690" y="20" width="200" height="50" rx="6" class="bx-d"/><text x="790" y="42" text-anchor="middle" class="t-w">@AfterAll</text><text x="790" y="60" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">static, class ke end par</text>
+  <path class="ln" d="M210,115 L250,115"/><path class="ln" d="M450,115 L490,115"/><path class="ln-d" d="M590,140 L590,160 L450,185"/><path class="ln" d="M110,70 L110,90"/><path class="ln-d" d="M350,140 L350,160"/>
+  <text x="450" y="240" text-anchor="middle" class="t-sm">BeforeEach → Test → AfterEach, har test ke liye; BeforeAll/AfterAll ek baar</text>
+</svg>
+<figcaption>Fig 2.1 – JUnit 5 lifecycle</figcaption>
+</figure>
+
+<pre><code>class OrderServiceTest {
+
+    static DatabaseContainer db;          // shared, expensive setup
+
+    private OrderService service;         // har test ke liye naya
+
+    @BeforeAll
+    static void startDb() { db = DatabaseContainer.start(); }
+
+    @BeforeEach
+    void setUp() { service = new OrderService(new InMemoryRepo()); }
+
+    @AfterEach
+    void cleanUp() { service.shutdown(); }
+
+    @AfterAll
+    static void stopDb() { db.stop(); }
+
+    @Test
+    void naya_order_pending_status_mein_hota_hai() {
+        Order o = service.place("ITEM-1", 2);
+        assertEquals(OrderStatus.PENDING, o.status());
+    }
+}</code></pre>
+
+<div class="box warn"><b>@BeforeAll static kyun hota hai?</b>
+Default lifecycle mein class ka instance har test ke liye banta hai, to @BeforeAll instance method nahi ho sakta (wo pehle nahi chalega). <code>@TestInstance(Lifecycle.PER_CLASS)</code> se instance method bhi allowed hai, par state sharing ka risk aata hai.</div>
+
+<h3>2.4 Assertions: sabse common aur useful</h3>
+<table>
+<tr><th>Assertion</th><th>Kab use karein</th></tr>
+<tr><td><code>assertEquals(exp, act)</code></td><td>Value equality</td></tr>
+<tr><td><code>assertNotNull / assertNull</code></td><td>Null check</td></tr>
+<tr><td><code>assertTrue / assertFalse</code></td><td>Boolean condition</td></tr>
+<tr><td><code>assertThrows(Ex.class, () -&gt; ...)</code></td><td>Exception expected hai, aur type check karni hai</td></tr>
+<tr><td><code>assertAll(...)</code></td><td>Multiple assertions, sab ka result ek saath (pehli fail hone par ruk na jaye)</td></tr>
+<tr><td><code>assertTimeout(Duration, () -&gt; ...)</code></td><td>Time limit (performance ka rough check)</td></tr>
+<tr><td><code>assertIterableEquals</code>, <code>assertArrayEquals</code></td><td>Collections ya arrays ki order-sensitive comparison</td></tr>
+</table>
+
+<h4>assertAll aur assertThrows ka example</h4>
+<pre><code>@Test
+void invalid_quantity_par_exception_aur_message() {
+    OrderService service = new OrderService(new InMemoryRepo());
+
+    IllegalArgumentException ex = assertThrows(
+        IllegalArgumentException.class,
+        () -> service.place("ITEM-1", -1)
+    );
+    assertEquals("quantity positive honi chahiye", ex.getMessage());
+}
+
+@Test
+void order_ke_sab_fields_check() {
+    Order o = new Order("ORD-9", "ITEM-1", 2, OrderStatus.PENDING);
+    assertAll(
+        () -> assertEquals("ORD-9", o.id()),
+        () -> assertEquals(2, o.quantity()),
+        () -> assertEquals(OrderStatus.PENDING, o.status())
+    );
+}</code></pre>
+
+<div class="box good"><b>Assertion message</b>
+<code>assertEquals(2, o.quantity(), "quantity galat");</code> jaise message daalo. Fail hone par pata chalta hai ki kya check kar rahe the.</div>
+
+<h3>2.5 @DisplayName, @Nested, @Disabled, @Tag</h3>
+<pre><code>@DisplayName("OrderService")
+class OrderServiceTest {
+
+    @Nested
+    @DisplayName("jab quantity negative ho")
+    class NegativeQuantity {
+        @Test
+        void exception_aata_hai() { /* ... */ }
+    }
+
+    @Disabled("JIRA-123: DB flaky hai, fix hone tak")
+    @Test
+    void bulk_order() { /* ... */ }
+
+    @Tag("slow")
+    @Test
+    void large_import() { /* ... */ }
+}</code></pre>
+<ul>
+<li><b>@Nested:</b> related tests ko group karta hai, aur setup ko share kar sakta hai.</li>
+<li><b>@Disabled:</b> reason zaroor likho. Bina reason ke disabled test technical debt ban jaata hai.</li>
+<li><b>@Tag:</b> build mein filter (e.g. "slow" tests alag run karna) ke liye.</li>
+</ul>
+
+<h3>2.6 Parameterized tests: ek test, kai inputs</h3>
+<p>Same logic ko kai inputs par test karna ho to copy-paste mat karo. <code>@ParameterizedTest</code> use karo.</p>
+<pre><code>import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.*;
+
+class DiscountTest {
+
+    @ParameterizedTest(name = "tier={0} ke liye discount={1}")
+    @CsvSource({
+        "GOLD, 10",
+        "SILVER, 5",
+        "BRONZE, 0"
+    })
+    void tier_ke_hisaab_se_discount(String tier, int expected) {
+        assertEquals(expected, Discount.forTier(tier));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 5, 100})
+    void positive_quantity_valid_hai(int qty) {
+        assertTrue(Validator.isValidQuantity(qty));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = OrderStatus.class, names = {"CANCELLED", "DELIVERED"})
+    void terminal_status_par_update_nahi(OrderStatus status) {
+        assertTrue(status.isTerminal());
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidEmails")
+    void invalid_email_reject(String email) {
+        assertFalse(EmailValidator.isValid(email));
+    }
+
+    static Stream<String> invalidEmails() {
+        return Stream.of("", "no-at-sign", "a@", "@b.com");
+    }
+}</code></pre>
+
+<table>
+<tr><th>Source</th><th>Kab</th></tr>
+<tr><td><code>@ValueSource</code></td><td>Ek type ki simple values (int, String)</td></tr>
+<tr><td><code>@CsvSource</code></td><td>Multiple arguments, inline</td></tr>
+<tr><td><code>@CsvFileSource</code></td><td>Bade datasets, CSV file se</td></tr>
+<tr><td><code>@EnumSource</code></td><td>Enum ke values</td></tr>
+<tr><td><code>@MethodSource</code></td><td>Complex objects, computed inputs</td></tr>
+</table>
+
+<h3>2.7 Extensions: JUnit ka plugin system</h3>
+<p>JUnit 5 mein extension model hai (<code>@ExtendWith</code>). Mockito ka <code>MockitoExtension</code> isi se kaam karta hai. Common built-in extensions:</p>
+<ul>
+<li><code>@TempDir</code>: test ke liye temporary folder, test ke baad auto-delete.</li>
+<li><code>TestInfo</code> / <code>TestReporter</code>: test ki metadata.</li>
+<li>Custom extension: ek resource (DB container) ko lifecycle mein manage karna.</li>
+</ul>
+<pre><code>@Test
+void file_export_sahi_likhta_hai(@TempDir Path tempDir) throws IOException {
+    Path out = tempDir.resolve("report.csv");
+    ReportWriter.write(out, List.of(new Row("A", 1)));
+    assertTrue(Files.readString(out).contains("A,1"));
+}</code></pre>
+
+<h3>2.8 Test execution order aur isolation</h3>
+<p>JUnit ka default method order deterministic lekin predictable nahi hai. Tests ko order par depend mat karo. Agar order chahiye, to <code>@TestMethodOrder(MethodOrderer.OrderAnnotation.class)</code> + <code>@Order(1)</code> use karo, par ye design smell hai.</p>
+
+<h3>2.9 Timeouts aur async</h3>
+<pre><code>@Test
+@Timeout(value = 2, unit = TimeUnit.SECONDS)
+void cache_fast_hona_chahiye() {
+    assertNotNull(cache.get("key"));
+}</code></pre>
+<p class="meta">@Timeout annotation ek test par deadline lagata hai. Async code (CompletableFuture) ke liye <code>future.get(timeout)</code> se wait karo, Thread.sleep se nahi.</p>
+
+<h3>2.10 Common JUnit mistakes</h3>
+<table>
+<tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+<tr><td><code>Thread.sleep</code> se wait</td><td>Slow aur flaky</td><td>Awaitility ya future/latch</td></tr>
+<tr><td>Static mutable state</td><td>Tests ek-doosre ko affect karte hain</td><td>Per-test setup, state reset</td></tr>
+<tr><td>Ek test mein 10 behaviours</td><td>Failure ka pata nahi chalta</td><td>Ek behaviour per test, <code>@Nested</code></td></tr>
+<tr><td>Assertion nahi</td><td>Test sirf "code chal gaya" check karta hai</td><td>Expected result explicit assert karo</td></tr>
+<tr><td>Real network/DB unit test mein</td><td>Slow, flaky</td><td>Mock/fake, integration test alag</td></tr>
+<tr><td>Catch karke swallow</td><td>Exception chupa, test pass ho jaata</td><td><code>assertThrows</code> use karo</td></tr>
+</table>
+
+<h3>2.11 Maven/Gradle se run</h3>
+<pre><code># Maven (surefire plugin)
+mvn test
+mvn -Dtest=OrderServiceTest test          # ek class
+mvn -Dtest=OrderServiceTest#place_* test  # pattern
+
+# Gradle
+./gradlew test
+./gradlew test --tests "com.acme.OrderServiceTest"</code></pre>
+<p class="meta">Surefire plugin JUnit 5 platform par chalta hai (version 2.22+ se). Naye project mein dependency <code>junit-jupiter</code> aur surefire version check karo.</p>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"JUnit 5 mein main @Test, @BeforeEach/@AfterEach ke saath har test ko isolated rakhta hoon, kyunki JUnit har method ke liye naya instance banata hai. Assertions mein assertThrows aur assertAll use karta hoon, aur same logic ke liye @ParameterizedTest. Flaky cause hone wale sleep ya shared static state se bachta hoon."</div>
+
+<div class="qa"><div class="q">Q2.1 JUnit 5 mein test instance kitni baar banta hai?</div><div class="a">Default PER_METHOD: har @Test method ke liye naya instance. Isliye instance fields ek test se doosre mein share nahi hote. PER_CLASS lifecycle se ek instance hota hai.</div></div>
+<div class="qa"><div class="q">Q2.2 @BeforeAll static kyun hona chahiye (default lifecycle mein)?</div><div class="a">Class-level setup instance banne se pehle chalta hai, isliye wo static hona chahiye. PER_CLASS lifecycle ke saath instance method bhi chal sakta hai.</div></div>
+<div class="qa"><div class="q">Q2.3 assertAll ka fayda kya hai?</div><div class="a">Sab assertions execute hote hain, pehli fail hone par ruk nahi jaate. Ek hi run mein saare failures dikhte hain.</div></div>
+<div class="qa"><div class="q">Q2.4 Exception test kaise karte hain?</div><div class="a">assertThrows(ExceptionType.class, () -&gt; code). Ye exception type check karta hai aur returned exception se message/cause assert kar sakte hain. try-catch mein fail() likhna purana tarika hai.</div></div>
+<div class="qa"><div class="q">Q2.5 @ParameterizedTest kab use karein?</div><div class="a">Jab same behaviour ko multiple inputs par check karna ho (boundary values, enums, valid/invalid lists). Har input ek alag test case dikhta hai.</div></div>
+<div class="qa"><div class="q">Q2.6 Test ko sleep se kyun nahi rokna chahiye?</div><div class="a">Sleep time ka guess hai: kabhi kam (flaky), kabhi zyada (slow). Condition-based wait (polling with timeout, Awaitility, CountDownLatch) deterministic hai.</div></div>
+<div class="qa"><div class="q">Q2.7 @Nested tests ka use kab?</div><div class="a">Jab ek class ke alag contexts hon (e.g. "logged in" vs "logged out"), aur setup share karna ho. Har nested class ka apna lifecycle bhi hota hai.</div></div>
+<div class="qa"><div class="q">Q2.8 JUnit 4 aur JUnit 5 mein kya bada fark?</div><div class="a">JUnit 5 modular hai (Platform, Jupiter, Vintage). Naye annotations (@BeforeEach vs @Before), extension model (@ExtendWith vs @RunWith/@Rule), @Nested, parameterized tests built-in, aur assertions Assertions class mein.</div></div>
+
+<hr>
+<h2 id="mockito">Chapter 3. Mockito</h2>
+
+<h3>3.1 Mockito kya hai?</h3>
+<p>Mockito Java ka popular mocking framework hai. Ye dependencies ke fake objects banata hai jinka behaviour aap define karte ho (stubbing), aur jinke calls aap check kar sakte ho (verification). Ye test doubles ka tool hai, test runner nahi (test runner JUnit hai).</p>
+
+<h3>3.2 Problem kya hai jo Mockito solve karta hai?</h3>
+<p><b>Roz ki example:</b> Aap ek online order service test karna chahte ho. Usme payment gateway, email service, aur inventory DB hain. Real payment charge karna test mein nahi chahiye, aur email bhejna bhi nahi. Mock wo "dummy colleague" hai jo bolta hai: "haan, payment successful" aur aap check kar sakte ho ki usse kitni baar baat hui.</p>
+
+<figure>
+<svg viewBox="0 0 900 260" width="900">
+  <rect x="10" y="90" width="170" height="60" rx="6" class="bx-d"/><text x="95" y="116" text-anchor="middle" class="t-w">Test (JUnit)</text><text x="95" y="134" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">Arrange, Act, Assert</text>
+  <rect x="250" y="90" width="200" height="60" rx="6" class="bx-g"/><text x="350" y="116" text-anchor="middle" class="t-b">OrderService (SUT)</text><text x="350" y="134" text-anchor="middle" class="t-sm">jise test kar rahe hain</text>
+  <rect x="520" y="20" width="180" height="50" rx="6" class="bx-p"/><text x="610" y="42" text-anchor="middle" class="t-b">PaymentGateway mock</text><text x="610" y="58" text-anchor="middle" class="t-sm">when(...).thenReturn(...)</text>
+  <rect x="520" y="90" width="180" height="50" rx="6" class="bx-p"/><text x="610" y="112" text-anchor="middle" class="t-b">EmailService mock</text><text x="610" y="128" text-anchor="middle" class="t-sm">verify(...).send(...)</text>
+  <rect x="520" y="160" width="180" height="50" rx="6" class="bx-p"/><text x="610" y="182" text-anchor="middle" class="t-b">InventoryRepo mock</text><text x="610" y="198" text-anchor="middle" class="t-sm">verify(never())...</text>
+  <rect x="740" y="90" width="150" height="60" rx="6" class="bx-o"/><text x="815" y="116" text-anchor="middle" class="t-b">Real DB / email</text><text x="815" y="134" text-anchor="middle" class="t-sm">test mein nahi</text>
+  <path class="ln" d="M180,120 L250,120"/><path class="ln" d="M450,110 L520,50"/><path class="ln" d="M450,120 L520,115"/><path class="ln" d="M450,130 L520,180"/>
+  <path class="ln-d" d="M700,115 L740,120"/>
+</svg>
+<figcaption>Fig 3.1 – Test mein SUT (system under test) aur uske mock dependencies</figcaption>
+</figure>
+
+<h3>3.3 Basic usage</h3>
+<pre><code>import static org.mockito.Mockito.*;
+
+@Test
+void payment_successful_hone_par_order_confirmed() {
+    PaymentGateway gateway = mock(PaymentGateway.class);     // mock banao
+    when(gateway.charge("CUST-1", 900.0)).thenReturn(true);  // stubbing
+
+    OrderService service = new OrderService(gateway);
+
+    Order order = service.checkout("CUST-1", 900.0);
+
+    assertEquals(OrderStatus.CONFIRMED, order.status());     // state check
+    verify(gateway).charge("CUST-1", 900.0);                 // interaction check
+}</code></pre>
+
+<h3>3.4 Stubbing: when / thenReturn family</h3>
+<table>
+<tr><th>API</th><th>Kya karta hai</th><th>Example</th></tr>
+<tr><td><code>when(...).thenReturn(v)</code></td><td>Method call par value</td><td><code>when(repo.find(1)).thenReturn(user)</code></td></tr>
+<tr><td><code>thenThrow(ex)</code></td><td>Exception throw karna</td><td><code>when(gw.charge(...)).thenThrow(new TimeoutException())</code></td></tr>
+<tr><td><code>thenReturn(a, b, c)</code></td><td>Consecutive calls par alag values</td><td>pehli call 0, doosri 1</td></tr>
+<tr><td><code>thenAnswer(inv -&gt; ...)</code></td><td>Dynamic answer, args dekh kar</td><td>argument ke hisaab se value compute</td></tr>
+<tr><td><code>doReturn(v).when(spy).method()</code></td><td>Spy ya void method ke liye</td><td>spy par <code>when</code> real method call karta hai, isliye doReturn</td></tr>
+<tr><td><code>doThrow(ex).when(mock).voidMethod()</code></td><td>Void method se exception</td><td><code>doThrow(...).when(logger).flush()</code></td></tr>
+<tr><td><code>BDDMockito.given(...).willReturn(...)</code></td><td>Same kaam, given/when/then style</td><td>readable tests</td></tr>
+</table>
+
+<div class="box warn"><b>Spy par when() ka trap</b>
+<code>when(spy.method())</code> real method ko call karta hai, jo side effect kar sakta hai ya exception de sakta hai. Spy par <code>doReturn(...).when(spy).method()</code> use karo.</div>
+
+<h3>3.5 Argument matchers</h3>
+<p>Jab ek hi stub ko alag arguments ke liye chahiye, ya exact value nahi pata, to matchers use karte hain. Rule: agar ek argument matcher hai to <b>saare</b> arguments matchers hone chahiye (ya <code>eq()</code> wrap karo).</p>
+<pre><code>when(repo.findByCity(anyString())).thenReturn(List.of(user));
+when(gateway.charge(eq("CUST-1"), gt(0.0))).thenReturn(true);
+when(service.process(argThat(o -&gt; o.total() &gt; 100))).thenReturn(true);
+
+// GALAT: when(gw.charge("CUST-1", anyDouble())) -> InvalidUseOfMatchersException
+// SAHI: raw value ko bhi matcher (eq) mein wrap karo
+when(gw.charge(eq("CUST-1"), anyDouble())).thenReturn(true);</code></pre>
+
+<table>
+<tr><th>Matcher</th><th>Matlab</th></tr>
+<tr><td><code>any()</code>, <code>any(Class.class)</code></td><td>Koi bhi value (null sahit nahi, Mockito 2+ mein <code>any()</code> null match nahi karta)</td></tr>
+<tr><td><code>anyString()</code>, <code>anyInt()</code></td><td>Type-specific (null nahi)</td></tr>
+<tr><td><code>eq(x)</code></td><td>Exact equality</td></tr>
+<tr><td><code>isNull()</code>, <code>notNull()</code></td><td>Null checks</td></tr>
+<tr><td><code>argThat(predicate)</code></td><td>Custom condition</td></tr>
+<tr><td><code>contains("x")</code>, <code>startsWith</code></td><td>String partial match</td></tr>
+</table>
+
+<h3>3.6 Verification: interaction check karna</h3>
+<pre><code>verify(emailService).send("a@b.com", "Order confirmed");          // ek baar
+verify(emailService, times(2)).send(anyString(), anyString());     // do baar
+verify(emailService, never()).send(anyString(), contains("refund"));
+verify(emailService, atLeastOnce()).send(anyString(), anyString());
+verifyNoMoreInteractions(emailService);       // koi extra call nahi
+verifyNoInteractions(inventoryRepo);          // mock ko chhua hi nahi gaya
+
+// Order of calls (InOrder)
+InOrder inOrder = inOrder(payment, inventory);
+inOrder.verify(payment).charge(anyString(), anyDouble());
+inOrder.verify(inventory).reserve(anyString(), anyInt());</code></pre>
+
+<div class="box bad"><b>Over-verification ka trap</b>
+Har internal call ko verify karoge to test refactor par tootega, bug ke bina. Sirf wo interaction verify karo jo behaviour ka hissa hai (side effect jaise email, payment, event).</div>
+
+<h3>3.7 Annotations aur MockitoExtension</h3>
+<pre><code>import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.*;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+@ExtendWith(MockitoExtension.class)
+class OrderServiceTest {
+
+    @Mock PaymentGateway gateway;
+    @Mock EmailService email;
+    @InjectMocks OrderService service;     // mocks constructor/field mein inject
+
+    @Test
+    void checkout_email_bhejta_hai() {
+        when(gateway.charge(anyString(), anyDouble())).thenReturn(true);
+
+        service.checkout("CUST-1", 900.0);
+
+        verify(email).send(eq("CUST-1"), contains("confirmed"));
+    }
+}</code></pre>
+
+<table>
+<tr><th>Annotation</th><th>Kya</th></tr>
+<tr><td><code>@Mock</code></td><td>Mock object banata hai</td></tr>
+<tr><td><code>@Spy</code></td><td>Real object ka partial mock</td></tr>
+<tr><td><code>@InjectMocks</code></td><td>SUT banata hai aur mocks inject karta hai (constructor, setter, field)</td></tr>
+<tr><td><code>@Captor</code></td><td>ArgumentCaptor field banata hai</td></tr>
+</table>
+
+<h3>3.8 ArgumentCaptor: argument ko pakad kar check karna</h3>
+<p>Kabhi-kabhi aapko call ke argument ki detail check karni hoti hai, jo matcher se mushkil hai. Captor se argument nikal kar assert karo.</p>
+<pre><code>@Captor ArgumentCaptor&lt;Notification&gt; captor;
+
+@Test
+void notification_ka_payload_sahi_hai() {
+    service.checkout("CUST-1", 900.0);
+
+    verify(notifier).publish(captor.capture());
+    Notification n = captor.getValue();
+
+    assertEquals("CUST-1", n.customerId());
+    assertEquals(900.0, n.amount(), 0.001);
+}</code></pre>
+
+<h3>3.9 Strict stubs aur unnecessary stubbing</h3>
+<p><code>MockitoExtension</code> default mein <b>strict stubs</b> use karta hai. Agar aapne stub kiya par test mein use nahi hua, to <code>UnnecessaryStubbingException</code> aata hai. Ye bahut useful hai: test ka setup clean rehta hai, aur ghalat setup pakda jata hai. Agar koi stub intentionally optional hai, to <code>lenient().when(...)</code> use karo (lekin soch kar).</p>
+
+<h3>3.10 Spy: real object ka partial mock</h3>
+<pre><code>List&lt;String&gt; real = new ArrayList&lt;&gt;();
+List&lt;String&gt; spy = spy(real);
+
+spy.add("a");                          // real method chalta hai
+verify(spy).add("a");                  // call record hua
+assertEquals(1, spy.size());           // real state
+
+doReturn(99).when(spy).size();         // ek method override
+assertEquals(99, spy.size());</code></pre>
+<p>Spy tab use karo jab real behaviour chahiye aur kuch parts override ya observe karne hon. Zyadatar tests ke liye mock ya fake behtar hai.</p>
+
+<h3>3.11 Static aur final methods: mockStatic, mockConstruction</h3>
+<p>Mockito 5 se default mock maker <b>inline</b> hai, jo final classes aur methods ko mock kar sakta hai. Static methods ke liye <code>mockStatic</code> (try-with-resources mein).</p>
+<pre><code>try (MockedStatic&lt;ClockUtil&gt; clock = mockStatic(ClockUtil.class)) {
+    clock.when(ClockUtil::now).thenReturn(Instant.parse("2025-01-01T00:00:00Z"));
+
+    assertEquals("2025", ReportService.yearLabel());
+}   // scope khatam: static mock automatically reset</code></pre>
+<div class="box warn"><b>Static mock ka use kam karo</b>
+Static dependency ka matlab hai design mein seam nahi hai. Behtar: Clock ko constructor se inject karo, aur test mein fixed clock do. <code>mockStatic</code> legacy code ke liye fallback hai.</div>
+
+<h3>3.12 Mockito limitations</h3>
+<ul>
+<li>Private methods mock nahi hote (test unhe directly nahi kar sakta, unhe public ya package-private API ke through test karo).</li>
+<li>Constructor ke andar ki logic (new Object() inside method) mockable nahi, jab tak <code>mockConstruction</code> na ho.</li>
+<li>Equals/hashCode ko stub karna risky hai; value objects ko real rakho.</li>
+<li>Over-mocking: jitna zyada mock, utna test implementation se bandh jaata hai.</li>
+</ul>
+
+<h3>3.13 Mocking ka sabse bada rule: kab mock NA karein</h3>
+<table>
+<tr><th>Mock karo</th><th>Mat karo (real ya fake use karo)</th></tr>
+<tr><td>External service (payment, email, HTTP API)</td><td>Value objects (Money, Address, DTO)</td></tr>
+<tr><td>Slow ya side-effect wale dependencies</td><td>Simple collections, utilities</td></tr>
+<tr><td>Non-deterministic cheezein (time, random)</td><td>Pure functions</td></tr>
+<tr><td>Jinka behaviour complex ho aur test karna mushkil ho</td><td>Jis class ko test kar rahe ho uska hi internal state</td></tr>
+</table>
+<p>Rule of thumb: <b>jo cheez test ke liye important nahi, use real rakho.</b> Repository ke liye in-memory fake aksar better hai, kyunki wo real behaviour (save, find) copy karta hai.</p>
+
+<div class="box good"><b>Fake vs Mock: kab kya</b>
+Mock: "is call ne sahi argument liye?" check karna. Fake: "ye repository save/find sahi kaam karti hai?" jaisi state-based testing. Dono ka mix kaam karta hai.</div>
+
+<h3>3.14 Mockito ke common errors</h3>
+<table>
+<tr><th>Error / Symptom</th><th>Reason</th><th>Fix</th></tr>
+<tr><td><code>UnnecessaryStubbingException</code></td><td>Stub use nahi hua</td><td>Unused stub hatao, ya code path check karo</td></tr>
+<tr><td><code>WrongTypeOfReturnValue</code></td><td>when() mein galat type return</td><td>Type match karo, ya doReturn use karo</td></tr>
+<tr><td><code>InvalidUseOfMatchersException</code></td><td>Matcher aur raw value mix</td><td>Sab args ke liye matcher ya eq()</td></tr>
+<tr><td>Test pass par behaviour galat</td><td>Mock default null/false/0 return karta hai</td><td>Explicit stub, verify, aur state assertion</td></tr>
+<tr><td>Real method chal gaya spy par</td><td>when(spy.x()) ne real call kiya</td><td>doReturn...when(spy)</td></tr>
+</table>
+
+<h3>3.15 Mockito ke saath test structure (template)</h3>
+<pre><code>@ExtendWith(MockitoExtension.class)
+class RefundServiceTest {
+
+    @Mock PaymentGateway gateway;
+    @Mock AuditLog audit;
+    @InjectMocks RefundService service;
+
+    @Test
+    @DisplayName("gateway fail ho to refund audit mein fail log hota hai")
+    void gateway_failure_audit_logged() {
+        // Arrange
+        when(gateway.refund(anyString(), anyDouble()))
+            .thenThrow(new GatewayException("timeout"));
+
+        // Act + Assert
+        assertThrows(RefundFailedException.class,
+            () -> service.refund("ORD-1", 500.0));
+
+        verify(audit).record(eq("ORD-1"), eq("REFUND_FAILED"));
+    }
+}</code></pre>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"Mockito mein main dependencies ko @Mock se fake karta hoon, when().thenReturn se behaviour define karta hoon, aur verify se side effects check karta hoon. Strict stubs ki wajah se unused stubs pakde jaate hain. Value objects aur repositories ke liye mock ki jagah fake ya real object prefer karta hoon, kyunki over-mocking test ko implementation se jod deta hai."</div>
+
+<div class="qa"><div class="q">Q3.1 mock() aur spy() mein kya fark hai?</div><div class="a">mock() ek naya object banata hai jiske sab methods default return (null/0/false) karte hain jab tak stub na ho. spy() real object ko wrap karta hai, real methods chalte hain jab tak override na karo.</div></div>
+<div class="qa"><div class="q">Q3.2 when().thenReturn aur doReturn().when() mein kya fark hai?</div><div class="a">when(x).thenReturn(v) pehle x() ko call karta hai (spy par real method chal jata hai). doReturn(v).when(spy).x() bina real method call kiye stub karta hai. Void method ke liye doReturn/doThrow hi chalta hai.</div></div>
+<div class="qa"><div class="q">Q3.3 verify() kab use karein?</div><div class="a">Jab call hi behaviour ka hissa ho: email bhejna, payment charge karna, event publish karna. State check wahan possible nahi hota.</div></div>
+<div class="qa"><div class="q">Q3.4 ArgumentCaptor kab zaroori hai?</div><div class="a">Jab argument ka andar ka data check karna ho, aur matcher se likhna mushkil ya unreadable ho. Captor se value nikal kar normal assertion karo.</div></div>
+<div class="qa"><div class="q">Q3.5 UnnecessaryStubbingException kyun aata hai aur ye achha kyun hai?</div><div class="a">Strict stubs ke kaaran. Ye batata hai ki test mein setup kaam nahi aaya, yaani test ka intent aur code path mismatch hai. Ye copy-paste setup se hone wale garbage ko rokta hai.</div></div>
+<div class="qa"><div class="q">Q3.6 @InjectMocks kaise kaam karta hai?</div><div class="a">Mockito constructor injection try karta hai (sabse bade constructor), phir setter ya field injection. Mocks ka type match hona chahiye.</div></div>
+<div class="qa"><div class="q">Q3.7 Mockito final class mock kar sakta hai?</div><div class="a">Mockito 5 se inline mock maker default hai, to final classes aur methods bhi mock hote hain. Purane versions mein mockito-inline ya mock-maker-inline config chahiye tha.</div></div>
+<div class="qa"><div class="q">Q3.8 Over-mocking kya hai aur problem kya hai?</div><div class="a">Har dependency aur har internal call ko mock karna. Test implementation se tight bandh jata hai, refactor par tootta hai, aur real integration bugs nahi pakadta.</div></div>
+<div class="qa"><div class="q">Q3.9 Matcher ke saath raw value mix karne par kya hoga?</div><div class="a">Mockito InvalidUseOfMatchersException deta hai. Rule: agar ek argument matcher hai to sabhi arguments matcher hone chahiye, ya raw values ko eq() mein wrap karo.</div></div>
+<div class="qa"><div class="q">Q3.10 Static method test kaise karein?</div><div class="a">Best: static dependency ko inject karne layak banao (Clock, UUID generator). Legacy ke liye mockStatic (try-with-resources mein) use karo.</div></div>
+
+<hr>
+<h2 id="pytest">Chapter 4. pytest</h2>
+
+<h3>4.1 pytest kya hai?</h3>
+<p>pytest Python ka sabse popular test framework hai. Iska sabse bada fayda: simple syntax (plain <code>assert</code>), powerful fixtures, parametrization, aur plugins ka rich ecosystem (pytest-mock, pytest-cov, pytest-asyncio). unittest (Python ka built-in) bhi chalta hai, par pytest zyada likhne mein aasan hai.</p>
+
+<h3>4.2 Simple test</h3>
+<pre><code># test_calculator.py
+from calculator import add
+
+def test_add_do_numbers():
+    assert add(2, 3) == 5
+
+def test_add_negative():
+    assert add(-1, 1) == 0</code></pre>
+<ul>
+<li>File naam <code>test_*.py</code> ya <code>*_test.py</code> ho to pytest discover karta hai.</li>
+<li>Function naam <code>test_</code> se shuru ho.</li>
+<li>Plain <code>assert</code>: pytest assertion rewriting se detail dikhata hai (values, diff), bina extra API ke.</li>
+</ul>
+
+<h3>4.3 Run karna</h3>
+<pre><code>pytest                         # sab tests
+pytest -v                      # verbose
+pytest tests/test_order.py     # ek file
+pytest tests/test_order.py::test_checkout   # ek test
+pytest -k "checkout and not refund"         # keyword filter
+pytest -m "not slow"           # marker filter
+pytest -x                      # pehli failure par ruk jao
+pytest --lf                    # last failed
+pytest -n auto                 # parallel (pytest-xdist)
+pytest --cov=app --cov-report=term-missing  # coverage (pytest-cov)</code></pre>
+
+<h3>4.4 Assertions aur exceptions</h3>
+<pre><code>import pytest
+
+def test_float_approx():
+    assert 0.1 + 0.2 == pytest.approx(0.3)
+
+def test_exception_type_and_message():
+    with pytest.raises(ValueError, match=r"quantity positive"):
+        place_order("ITEM-1", -1)
+
+def test_exception_attributes():
+    with pytest.raises(PaymentError) as exc:
+        charge(card="bad")
+    assert exc.value.code == "CARD_INVALID"</code></pre>
+<table>
+<tr><th>Check</th><th>Kaise</th></tr>
+<tr><td>Equality</td><td><code>assert x == y</code></td></tr>
+<tr><td>Float tolerance</td><td><code>pytest.approx(v, rel=1e-6)</code></td></tr>
+<tr><td>Exception</td><td><code>with pytest.raises(Type, match=...)</code></td></tr>
+<tr><td>Membership</td><td><code>assert "a" in items</code></td></tr>
+<tr><td>Warnings</td><td><code>pytest.warns(DeprecationWarning)</code></td></tr>
+</table>
+
+<h3>4.5 Fixtures: pytest ka sabse important concept</h3>
+<p>Fixture ek function hai jo test ke liye setup (aur cleanup) deta hai. Test function apne parameter ka naam fixture ke naam se match karta hai, aur pytest dependency inject karta hai. Ye JUnit ke <code>@BeforeEach</code> se zyada flexible hai, kyunki fixtures ek-doosre par depend kar sakte hain aur scope control kar sakte hain.</p>
+
+<pre><code>import pytest
+
+@pytest.fixture
+def repo():
+    return InMemoryOrderRepo()           # har test ke liye naya
+
+@pytest.fixture
+def service(repo):                        # repo fixture par depend
+    return OrderService(repo)
+
+def test_new_order_pending(service):
+    order = service.place("ITEM-1", 2)
+    assert order.status == "PENDING"
+
+def test_order_save_hota_hai(service, repo):
+    order = service.place("ITEM-1", 2)
+    assert repo.get(order.id) is not None</code></pre>
+
+<figure>
+<svg viewBox="0 0 900 220" width="900">
+  <rect x="10" y="20" width="160" height="50" rx="6" class="bx"/><text x="90" y="50" text-anchor="middle" class="t-b">repo fixture</text>
+  <rect x="230" y="20" width="160" height="50" rx="6" class="bx-p"/><text x="310" y="50" text-anchor="middle" class="t-b">service fixture</text>
+  <rect x="450" y="20" width="200" height="50" rx="6" class="bx-g"/><text x="550" y="42" text-anchor="middle" class="t-b">test_new_order_pending</text><text x="550" y="60" text-anchor="middle" class="t-sm">(service)</text>
+  <rect x="690" y="20" width="200" height="50" rx="6" class="bx-g"/><text x="790" y="42" text-anchor="middle" class="t-b">test_order_save_hota_hai</text><text x="790" y="60" text-anchor="middle" class="t-sm">(service, repo)</text>
+  <path class="ln" d="M170,45 L230,45"/><path class="ln" d="M390,45 L450,45"/><path class="ln" d="M390,50 L690,70"/><path class="ln" d="M170,50 L690,80"/>
+  <text x="450" y="130" text-anchor="middle" class="t-sm">Parameter ka naam = fixture ka naam; pytest graph banakar dependencies resolve karta hai</text>
+  <text x="450" y="152" text-anchor="middle" class="t-sm">Same test mein repo ek hi instance hai (same fixture, same scope), isliye dono tests consistent</text>
+</svg>
+<figcaption>Fig 4.1 – Fixture dependency graph: naam se injection</figcaption>
+</figure>
+
+<h3>4.6 Scope: fixture kitni baar bane</h3>
+<table>
+<tr><th>Scope</th><th>Kab banta hai</th><th>Use case</th></tr>
+<tr><td><code>function</code> (default)</td><td>Har test ke liye</td><td>Mutable state, isolated data</td></tr>
+<tr><td><code>class</code></td><td>Har test class ke liye ek baar</td><td>Class-level shared setup</td></tr>
+<tr><td><code>module</code></td><td>Har test file ke liye ek baar</td><td>Expensive setup (DB connection)</td></tr>
+<tr><td><code>package</code></td><td>Package ke liye ek baar</td><td>Rare</td></tr>
+<tr><td><code>session</code></td><td>Poore test run mein ek baar</td><td>Docker container, heavy resources</td></tr>
+</table>
+<pre><code>@pytest.fixture(scope="session")
+def pg_engine():
+    engine = create_engine(TEST_DB_URL)   # expensive: ek baar
+    yield engine
+    engine.dispose()                      # teardown
+
+@pytest.fixture
+def db_session(pg_engine):
+    conn = pg_engine.connect()
+    tx = conn.begin()                     # har test ek transaction mein
+    yield conn
+    tx.rollback()                         # test ka data wapas, isolation
+    conn.close()</code></pre>
+<div class="box good"><b>Pattern: transaction rollback isolation</b>
+Har test ko DB transaction mein chalao aur end mein rollback karo. Session-scoped engine (expensive) ek baar, aur data isolation har test ke liye.</div>
+
+<h3>4.7 yield fixtures: setup aur teardown</h3>
+<p><code>yield</code> se pehle setup, baad mein teardown. Ye <code>try/finally</code> jaisa hai, aur test fail ho tab bhi chalta hai.</p>
+<pre><code>@pytest.fixture
+def temp_config(tmp_path):
+    path = tmp_path / "config.json"
+    path.write_text('{"env": "test"}')
+    yield path                            # test ko path do
+    # teardown: tmp_path pytest khud clean karta hai</code></pre>
+
+<h3>4.8 Built-in fixtures jo roz kaam aate hain</h3>
+<table>
+<tr><th>Fixture</th><th>Kya deta hai</th></tr>
+<tr><td><code>tmp_path</code></td><td>Unique temporary directory (pathlib.Path)</td></tr>
+<tr><td><code>tmp_path_factory</code></td><td>Session-level temp dirs</td></tr>
+<tr><td><code>monkeypatch</code></td><td>Attributes, env vars, dict items temporarily change (test ke baad restore)</td></tr>
+<tr><td><code>capsys</code> / <code>capfd</code></td><td>stdout/stderr capture</td></tr>
+<tr><td><code>caplog</code></td><td>Logging capture aur assert</td></tr>
+<tr><td><code>request</code></td><td>Test metadata, fixture ka param (indirect parametrization)</td></tr>
+<tr><td><code>recwarn</code></td><td>Warnings record</td></tr>
+</table>
+
+<pre><code>def test_api_url_env_se(monkeypatch):
+    monkeypatch.setenv("API_URL", "http://test.local")
+    assert get_api_url() == "http://test.local"
+
+def test_log_message(caplog):
+    with caplog.at_level(logging.WARNING):
+        process_unknown_status("XYZ")
+    assert "unknown status" in caplog.text
+
+def test_cli_output(capsys):
+    print_report([1, 2])
+    out = capsys.readouterr().out
+    assert "Total: 3" in out</code></pre>
+
+<h3>4.9 conftest.py: shared fixtures</h3>
+<p><code>conftest.py</code> mein fixtures likho to wo us folder aur subfolders ke tests ko bina import ke milte hain. Ye project-wide setup ke liye standard jagah hai.</p>
+<pre><code># tests/conftest.py
+import pytest
+
+@pytest.fixture
+def sample_order():
+    return {"id": "ORD-1", "items": [{"sku": "A", "qty": 2}]}
+
+# tests/unit/test_pricing.py
+def test_total(sample_order):          # conftest se automatically aata hai
+    assert total(sample_order) == 20</code></pre>
+
+<h3>4.10 Parametrize: pytest ka JUnit @ParameterizedTest</h3>
+<pre><code>import pytest
+
+@pytest.mark.parametrize("tier, expected", [
+    ("GOLD", 10),
+    ("SILVER", 5),
+    ("BRONZE", 0),
+])
+def test_discount(tier, expected):
+    assert discount_for(tier) == expected
+
+# IDs readable banane ke liye
+@pytest.mark.parametrize("email, ok", [
+    pytest.param("a@b.com", True, id="valid"),
+    pytest.param("no-at", False, id="missing-at"),
+    pytest.param("", False, id="empty"),
+])
+def test_email(email, ok):
+    assert is_valid_email(email) is ok
+
+# Fixture ko parametrize karna
+@pytest.fixture(params=["sqlite", "postgres"])
+def db_backend(request):
+    return request.param
+
+def test_save_both_backends(db_backend):
+    assert save_item(db_backend, "x") == "ok"</code></pre>
+
+<h3>4.11 Markers: test ko tag karna</h3>
+<pre><code>import pytest
+
+@pytest.mark.slow
+def test_full_export(): ...
+
+@pytest.mark.skip(reason="JIRA-88 tak")
+def test_legacy(): ...
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX only")
+def test_symlink(): ...
+
+@pytest.mark.xfail(reason="known bug #42", strict=True)
+def test_rounding_bug():
+    assert round_half_up(2.5) == 3</code></pre>
+<pre><code># pytest.ini / pyproject.toml
+[tool.pytest.ini_options]
+markers = ["slow: time-consuming tests", "integration: needs DB"]</code></pre>
+<p>Markers register karo, warna <code>--strict-markers</code> typo pakdega. <code>pytest -m "not slow"</code> se filter.</p>
+
+<h3>4.12 Mocking with pytest: monkeypatch aur pytest-mock</h3>
+<p><b>Important rule: patch wahan karo jahan object use ho raha hai, jahan define hua hai wahan nahi.</b></p>
+<figure>
+<svg viewBox="0 0 900 180" width="900">
+  <rect x="10" y="50" width="200" height="60" rx="6" class="bx"/><text x="110" y="76" text-anchor="middle" class="t-b">payments.py</text><text x="110" y="94" text-anchor="middle" class="t-sm">gateway_client se import</text>
+  <rect x="290" y="50" width="200" height="60" rx="6" class="bx-o"/><text x="390" y="76" text-anchor="middle" class="t-b">gateway_client.py</text><text x="390" y="94" text-anchor="middle" class="t-sm">class Gateway (definition)</text>
+  <rect x="570" y="50" width="310" height="60" rx="6" class="bx-g"/><text x="725" y="76" text-anchor="middle" class="t-b">patch("payments.Gateway")</text><text x="725" y="94" text-anchor="middle" class="t-sm">SAHI: jahan use ho raha hai</text>
+  <path class="ln" d="M210,80 L290,80"/>
+  <path class="ln-d" d="M570,80 L510,80"/>
+  <text x="450" y="150" text-anchor="middle" class="t-sm">patch("gateway_client.Gateway") se payments.py mein purana reference hi rahega, mock kaam nahi karega</text>
+</svg>
+<figcaption>Fig 4.2 – Mock patching: "where to patch" rule</figcaption>
+</figure>
+
+<pre><code># monkeypatch (built-in)
+def test_fetch_uses_stub(monkeypatch):
+    monkeypatch.setattr(payments, "charge_remote", lambda amount: "OK")
+    assert payments.pay(100) == "OK"
+
+# unittest.mock ke saath pytest-mock ka mocker fixture
+def test_gateway_called(mocker):
+    gw = mocker.patch("payments.Gateway")          # sahi jagah
+    gw.return_value.charge.return_value = True
+
+    result = payments.pay(900)
+
+    assert result is True
+    gw.return_value.charge.assert_called_once_with(900)</code></pre>
+
+<table>
+<tr><th>Tool</th><th>Kab</th></tr>
+<tr><td><code>monkeypatch</code></td><td>Simple attribute/env replace, koi dependency nahi</td></tr>
+<tr><td><code>unittest.mock</code> (<code>Mock</code>, <code>patch</code>)</td><td>Verification (call count, args) chahiye</td></tr>
+<tr><td><code>pytest-mock</code> (<code>mocker</code>)</td><td>Same as unittest.mock, par fixture ke saath, auto-undo</td></tr>
+</table>
+
+<h4>MagicMock aur spec</h4>
+<pre><code>from unittest.mock import MagicMock, create_autospec
+
+m = MagicMock()
+m.foo.return_value = 1
+m.foo(2)
+m.foo.assert_called_once_with(2)
+
+# spec: real class ke methods hi allowed (typo pakad leta hai)
+gw = create_autospec(Gateway, instance=True)
+gw.charge(900)             # ok
+# gw.chargee(900)          # AttributeError: typo pakda gaya</code></pre>
+<div class="box warn"><b>Mock ka typo trap</b>
+Plain MagicMock kisi bhi attribute ko accept karta hai, so typo silently pass ho jaata hai. <code>create_autospec</code> ya <code>spec=</code> use karo.</div>
+
+<h3>4.13 Async tests</h3>
+<pre><code># pip install pytest-asyncio
+import pytest
+
+@pytest.mark.asyncio
+async def test_fetch_user():
+    user = await user_service.fetch("U1")
+    assert user.id == "U1"</code></pre>
+
+<h3>4.14 Testing HTTP apps (concept)</h3>
+<p>FastAPI/Flask jaise apps mein test client use karo (in-process), real server nahi. Dependencies (DB, external API) fixture mein override karo.</p>
+<pre><code>from fastapi.testclient import TestClient
+from app import app, get_repo
+
+def test_get_order_404(fake_repo):
+    app.dependency_overrides[get_repo] = lambda: fake_repo
+    client = TestClient(app)
+    resp = client.get("/orders/does-not-exist")
+    assert resp.status_code == 404</code></pre>
+
+<h3>4.15 Test organization aur project layout</h3>
+<pre><code>project/
+  app/
+    orders.py
+    payments.py
+  tests/
+    conftest.py          # shared fixtures
+    unit/
+      test_orders.py
+      test_payments.py
+    integration/
+      test_orders_db.py  # real DB, marker: integration
+  pyproject.toml         # pytest config, markers</code></pre>
+<ul>
+<li><code>tests/</code> ko package ki tarah na banao (no <code>__init__.py</code> chahiye, default rootdir import rules samjho).</li>
+<li>Unit aur integration alag folders; <code>pytest tests/unit</code> fast feedback ke liye.</li>
+</ul>
+
+<h3>4.16 pytest ki common mistakes</h3>
+<table>
+<tr><th>Mistake</th><th>Problem</th><th>Fix</th></tr>
+<tr><td>Fixture mein mutable global</td><td>Tests ek-doosre ko affect</td><td>Function scope, fresh objects</td></tr>
+<tr><td>Session fixture mein per-test data</td><td>Data leak across tests</td><td>Transaction rollback ya scope fix</td></tr>
+<tr><td>Patch wrong location</td><td>Mock kaam nahi karta, real call hota hai</td><td>"Where to patch" rule</td></tr>
+<tr><td>Plain MagicMock typo</td><td>Silent pass</td><td>create_autospec</td></tr>
+<tr><td>Real network call</td><td>Slow, flaky</td><td>Mock, ya responses/respx library</td></tr>
+<tr><td>time.sleep in tests</td><td>Flaky</td><td>Condition wait, freezegun/time-machine for time</td></tr>
+<tr><td>Unregistered markers</td><td>Typo silently</td><td><code>--strict-markers</code></td></tr>
+</table>
+
+<div class="box story"><b>Interview mein kaise bolu (60 sec)</b>
+"pytest mein main plain assert aur fixtures use karta hoon. Fixtures se dependency injection milta hai, scope se expensive setup ko share karta hoon (session-level DB engine), aur function-level transaction rollback se isolation rakhta hoon. Parametrize se boundary cases cover karta hoon. Mocks ke liye monkeypatch ya pytest-mock, aur patch hamesha 'jahan use ho raha hai' wahan karta hoon."</div>
+
+<div class="qa"><div class="q">Q4.1 pytest ko test kaise discover karta hai?</div><div class="a">Files <code>test_*.py</code> ya <code>*_test.py</code>, functions/methods <code>test_</code> se shuru, classes <code>Test</code> se shuru (aur __init__ nahi). Rootdir se relative import ke rules bhi hain.</div></div>
+<div class="qa"><div class="q">Q4.2 Fixture aur JUnit @BeforeEach mein kya fark hai?</div><div class="a">Fixture named aur composable hai: test parameter ke through choose karta hai ki kaunsa setup chahiye. Dependency graph ban sakta hai, scope control hai (function/class/module/session), aur yield se teardown.</div></div>
+<div class="qa"><div class="q">Q4.3 Fixture scope kab session rakhte hain, aur risk kya?</div><div class="a">Expensive setup (DB container, engine) ke liye. Risk: mutable state shared hone par tests ek-doosre ko affect karte hain. Isliye data isolation (transaction rollback, unique keys) rakho.</div></div>
+<div class="qa"><div class="q">Q4.4 monkeypatch aur mocker mein kya farq?</div><div class="a">monkeypatch attribute/env ko replace aur auto-restore karta hai, bina call verification ke. mocker (pytest-mock) unittest.mock ka wrapper hai, call count aur arguments verify karne ki facility ke saath.</div></div>
+<div class="qa"><div class="q">Q4.5 "Where to patch" rule kya hai?</div><div class="a">Mock wahan lagao jahan object lookup hota hai (import ke baad us module ka namespace), na ki jahan define hua hai. from x import Y ke baad x.Y patch karne se module ka Y reference nahi badalta.</div></div>
+<div class="qa"><div class="q">Q4.6 parametrize aur loop mein fark?</div><div class="a">Parametrize har case ko alag test dikhata hai, ek fail hone par dusre chalte hain, aur test ID se identify hota hai. Loop mein pehli failure par ruk jaata hai aur report unclear hoti hai.</div></div>
+<div class="qa"><div class="q">Q4.7 conftest.py kya hai?</div><div class="a">Shared fixtures aur hooks ka file, jo us directory aur subdirectories ke tests ko automatically available hota hai. Import ki zarurat nahi.</div></div>
+<div class="qa"><div class="q">Q4.8 yield fixture ka fayda?</div><div class="a">Setup aur teardown ek hi function mein. Test fail ho ya pass, code after yield chalta hai (try/finally jaisa).</div></div>
+<div class="qa"><div class="q">Q4.9 xfail aur skip mein kya farq?</div><div class="a">skip: test run hi nahi hota. xfail: test chalta hai, expected fail; strict=True ho to pass hone par bhi fail (surprise pakad leta hai). Known bugs ke liye xfail better hai.</div></div>
+<div class="qa"><div class="q">Q4.10 create_autospec kyun use karte hain?</div><div class="a">Mock ko real class/function ki signature aur attributes ke hisaab se restrict karta hai. Typo ya galat arguments turant AttributeError/TypeError dete hain.</div></div>
+<div class="qa"><div class="q">Q4.11 Parallel test run (xdist) mein kya dhyan?</div><div class="a">Tests independent hon, shared files/DB/ports na hon. Session fixtures per-worker hote hain. Unique temp paths aur DB schemas.</div></div>
+<div class="qa"><div class="q">Q4.12 pytest -k aur -m mein kya fark?</div><div class="a">-k test name/keyword expression se filter karta hai. -m marker se filter karta hai. Marker zyada structured hai (slow, integration).</div></div>
+
+<hr>
+<h2 id="case">Chapter 5. Ek real service ka testing walkthrough</h2>
+<p>Ek simple order service lete hain: checkout karte waqt stock check, payment charge, aur confirmation email. Teeno tools is example mein kaise fit hote hain.</p>
+
+<figure>
+<svg viewBox="0 0 900 300" width="900">
+  <rect x="10" y="110" width="170" height="70" rx="6" class="bx-d"/><text x="95" y="138" text-anchor="middle" class="t-w">OrderService</text><text x="95" y="158" text-anchor="middle" class="t-w" style="font-weight:400;font-size:9.5px">checkout(cust, items)</text>
+  <rect x="250" y="20" width="180" height="50" rx="6" class="bx-p"/><text x="340" y="42" text-anchor="middle" class="t-b">InventoryPort</text><text x="340" y="58" text-anchor="middle" class="t-sm">fake (in-memory)</text>
+  <rect x="250" y="110" width="180" height="50" rx="6" class="bx-p"/><text x="340" y="132" text-anchor="middle" class="t-b">PaymentGateway</text><text x="340" y="148" text-anchor="middle" class="t-sm">mock (verify charge)</text>
+  <rect x="250" y="200" width="180" height="50" rx="6" class="bx-p"/><text x="340" y="222" text-anchor="middle" class="t-b">EmailService</text><text x="340" y="238" text-anchor="middle" class="t-sm">mock (verify send)</text>
+  <rect x="490" y="110" width="200" height="70" rx="6" class="bx-g"/><text x="590" y="136" text-anchor="middle" class="t-b">Order (value object)</text><text x="590" y="154" text-anchor="middle" class="t-sm">real, test mein mock nahi</text><text x="590" y="170" text-anchor="middle" class="t-sm">state assert</text>
+  <rect x="730" y="110" width="160" height="70" rx="6" class="bx"/><text x="810" y="136" text-anchor="middle" class="t-b">Test layers</text><text x="810" y="154" text-anchor="middle" class="t-sm">unit: mocks/fakes</text><text x="810" y="170" text-anchor="middle" class="t-sm">integration: real DB</text>
+  <path class="ln" d="M180,135 L250,45"/><path class="ln" d="M180,135 L250,135"/><path class="ln" d="M180,135 L250,225"/>
+  <path class="ln" d="M430,135 L490,135"/>
+</svg>
+<figcaption>Fig 5.1 – Service, uski dependencies, aur kaun sa test double kyun</figcaption>
+</figure>
+
+<h3>5.1 Java (JUnit 5 + Mockito)</h3>
+<pre><code>@ExtendWith(MockitoExtension.class)
+class OrderServiceTest {
+
+    @Mock PaymentGateway payment;
+    @Mock EmailService email;
+    FakeInventory inventory;              // fake: state-based
+    OrderService service;
+
+    @BeforeEach
+    void setUp() {
+        inventory = new FakeInventory(Map.of("SKU-1", 5));
+        service = new OrderService(inventory, payment, email);
+    }
+
+    @Test
+    void stock_kaafi_ho_to_order_confirm_aur_email_jaata_hai() {
+        when(payment.charge(anyString(), anyDouble())).thenReturn(true);
+
+        Order o = service.checkout("CUST-1", "SKU-1", 2, 900.0);
+
+        assertEquals(OrderStatus.CONFIRMED, o.status());
+        assertEquals(3, inventory.stockOf("SKU-1"));       // state
+        verify(email).send(eq("CUST-1"), contains("confirmed"));
+    }
+
+    @Test
+    void stock_kam_ho_to_payment_nahi_hota() {
+        Order o = service.checkout("CUST-1", "SKU-1", 10, 900.0);
+
+        assertEquals(OrderStatus.REJECTED_OUT_OF_STOCK, o.status());
+        verifyNoInteractions(payment);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"0", "-1"})
+    void quantity_positive_nahi_to_exception(int qty) {
+        assertThrows(IllegalArgumentException.class,
+            () -> service.checkout("CUST-1", "SKU-1", qty, 900.0));
+    }
+}</code></pre>
+
+<h3>5.2 Python (pytest + pytest-mock)</h3>
+<pre><code># tests/conftest.py
+import pytest
+from app.fakes import FakeInventory
+
+@pytest.fixture
+def inventory():
+    return FakeInventory({"SKU-1": 5})
+
+@pytest.fixture
+def email(mocker):
+    return mocker.Mock()
+
+@pytest.fixture
+def payment(mocker):
+    gw = mocker.Mock()
+    gw.charge.return_value = True
+    return gw
+
+@pytest.fixture
+def service(inventory, payment, email):
+    from app.orders import OrderService
+    return OrderService(inventory=inventory, payment=payment, email=email)
+
+# tests/unit/test_orders.py
+import pytest
+
+def test_stock_kaafi_ho_to_confirm(service, inventory, payment, email):
+    order = service.checkout("CUST-1", "SKU-1", 2, 900.0)
+
+    assert order.status == "CONFIRMED"
+    assert inventory.stock_of("SKU-1") == 3
+    email.send.assert_called_once()
+
+def test_stock_kam_ho_to_payment_nahi(service, payment):
+    order = service.checkout("CUST-1", "SKU-1", 10, 900.0)
+
+    assert order.status == "REJECTED_OUT_OF_STOCK"
+    payment.charge.assert_not_called()
+
+@pytest.mark.parametrize("qty", [0, -1])
+def test_quantity_positive_nahi(service, qty):
+    with pytest.raises(ValueError, match="quantity"):
+        service.checkout("CUST-1", "SKU-1", qty, 900.0)</code></pre>
+
+<h3>5.3 Integration test: real DB (concept)</h3>
+<pre><code># tests/integration/test_orders_db.py
+import pytest
+
+pytestmark = pytest.mark.integration
+
+def test_order_persist_hota_hai(db_session):
+    repo = SqlOrderRepo(db_session)
+    order = Order.new("CUST-1", "SKU-1", 2)
+    repo.save(order)
+
+    loaded = repo.get(order.id)
+    assert loaded == order</code></pre>
+<p class="meta">Integration tests ko CI mein alag stage mein chalao (marker se), aur unit tests har commit par.</p>
+
+<div class="box good"><b>Ye example kya dikhata hai</b>
+Inventory fake (state), payment mock (interaction: charge hua ya nahi), email mock (interaction: sahi message gaya), aur Order real (value object). Ye balance hai: mock wahan jahan side effect important hai, fake wahan jahan state matter karta hai.</div>
+
+<hr>
+<h2 id="mistakes">Chapter 6. Common anti-patterns aur flaky tests</h2>
+
+<table>
+<tr><th>Anti-pattern</th><th>Symptom</th><th>Better approach</th></tr>
+<tr><td><b>Over-mocking</b></td><td>Har call verify, refactor se test tootta</td><td>Fake ya real; sirf side effects verify</td></tr>
+<tr><td><b>Testing mocks, not behaviour</b></td><td>Mock setup hi assertion ban jaata hai</td><td>Output/state assert karo</td></tr>
+<tr><td><b>Logic in tests</b></td><td>Test mein if/loop, bugs test mein bhi</td><td>Simple, explicit expected values</td></tr>
+<tr><td><b>Giant test</b></td><td>50 lines, 5 behaviours</td><td>Ek behaviour per test, naam se samajh aaye</td></tr>
+<tr><td><b>Shared mutable state</b></td><td>Order-dependent failures</td><td>Per-test fixtures, reset</td></tr>
+<tr><td><b>Sleep-based waits</b></td><td>Flaky, slow</td><td>Condition polling, latches</td></tr>
+<tr><td><b>Real external calls</b></td><td>Network failure = test failure</td><td>Stub/fake HTTP (WireMock, responses, respx)</td></tr>
+<tr><td><b>Ignored tests</b></td><td>Disabled/skipped jo kabhi wapas nahi aate</td><td>Reason + ticket, periodic cleanup</td></tr>
+<tr><td><b>Assertion-free test</b></td><td>Sirf "no exception" check</td><td>Expected result explicit</td></tr>
+</table>
+
+<h3>6.1 Flaky tests ke causes aur fix</h3>
+<figure>
+<svg viewBox="0 0 900 200" width="900">
+  <rect x="10" y="20" width="200" height="60" rx="6" class="bx-r"/><text x="110" y="46" text-anchor="middle" class="t-b">Timing</text><text x="110" y="64" text-anchor="middle" class="t-sm">sleep, race, async</text>
+  <rect x="230" y="20" width="200" height="60" rx="6" class="bx-o"/><text x="330" y="46" text-anchor="middle" class="t-b">Shared state</text><text x="330" y="64" text-anchor="middle" class="t-sm">static, DB row, file</text>
+  <rect x="450" y="20" width="200" height="60" rx="6" class="bx-p"/><text x="550" y="46" text-anchor="middle" class="t-b">Environment</text><text x="550" y="64" text-anchor="middle" class="t-sm">network, time zone, locale</text>
+  <rect x="670" y="20" width="220" height="60" rx="6" class="bx"/><text x="780" y="46" text-anchor="middle" class="t-b">Order / randomness</text><text x="780" y="64" text-anchor="middle" class="t-sm">HashMap order, random seed</text>
+  <rect x="10" y="110" width="880" height="60" rx="6" class="bx-g"/><text x="450" y="136" text-anchor="middle" class="t-b">Fix: determinism (fixed clock, seeded random, isolated data), no sleep, mock external IO, retry-quarantine tag, aur flake dashboard</text>
+  <text x="450" y="192" text-anchor="middle" class="t-sm">Flaky test ko "rerun karke pass" karna solution nahi, sirf chhupana hai</text>
+</svg>
+<figcaption>Fig 6.1 – Flaky tests ke 4 bade causes aur fix ki direction</figcaption>
+</figure>
+
+<h3>6.2 Test ka naam kaisa ho</h3>
+<ul>
+<li>Pattern: <code>method_condition_expectedResult</code> ya natural language: <code>checkout_stock_kam_ho_to_rejected</code>.</li>
+<li>Failure report padh kar bina code kholne samajh aaye ki kya toota.</li>
+<li>Java mein <code>@DisplayName</code>, Python mein docstring ya ID.</li>
+</ul>
+
+<h3>6.3 TDD: Red, Green, Refactor</h3>
+<ol>
+<li><b>Red:</b> pehle failing test likho jo naya behaviour define kare.</li>
+<li><b>Green:</b> sabse simple code likho jo test pass kare.</li>
+<li><b>Refactor:</b> code saaf karo, tests green rehne do.</li>
+</ol>
+<p>TDD ka fayda: design testable rehta hai, aur tests requirement se judte hain. Har feature par zaroori nahi, par tricky logic ke liye bahut useful.</p>
+
+<h3>6.4 CI mein testing</h3>
+<ul>
+<li>Unit tests har PR par, fast (minutes se kam).</li>
+<li>Integration tests merge ke baad ya nightly, container ke saath.</li>
+<li>Coverage gate (new code par), aur fail on flaky quarantine nahi hona chahiye bina ticket.</li>
+<li>Test reports artifact ke roop mein (JUnit XML format, pytest <code>--junitxml</code>).</li>
+</ul>
+<pre><code># pytest in CI
+pytest tests/unit -q --junitxml=reports/unit.xml --cov=app --cov-fail-under=80
+
+# Maven/Gradle in CI
+mvn -B test          # surefire reports target/surefire-reports
+./gradlew test</code></pre>
+
+<div class="qa"><div class="q">Q6.1 Over-mocking ka sabse bada nuksan kya hai?</div><div class="a">Test implementation se bandh jata hai: refactor par fail hota hai bina bug ke, aur real integration bugs (wrong SQL, wrong serialization) nahi pakadta.</div></div>
+<div class="qa"><div class="q">Q6.2 Flaky test ko kaise handle karoge?</div><div class="a">Root cause dhoondho (timing, shared state, environment). Quarantine tag lagao aur ticket banao, taaki suite block na ho, par ignore bhi na ho. Rerun karke pass hona fix nahi hai.</div></div>
+<div class="qa"><div class="q">Q6.3 Test pass hai par production mein bug aaya, kyun?</div><div class="a">Test ne galat cheez assert ki (mock ne wahi bola jo maana), ya edge case miss, ya integration boundary test nahi hui. Regression test banao aur gap analysis karo.</div></div>
+<div class="qa"><div class="q">Q6.4 Unit test aur integration test kab kya chalaayein?</div><div class="a">Unit tests har commit par (fast feedback). Integration tests CI ke baad ke stage ya nightly, real dependencies ke saath, alag marker se.</div></div>
+<div class="qa"><div class="q">Q6.5 TDD ka real fayda kya hai?</div><div class="a">Design pe focus, requirement se judaav, aur refactor ka safety net. Ye sab features par zaroori nahi, par complex logic par bahut helpful.</div></div>
+
+<hr>
+<h2 id="qbank">Chapter 7. Interview question bank</h2>
+<p class="meta">Pehle khud jawab socho, phir dekho. Har topic ke rapid-fire sawaal.</p>
+
+<h3>7.1 General testing</h3>
+<div class="qa"><div class="q">Q7.1 Unit, integration, E2E ka fark?</div><div class="a">Unit: ek unit isolated. Integration: real components saath. E2E: poora user flow. Pyramid: unit zyada, E2E kam.</div></div>
+<div class="qa"><div class="q">Q7.2 Test double ke types?</div><div class="a">Dummy, stub, spy, mock, fake.</div></div>
+<div class="qa"><div class="q">Q7.3 Code coverage 100% ho to kya ye sure hai?</div><div class="a">Nahi. Coverage execution hai, assertion quality nahi. Mutation testing se check.</div></div>
+<div class="qa"><div class="q">Q7.4 AAA pattern kya hai?</div><div class="a">Arrange (setup), Act (call), Assert (check). Test padhne mein clear.</div></div>
+
+<h3>7.2 JUnit</h3>
+<div class="qa"><div class="q">Q7.5 @BeforeAll static kyun?</div><div class="a">Default PER_METHOD lifecycle mein class instance har test ke liye banta hai, instance method pehle nahi chalega.</div></div>
+<div class="qa"><div class="q">Q7.6 assertAll ka fayda?</div><div class="a">Saari assertions chalti hain, sab failures ek saath dikhte hain.</div></div>
+<div class="qa"><div class="q">Q7.7 Parameterized test ke sources?</div><div class="a">ValueSource, CsvSource, CsvFileSource, EnumSource, MethodSource.</div></div>
+<div class="qa"><div class="q">Q7.8 @TempDir kya karta hai?</div><div class="a">Test ke liye temporary directory, test ke baad automatically clean.</div></div>
+<div class="qa"><div class="q">Q7.9 @Nested ka use?</div><div class="a">Related tests group karna, context-specific setup, readable structure.</div></div>
+
+<h3>7.3 Mockito</h3>
+<div class="qa"><div class="q">Q7.10 when().thenReturn aur doReturn().when() kab alag?</div><div class="a">Spy aur void methods ke liye doReturn. Spy par when() real method call karta hai.</div></div>
+<div class="qa"><div class="q">Q7.11 verify ka use kab?</div><div class="a">Side effect verify karne ke liye: email, payment, event. Sirf jo behaviour ka hissa ho.</div></div>
+<div class="qa"><div class="q">Q7.12 ArgumentCaptor kab?</div><div class="a">Argument ka andar ka data check karna, jo matcher se readable nahi.</div></div>
+<div class="qa"><div class="q">Q7.13 UnnecessaryStubbingException kyun achha?</div><div class="a">Unused setup pakadta hai: test ka intent aur code path mismatch.</div></div>
+<div class="qa"><div class="q">Q7.14 @InjectMocks kaise?</div><div class="a">Constructor injection pehle, phir setter/field. Type match zaroori.</div></div>
+<div class="qa"><div class="q">Q7.15 Mockito mein private method test kaise?</div><div class="a">Directly mock nahi hota. Public API ke through test karo, ya design refactor karo (extract class).</div></div>
+<div class="qa"><div class="q">Q7.16 Over-mocking kaise pehchanoge?</div><div class="a">Test mein stubs ka lamba setup, har internal call verify, aur refactor par test tootna.</div></div>
+<div class="qa"><div class="q">Q7.17 Mock vs fake, kab kya?</div><div class="a">Mock interaction ke liye. Fake state ke liye (in-memory repository).</div></div>
+
+<h3>7.4 pytest</h3>
+<div class="qa"><div class="q">Q7.18 Fixture kaise inject hota hai?</div><div class="a">Parameter ka naam fixture ke naam se match karke, pytest dependency graph resolve karta hai.</div></div>
+<div class="qa"><div class="q">Q7.19 Fixture scopes?</div><div class="a">function (default), class, module, package, session.</div></div>
+<div class="qa"><div class="q">Q7.20 yield fixture kya hai?</div><div class="a">Yield se pehle setup, baad mein teardown. Test fail hone par bhi cleanup chalta hai.</div></div>
+<div class="qa"><div class="q">Q7.21 conftest.py?</div><div class="a">Shared fixtures ki file, directory tree mein auto-available.</div></div>
+<div class="qa"><div class="q">Q7.22 Mock kahan patch karein?</div><div class="a">Jahan object use (lookup) ho raha hai, wahan. "Where to patch" rule.</div></div>
+<div class="qa"><div class="q">Q7.23 monkeypatch aur mocker?</div><div class="a">monkeypatch: simple replace, auto-restore. mocker: unittest.mock ka wrapper, call verification ke saath.</div></div>
+<div class="qa"><div class="q">Q7.24 xfail strict kya karta hai?</div><div class="a">Expected fail test pass ho jaye to fail karta hai, taaki known bug fix hone ka pata chale.</div></div>
+<div class="qa"><div class="q">Q7.25 create_autospec kyun?</div><div class="a">Real signature aur attributes enforce karta hai, typos pakadta hai.</div></div>
+<div class="qa"><div class="q">Q7.26 parametrize ka fayda?</div><div class="a">Har case alag test, individually fail/pass, readable IDs.</div></div>
+<div class="qa"><div class="q">Q7.27 Session fixture ka risk?</div><div class="a">Shared mutable state; per-test isolation (rollback) zaroori.</div></div>
+
+<div class="box good"><b>Interview se pehle checklist</b>
+<ol>
+<li>JUnit lifecycle diagram (Fig 2.1) ek baar khud draw karke samjhao.</li>
+<li>Mockito ka ek example (stub + verify + captor) zabaani likho.</li>
+<li>pytest fixture dependency graph aur scope explain karo.</li>
+<li>"Where to patch" rule ka example bolo.</li>
+<li>Ek flaky test ka root cause aur fix story ready rakho.</li>
+<li>Apne project ka ek test ka 60-second walkthrough practice karo (AAA format).</li>
+</ol></div>
+
+</body>
+</html>

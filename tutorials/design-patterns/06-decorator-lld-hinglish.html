@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decorator Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Decorator Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Decorator hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Decorator pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: flags se functional wrap tak (4 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run (wrapping order ka asar)</a>
+  <a href="#example">7. Real example: MessageSender pipeline</a>
+  <a href="#compare">8. Decorator vs Proxy vs Adapter vs Chain of Responsibility, aur JDK mein Decorator</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Decorator hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Decorator ek <i>structural</i> pattern hai. Ek object ko <b>wrap</b> karke uske upar naya behaviour jodta hai, bina us object ki class badle aur bina subclass banaye. Wrapper aur original <b>same interface</b> implement karte hain, isliye client ko farak nahi padta ki wo asli object se baat kar raha hai ya wrapper se. Wrappers ek ke upar ek stack ho sakte hain.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Phone ko case, screen guard aur pop-socket lagana. Phone wahi hai aur ab bhi call kar sakta hai, par har accessory ek naya feature jodti hai. Aap kisi bhi combination mein laga ya hata sakte ho. Har accessory phone ke "shape" mein fit hoti hai, to charger ya stand ko farak nahi padta.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Ek base kaam hai (message bhejna) aur uske upar <b>optional extras</b> hain (logging, retry, signature, encryption).</li>
+  <li><b>Subclassing se combinations phoot jaate hain:</b> <code>LoggingSender</code>, <code>RetryingSender</code>, <code>LoggingRetryingSender</code>, <code>LoggingRetryingSignedSender</code>... n extras ke liye 2<sup>n</sup> classes.</li>
+  <li><b>Flags wali ek badi class</b> (<code>boolean log, retry, sign</code>) har feature ke saath bhaari aur if-else se bhar jati hai.</li>
+  <li>Hume chahiye: <b>extras ko alag-alag classes mein</b>, aur <b>runtime pe jo chaho wo jodo, jis order mein chaho</b>.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Decorator same interface implement karta hai aur andar ek wrapped object (<code>delegate</code>) rakhta hai.</li>
+  <li>Method call aane par apna extra kaam karta hai aur baaki delegate ko forward kar deta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Existing object mein <b>runtime pe</b> responsibilities jodni/hatani hain.</li>
+      <li>Cross-cutting extras hain jo mix-and-match hote hain (logging, caching, retry, metrics, validation, compression).</li>
+      <li>Subclass se combinations ka explosion ho raha hai, ya class final hai / extend nahi kar sakte.</li>
+      <li>Original class ko chhedna nahi (third-party ya legacy code).</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Extra behaviour hamesha chahiye aur combination fixed hai: seedha class mein likh do.</li>
+      <li>Interface bahut bada hai (20+ methods): har decorator ko saare methods forward karne padte hain.</li>
+      <li>Wrapping ka <b>order</b> aur interaction itna complicated hai ki debug nahi hota: wahan pipeline ya Chain of Responsibility.</li>
+      <li>Client ko asli concrete type chahiye (<code>instanceof</code> checks): decorator ke baad wo type chhup jata hai.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Decorator pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>MessageSender example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Core kaam kya hai? Kaun se extras optional hain aur kaun se mix honge? Order matter karta hai?</td><td>Core: message bhejna. Extras: logging, retry (3 baar), signature. Kabhi sirf log, kabhi retry + log. Order ka asar dekhna hai.</td></tr>
+<tr><td>2. Component interface</td><td>Wo interface jo core aur decorators dono follow karenge. Chhota rakho.</td><td><code>MessageSender.send(to, body)</code> (ek method)</td></tr>
+<tr><td>3. Entities</td><td>Concrete component, base decorator, concrete decorators.</td><td><code>ConsoleSender</code>, <code>SenderDecorator</code>, <code>LoggingSender</code>, <code>RetrySender</code>, <code>SignatureSender</code></td></tr>
+<tr><td>4. Class design</td><td>Decorator ke paas delegate (composition), constructor mein null check, har decorator ek hi responsibility.</td><td><code>protected final MessageSender delegate</code></td></tr>
+<tr><td>5. Order &amp; edge cases</td><td>Wrapping order ka behavioural asar, exception propagation, test karna.</td><td><code>Logging(Retry(x))</code> vs <code>Retry(Logging(x))</code> alag logs dete hain.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Bolo: "Decorator <b>is-a</b> aur <b>has-a</b> dono hai." Same interface implement karta hai (is-a, taaki client transparent rahe) aur ek wrapped object rakhta hai (has-a, taaki forward kar sake). Ye ek line pattern ka dil hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>MessageSender example</th></tr>
+<tr><td><b>Component</b> (interface)</td><td>Core aur decorators ka common contract.</td><td><code>MessageSender</code></td></tr>
+<tr><td><b>ConcreteComponent</b></td><td>Asli kaam karne wala object.</td><td><code>ConsoleSender</code></td></tr>
+<tr><td><b>Decorator</b> (abstract base)</td><td>Component implement karta hai aur ek delegate rakhta hai.</td><td><code>SenderDecorator</code></td></tr>
+<tr><td><b>ConcreteDecorator</b></td><td>Delegate ke call se pehle/baad apna extra kaam jodta hai.</td><td><code>LoggingSender</code>, <code>RetrySender</code>, <code>SignatureSender</code></td></tr>
+<tr><td><b>Client</b></td><td>Wrappers ka stack banata hai, sirf interface use karta hai.</td><td>Koi bhi service class</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 400" width="100%" role="img" aria-label="Decorator class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="dia" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto"><path d="M0,5 L7,0 L14,5 L7,10 z" fill="#4fc3f7" stroke="#4fc3f7"/></marker>
+  </defs>
+
+  <!-- Component -->
+  <rect x="270" y="15" width="260" height="75" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="400" y="40" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; MessageSender</text>
+  <line x1="270" y1="50" x2="530" y2="50" stroke="#4fc3f7"/>
+  <text x="282" y="76" font-size="12.5">+ send(to, body) : void</text>
+
+  <!-- ConcreteComponent -->
+  <rect x="30" y="150" width="190" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="125" y="176" text-anchor="middle" font-size="14" font-weight="bold">ConsoleSender</text>
+  <text x="125" y="196" text-anchor="middle" font-size="11">(asli kaam)</text>
+  <line x1="125" y1="150" x2="320" y2="92" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- Decorator base -->
+  <rect x="300" y="150" width="300" height="80" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="450" y="174" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">SenderDecorator  (abstract)</text>
+  <line x1="300" y1="184" x2="600" y2="184" stroke="#4fc3f7"/>
+  <text x="312" y="206" font-size="12.5"># delegate : MessageSender</text>
+  <text x="312" y="222" font-size="11" style="fill:#ffca28">has-a + is-a (dono)</text>
+  <line x1="450" y1="150" x2="430" y2="92" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- self aggregation loop -->
+  <path d="M600,190 C700,190 700,100 532,70" fill="none" stroke="#ffca28" stroke-width="2" marker-start="url(#dia)"/>
+  <text x="690" y="130" font-size="11" style="fill:#ffca28">wraps (1)</text>
+
+  <!-- Concrete decorators -->
+  <rect x="190" y="300" width="170" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="275" y="326" text-anchor="middle" font-size="14" font-weight="bold">LoggingSender</text>
+  <text x="275" y="346" text-anchor="middle" font-size="11">log + delegate</text>
+  <rect x="380" y="300" width="170" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="465" y="326" text-anchor="middle" font-size="14" font-weight="bold">RetrySender</text>
+  <text x="465" y="346" text-anchor="middle" font-size="11">loop + delegate</text>
+  <rect x="570" y="300" width="190" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="665" y="326" text-anchor="middle" font-size="14" font-weight="bold">SignatureSender</text>
+  <text x="665" y="346" text-anchor="middle" font-size="11">body + sign, delegate</text>
+
+  <line x1="275" y1="300" x2="400" y2="232" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tri)"/>
+  <line x1="465" y1="300" x2="450" y2="232" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tri)"/>
+  <line x1="665" y1="300" x2="500" y2="232" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tri)"/>
+
+  <text x="400" y="392" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Dashed hollow = implements, solid hollow = extends, filled diamond = wraps ek MessageSender (composition).</text>
+</svg>
+<figcaption>Fig 1: Decorator ka class diagram. Decorator ek hi waqt mein Component bhi hai aur Component ko wrap bhi karta hai.</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Decorator se Component ki taraf <b>do</b> line: ek inheritance/implements ("main bhi MessageSender hoon"), ek composition ("mere andar ek MessageSender hai"). Ye double relation hi Decorator ki pehchaan hai.
+</div>
+
+<figure>
+<svg viewBox="0 0 800 220" width="100%" role="img" aria-label="Nested wrapping">
+  <defs><marker id="nest" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="150" y="20" width="500" height="170" rx="14" fill="#1d2631" stroke="#ffca28" stroke-width="2"/>
+  <text x="400" y="42" text-anchor="middle" font-size="13" style="fill:#ffca28">LoggingSender</text>
+  <rect x="200" y="55" width="400" height="125" rx="12" fill="#1d2631" stroke="#66bb6a" stroke-width="2"/>
+  <text x="400" y="77" text-anchor="middle" font-size="13" style="fill:#66bb6a">SignatureSender</text>
+  <rect x="260" y="92" width="280" height="75" rx="10" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="400" y="125" text-anchor="middle" font-size="14" font-weight="bold">ConsoleSender</text>
+  <text x="400" y="146" text-anchor="middle" font-size="11">asli send()</text>
+  <line x1="20" y1="105" x2="148" y2="105" stroke="#4fc3f7" stroke-width="2" marker-end="url(#nest)"/>
+  <text x="20" y="95" font-size="12">client.send()</text>
+  <line x1="652" y1="105" x2="780" y2="105" stroke="#9aa5b1" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="660" y="95" font-size="12" style="fill:#9aa5b1">call andar jaata hai</text>
+</svg>
+<figcaption>Fig 2: Pyaaz ki parton jaisa nesting. Call bahar se andar jaati hai, har layer apna kaam jodti hai.</figcaption>
+</figure>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: flags se functional wrap tak (4 steps)</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Decorator evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="180" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="95" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="95" y="78" text-anchor="middle" font-size="12">Flags / subclass explosion</text>
+  <rect x="215" y="30" width="180" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="305" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="305" y="78" text-anchor="middle" font-size="12">Classic Decorator</text>
+  <rect x="425" y="30" width="180" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="515" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="515" y="78" text-anchor="middle" font-size="12">Order matters</text>
+  <rect x="635" y="30" width="160" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="715" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="715" y="78" text-anchor="middle" font-size="12">Functional wrap</text>
+  <line x1="185" y1="65" x2="213" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="395" y1="65" x2="423" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="605" y1="65" x2="633" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 3: Evolution ke 4 steps</figcaption>
+</figure>
+
+<p>Sab steps mein ye component interface aur asli sender use hoga:</p>
+<pre><code>interface MessageSender {
+    void send(String to, String body);
+}
+
+class ConsoleSender implements MessageSender {
+    public void send(String to, String body) {
+        System.out.println("[SEND] to=" + to + " body=" + body);
+    }
+}</code></pre>
+
+<!-- Step 1 -->
+<h3>Step 1: Flags wali class (ya subclass explosion)</h3>
+<pre><code>class FlagSender implements MessageSender {
+    private final boolean log, sign;
+
+    FlagSender(boolean log, boolean sign) { this.log = log; this.sign = sign; }
+
+    public void send(String to, String body) {
+        if (log) System.out.println("[log] sending to " + to);
+        String finalBody = sign ? body + " -- Acme" : body;
+        System.out.println("[SEND] to=" + to + " body=" + finalBody);
+    }
+}
+
+// retry bhi chahiye? ek aur flag, ek aur if, aur ek aur loop is hi method mein...</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li>Har naya extra isi class ko edit karwata hai (OCP violation). Class bhaari ho jati hai.</li>
+    <li>Order fixed hai (pehle log, phir sign). Alag order chahiye to aur flags/branches.</li>
+    <li>Extras ko alag test karna mushkil.</li>
+    <li>Alternative (subclass per combination): 3 extras = 8 combinations = 8 classes. 5 extras = 32.</li>
+    <li>Core logic ko extras ke saath mix kar diya, "ek class, ek kaam" toot gaya.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Classic Decorator</h3>
+<pre><code>import java.util.Objects;
+
+abstract class SenderDecorator implements MessageSender {
+    protected final MessageSender delegate;
+
+    protected SenderDecorator(MessageSender delegate) {
+        this.delegate = Objects.requireNonNull(delegate, "delegate");
+    }
+}
+
+class LoggingSender extends SenderDecorator {
+    LoggingSender(MessageSender delegate) { super(delegate); }
+
+    public void send(String to, String body) {
+        System.out.println("[log] sending to " + to);
+        try {
+            delegate.send(to, body);
+            System.out.println("[log] sent to " + to);
+        } catch (RuntimeException e) {
+            System.out.println("[log] failed: " + e.getMessage());
+            throw e;                                   // swallow mat karo, upar jaane do
+        }
+    }
+}
+
+class SignatureSender extends SenderDecorator {
+    private final String signature;
+
+    SignatureSender(MessageSender delegate, String signature) {
+        super(delegate);
+        this.signature = signature;
+    }
+
+    public void send(String to, String body) {
+        delegate.send(to, body + " -- " + signature);
+    }
+}
+
+class RetrySender extends SenderDecorator {
+    private final int maxAttempts;
+
+    RetrySender(MessageSender delegate, int maxAttempts) {
+        super(delegate);
+        if (maxAttempts &lt; 1) throw new IllegalArgumentException("maxAttempts must be &gt;= 1");
+        this.maxAttempts = maxAttempts;
+    }
+
+    public void send(String to, String body) {
+        RuntimeException last = null;
+        for (int attempt = 1; attempt &lt;= maxAttempts; attempt++) {
+            try {
+                delegate.send(to, body);
+                return;
+            } catch (RuntimeException e) {
+                last = e;
+            }
+        }
+        throw last;
+    }
+}
+
+// MessageSender sender = new LoggingSender(new SignatureSender(new ConsoleSender(), "Acme"));
+// sender.send("a@b.com", "hello");</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b>Base <code>SenderDecorator</code>:</b> delegate field aur null check ek jagah. Har concrete decorator sirf apna extra likhta hai.</li>
+    <li><b>Ek decorator = ek responsibility.</b> Logging mein retry mat daalo.</li>
+    <li><b>Exception ko swallow mat karo.</b> <code>LoggingSender</code> log karke wapas phenkta hai, taaki upar wala (Retry) decide kare.</li>
+    <li><b>Constructor injection, final delegate:</b> immutable wiring, thread-safe agar decorators stateless hon.</li>
+  </ol>
+</div>
+
+<p><span class="pill p-ok">Plus</span>Extras alag-alag classes, runtime pe mix, naya extra = nayi class (OCP). Har decorator ko akele test kar sakte ho.<br>
+<span class="pill p-bad">Minus</span>Bahut chhote-chhote objects. Stack debug karte waqt confusing. Wrapping order galat ho to behaviour galat.</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Wrapping order ka asar</h3>
+<p>Ek <code>FlakySender</code> banate hain jo pehle N baar fail hota hai, taaki order ka fark dikhe.</p>
+<pre><code>class FlakySender implements MessageSender {
+    private int failuresLeft;
+
+    FlakySender(int failures) { this.failuresLeft = failures; }
+
+    public void send(String to, String body) {
+        if (failuresLeft-- &gt; 0) throw new IllegalStateException("network down");
+        System.out.println("[SEND] to=" + to + " body=" + body);
+    }
+}
+
+// Logging bahar, Retry andar:
+new LoggingSender(new RetrySender(new FlakySender(2), 3)).send("u1", "x");
+
+// Retry bahar, Logging andar:
+new RetrySender(new LoggingSender(new FlakySender(2)), 3).send("u2", "y");</code></pre>
+
+<table>
+<tr><th>Order</th><th>Logs mein kya dikhta hai</th><th>Matlab</th></tr>
+<tr><td><code>Logging(Retry(Flaky))</code></td><td>"sending", "sent" ek-ek baar</td><td>Logging ko sirf final natija dikhta hai. Beech ke retries chhup jaate hain.</td></tr>
+<tr><td><code>Retry(Logging(Flaky))</code></td><td>Har attempt ke liye "sending" aur "failed", akhir mein "sent"</td><td>Har attempt log hota hai. Debugging ke liye behtar.</td></tr>
+</table>
+<div class="box warn">
+  <b class="t">Yaad rakho</b>
+  Decorators <b>commutative nahi</b> hote. Retry aur Logging ka order, ya Encrypt aur Compress ka order (pehle compress phir encrypt hi sahi hai, ulta nahi), behaviour badal deta hai. Order requirements mein decide karo aur test mein pakka karo.
+</div>
+
+<!-- Step 4 -->
+<h3>Step 4: Functional wrap (lambda se compose)</h3>
+<p>Bahut saare decorators ko nested <code>new</code> se likhna padhne mein ulta lagta hai. <code>UnaryOperator</code> se list ki tarah likh sakte ho.</p>
+<pre><code>import java.util.function.UnaryOperator;
+
+@SafeVarargs
+static MessageSender wrap(MessageSender base, UnaryOperator&lt;MessageSender&gt;... wrappers) {
+    MessageSender sender = base;
+    for (UnaryOperator&lt;MessageSender&gt; wrapper : wrappers) {
+        sender = wrapper.apply(sender);                // pehla wrapper sabse andar
+    }
+    return sender;
+}
+
+// MessageSender s = wrap(new ConsoleSender(),
+//         LoggingSender::new,                          // pehle: Console ke sabse paas
+//         inner -&gt; new SignatureSender(inner, "Acme")); // baad mein: sabse bahar
+// Matlab: SignatureSender(LoggingSender(ConsoleSender))
+
+// Ek-line decorator: interface single-method hai, to lambda bhi decorator ban sakta hai
+MessageSender base = new ConsoleSender();
+MessageSender upper = (to, body) -&gt; base.send(to, body.toUpperCase());</code></pre>
+<p>Upar <code>wrap</code> mein wrappers ko <b>andar se bahar</b> ki order mein likhte hain: list ka pehla element sabse andar. Isse "kya kis ke upar hai" seedha padh sakte ho.</p>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run (wrapping order ka asar)</h2>
+
+<p>Maan lo stack hai <code>new RetrySender(new LoggingSender(new FlakySender(2)), 3)</code>, yaani Flaky pehle 2 baar fail hoga. Client ne <code>send("u2", "y")</code> call kiya.</p>
+
+<figure>
+<svg viewBox="0 0 800 440" width="100%" role="img" aria-label="Decorator sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+    <marker id="sqr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker>
+  </defs>
+  <rect x="10" y="10" width="90" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="55" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="190" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="260" y="32" text-anchor="middle" font-size="13">RetrySender</text>
+  <rect x="430" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="500" y="32" text-anchor="middle" font-size="13">LoggingSender</text>
+  <rect x="660" y="10" width="130" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="725" y="32" text-anchor="middle" font-size="13">FlakySender</text>
+  <line x1="55" y1="44" x2="55" y2="430" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="260" y1="44" x2="260" y2="430" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="500" y1="44" x2="500" y2="430" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="725" y1="44" x2="725" y2="430" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="55" y1="72" x2="258" y2="72" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="65" y="64" font-size="12">1. send("u2","y")</text>
+
+  <line x1="260" y1="104" x2="498" y2="104" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="272" y="96" font-size="12">2. attempt 1: delegate.send</text>
+  <text x="510" y="122" font-size="11" style="fill:#9aa5b1">log: "sending to u2"</text>
+
+  <line x1="500" y1="136" x2="723" y2="136" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="520" y="152" font-size="11" style="fill:#4fc3f7">3. delegate.send</text>
+
+  <line x1="723" y1="172" x2="502" y2="172" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="540" y="190" font-size="12" style="fill:#ef5350">4. throw "network down"</text>
+  <text x="510" y="208" font-size="11" style="fill:#9aa5b1">log: "failed: network down", rethrow</text>
+
+  <line x1="498" y1="222" x2="262" y2="222" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="275" y="240" font-size="12" style="fill:#ef5350">5. exception, Retry pakadta hai (attempt 2 shuru)</text>
+
+  <text x="400" y="272" text-anchor="middle" font-size="12" style="fill:#9aa5b1">... attempt 2 bhi isi tarah fail (2nd log: sending + failed) ...</text>
+
+  <line x1="260" y1="298" x2="498" y2="298" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="272" y="290" font-size="12" style="fill:#66bb6a">6. attempt 3: delegate.send</text>
+  <line x1="500" y1="330" x2="723" y2="330" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="520" y="322" font-size="11" style="fill:#66bb6a">7. delegate.send</text>
+  <text x="640" y="352" font-size="11" style="fill:#66bb6a">[SEND] to=u2 body=y</text>
+
+  <line x1="723" y1="372" x2="502" y2="372" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+  <text x="510" y="390" font-size="11" style="fill:#66bb6a">log: "sent to u2"</text>
+  <line x1="498" y1="404" x2="262" y2="404" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+  <line x1="258" y1="424" x2="57" y2="424" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+</svg>
+<figcaption>Fig 4: Call bahar se andar jaati hai, exception andar se bahar. Retry bahar hai, isliye wo Logging aur Flaky dono ke failure ko pakadta hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th></tr>
+<tr><td>1</td><td>Client</td><td>Sirf <code>MessageSender</code> jaanta hai, <code>send</code> call karta hai</td></tr>
+<tr><td>2-3</td><td>RetrySender, LoggingSender</td><td>Retry attempt 1 chalata hai. Logging "sending" likhta hai aur aage forward karta hai.</td></tr>
+<tr><td>4</td><td>FlakySender</td><td>Exception phenkta hai (failure 1 of 2)</td></tr>
+<tr><td>5</td><td>LoggingSender, RetrySender</td><td>Logging "failed" likh ke rethrow karta hai. Retry exception pakad ke agli attempt shuru karta hai.</td></tr>
+<tr><td>6-7</td><td>Retry, Logging, Flaky</td><td>Attempt 3 mein Flaky ab chal jata hai: <code>[SEND] to=u2 body=y</code></td></tr>
+<tr><td>8</td><td>Sab upar</td><td>Success wapas bahar tak, Client ko koi exception nahi dikha</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: MessageSender pipeline</h2>
+
+<p><b>Requirement:</b> Core <code>ConsoleSender</code> ke upar logging, retry aur signature jodna, jis combination mein chahiye. Naya extra (rate limit, encryption) aaye to purani class na chhedni pade.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+import java.util.function.UnaryOperator;
+
+public class SenderDemo {
+
+    // ---------- Component ----------
+    interface MessageSender {
+        void send(String to, String body);
+    }
+
+    static class ConsoleSender implements MessageSender {
+        public void send(String to, String body) {
+            System.out.println("[SEND] to=" + to + " body=" + body);
+        }
+    }
+
+    // ---------- Base decorator ----------
+    static abstract class SenderDecorator implements MessageSender {
+        protected final MessageSender delegate;
+
+        protected SenderDecorator(MessageSender delegate) {
+            this.delegate = Objects.requireNonNull(delegate, "delegate");
+        }
+    }
+
+    // ---------- Concrete decorators ----------
+    static class LoggingSender extends SenderDecorator {
+        LoggingSender(MessageSender delegate) { super(delegate); }
+
+        public void send(String to, String body) {
+            System.out.println("[log] sending to " + to);
+            try {
+                delegate.send(to, body);
+                System.out.println("[log] sent to " + to);
+            } catch (RuntimeException e) {
+                System.out.println("[log] failed: " + e.getMessage());
+                throw e;
+            }
+        }
+    }
+
+    static class SignatureSender extends SenderDecorator {
+        private final String signature;
+
+        SignatureSender(MessageSender delegate, String signature) {
+            super(delegate);
+            this.signature = signature;
+        }
+
+        public void send(String to, String body) {
+            delegate.send(to, body + " -- " + signature);
+        }
+    }
+
+    static class RetrySender extends SenderDecorator {
+        private final int maxAttempts;
+
+        RetrySender(MessageSender delegate, int maxAttempts) {
+            super(delegate);
+            if (maxAttempts &lt; 1) throw new IllegalArgumentException("maxAttempts must be &gt;= 1");
+            this.maxAttempts = maxAttempts;
+        }
+
+        public void send(String to, String body) {
+            RuntimeException last = null;
+            for (int attempt = 1; attempt &lt;= maxAttempts; attempt++) {
+                try {
+                    delegate.send(to, body);
+                    return;
+                } catch (RuntimeException e) {
+                    last = e;
+                }
+            }
+            throw last;
+        }
+    }
+
+    // ---------- Test helper: pehle N baar fail hota hai ----------
+    static class FlakySender implements MessageSender {
+        private int failuresLeft;
+
+        FlakySender(int failures) { this.failuresLeft = failures; }
+
+        public void send(String to, String body) {
+            if (failuresLeft-- &gt; 0) throw new IllegalStateException("network down");
+            System.out.println("[SEND] to=" + to + " body=" + body);
+        }
+    }
+
+    // ---------- Functional compose: pehla wrapper sabse andar ----------
+    @SafeVarargs
+    static MessageSender wrap(MessageSender base, UnaryOperator&lt;MessageSender&gt;... wrappers) {
+        MessageSender sender = base;
+        for (UnaryOperator&lt;MessageSender&gt; wrapper : wrappers) sender = wrapper.apply(sender);
+        return sender;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("--- stacked decorators ---");
+        MessageSender sender = new LoggingSender(new SignatureSender(new ConsoleSender(), "Acme"));
+        sender.send("a@b.com", "hello");
+
+        System.out.println("--- order: Logging(Retry(Flaky)) ---");
+        new LoggingSender(new RetrySender(new FlakySender(2), 3)).send("u1", "x");
+
+        System.out.println("--- order: Retry(Logging(Flaky)) ---");
+        new RetrySender(new LoggingSender(new FlakySender(2)), 3).send("u2", "y");
+
+        System.out.println("--- retries exhausted ---");
+        try {
+            new RetrySender(new FlakySender(5), 2).send("u3", "z");
+        } catch (IllegalStateException e) {
+            System.out.println("gave up: " + e.getMessage());
+        }
+
+        System.out.println("--- functional wrap ---");
+        wrap(new ConsoleSender(), LoggingSender::new, s -&gt; new SignatureSender(s, "Acme"))
+                .send("c@d.com", "composed");
+
+        MessageSender base = new ConsoleSender();
+        MessageSender upper = (to, body) -&gt; base.send(to, body.toUpperCase());   // lambda decorator
+        upper.send("e@f.com", "lambda decorator");
+
+        try {
+            new LoggingSender(null);
+        } catch (NullPointerException e) {
+            System.out.println("null rejected: " + e.getMessage());
+        }
+        try {
+            new RetrySender(base, 0);
+        } catch (IllegalArgumentException e) {
+            System.out.println("bad attempts: " + e.getMessage());
+        }
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>--- stacked decorators ---
+[log] sending to a@b.com
+[SEND] to=a@b.com body=hello -- Acme
+[log] sent to a@b.com
+--- order: Logging(Retry(Flaky)) ---
+[log] sending to u1
+[SEND] to=u1 body=x
+[log] sent to u1
+--- order: Retry(Logging(Flaky)) ---
+[log] sending to u2
+[log] failed: network down
+[log] sending to u2
+[log] failed: network down
+[log] sending to u2
+[SEND] to=u2 body=y
+[log] sent to u2
+--- retries exhausted ---
+gave up: network down
+--- functional wrap ---
+[log] sending to c@d.com
+[SEND] to=c@d.com body=composed -- Acme
+[log] sent to c@d.com
+[SEND] to=e@f.com body=LAMBDA DECORATOR
+null rejected: delegate
+bad attempts: maxAttempts must be &gt;= 1</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b><code>wrap(...)</code> ka order:</b> <code>LoggingSender::new</code> pehle diya aur <code>SignatureSender</code> baad mein, isliye stack <code>SignatureSender(LoggingSender(ConsoleSender))</code> bana. Signature bahar hai, wo body mein "-- Acme" jodta hai, phir Logging log likhta hai, aur akhir mein ConsoleSender print karta hai. Isi liye <code>[SEND]</code> line mein signature dikhta hai aur log lines uske aas-paas.</li>
+  <li><b>Retry bahar vs andar</b> ka fark section 6 jaisa hi output mein dikh raha hai.</li>
+  <li><b>Lambda decorator</b> (<code>upper</code>) ke liye alag class nahi likhi, kyunki <code>MessageSender</code> single-method interface hai.</li>
+  <li><b>Constructor validation</b> (<code>null</code>, <code>maxAttempts</code>) fail-fast hai.</li>
+</ul>
+
+<div class="box warn">
+  <b class="t">Production note</b>
+  <code>RetrySender</code> yahan bina delay ke retry karta hai aur har <code>RuntimeException</code> pe retry karta hai. Asli system mein backoff, jitter aur sirf transient errors pe retry karo. Aur dhyaan rakho: jo operation idempotent nahi hai, use blind retry karna duplicate message bhej sakta hai.
+</div>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Har decorator ko ek fake delegate ke saath akele test karo
+List&lt;String&gt; captured = new ArrayList&lt;&gt;();
+MessageSender fake = (to, body) -&gt; captured.add(to + ":" + body);
+
+new SignatureSender(fake, "Acme").send("u", "hi");
+// captured == ["u:hi -- Acme"]</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Decorator vs Proxy vs Adapter vs Chain of Responsibility, aur JDK mein Decorator</h2>
+
+<table>
+<tr><th></th><th>Decorator</th><th>Proxy</th><th>Adapter</th><th>Chain of Responsibility</th></tr>
+<tr><td>Intent</td><td>Naya behaviour jodna</td><td>Access control / lazy load / remote ke liye stand-in</td><td>Incompatible interface ko compatible banana</td><td>Request ko handlers ki chain mein se guzaarna, koi ek handle kare</td></tr>
+<tr><td>Interface</td><td>Same</td><td>Same</td><td>Alag (convert karta hai)</td><td>Same handler interface</td></tr>
+<tr><td>Wrapped object kaun banata hai</td><td>Client (runtime pe stack)</td><td>Aksar proxy khud ya framework</td><td>Client</td><td>Chain ek baar set hoti hai</td></tr>
+<tr><td>Stacking</td><td>Haan, kai layers</td><td>Aksar ek</td><td>Aksar ek</td><td>Haan, chain</td></tr>
+<tr><td>Request rukti hai?</td><td>Aksar forward hoti hai (kabhi block bhi)</td><td>Kabhi block (access denied)</td><td>Forward (translate karke)</td><td>Koi handler request rok sakta hai (handle kar ke)</td></tr>
+<tr><td>Example</td><td><code>BufferedInputStream(FileInputStream)</code></td><td>Lazy-loading image, Spring AOP proxy</td><td><code>InputStreamReader</code> (bytes ko chars mein)</td><td>Servlet filters, logging levels</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">Interview mein fark ek line mein</b>
+  Decorator <b>behaviour jodta hai</b>, Proxy <b>access control karta hai</b>, Adapter <b>interface badalta hai</b>. Teeno ka structure similar (wrapper + delegate) hai, intent alag hai.
+</div>
+
+<h3>Decorator vs Inheritance</h3>
+<table>
+<tr><th></th><th>Inheritance (subclass)</th><th>Decorator (composition)</th></tr>
+<tr><td>Kab decide hota hai</td><td>Compile time</td><td>Runtime</td></tr>
+<tr><td>Combinations</td><td>Har combination ek class</td><td>Wrappers ko mix karo</td></tr>
+<tr><td>Final class</td><td>Extend nahi ho sakti</td><td>Wrap ho sakti hai (interface ho to)</td></tr>
+<tr><td>Order</td><td>Fixed</td><td>Flexible</td></tr>
+</table>
+
+<h3>JDK mein jaante hue Decorators</h3>
+<ul>
+  <li><b>java.io streams:</b> <code>new BufferedReader(new InputStreamReader(new FileInputStream("f.txt")))</code>. <code>BufferedInputStream</code>, <code>DataInputStream</code>, <code>GZIPOutputStream</code> sab apne andar ek stream ko wrap karte hain.</li>
+  <li><b>Collections wrappers:</b> <code>Collections.unmodifiableList(list)</code>, <code>Collections.synchronizedList(list)</code>, <code>Collections.checkedList(...)</code>: same <code>List</code> interface, extra behaviour upar se.</li>
+  <li><b>Servlet API:</b> <code>HttpServletRequestWrapper</code>.</li>
+  <li><b>Spring / middleware:</b> interceptors aur filters aksar Decorator ya Chain of Responsibility ke roop mein chalte hain.</li>
+</ul>
+
+<pre><code>List&lt;String&gt; original = new ArrayList&lt;&gt;(List.of("a"));
+List&lt;String&gt; view = Collections.unmodifiableList(original);
+// view.add("b");   // UnsupportedOperationException: wrapper ne add block kar diya</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Order ko ignore karna:</b> Retry/Logging, Compress/Encrypt, Cache/Auth ka order behaviour badalta hai. Documentation aur test dono mein pakka karo.</li>
+  <li><b>Exception swallow karna:</b> decorator mein catch karke chup ho gaye to upar ke decorators (Retry) ko failure dikhega hi nahi. Log karo aur rethrow karo.</li>
+  <li><b>Bada interface:</b> 15 methods wale interface ke har decorator ko saare methods forward karne padte hain. Isliye component interface chhota rakho (ya base decorator mein default forwarding).</li>
+  <li><b>Identity aur <code>instanceof</code>:</b> decorator wrap hone ke baad <code>sender instanceof ConsoleSender</code> false ho jata hai. Concrete type pe depend mat karo, interface pe karo. <code>equals</code> / <code>hashCode</code> bhi socho.</li>
+  <li><b>Bahut saare layers:</b> stack trace lamba, debug mushkil. Naming clear rakho aur layers kam.</li>
+  <li><b>Stateful decorators ka sharing:</b> ek decorator instance (jaise rate limiter ka counter) kai threads mein share ho to thread-safety dekhni padti hai.</li>
+  <li><b>Decorator ko Strategy samajhna:</b> Strategy algorithm <i>badalta</i> hai (ek active), Decorator behaviour upar se <i>jodta</i> hai (kai stack ho sakte hain).</li>
+  <li><b>Decorator ke andar business logic bharna:</b> wo cross-cutting concern (log, retry, cache) tak limited rakho. Core domain logic ConcreteComponent mein.</li>
+  <li><b>Blind retry:</b> non-idempotent operation (payment, message) pe naive retry duplicate side-effects de sakta hai.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "SAME-WRAP-FORWARD"</b>
+  <b>SAME</b> interface implement karo, <b>WRAP</b> ek delegate, aur <b>FORWARD</b> karo apna extra kaam jodke.
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Class ke naam mein combos dikhein (<code>LoggingRetryingSender</code>) ya constructor mein <code>boolean</code> flags ki line lag jaye (<code>new Sender(true, false, true)</code>), to Decorator ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle flags ya subclass-per-combination: 2<sup>n</sup> classes, ya bhaari class."</li>
+  <li>"Decorator: same interface, ek delegate wrap, apna extra jodke forward."</li>
+  <li>"Runtime pe jo chaho wo, jis order mein chaho, stack kar sakta hoon."</li>
+  <li>"Order matter karta hai, isliye usko test aur doc mein fix karta hoon."</li>
+  <li>"Exception rethrow karta hoon taaki bahar wale decorators dekh sakein."</li>
+  <li>"JDK mein java.io streams aur Collections wrappers isi pattern ke hain."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Decorator aur Inheritance mein kab kaun?</summary>
+<p>Extra behaviour ka fixed, ek hi combination ho aur kabhi nahi badle to inheritance theek. Combinations badal sakte hain ya runtime pe chunna hai to Decorator. Decorator final classes ko bhi (interface ke through) extend kar leta hai.</p></details>
+<details><summary>Q: Decorator aur Proxy mein kya fark hai?</summary>
+<p>Structure same, intent alag. Decorator behaviour jodta hai aur client use stack karta hai. Proxy access control, lazy init ya remote access ke liye stand-in hai, aur aksar real object ka lifecycle khud sambhalta hai.</p></details>
+<details><summary>Q: Decorator aur Chain of Responsibility mein fark?</summary>
+<p>Decorator mein har layer apna kaam karke aage forward karti hai (sab chalte hain). Chain of Responsibility mein ek handler request ko handle karke chain rok sakta hai, aur handlers ka maqsad "kaun handle karega" decide karna hai.</p></details>
+<details><summary>Q: Decorator aur Strategy mein confusion?</summary>
+<p>Strategy ek algorithm ko doosre se swap karta hai (ek active). Decorator existing behaviour ke upar layers jodta hai (kai active, stacked).</p></details>
+<details><summary>Q: Order ka matter karna kaise handle karein?</summary>
+<p>Requirements mein order explicitly likho, ek builder/<code>wrap</code> helper rakho jo order clear dikhaye, aur har important order ke liye test likho (jaise Retry(Logging) vs Logging(Retry)).</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya decorator bina purani class chhede), Single Responsibility (har decorator ek concern), Liskov (decorator Component ki jagah chal sakta hai), Dependency Inversion (decorators interface pe depend karte hain).</p></details>
+<details><summary>Q: Decorator ka downside?</summary>
+<p>Bahut chhote objects, stack trace lamba, order-sensitivity, aur bade interface ke saath forwarding boilerplate. Identity checks (<code>instanceof</code>) bhi toot jaate hain.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>Extra behaviour hamesha chahiye, combination fixed?</td><td>Haan</td><td>Seedha class mein likho</td></tr>
+<tr><td>Extras runtime pe mix honge, order flexible?</td><td>Haan</td><td>Decorator</td></tr>
+<tr><td>Ek algorithm doosre se badalna hai?</td><td>Haan</td><td>Strategy</td></tr>
+<tr><td>Access control / lazy load / remote?</td><td>Haan</td><td>Proxy</td></tr>
+<tr><td>Interface mismatch fix karna hai?</td><td>Haan</td><td>Adapter</td></tr>
+<tr><td>Ek handler request handle karke rok sakta hai?</td><td>Haan</td><td>Chain of Responsibility</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Coffee order:</b> <code>Beverage</code> (Espresso, Tea) ke upar Milk, Sugar, Caramel decorators. <code>cost()</code> aur <code>description()</code> dono sahi jodna chahiye. Pehle subclass explosion ginte hue dekho kitni classes bani hoti.</li>
+  <li><b>Text pipeline:</b> <code>TextProcessor</code> interface. Trim, Lowercase, StripHtml decorators. Order badal ke output compare karo.</li>
+  <li><b>Caching + auth decorator:</b> <code>UserService.getUser(id)</code> ke upar <code>CachingUserService</code> aur <code>AuthorizingUserService</code>. Cache bahar ho ya auth bahar: security ke liye kaun sahi hai aur kyun?</li>
+  <li><b>Rate limiter:</b> <code>RateLimitedSender</code> decorator banao (max N calls per second). Thread-safe banao aur test mein fake clock use karo.</li>
+  <li><b>IO jaisa:</b> <code>DataSource</code> (read/write), file-backed implementation, aur <code>CompressionDecorator</code> + <code>EncodingDecorator</code>. Verify karo ki write aur read mein order ulta ho to data wapas milta hai.</li>
+  <li><b>Lambda decorators:</b> <code>Function&lt;String,String&gt;</code> ko <code>andThen</code> se compose karke dekho, aur dekho ye Decorator se kaise milta-julta hai.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern State le sakte ho, jise Strategy ke saath compare karna pehle bata chuka hoon. Uske baad Command, Adapter ya Proxy.
+</div>
+
+</div>
+</body>
+</html>

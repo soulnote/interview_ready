@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builder Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Builder Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Builder hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Builder pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: telescoping constructor se Step Builder tak</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: ApiRequest ka poora code</a>
+  <a href="#compare">8. Builder vs baaki options, aur JDK mein Builder</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Builder hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Builder ek <i>creational</i> pattern hai jo ek complex object ko <b>step-by-step</b> banane deta hai, aur object tabhi "release" hota hai jab <code>build()</code> call ho. Construction ka process object ki class se alag ho jata hai.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Subway mein sandwich order karna. Bread chuno, sauce chuno, veggies chuno, aur aakhir mein "bas, ab banao". Aap kuch steps skip kar sakte ho (cheese nahi chahiye), aur sandwich tabhi milta hai jab aap "done" bolte ho. Counter wala bina poori jankari ke aadha sandwich nahi pakda deta.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Class mein <b>bahut saari fields</b> hain, kuch required, kuch optional.</li>
+  <li><b>Telescoping constructors:</b> har combination ke liye alag constructor. <code>new Request(url, null, null, 5000, 0)</code> padh ke koi nahi samajh sakta ki kaun sa argument kya hai.</li>
+  <li><b>Setters:</b> object ban jata hai par aadha-adhura rehta hai, aur mutable bhi. Beech mein koi aur thread ya code use kar le to bug.</li>
+  <li>Hume chahiye: <b>readable creation</b>, <b>immutable final object</b>, aur <b>validation ek jagah</b>.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Ek alag Builder class (aksar nested static) fields collect karti hai, har setter <code>this</code> return karta hai (chaining).</li>
+  <li><code>build()</code> validate karke ek poora, immutable object return karta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>4-5 se zyada fields hain, khaaskar optional wali.</li>
+      <li>Same type ke bahut parameters hain (String, String, String) jo galat order mein pass hone ka risk rakhte hain.</li>
+      <li>Object immutable chahiye par flexible creation bhi.</li>
+      <li>Creation ke time cross-field validation karni hai (GET ke saath body nahi).</li>
+      <li>Ek hi construction process se alag-alag representations chahiye (Director ke saath).</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>2-3 required fields hain. Simple constructor ya <code>record</code> kaafi hai.</li>
+      <li>Object ka koi optional part hai hi nahi.</li>
+      <li>Sirf "kaun sa type" decide karna hai: wahan <b>Factory</b>.</li>
+      <li>Performance-critical hot path jahan har object ke saath extra builder allocate nahi karna.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Builder pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>ApiRequest example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Fields, required vs optional, defaults, validation rules, immutability.</td><td>url required. method (default GET), headers, body, timeout (default 30s), retries (0 se 5). GET ke saath body allowed nahi.</td></tr>
+<tr><td>2. Entities</td><td>Product aur Builder pehchano.</td><td>Product: <code>ApiRequest</code>. Builder: <code>ApiRequest.Builder</code>.</td></tr>
+<tr><td>3. Required vs optional split</td><td>Required fields builder ke constructor mein, optional chaining methods mein.</td><td><code>ApiRequest.builder(url)</code> mein url, baaki chain mein.</td></tr>
+<tr><td>4. Class design</td><td>Product ka constructor private, fields <code>final</code>, builder se copy.</td><td><code>private ApiRequest(Builder b)</code></td></tr>
+<tr><td>5. Validation &amp; edge cases</td><td>Saari checks <code>build()</code> mein. Mutable collections ki defensive copy. Builder reuse.</td><td>retries range, GET+body, unmodifiable headers.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Requirements mein hi bol do: "Object immutable rahega aur validation <code>build()</code> mein hogi." Isse design ka 70% decide ho jata hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>ApiRequest example</th></tr>
+<tr><td><b>Product</b></td><td>Final complex object. Fields <code>final</code>, constructor private.</td><td><code>ApiRequest</code></td></tr>
+<tr><td><b>Builder</b></td><td>Fields collect karta hai, chaining setters, <code>build()</code> mein validation.</td><td><code>ApiRequest.Builder</code></td></tr>
+<tr><td><b>Director</b> (optional)</td><td>Common configurations ka recipe rakhta hai (presets).</td><td><code>RequestPresets.jsonPost(...)</code></td></tr>
+<tr><td><b>Client</b></td><td>Builder chalata hai aur <code>build()</code> call karta hai.</td><td>Koi bhi service class</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 380" width="100%" role="img" aria-label="Builder class diagram">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+    <marker id="arr2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  </defs>
+
+  <!-- Client -->
+  <rect x="10" y="150" width="140" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="80" y="176" text-anchor="middle" font-size="15" font-weight="bold">Client</text>
+  <text x="80" y="196" text-anchor="middle" font-size="11">chain + build()</text>
+
+  <!-- Builder -->
+  <rect x="230" y="20" width="300" height="200" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="380" y="46" text-anchor="middle" font-size="16" font-weight="bold">ApiRequest.Builder</text>
+  <line x1="230" y1="56" x2="530" y2="56" stroke="#4fc3f7"/>
+  <text x="242" y="78" font-size="12.5">- url : String   (required)</text>
+  <text x="242" y="96" font-size="12.5">- method, headers, body, timeoutMs, retries</text>
+  <line x1="230" y1="108" x2="530" y2="108" stroke="#4fc3f7"/>
+  <text x="242" y="130" font-size="12.5">+ method(m) : Builder   (return this)</text>
+  <text x="242" y="148" font-size="12.5">+ header(k, v) : Builder</text>
+  <text x="242" y="166" font-size="12.5">+ body(b) / timeoutMs(t) / retries(r) : Builder</text>
+  <text x="242" y="198" font-size="13" style="fill:#66bb6a">+ build() : ApiRequest   (validate)</text>
+
+  <!-- Product -->
+  <rect x="610" y="80" width="180" height="140" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="700" y="106" text-anchor="middle" font-size="16" font-weight="bold">ApiRequest</text>
+  <line x1="610" y1="116" x2="790" y2="116" stroke="#4fc3f7"/>
+  <text x="620" y="138" font-size="12">- final url, method,</text>
+  <text x="620" y="156" font-size="12">  headers, body,</text>
+  <text x="620" y="174" font-size="12">  timeoutMs, retries</text>
+  <line x1="610" y1="186" x2="790" y2="186" stroke="#4fc3f7"/>
+  <text x="620" y="206" font-size="12" style="fill:#ffca28">- ApiRequest(Builder)</text>
+
+  <!-- Director -->
+  <rect x="230" y="290" width="300" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1" stroke-dasharray="5 4"/>
+  <text x="380" y="316" text-anchor="middle" font-size="15" font-weight="bold">RequestPresets  (Director, optional)</text>
+  <text x="380" y="336" text-anchor="middle" font-size="12">jsonPost(url, json) : ApiRequest</text>
+
+  <line x1="150" y1="180" x2="228" y2="150" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr2)"/>
+  <line x1="530" y1="198" x2="608" y2="160" stroke="#ffca28" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="580" y="250" text-anchor="middle" font-size="11" style="fill:#ffca28">build() creates</text>
+  <line x1="380" y1="290" x2="380" y2="222" stroke="#9aa5b1" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arr2)"/>
+  <text x="392" y="262" font-size="11" style="fill:#9aa5b1">uses builder</text>
+
+  <text x="400" y="372" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Product ka constructor private hai, isliye Builder ke bina object ban hi nahi sakta.</text>
+</svg>
+<figcaption>Fig 1: Builder ka class diagram (nested static Builder variant)</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Teen cheezein: <b>Builder</b> data jama karta hai, <b>build()</b> validate karta hai, <b>Product</b> ka private constructor Builder ko hi accept karta hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: telescoping constructor se Step Builder tak</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Builder evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="150" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="80" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="80" y="78" text-anchor="middle" font-size="12">Telescoping ctor</text>
+  <rect x="170" y="30" width="150" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="245" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="245" y="78" text-anchor="middle" font-size="12">JavaBean setters</text>
+  <rect x="335" y="30" width="150" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="410" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="410" y="78" text-anchor="middle" font-size="12">Classic Builder</text>
+  <rect x="500" y="30" width="140" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="570" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="570" y="78" text-anchor="middle" font-size="12">Director (presets)</text>
+  <rect x="655" y="30" width="140" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="725" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 5</text><text x="725" y="78" text-anchor="middle" font-size="12">Step Builder</text>
+  <line x1="155" y1="65" x2="168" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="320" y1="65" x2="333" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="485" y1="65" x2="498" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="640" y1="65" x2="653" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 2: Evolution ke 5 steps</figcaption>
+</figure>
+
+<p>Sab steps mein ek hi enum use hoga:</p>
+<pre><code>enum HttpMethod { GET, POST, PUT, DELETE }</code></pre>
+
+<!-- Step 1 -->
+<h3>Step 1: Telescoping constructors</h3>
+<pre><code>class TelescopingRequest {
+    TelescopingRequest(String url)                                  { this(url, HttpMethod.GET); }
+    TelescopingRequest(String url, HttpMethod method)               { this(url, method, null); }
+    TelescopingRequest(String url, HttpMethod method, String body)  { this(url, method, body, 30000); }
+    TelescopingRequest(String url, HttpMethod method, String body, int timeoutMs) { /* ... */ }
+}
+
+// call site: kaunsa argument kya hai?
+// new TelescopingRequest("u", HttpMethod.POST, null, 5000);</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li>Constructors ka combinatorial blast. 6 optional fields = bahut saare overloads.</li>
+    <li><code>null</code> aur magic numbers call site pe, padhna mushkil.</li>
+    <li>Sirf timeout dena ho aur body skip karni ho to bhi beech ka sab dena padta hai.</li>
+    <li>Same type ke params (String, String) swap ho jayein to compiler nahi pakdega.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: JavaBean setters</h3>
+<pre><code>class MutableRequest {
+    private String url;
+    private HttpMethod method;
+    private String body;
+
+    void setUrl(String url)           { this.url = url; }
+    void setMethod(HttpMethod method) { this.method = method; }
+    void setBody(String body)         { this.body = body; }
+}
+
+// MutableRequest m = new MutableRequest();
+// m.setUrl("u");        // yahan object ban chuka hai par method abhi null hai</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li><b>Inconsistent state:</b> do setter ke beech object half-built dikhta hai.</li>
+    <li><b>Mutable:</b> baad mein koi bhi badal sakta hai, thread-safety ke liye alag lock chahiye.</li>
+    <li>Cross-field validation ki koi jagah nahi (kab check karein? har setter mein?).</li>
+  </ul>
+</div>
+
+<!-- Step 3 -->
+<h3>Step 3: Classic Builder (nested static)</h3>
+<pre><code>import java.util.*;
+
+final class ApiRequest {
+    private final String url;
+    private final HttpMethod method;
+    private final Map&lt;String, String&gt; headers;
+    private final String body;
+    private final int timeoutMs;
+    private final int retries;
+
+    private ApiRequest(Builder b) {
+        this.url = b.url;
+        this.method = b.method;
+        this.headers = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(b.headers)); // defensive copy
+        this.body = b.body;
+        this.timeoutMs = b.timeoutMs;
+        this.retries = b.retries;
+    }
+
+    public static Builder builder(String url) { return new Builder(url); }
+
+    // getters: getUrl(), getMethod(), getHeaders(), getBody(), getTimeoutMs(), getRetries()
+
+    public static final class Builder {
+        private final String url;                        // required
+        private HttpMethod method = HttpMethod.GET;      // optional, defaults
+        private final Map&lt;String, String&gt; headers = new LinkedHashMap&lt;&gt;();
+        private String body;
+        private int timeoutMs = 30000;
+        private int retries = 0;
+
+        private Builder(String url) { this.url = url; }
+
+        public Builder method(HttpMethod method)         { this.method = method; return this; }
+        public Builder header(String key, String value)  { this.headers.put(key, value); return this; }
+        public Builder body(String body)                 { this.body = body; return this; }
+        public Builder timeoutMs(int timeoutMs)          { this.timeoutMs = timeoutMs; return this; }
+        public Builder retries(int retries)              { this.retries = retries; return this; }
+
+        public ApiRequest build() {
+            if (url == null || url.isBlank())
+                throw new IllegalStateException("url required");
+            if (method == HttpMethod.GET &amp;&amp; body != null)
+                throw new IllegalStateException("GET cannot have a body");
+            if (timeoutMs &lt;= 0)
+                throw new IllegalStateException("timeoutMs must be positive");
+            if (retries &lt; 0 || retries &gt; 5)
+                throw new IllegalStateException("retries must be 0..5");
+            return new ApiRequest(this);
+        }
+    }
+}
+
+// client
+// ApiRequest req = ApiRequest.builder("https://api.example.com/orders")
+//         .method(HttpMethod.POST)
+//         .header("Content-Type", "application/json")
+//         .body("{\"id\":1}")
+//         .timeoutMs(5000)
+//         .retries(2)
+//         .build();</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b>Required field builder ke constructor mein</b> (<code>builder(url)</code>), taaki bhoolna possible hi na ho.</li>
+    <li><b>Defaults builder ke field declaration mein</b>, Product mein nahi.</li>
+    <li><b>Validation sirf <code>build()</code> mein</b>, kyunki fields ka combination wahin dikhta hai.</li>
+    <li><b>Defensive copy</b> mutable collection ki, warna builder ko baad mein badal ke "immutable" object tod sakte hain.</li>
+  </ol>
+</div>
+
+<p><span class="pill p-ok">Plus</span>Readable call site, immutable object, validation ek jagah, partial object kabhi bahar nahi aata.<br>
+<span class="pill p-bad">Minus</span>Boilerplate zyada (fields do baar: Product aur Builder mein). Ek extra object allocate hota hai.</p>
+
+<!-- Step 4 -->
+<h3>Step 4: Director (common presets)</h3>
+<p>Agar ek hi tarah ke configurations baar-baar bante hain, to unka recipe ek jagah rakh do.</p>
+<pre><code>class RequestPresets {
+    static ApiRequest jsonPost(String url, String json) {
+        return ApiRequest.builder(url)
+                .method(HttpMethod.POST)
+                .header("Content-Type", "application/json")
+                .body(json)
+                .build();
+    }
+}</code></pre>
+<p>Practical Java mein Director aksar sirf ek utility class ya static method hota hai. GoF ka poora Director class hierarchy sirf tab zaroori hota hai jab ek hi process se bahut alag representations (HTML, PDF, Text) banane hon.</p>
+
+<!-- Step 5 -->
+<h3>Step 5: Step Builder (order force karna)</h3>
+<p>Jab required fields ka <b>order</b> aur <b>presence</b> compile time pe force karna ho, to har step ek alag interface return karta hai. Aap <code>build()</code> tak pahunch hi nahi sakte jab tak required steps na ho jayein.</p>
+<pre><code>interface UrlStep    { MethodStep url(String url); }
+interface MethodStep { OptionalStep method(HttpMethod method); }
+interface OptionalStep {
+    OptionalStep header(String key, String value);
+    OptionalStep body(String body);
+    ApiRequest build();
+}
+
+class StepRequestBuilder implements UrlStep, MethodStep, OptionalStep {
+    private String url;
+    private HttpMethod method;
+    private final Map&lt;String, String&gt; headers = new LinkedHashMap&lt;&gt;();
+    private String body;
+
+    static UrlStep start() { return new StepRequestBuilder(); }
+
+    public MethodStep   url(String url)                { this.url = url; return this; }
+    public OptionalStep method(HttpMethod method)      { this.method = method; return this; }
+    public OptionalStep header(String key, String v)   { headers.put(key, v); return this; }
+    public OptionalStep body(String body)              { this.body = body; return this; }
+
+    public ApiRequest build() {
+        ApiRequest.Builder b = ApiRequest.builder(url).method(method).body(body);
+        headers.forEach(b::header);
+        return b.build();
+    }
+}
+
+// StepRequestBuilder.start().url("u").method(HttpMethod.PUT).header("K","V").build();
+// StepRequestBuilder.start().build();   // compile error: UrlStep mein build() hai hi nahi</code></pre>
+<p><span class="pill p-ok">Plus</span>Required fields compile time pe safe.<br>
+<span class="pill p-bad">Minus</span>Kaafi interfaces. Sirf tab jab misuse ki keemat badi ho (public library API).</p>
+
+<h3>Bonus: chhote data classes ke liye record</h3>
+<pre><code>record Money(long paise, String currency) {
+    Money {                                    // compact constructor mein validation
+        if (paise &lt; 0) throw new IllegalArgumentException("paise must be &gt;= 0");
+        Objects.requireNonNull(currency, "currency");
+    }
+}
+// new Money(500, "INR");</code></pre>
+<p>3-4 fields tak <code>record</code> + compact constructor kaafi hota hai. Builder tab lo jab optional fields aur defaults ka jhanjhat ho.</p>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo client ne <code>ApiRequest.builder("u").method(POST).body("x").retries(9).build()</code> chalaya.</p>
+
+<figure>
+<svg viewBox="0 0 800 360" width="100%" role="img" aria-label="Builder sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker>
+  </defs>
+  <rect x="20" y="10" width="120" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="80" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="290" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="360" y="32" text-anchor="middle" font-size="13">Builder</text>
+  <rect x="580" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="650" y="32" text-anchor="middle" font-size="13">ApiRequest</text>
+  <line x1="80" y1="44" x2="80" y2="350" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="360" y1="44" x2="360" y2="350" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="650" y1="44" x2="650" y2="350" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="80" y1="78" x2="358" y2="78" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="95" y="70" font-size="12">1. builder("u")  -&gt; new Builder, defaults set</text>
+
+  <line x1="80" y1="118" x2="358" y2="118" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="95" y="110" font-size="12">2. method(POST)  -&gt; returns this</text>
+
+  <line x1="80" y1="158" x2="358" y2="158" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="95" y="150" font-size="12">3. body("x")  -&gt; returns this</text>
+
+  <line x1="80" y1="198" x2="358" y2="198" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="95" y="190" font-size="12">4. retries(9)  -&gt; sirf store hota hai, abhi check nahi</text>
+
+  <line x1="80" y1="238" x2="358" y2="238" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="95" y="230" font-size="12" style="fill:#ffca28">5. build()</text>
+
+  <path d="M360,262 C420,262 420,290 362,290" fill="none" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="430" y="282" font-size="12" style="fill:#ef5350">6. validate: retries 9 &gt; 5, fail</text>
+
+  <line x1="358" y1="320" x2="82" y2="320" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="95" y="342" font-size="12" style="fill:#ef5350">7. IllegalStateException("retries must be 0..5"), ApiRequest bana hi nahi</text>
+</svg>
+<figcaption>Fig 3: Setters sirf data jama karte hain. Poori checking <code>build()</code> mein, aur fail hone par product kabhi create nahi hota.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th><th>Object state</th></tr>
+<tr><td>1</td><td>Builder</td><td>url set, baaki defaults</td><td>Builder ke andar, Product abhi nahi</td></tr>
+<tr><td>2-4</td><td>Builder</td><td>Har setter field badal ke <code>this</code> return karta hai</td><td>Builder mutable, Product abhi nahi</td></tr>
+<tr><td>5</td><td>Client</td><td><code>build()</code> call</td><td>-</td></tr>
+<tr><td>6</td><td>Builder</td><td>Saari rules check (url, GET+body, timeout, retries)</td><td>retries invalid</td></tr>
+<tr><td>7</td><td>Builder</td><td>Exception, <code>new ApiRequest(...)</code> kabhi chala hi nahi</td><td>Koi invalid Product exist nahi karta</td></tr>
+</table>
+
+<div class="box ok">
+  <b class="t">Isi ka matlab</b>
+  Builder ka sabse bada fayda: <b>duniya mein koi invalid ApiRequest exist hi nahi karti</b>. Ya to valid object milega, ya exception.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: ApiRequest ka poora code</h2>
+
+<p>Ye ek hi file mein chalane layak program hai. Step 3, Step 4 aur Step 5 ke classes ek saath, aur <code>main</code> mein har rule ka test.</p>
+
+<pre><code>import java.util.*;
+
+public class BuilderDemo {
+    enum HttpMethod { GET, POST, PUT, DELETE }
+
+    static final class ApiRequest {
+        private final String url;
+        private final HttpMethod method;
+        private final Map&lt;String, String&gt; headers;
+        private final String body;
+        private final int timeoutMs;
+        private final int retries;
+
+        private ApiRequest(Builder b) {
+            this.url = b.url;
+            this.method = b.method;
+            this.headers = Collections.unmodifiableMap(new LinkedHashMap&lt;&gt;(b.headers));
+            this.body = b.body;
+            this.timeoutMs = b.timeoutMs;
+            this.retries = b.retries;
+        }
+
+        public static Builder builder(String url) { return new Builder(url); }
+
+        public Builder toBuilder() {                       // existing object se copy + thoda badlav
+            Builder b = new Builder(url);
+            b.method = method;
+            b.headers.putAll(headers);
+            b.body = body;
+            b.timeoutMs = timeoutMs;
+            b.retries = retries;
+            return b;
+        }
+
+        public String getUrl() { return url; }
+        public HttpMethod getMethod() { return method; }
+        public Map&lt;String, String&gt; getHeaders() { return headers; }
+        public String getBody() { return body; }
+        public int getTimeoutMs() { return timeoutMs; }
+        public int getRetries() { return retries; }
+
+        @Override public String toString() {
+            return method + " " + url + " headers=" + headers + " body=" + body
+                    + " timeout=" + timeoutMs + " retries=" + retries;
+        }
+
+        public static final class Builder {
+            private final String url;
+            private HttpMethod method = HttpMethod.GET;
+            private final Map&lt;String, String&gt; headers = new LinkedHashMap&lt;&gt;();
+            private String body;
+            private int timeoutMs = 30000;
+            private int retries = 0;
+
+            private Builder(String url) { this.url = url; }
+
+            public Builder method(HttpMethod method) { this.method = method; return this; }
+            public Builder header(String key, String value) { this.headers.put(key, value); return this; }
+            public Builder body(String body) { this.body = body; return this; }
+            public Builder timeoutMs(int timeoutMs) { this.timeoutMs = timeoutMs; return this; }
+            public Builder retries(int retries) { this.retries = retries; return this; }
+
+            public ApiRequest build() {
+                if (url == null || url.isBlank()) throw new IllegalStateException("url required");
+                if (method == HttpMethod.GET &amp;&amp; body != null) throw new IllegalStateException("GET cannot have a body");
+                if (timeoutMs &lt;= 0) throw new IllegalStateException("timeoutMs must be positive");
+                if (retries &lt; 0 || retries &gt; 5) throw new IllegalStateException("retries must be 0..5");
+                return new ApiRequest(this);
+            }
+        }
+    }
+
+    static class RequestPresets {
+        static ApiRequest jsonPost(String url, String json) {
+            return ApiRequest.builder(url)
+                    .method(HttpMethod.POST)
+                    .header("Content-Type", "application/json")
+                    .body(json)
+                    .build();
+        }
+    }
+
+    static void expectFail(String label, Runnable action) {
+        try {
+            action.run();
+            System.out.println(label + " -&gt; NOT REJECTED");
+        } catch (RuntimeException e) {
+            System.out.println(label + " -&gt; " + e.getClass().getSimpleName() + ": " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        ApiRequest req = ApiRequest.builder("https://api.example.com/orders")
+                .method(HttpMethod.POST)
+                .header("Content-Type", "application/json")
+                .body("{\"id\":1}")
+                .timeoutMs(5000)
+                .retries(2)
+                .build();
+        System.out.println(req);
+
+        expectFail("blank url",     () -&gt; ApiRequest.builder(" ").build());
+        expectFail("GET with body", () -&gt; ApiRequest.builder("u").body("x").build());
+        expectFail("retries 9",     () -&gt; ApiRequest.builder("u").retries(9).build());
+        expectFail("mutate headers", () -&gt; req.getHeaders().put("X", "y"));
+
+        // builder reuse: pehle wala object badalta nahi (defensive copy ka saboot)
+        ApiRequest.Builder shared = ApiRequest.builder("u").header("A", "1");
+        ApiRequest first = shared.build();
+        shared.header("B", "2");
+        ApiRequest second = shared.build();
+        System.out.println("first=" + first.getHeaders() + " second=" + second.getHeaders());
+
+        ApiRequest copy = req.toBuilder().retries(0).build();
+        System.out.println("copy retries=" + copy.getRetries() + " original retries=" + req.getRetries());
+
+        System.out.println(RequestPresets.jsonPost("https://x/y", "{}"));
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>POST https://api.example.com/orders headers={Content-Type=application/json} body={"id":1} timeout=5000 retries=2
+blank url -&gt; IllegalStateException: url required
+GET with body -&gt; IllegalStateException: GET cannot have a body
+retries 9 -&gt; IllegalStateException: retries must be 0..5
+mutate headers -&gt; UnsupportedOperationException: null
+first={A=1} second={A=1, B=2}
+copy retries=0 original retries=2
+POST https://x/y headers={Content-Type=application/json} body={} timeout=30000 retries=0</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b><code>toBuilder()</code></b>: immutable object ko "edit" karne ka tareeka. Purana object nahi badalta, naya banta hai.</li>
+  <li><b>Builder reuse</b> safe hai kyunki constructor mein headers ki copy ho rahi hai.</li>
+  <li><b><code>IllegalStateException</code></b>: build ke time ka fail, kyunki builder ki state galat hai. Argument-level checks (null/range) pe <code>IllegalArgumentException</code> bhi chalta hai. Ek hi consistent choose karo.</li>
+</ul>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Test data banana aasan: sirf wahi fields do jo us test ke liye matter karti hain
+ApiRequest base = ApiRequest.builder("http://test").build();
+ApiRequest withRetries = base.toBuilder().retries(3).build();</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Builder vs baaki options, aur JDK mein Builder</h2>
+
+<table>
+<tr><th></th><th>Telescoping ctor</th><th>JavaBean setters</th><th>Builder</th><th>record</th></tr>
+<tr><td>Readability</td><td>Kharab (positional)</td><td>Theek</td><td>Best (named steps)</td><td>Positional par chhota</td></tr>
+<tr><td>Immutable</td><td>Haan</td><td>Nahi</td><td>Haan</td><td>Haan</td></tr>
+<tr><td>Partial object leak</td><td>Nahi</td><td>Haan</td><td>Nahi</td><td>Nahi</td></tr>
+<tr><td>Optional + defaults</td><td>Overloads ka dher</td><td>Haan</td><td>Haan (builder defaults)</td><td>Mushkil</td></tr>
+<tr><td>Cross-field validation</td><td>Constructor mein</td><td>Mushkil</td><td><code>build()</code> mein</td><td>Compact ctor mein</td></tr>
+<tr><td>Boilerplate</td><td>Zyada overloads</td><td>Kam</td><td>Zyada (Lombok se kam)</td><td>Sabse kam</td></tr>
+<tr><td>Kab</td><td>2-3 fields</td><td>Frameworks (Jackson, JPA) jinhe chahiye</td><td>5+ fields, optional, immutable</td><td>Chhota value object</td></tr>
+</table>
+
+<h3>Builder vs Factory vs Abstract Factory</h3>
+<table>
+<tr><th>Pattern</th><th>Sawal jo answer karta hai</th><th>Kaise banata hai</th></tr>
+<tr><td>Factory Method</td><td>Kaun sa type?</td><td>Ek call, ek product</td></tr>
+<tr><td>Abstract Factory</td><td>Kaun sa family?</td><td>Ek call, related products ka set</td></tr>
+<tr><td>Builder</td><td>Ek complex object kaise banega?</td><td>Kai steps, aakhir mein <code>build()</code></td></tr>
+</table>
+<p>Dono saath bhi chalte hain: Factory decide kare "kaun sa type", aur wo type apne andar Builder se banaye.</p>
+
+<h3>JDK mein jaante hue Builders</h3>
+<ul>
+  <li><code>StringBuilder</code>: <code>append()</code> chain, <code>toString()</code> final output deta hai (naam builder hai, par Product immutable String hai).</li>
+  <li><code>java.net.http.HttpRequest.newBuilder()</code>: bilkul isi example jaisa: <code>.uri(...).header(...).POST(...).build()</code>.</li>
+  <li><code>Stream.builder()</code>, <code>Locale.Builder</code>, <code>ProcessBuilder</code>.</li>
+  <li>Lombok ka <code>@Builder</code> ye boilerplate generate kar deta hai. Interview mein manual likhna aana chahiye, production mein Lombok chalega agar team use karti hai.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Validation setter mein ya bilkul nahi:</b> cross-field rules (GET+body) setter mein check nahi ho sakte kyunki doosra field abhi set nahi hua. <code>build()</code> mein karo.</li>
+  <li><b>Defensive copy bhoolna:</b> builder ki list/map seedha Product ko de di to builder badal ke "immutable" object ke andar ka data badal sakte ho.</li>
+  <li><b>Product ko public constructor dena:</b> to log builder bypass kar dete hain. Constructor private rakho.</li>
+  <li><b>Builder thread-safe nahi hota:</b> ek builder ek thread mein use karo. Product immutable hone se thread-safe hota hai.</li>
+  <li><b>Required field ko optional bana dena:</b> default <code>null</code> ke saath. Required ko <code>builder(url)</code> jaise entry point mein lo ya Step Builder use karo.</li>
+  <li><b>Chhote class ke liye builder:</b> 2-3 fields ke liye over-engineering. <code>record</code> ya normal constructor use karo.</li>
+  <li><b>Builder inheritance:</b> parent aur child dono ke builder chain karna ho to generic self-type (<code>Builder&lt;T extends Builder&lt;T&gt;&gt;</code>) lagta hai, jo jaldi complex ho jata hai. Composition ko prefer karo.</li>
+  <li><b>Fluent chain ek line mein:</b> bahut lambi chain debug karna mushkil. Zarurat ho to variable mein todo.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "PRIVATE-FINAL-CHAIN-BUILD"</b>
+  Product ka constructor <b>private</b>, fields <b>final</b>, setters <b>chain</b> (return this), aur sab checks <b>build()</b> mein.
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Constructor mein 4 se zyada parameters, ya call site pe <code>null, null, 0, true</code> jaisi cheezein dikhein to Builder ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle telescoping constructors dikhte hain: unreadable aur combinatorial."</li>
+  <li>"Setters se readable hota hai par object mutable aur half-built reh jata hai."</li>
+  <li>"Builder dono problem fix karta hai: named steps, aur <code>build()</code> pe validate hoke immutable object milta hai."</li>
+  <li>"Required fields builder ke constructor mein, optional chain mein, mutable collections ki defensive copy."</li>
+  <li>"Public API mein misuse rokna ho to Step Builder. Chhote classes mein record."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Builder nested static class kyun hota hai?</summary>
+<p>Taaki Builder Product ke private constructor aur fields tak pahunch sake, aur naming (<code>ApiRequest.Builder</code>) clearly bata de ki ye kiska builder hai. Alag top-level class bhi chalegi par Product ko package-private ya public constructor dena padega.</p></details>
+<details><summary>Q: Builder ke saath Immutable object kyun fit baithta hai?</summary>
+<p>Immutable object ke saare fields construction ke waqt hi set hone chahiye. Builder saari values pehle jama karta hai, aur ek baar mein poora object bana deta hai. Beech ki mutable state builder mein rehti hai, Product mein nahi.</p></details>
+<details><summary>Q: Builder aur Factory mein fark?</summary>
+<p>Factory "kaun sa type" decide karta hai aur ek call mein object deta hai. Builder ek hi type ko step-by-step configure karke banata hai. Dono ko mila bhi sakte hain.</p></details>
+<details><summary>Q: Kya build() ke baad builder reuse kar sakte hain?</summary>
+<p>Haan, agar Product ne builder ki mutable fields ki copy li hai (jaise yahan headers). Tab builder mein aur change karke alag object bana sakte ho. Agar copy nahi ki, to pehle wala object bhi badal jayega.</p></details>
+<details><summary>Q: Director ka kya fayda hai?</summary>
+<p>Common recipes ek jagah: "JSON POST ka standard setup". Client ko har baar wahi 4 steps nahi likhne padte. Java mein ye aksar ek chhota utility class hota hai.</p></details>
+<details><summary>Q: SOLID ke kaunse principles dikhte hain?</summary>
+<p>Single Responsibility (construction logic alag, domain behaviour alag). Open/Closed (naya optional field builder mein add karo, purane call sites nahi tootte).</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>2-3 required fields, koi optional nahi?</td><td>Haan</td><td>Plain constructor ya <code>record</code></td></tr>
+<tr><td>Chhota immutable value object (4 tak fields)?</td><td>Haan</td><td><code>record</code> + compact constructor</td></tr>
+<tr><td>5+ fields, optional/defaults, validation?</td><td>Haan</td><td>Classic Builder</td></tr>
+<tr><td>Public library, misuse compile time pe rokna hai?</td><td>Haan</td><td>Step Builder</td></tr>
+<tr><td>Ek hi configuration baar-baar?</td><td>Haan</td><td>Builder + preset / Director</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Pizza Order:</b> size (required), crust, toppings (list), extra cheese, delivery address. Rule: delivery ho to address required. Classic Builder likho.</li>
+  <li><b>User Profile:</b> name, email required; phone, address, bio optional. <code>toBuilder()</code> add karo aur "email change" ka test likho.</li>
+  <li><b>SQL Query Builder:</b> <code>select().from().where().orderBy().limit().build()</code>. Is mein <code>from</code> ke bina <code>build()</code> fail ho. Phir Step Builder se compile-time safe banao.</li>
+  <li><b>Email Message:</b> to, cc, bcc, subject, body, attachments. Defensive copy ka test likho: builder ki list badal ke dekho Product pe asar hota hai ya nahi.</li>
+  <li><b>Refactor:</b> 6-parameter constructor wali class ko Builder mein badlo, aur dekho call sites kitne readable hue.</li>
+  <li><b>Compare:</b> same class ko <code>record</code> aur Builder dono se likho, dono ke boilerplate aur readability ki tulna karo.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Observer ya Strategy le sakte ho. Same 5-phase approach lagao: Requirements, Entities, Variation point, Class design, Edge cases + Test.
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backtracking: Concepts aur 10 Problems (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Backtracking: Concepts aur 10 Standard Problems</h1>
+<p class="sub">Java | Hinglish | choose, explore, un-choose | state space tree, pruning, duplicates ka handling, aur har problem ka tree</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Backtracking ke concepts</a>
+<a href="#template">B. Template aur pattern</a>
+<a href="#p1">1. Subsets II (duplicates)</a>
+<a href="#p2">2. Permutations II (duplicates)</a>
+<a href="#p3">3. Combination Sum (reuse)</a>
+<a href="#p4">4. Combination Sum II (no reuse)</a>
+<a href="#p5">5. Generate Parentheses</a>
+<a href="#p6">6. Letter Combinations of a Phone Number</a>
+<a href="#p7">7. Palindrome Partitioning</a>
+<a href="#p8">8. Restore IP Addresses</a>
+<a href="#p9">9. N-Queens</a>
+<a href="#p10">10. Sudoku Solver</a>
+<a href="#complex">C. Complexity kaise nikalein</a>
+<a href="#wrap">D. Summary, pruning checklist aur practice list</a>
+</nav>
+<h2 id="concepts">A. Backtracking ke concepts</h2>
+<p>Backtracking ek <b>brute force with brakes</b> hai. Hum saare possible choices ek-ek karke try karte hain, lekin jaise hi koi choice galat (ya dead end) lage, us poore branch ko chhod ke wapas pichhle step par aate hain. Ye <b>trial and error with undo</b> hai.</p>
+<div class="box "><b class="t">Analogy: maze mein raasta dhundhna</b>Maze mein tum ek mod chunte ho. Aage dead end aaya to wapas us chauraahe par aate ho aur dusra mod try karte ho. Tum kabhi bhi pichhle chauraahe ka nishaan nahi bhoolte. Backtracking bhi yahi: har decision ek chauraahe hai, aur "wapas aana" ek undo hai.</div>
+<figure><svg viewBox="0 0 456 306" width="100%" style="max-width:456px" role="img"><line x1="228.0" y1="60.0" x2="134.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="138.0" x2="87.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="138.0" x2="181.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="228.0" y1="60.0" x2="322.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="322.0" y1="138.0" x2="275.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="322.0" y1="138.0" x2="369.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="194.5" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="228.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">start</text><rect x="96.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="134.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 1</text><rect x="49.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="87.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2</text><rect x="143.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="181.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2</text><rect x="284.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="322.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 1</text><rect x="237.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2</text><rect x="331.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="369.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2</text></svg><figcaption>Fig A.1: State space tree. Har edge ek choice. Har leaf ek complete answer. Dead end wale branches chhod diye jaate hain.</figcaption></figure>
+<h3>Teen steps jo har backtracking mein repeat hote hain</h3>
+<table><tr><th>Step</th><th>Kya karna</th><th>Kyun</th></tr>
+<tr><td><b>Choose</b></td><td>Ek choice state mein daalo (list mein add, board par digit rakho)</td><td>Ek branch ka pehla kadam</td></tr>
+<tr><td><b>Explore</b></td><td>Recursion: agla decision lo</td><td>Branch ke andar ke sab answers</td></tr>
+<tr><td><b>Un-choose</b></td><td>Choice ko undo karo (list se hatao, board par blank)</td><td>Dusri branch ke liye state saaf rahe</td></tr>
+</table>
+<h3>Pruning: "bekaar branch" ko pehle hi kaat do</h3>
+<p>Agar recursion ke shuru mein dekh lo ki is branch se koi valid answer nahi ban sakta, to uske andar jaane ki zarurat nahi. Ye pruning hai. Brute force aur backtracking ka fark isi mein hai: backtracking tree ke bade hisse ko kaat deta hai, par worst case mein phir bhi exponential rehta hai.</p>
+<h3>Duplicates ka dhyan</h3>
+<p>Input mein same value ho to same answers baar-baar bante hain. Sorting ke baad, <b>same level par</b> same value ko ek hi baar try karo (<code>if (i &gt; start &amp;&amp; nums[i] == nums[i-1]) continue</code>). "Same level" ka matlab: ek hi recursion call mein jo loop chal raha hai, uske andar. Recursion ke neeche (alag depth) duplicate choice allowed hai.</p>
+<h3>Complexity ka sochne ka tareeka</h3>
+<p>Backtracking ki complexity = (state space tree ke nodes ki sankhya) x (har node par kaam). Tree ke nodes ka upper bound aksar seedha hota hai: n elements ke subsets mein 2<sup>n</sup> leaves, permutations mein n!, N-Queens mein n! ke andar pruned.</p>
+<h2 id="template">B. Template aur pattern</h2>
+<p>Zyadatar backtracking problems is ek hi template ke roop hain. Pehle isko samajh lo, phir har problem mein sirf teen cheezein badlo: <b>kya choose karna hai</b>, <b>kab answer save karna hai</b>, aur <b>kya prune karna hai</b>.</p>
+<pre><code>void backtrack(State state, List&lt;Result&gt; results) {
+    if (isSolution(state)) {               // answer save karo
+        results.add(copyOf(state));
+        return;
+    }
+    for (Choice c : choicesAt(state)) {    // is level par saari choices
+        if (!isValid(state, c)) continue;  // pruning: galat choice skip
+        apply(state, c);                   // CHOOSE
+        backtrack(state, results);         // EXPLORE
+        undo(state, c);                    // UN-CHOOSE
+    }
+}</code></pre>
+<table><tr><th>Problem type</th><th>Choice kya hai</th><th>Solution kab</th><th>Prune kab</th></tr>
+<tr><td>Subsets / Combination</td><td>Agla element (include, ya next index)</td><td>Har node, ya target 0</td><td>Sum &gt; target</td></tr>
+<tr><td>Permutations</td><td>Koi bhi unused element</td><td>Length == n</td><td>Element used ho</td></tr>
+<tr><td>Grid / board (Sudoku, N-Queens)</td><td>Ek cell par ek value</td><td>Sab cells bhare</td><td>Constraint toot jaaye</td></tr>
+<tr><td>String partition / IP</td><td>Agla piece ki length</td><td>Pura string use, 4 parts</td><td>Piece invalid</td></tr>
+</table>
+<div class="box warn"><b class="t">Undo kyon zaroori hai</b>Agar choice undo nahi karoge to state mein purani choice bachi rahegi aur doosri branch galat state se shuru hogi. Ye sabse common bug hai. Java mein list ke liye <code>remove(last)</code>, boolean array ke liye <code>= false</code>, aur StringBuilder ke liye <code>deleteCharAt</code>.</div>
+<h2 id="p1">1. Subsets II (duplicates)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Include / exclude + dedupe</td><td>O(n 2<sup>n</sup>)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein duplicates ho sakte hain. Saare unique subsets batao (same subset do baar nahi).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1, 2, 2]</td><td>[], [1], [1,2], [1,2,2], [2], [2,2]</td><td>do 2 se ek hi subset ban sakte the, ek hi lo</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Pehle sort karo, taaki duplicates saath aayein. Har node ek subset hai. Ek level par (ek loop mein) same value ek hi baar try karo. Neeche (agle level par) same value dobara use ho sakti hai, wahi to subset [2,2] banata hai.</p>
+<h3>Recursive rule</h3>
+<ul><li>Har call: current list save (ye ek subset hai)</li><li>Loop i se n tak, <code>i &gt; start</code> aur same value ho to skip</li><li>Choose, recurse (i+1), undo</li></ul><h3>Java code</h3>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; subsetsWithDup(int[] nums) {
+    Arrays.sort(nums);
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    dfsSubsets(nums, 0, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsSubsets(int[] nums, int start, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    res.add(new ArrayList&lt;&gt;(cur));                       // har node ek subset hai
+    for (int i = start; i &lt; nums.length; i++) {
+        if (i &gt; start &amp;&amp; nums[i] == nums[i - 1]) continue;   // same level par duplicate skip
+        cur.add(nums[i]);
+        dfsSubsets(nums, i + 1, cur, res);
+        cur.remove(cur.size() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 672 384" width="100%" style="max-width:672px" role="img"><line x1="373.0" y1="60.0" x2="188.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="188.0" y1="138.0" x2="114.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="114.0" y1="216.0" x2="114.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="188.0" y1="138.0" x2="262.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="373.0" y1="60.0" x2="410.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="410.0" y1="138.0" x2="410.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="373.0" y1="60.0" x2="558.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="345.0" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="373.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{}</text><rect x="160.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="188.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1}</text><rect x="76.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="114.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1, 2}</text><rect x="62.5" y="265.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="114.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1, 2, 2}</text><rect x="197.0" y="187.0" width="130" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="262.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2 (dup)</text><rect x="382.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="410.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{2}</text><rect x="372.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="410.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{2, 2}</text><rect x="493.0" y="109.0" width="130" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="558.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2 (dup)</text></svg><figcaption>Fig 1.1: Har node ek subset. Warn (dup) wali shaakha skip hui, isliye [2] ek hi baar aaya.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Nodes</td><td>subsets ka count, sorted dedupe</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Copy per node</td><td>subset size</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Duplicate skip sirf same level par</b>: <code>i &gt; start</code>. <code>i &gt; 0</code> likhoge to [2,2] gayab ho jayega.</li><li>Sort zaroori hai, warna duplicates adjacent nahi honge.</li><li>Result mein copy karo, warna sab entries same list ko point karengi.</li></ul>
+<h2 id="p2">2. Permutations II (duplicates)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose unused + dedupe</td><td>O(n x n!)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Duplicates wala array ke saare unique permutations.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1, 1, 2]</td><td>[1,1,2], [1,2,1], [2,1,1]</td><td>3 unique, 3! = 6 se kam</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Sort karo. Ek position par ek value try karo. Agar value pichhle index jaisi hai aur pichhla index abhi use nahi hua, to ye wahi permutation dobara banega (order ulta). Ise skip karo.</p>
+<h3>Recursive rule</h3>
+<ul><li><code>used[]</code> array se unused elements choose karo</li><li><code>if (i &gt; 0 &amp;&amp; nums[i]==nums[i-1] &amp;&amp; !used[i-1]) continue</code></li></ul><h3>Java code</h3>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; permuteUnique(int[] nums) {
+    Arrays.sort(nums);
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    boolean[] used = new boolean[nums.length];
+    dfsPerm(nums, used, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsPerm(int[] nums, boolean[] used, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (cur.size() == nums.length) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int i = 0; i &lt; nums.length; i++) {
+        if (used[i]) continue;
+        if (i &gt; 0 &amp;&amp; nums[i] == nums[i - 1] &amp;&amp; !used[i - 1]) continue;   // same value ka order fix
+        used[i] = true;
+        cur.add(nums[i]);
+        dfsPerm(nums, used, cur, res);
+        cur.remove(cur.size() - 1);
+        used[i] = false;
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 955 384" width="100%" style="max-width:955px" role="img"><line x1="477.5" y1="60.0" x2="215.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="215.0" y1="138.0" x2="127.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="127.5" y1="216.0" x2="127.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="215.0" y1="138.0" x2="302.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="302.5" y1="216.0" x2="302.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="477.5" y1="60.0" x2="477.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="477.5" y1="60.0" x2="740.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="740.0" y1="138.0" x2="652.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="652.5" y1="216.0" x2="652.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="740.0" y1="138.0" x2="827.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="444.0" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="477.5" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">start</text><rect x="187.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="215.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1]</text><rect x="89.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="127.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 1]</text><rect x="76.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="127.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 1, 2]</text><rect x="264.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="302.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 2]</text><rect x="251.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="302.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 2, 1]</text><rect x="399.0" y="109.0" width="157" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="477.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip idx1 (dup)</text><rect x="712.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="740.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2]</text><rect x="614.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="652.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 1]</text><rect x="601.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="652.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 1, 1]</text><rect x="749.0" y="187.0" width="157" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="827.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip idx1 (dup)</text></svg><figcaption>Fig 2.1: idx1 (value 1 dobara) skip hua, kyunki idx0 abhi use nahi hua. Sirf 2 level-1 branches.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>unique permutations</td><td>O(n!)</td></tr>
+<tr><td>Work per leaf</td><td>copy n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>!used[i-1]</b> wali shart samajh lo: ye ensure karta hai ki same values ka order ek hi rahe.</li><li>Galti: <code>used[i-1]</code> check bhool jaana, to duplicate permutations.</li><li>Sort bhool jaana.</li></ul>
+<h2 id="p3">3. Combination Sum (reuse allowed)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose with same index, sorted prune</td><td>pruned</td><td>O(target / min)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Distinct candidates se target banao. Ek number kai baar use ho sakta hai. Saare combinations (order matter nahi).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[2,3,6,7], 7</td><td>[2,2,3], [7]</td><td></td></tr>
+<tr><td>[2,3,5], 8</td><td>[2,2,2,2], [2,3,3], [3,5]</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Target se remaining ghata-te jao. Remaining 0 ho to answer. Negative ho jaaye to branch dead. Sorted array mein agar candidate remaining se bada hai, to aage ke sab bade hain, loop break.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> remaining == 0 &rarr; save</li><li><b>Loop:</b> i from start; agar cand[i] &gt; remaining &rarr; break</li><li><b>Recursive:</b> <code>dfs(i, remaining - cand[i])</code> (i same, reuse)</li></ul><h3>Java code</h3>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; combinationSum(int[] cand, int target) {
+    Arrays.sort(cand);
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    dfsComb(cand, 0, target, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsComb(int[] c, int start, int remain, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (remain == 0) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int i = start; i &lt; c.length; i++) {
+        if (c[i] &gt; remain) break;                        // sorted: aage sab bade
+        cur.add(c[i]);
+        dfsComb(c, i, remain - c[i], cur, res);          // i hi rakho: reuse allowed
+        cur.remove(cur.size() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 1493 462" width="100%" style="max-width:1493px" role="img"><line x1="942.8" y1="60.0" x2="511.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="138.0" x2="275.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="275.5" y1="216.0" x2="118.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="294.0" x2="118.5" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="275.5" y1="216.0" x2="275.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="275.5" y1="216.0" x2="432.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="138.0" x2="589.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="589.5" y1="216.0" x2="589.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="138.0" x2="746.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="942.8" y1="60.0" x2="982.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="982.0" y1="138.0" x2="903.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="903.5" y1="216.0" x2="903.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="982.0" y1="138.0" x2="1060.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="942.8" y1="60.0" x2="1217.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="1217.5" y1="138.0" x2="1217.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="942.8" y1="60.0" x2="1374.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="904.8" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="942.8" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 7 </text><rect x="459.5" y="109.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="511.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 5 [2]</text><rect x="210.5" y="187.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="275.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 3 [2, 2]</text><rect x="40.0" y="265.0" width="157" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 1 [2, 2, 2]</text><rect x="49.0" y="343.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="118.5" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+2 &gt; 1: break</text><rect x="224.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 2, 3]</text><rect x="363.0" y="265.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="432.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+6 &gt; 3: break</text><rect x="524.5" y="187.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="589.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 2 [2, 3]</text><rect x="520.0" y="265.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="589.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 &gt; 2: break</text><rect x="677.0" y="187.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="746.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+6 &gt; 5: break</text><rect x="930.5" y="109.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="982.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 4 [3]</text><rect x="838.5" y="187.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="903.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 1 [3, 3]</text><rect x="834.0" y="265.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="903.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 &gt; 1: break</text><rect x="991.0" y="187.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="1060.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+6 &gt; 4: break</text><rect x="1166.0" y="109.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="1217.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 1 [6]</text><rect x="1148.0" y="187.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="1217.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+6 &gt; 1: break</text><rect x="1346.5" y="109.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="1374.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[7]</text></svg><figcaption>Fig 3.1: candidates [2,3,6,7], target 7. Hare leaves: [2,2,3] aur [7]. Lal: break (6 &gt; 5). Ek hi "2" branch baar-baar, kyunki reuse allowed.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Tree</td><td>target / min candidate depth</td><td>bounded</td></tr>
+<tr><td>Space</td><td>depth</td><td>O(target / min)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Reuse ke liye start = i</b> (i+1 nahi). i+1 se distinct use hota.</li><li><b>Sorting + break</b> se bahut pruning.</li><li>Negative remaining ko check karne ki zarurat nahi, kyunki <code>c[i] &gt; remain</code> break pehle hi kaat deta.</li></ul>
+<h2 id="p4">4. Combination Sum II (no reuse, duplicates)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose next index + dedupe</td><td>O(2<sup>n</sup>) pruned</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Duplicates wale candidates, har element ek baar use ho sakta hai. Target ke combinations, unique.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[10,1,2,7,6,1,5], 8</td><td>[1,1,6], [1,2,5], [1,7], [2,6]</td><td>do 1 ho sakte hain</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Sort karo. Ek level par same value ek hi baar. Recursion mein <code>i + 1</code> (ek element ek baar).</p>
+<h3>Recursive rule</h3>
+<ul><li>Loop i from start, <code>i &gt; start &amp;&amp; c[i]==c[i-1]</code> skip</li><li>Recurse <code>i+1</code></li></ul><h3>Java code</h3>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; combinationSum2(int[] cand, int target) {
+    Arrays.sort(cand);
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    dfsComb2(cand, 0, target, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsComb2(int[] c, int start, int remain, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (remain == 0) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int i = start; i &lt; c.length; i++) {
+        if (c[i] &gt; remain) break;
+        if (i &gt; start &amp;&amp; c[i] == c[i - 1]) continue;     // same level par duplicate skip
+        cur.add(c[i]);
+        dfsComb2(c, i + 1, remain - c[i], cur, res);     // i+1: har element ek baar
+        cur.remove(cur.size() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 708 384" width="100%" style="max-width:708px" role="img"><line x1="393.2" y1="60.0" x2="197.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="197.0" y1="138.0" x2="118.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="216.0" x2="118.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="197.0" y1="138.0" x2="275.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="393.2" y1="60.0" x2="432.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="393.2" y1="60.0" x2="589.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="355.2" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="393.2" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 3 </text><rect x="145.5" y="109.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="197.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 2 [1]</text><rect x="53.5" y="187.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 1 [1, 1]</text><rect x="49.0" y="265.0" width="139" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="118.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+2 &gt; 1: break</text><rect x="237.5" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 2]</text><rect x="363.0" y="109.0" width="139" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="432.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip +1 (dup)</text><rect x="538.0" y="109.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="589.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">rem 1 [2]</text></svg><figcaption>Fig 4.1: [1,1,2] target 3. Dusre 1 ka branch (dup) skip hua. Ek 1 se [1,2] aur [1,1,...] ka sahi answer.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Tree</td><td>pruned, no reuse</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Space</td><td>depth n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Recurse i+1</b>, i nahi (warna reuse ho jaayega).</li><li>Dedupe <code>i &gt; start</code> ke saath, <code>i &gt; 0</code> nahi.</li><li>Sorted array par break kaam karta hai.</li></ul>
+<h2 id="p5">5. Generate Parentheses</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose ( or ) with balance rule</td><td>O(4<sup>n</sup>/&radic;n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>n pairs ke saare valid parentheses strings.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>n=2</td><td>(()), ()()</td><td></td></tr>
+<tr><td>n=3</td><td>5 strings</td><td>Catalan</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Ek ( add kar sakte ho jab tak open &lt; n. Ek ) add kar sakte ho sirf jab close &lt; open. Ye rule invalid branches ko pehle hi kaat deta hai.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> length == 2n &rarr; save</li><li><b>Choose (</b> if open &lt; n; <b>)</b> if close &lt; open</li></ul><h3>Java code</h3>
+<pre><code>static List&lt;String&gt; generateParens(int n) {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    dfsParens(new StringBuilder(), 0, 0, n, res);
+    return res;
+}
+static void dfsParens(StringBuilder cur, int open, int close, int n, List&lt;String&gt; res) {
+    if (cur.length() == 2 * n) { res.add(cur.toString()); return; }
+    if (open &lt; n) {
+        cur.append(&#x27;(&#x27;); dfsParens(cur, open + 1, close, n, res); cur.deleteCharAt(cur.length() - 1);
+    }
+    if (close &lt; open) {
+        cur.append(&#x27;)&#x27;); dfsParens(cur, open, close + 1, n, res); cur.deleteCharAt(cur.length() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 420 462" width="100%" style="max-width:420px" role="img"><line x1="124.0" y1="60.0" x2="124.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="216.0" x2="82.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="294.0" x2="82.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="216.0" x2="166.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="294.0" x2="166.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><rect x="96.0" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;&quot;</text><rect x="96.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">((</text><rect x="54.0" y="265.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(()</text><rect x="53.0" y="343.0" width="58" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(())</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">()</text><rect x="138.0" y="265.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">()(</text><rect x="137.0" y="343.0" width="58" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">()()</text></svg><figcaption>Fig 5.1: n=2. Leaves (hare) = 2 valid strings. Pruning se koi dead end nahi.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>Catalan C<sub>n</sub></td><td>O(4<sup>n</sup>/&radic;n)</td></tr>
+<tr><td>Work</td><td>copy 2n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Pruning ke bina 2<sup>2n</sup> strings bante, sirf 4<sup>n</sup>/&radic;n valid tree mein.</li><li>Galti: <code>close &lt;= open</code> likhna, to ")" pehle aa sakta.</li><li>Undo: <code>deleteCharAt</code> bhoolna.</li></ul>
+<h2 id="p6">6. Letter Combinations of a Phone Number</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose one letter per digit</td><td>O(4<sup>n</sup> n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Phone digits (2-9) ka string. Har digit ke letters se har combination.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"23"</td><td>[ad, ae, af, bd, be, bf, cd, ce, cf]</td><td>2: abc, 3: def</td></tr>
+<tr><td>""</td><td>[]</td><td>khaali input</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Har digit ke liye uske letters mein se ek choose karo, aage badho. Tree ka depth = digits ki ginti, har level ek digit.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> index == digits.length &rarr; save</li><li>Har letter choose, recurse, undo</li></ul><h3>Java code</h3>
+<pre><code>static final String[] KEYS = {&quot;&quot;, &quot;&quot;, &quot;abc&quot;, &quot;def&quot;, &quot;ghi&quot;, &quot;jkl&quot;, &quot;mno&quot;, &quot;pqrs&quot;, &quot;tuv&quot;, &quot;wxyz&quot;};
+static List&lt;String&gt; letterCombinations(String digits) {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    if (digits.isEmpty()) return res;
+    dfsLetters(digits, 0, new StringBuilder(), res);
+    return res;
+}
+static void dfsLetters(String digits, int idx, StringBuilder cur, List&lt;String&gt; res) {
+    if (idx == digits.length()) { res.add(cur.toString()); return; }
+    for (char ch : KEYS[digits.charAt(idx) - &#x27;0&#x27;].toCharArray()) {
+        cur.append(ch);
+        dfsLetters(digits, idx + 1, cur, res);
+        cur.deleteCharAt(cur.length() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 836 306" width="100%" style="max-width:836px" role="img"><line x1="418.0" y1="60.0" x2="166.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="250.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="418.0" y1="60.0" x2="418.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="418.0" y1="138.0" x2="334.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="418.0" y1="138.0" x2="418.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="418.0" y1="138.0" x2="502.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="418.0" y1="60.0" x2="670.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="670.0" y1="138.0" x2="586.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="670.0" y1="138.0" x2="670.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="670.0" y1="138.0" x2="754.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="390.0" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="418.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;&quot;</text><rect x="138.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">ad</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">ae</text><rect x="222.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="250.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">af</text><rect x="390.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="418.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">b</text><rect x="306.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="334.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">bd</text><rect x="390.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="418.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">be</text><rect x="474.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="502.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">bf</text><rect x="642.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="670.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">c</text><rect x="558.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="586.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">cd</text><rect x="642.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="670.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">ce</text><rect x="726.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="754.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">cf</text></svg><figcaption>Fig 6.1: Depth 2 (digits 2, 3). Har level par 3 branches. Leaves = 9.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>product of letter counts</td><td>O(4<sup>n</sup>)</td></tr>
+<tr><td>Work per leaf</td><td>string copy n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Empty input ke liye <code>[]</code> (ek empty string nahi).</li><li>7 aur 9 mein 4 letters, 2-6 mein 3.</li><li>StringBuilder ke saath undo: <code>deleteCharAt</code>.</li></ul>
+<h2 id="p7">7. Palindrome Partitioning</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose palindrome prefix</td><td>O(n 2<sup>n</sup>)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String ko palindrome pieces mein todo. Saare possible partitions.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"aab"</td><td>[[a,a,b],[aa,b]]</td><td></td></tr>
+<tr><td>"a"</td><td>[[a]]</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Start se ek end tak ka piece lo. Agar palindrome hai to choose karo aur baaki string par recurse karo. Palindrome nahi to pruning, us branch ko chhod do.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> start == length &rarr; partition save</li><li>end from start; agar <code>isPal(start, end)</code> ho to choose, recurse end+1, undo</li></ul><h3>Java code</h3>
+<pre><code>static List&lt;List&lt;String&gt;&gt; partition(String s) {
+    List&lt;List&lt;String&gt;&gt; res = new ArrayList&lt;&gt;();
+    dfsPal(s, 0, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsPal(String s, int start, List&lt;String&gt; cur, List&lt;List&lt;String&gt;&gt; res) {
+    if (start == s.length()) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int end = start; end &lt; s.length(); end++) {
+        if (!isPal(s, start, end)) continue;             // pruning: sirf palindrome piece
+        cur.add(s.substring(start, end + 1));
+        dfsPal(s, end + 1, cur, res);
+        cur.remove(cur.size() - 1);
+    }
+}
+static boolean isPal(String s, int l, int r) {
+    while (l &lt; r) if (s.charAt(l++) != s.charAt(r--)) return false;
+    return true;
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 564 384" width="100%" style="max-width:564px" role="img"><line x1="312.2" y1="60.0" x2="161.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="138.0" x2="100.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="100.5" y1="216.0" x2="100.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="138.0" x2="221.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="312.2" y1="60.0" x2="342.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="342.5" y1="138.0" x2="342.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="312.2" y1="60.0" x2="463.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="278.8" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="312.2" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">start</text><rect x="133.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="161.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="67.0" y="187.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="100.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a | a</text><rect x="49.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="100.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a | a | b</text><rect x="183.5" y="187.0" width="76" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="221.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;ab&quot; x</text><rect x="314.5" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="342.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">aa</text><rect x="304.5" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="342.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">aa | b</text><rect x="421.0" y="109.0" width="85" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="463.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;aab&quot; x</text></svg><figcaption>Fig 7.1: "aab". Hare leaves do partitions: [a,a,b] aur [aa,b]. Lal: "aab" palindrome nahi, to ye branch shuru se hi chhod diya. Pruning ka asar.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>partitions (2<sup>n-1</sup> worst)</td><td>O(n 2<sup>n</sup>)</td></tr>
+<tr><td>isPal</td><td>O(n) per check (ya DP se O(1))</td><td></td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>isPal</b> har baar O(n); DP (precompute) se O(1). Interview mein bolna.</li><li>Substring inclusive <code>end</code>: <code>s.substring(start, end+1)</code>.</li><li>Recursion mein <code>end + 1</code> (next start).</li></ul>
+<h2 id="p8">8. Restore IP Addresses</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Choose piece length 1-3, prune</td><td>O(1) (bounded 3<sup>4</sup>)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Digits ki string se sab valid IPv4 addresses. Har part 0-255, leading zero nahi (sirf "0" theek).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"25525511135"</td><td>[255.255.11.135, 255.255.111.35]</td><td></td></tr>
+<tr><td>"1111"</td><td>[1.1.1.1]</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Har step par ek part choose karo (length 1 se 3). Har part par checks: leading zero, 0-255. Har part ke baad bache digits ki length check: bachi length bahut kam ya bahut zyada to aage mat jao.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> 4 parts, pura string use &rarr; save</li><li>Length 1-3, invalid (zero, &gt;255) par break</li><li>Remaining length pruning</li></ul><h3>Java code</h3>
+<pre><code>static List&lt;String&gt; restoreIp(String s) {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    dfsIp(s, 0, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void dfsIp(String s, int start, List&lt;String&gt; parts, List&lt;String&gt; res) {
+    if (parts.size() == 4) {
+        if (start == s.length()) res.add(String.join(&quot;.&quot;, parts));
+        return;                                          // pruning: 4 se zyada parts nahi
+    }
+    int remainingParts = 4 - parts.size();
+    int left = s.length() - start;
+    if (left &lt; remainingParts || left &gt; 3 * remainingParts) return;   // length pruning
+    for (int len = 1; len &lt;= 3 &amp;&amp; start + len &lt;= s.length(); len++) {
+        String part = s.substring(start, start + len);
+        if (len &gt; 1 &amp;&amp; part.charAt(0) == &#x27;0&#x27;) break;     // &quot;0&quot; ho to theek, &quot;01&quot; nahi
+        if (Integer.parseInt(part) &gt; 255) break;
+        parts.add(part);
+        dfsIp(s, start + len, parts, res);
+        parts.remove(parts.size() - 1);
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 752 462" width="100%" style="max-width:752px" role="img"><line x1="474.0" y1="60.0" x2="292.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="152.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="152.0" y1="216.0" x2="96.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="96.0" y1="294.0" x2="96.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="152.0" y1="216.0" x2="208.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="320.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="432.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="474.0" y1="60.0" x2="544.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="474.0" y1="60.0" x2="656.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="427.0" y="31.0" width="94" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="474.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">0: start</text><rect x="263.0" y="109.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="292.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1: 1</text><rect x="114.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="152.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">2: 1.1</text><rect x="49.0" y="265.0" width="94" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="96.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3: 1.1.1</text><rect x="53.5" y="343.0" width="85" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="96.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1.1.1.1</text><rect x="161.0" y="265.0" width="94" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="208.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">length x</text><rect x="273.0" y="187.0" width="94" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="320.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">length x</text><rect x="385.0" y="187.0" width="94" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="432.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">length x</text><rect x="497.0" y="109.0" width="94" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="544.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">length x</text><rect x="609.0" y="109.0" width="94" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="656.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">length x</text></svg><figcaption>Fig 8.1: "1111". Har level ek part. Lal: invalid ya length pruned. Hara: ek hi valid answer 1.1.1.1.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Tree</td><td>depth 4, branching 3</td><td>bounded, O(1)</td></tr>
+<tr><td>Space</td><td>depth 4</td><td>O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Leading zero</b>: "01" invalid, par "0" valid.</li><li>Break vs continue: leading zero ya &gt;255 par aage ke bade length bhi invalid, isliye <code>break</code>.</li><li>Length pruning: 4 parts ke liye min 4 aur max 12 digits.</li></ul>
+<h2 id="p9">9. N-Queens</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Row by row, column and diagonals</td><td>O(n!) pruned</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>n x n board par n queens, koi do ek doosre ko na maarein. Saare solutions.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>n=4</td><td>2 solutions</td><td>.Q.. ..Q. Q... ...Q</td></tr>
+<tr><td>n=8</td><td>92 solutions</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Har row mein exactly ek queen. Row ke liye har column try karo. Check: column, main diagonal (row - col), anti-diagonal (row + col) pehle se use to nahi. Har row ek level hai, to tree depth n.</p>
+<h3>Recursive rule</h3>
+<ul><li><b>Base:</b> row == n &rarr; solution save</li><li>Har column: valid ho to place, recurse, un-place</li><li>Diagonal index: <code>row+col</code> aur <code>row-col+n</code></li></ul><h3>Java code</h3>
+<pre><code>static List&lt;int[]&gt; nQueens(int n) {
+    List&lt;int[]&gt; res = new ArrayList&lt;&gt;();
+    place(0, n, new int[n], new boolean[n], new boolean[2 * n], new boolean[2 * n], res);
+    return res;
+}
+static void place(int row, int n, int[] pos, boolean[] col, boolean[] d1, boolean[] d2, List&lt;int[]&gt; res) {
+    if (row == n) { res.add(pos.clone()); return; }
+    for (int c = 0; c &lt; n; c++) {
+        if (col[c] || d1[row + c] || d2[row - c + n]) continue;
+        pos[row] = c;
+        col[c] = d1[row + c] = d2[row - c + n] = true;
+        place(row + 1, n, pos, col, d1, d2, res);
+        col[c] = d1[row + c] = d2[row - c + n] = false;
+    }
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 672 228" width="100%" style="max-width:672px" role="img"><line x1="336.0" y1="60.0" x2="114.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="336.0" y1="60.0" x2="262.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="336.0" y1="60.0" x2="410.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="336.0" y1="60.0" x2="558.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="266.5" y="31.0" width="139" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="336.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">start (row 0)</text><rect x="49.0" y="109.0" width="130" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="114.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 0: 0 sol</text><rect x="197.0" y="109.0" width="130" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="262.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 1: 1 sol</text><rect x="345.0" y="109.0" width="130" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="410.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 2: 1 sol</text><rect x="493.0" y="109.0" width="130" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="558.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 3: 0 sol</text></svg><figcaption>Fig 9.1: n=4, row 0 ke har column se shuru hone wale solutions. Col 1 aur col 2 se 1-1 solution (hara). Col 0 aur col 3 dead ends (lal). Neeche ke rows mein ye dead ends pehle hi kaat diye jaate hain.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Full tree</td><td>n<sup>n</sup> nodes</td><td>bahut</td></tr>
+<tr><td>Pruned</td><td>n! approx, valid placements only</td><td>O(n!)</td></tr>
+<tr><td>Space</td><td>depth n + arrays</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Diagonal index:</b> <code>row - col + n</code> (negative se bachne ke liye +n).</li><li>Un-place bhoolna: column/diagonal flags stale rah jayenge.</li><li>Count sirf chahiye to pos array ki jagah counter.</li></ul>
+<h2 id="p10">10. Sudoku Solver</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Cell by cell, digit 1-9, constraints</td><td>O(9<sup>empty</sup>) pruned</td><td>O(1) (board)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>9x9 sudoku ko solve karo. Har row, column aur 3x3 box mein 1-9 ek baar.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>puzzle (sample)</td><td>solved grid</td><td>first row: 534678912</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Pehla khaali cell dhundho. 1 se 9 try karo jo row, column aur box mein valid ho. Choose karo, recurse, agar fail to un-choose (blank) aur agla digit. Agar koi digit kaam na aaye to dead end: false return.</p>
+<h3>Recursive rule</h3>
+<ul><li>Pehla <code>.</code> cell dhundho</li><li>d = 1..9: valid ho to set, recurse, fail to reset</li><li>Koi digit nahi to <code>return false</code></li></ul><h3>Java code</h3>
+<pre><code>static boolean solveSudoku(char[][] b) {
+    for (int r = 0; r &lt; 9; r++)
+        for (int c = 0; c &lt; 9; c++) {
+            if (b[r][c] != &#x27;.&#x27;) continue;
+            for (char d = &#x27;1&#x27;; d &lt;= &#x27;9&#x27;; d++) {
+                if (!ok(b, r, c, d)) continue;
+                b[r][c] = d;                             // choose
+                if (solveSudoku(b)) return true;         // explore
+                b[r][c] = &#x27;.&#x27;;                           // un-choose
+            }
+            return false;                                // is cell par koi digit nahi: dead end
+        }
+    return true;                                         // sab cells bhar gaye
+}
+static boolean ok(char[][] b, int r, int c, char d) {
+    for (int i = 0; i &lt; 9; i++) {
+        if (b[r][i] == d || b[i][c] == d) return false;
+        if (b[3 * (r / 3) + i / 3][3 * (c / 3) + i % 3] == d) return false;
+    }
+    return true;
+}
+</code></pre>
+<h3>Tree / dry run</h3>
+<figure><svg viewBox="0 0 1022 306" width="100%" style="max-width:1022px" role="img"><line x1="511.0" y1="60.0" x2="118.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="60.0" x2="275.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="60.0" x2="432.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="60.0" x2="589.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="589.5" y1="138.0" x2="589.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="60.0" x2="746.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="511.0" y1="60.0" x2="903.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="455.0" y="31.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="511.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">cell (0,2)</text><rect x="85.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="118.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=1 x</text><rect x="242.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="275.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=2 x</text><rect x="399.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="432.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=3 x</text><rect x="529.0" y="109.0" width="121" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="589.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=4 (valid)</text><rect x="520.0" y="187.0" width="139" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="589.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">next cell ...</text><rect x="713.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="746.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=5 x</text><rect x="870.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="903.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d=6 x</text></svg><figcaption>Fig 10.1: Ek cell par digit ki choices. Sirf valid digits aage jaate hain. Agar aage fail, to us digit par wapas aakar agla try.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Tree</td><td>empty cells x digits, pruned</td><td>exponential worst, fast in practice</td></tr>
+<tr><td>Space</td><td>recursion depth = empty cells (&le;81)</td><td>O(81)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Dead end ka return false</b> zaroori: warna solution nahi milega.</li><li>Board ko reset karna (<code>.</code>) bhoolna: next branch mein galat digit.</li><li>Constraint check O(1) per digit, isliye total fast.</li></ul>
+<h2 id="complex">C. Complexity kaise nikalein</h2>
+<p>Backtracking ek decision tree explore karta hai. Har node ek partial solution hai, aur har leaf ek complete (ya rejected) solution. Isliye formula seedha hai: <b>Time = (nodes ki sankhya) x (kaam per node)</b>, aur <b>Space = depth x (per level extra) + path ka size</b>. Output ka size alag count hota hai.</p>
+<h3>Step 1: Decision tree ka shape nikalo</h3>
+<p>Har level par ek choice hai. Agar har level par <code>b</code> choices hain aur depth <code>d</code> hai, to nodes ~ <code>b<sup>d</sup></code>. Pruning se kuch branches kat jaate hain, lekin worst case mein ye count ek upper bound hai.</p>
+<table><tr><th>Problem type</th><th>Leaves (kitne solutions explore)</th><th>Work per leaf</th><th>Total time</th></tr>
+<tr><td>Subsets (include / exclude)</td><td>2<sup>n</sup></td><td>copy O(n)</td><td>O(n 2<sup>n</sup>)</td></tr>
+<tr><td>Permutations</td><td>n!</td><td>copy O(n)</td><td>O(n n!)</td></tr>
+<tr><td>k-combinations (n mein se k)</td><td>C(n, k)</td><td>copy O(k)</td><td>O(k C(n, k))</td></tr>
+<tr><td>Phone letter combinations</td><td>product of letter counts (<= 4<sup>n</sup>)</td><td>string copy O(n)</td><td>O(n 4<sup>n</sup>)</td></tr>
+<tr><td>Generate Parentheses</td><td>Catalan C<sub>n</sub> (approx 4<sup>n</sup> / n<sup>1.5</sup>)</td><td>copy O(n)</td><td>O(n 4<sup>n</sup> / n<sup>1.5</sup>)</td></tr>
+</table>
+<h3>Step 2: Nodes ginno (level-wise sum)</h3>
+<p>Permutations n=3 mein level-wise count: depth 0 par 1, depth 1 par 3, depth 2 par 6, depth 3 par 6. Total nodes = 16. Formula: <code>sum over k of n!/(n-k)!</code>, jo lagbhag e x n! hai (e = 2.718). Ye bhi dikhata hai ki nodes aur leaves dono n! ke order mein hain, isliye n! hi main factor hai.</p>
+<h3>Step 3: Work per node aur total jodo</h3>
+<ul><li><b>Path copy</b> (result mein add karna): O(path length). Ye har leaf par hota hai.</li><li><b>Constraint check</b>: flags / boolean arrays se O(1), har baar loop se O(n). N-Queens mein column aur diagonal ke flags se O(1) check.</li><li><b>Palindrome / sum check</b>: string ya array par O(length). Ek baar precompute (DP) karo to O(1).</li><li>Total = nodes x (check + copy). Ek hi "copy" leaves par hota hai, to total mein wo leaves ke saath jodte hain.</li></ul>
+<p>Subsets n=3: nodes = 2<sup>n+1</sup> - 1 = 15, leaves = 8, har leaf par copy O(3). Total ~ 8 x 3 = 24 element copies, yaani <b>O(n 2<sup>n</sup>)</b>.</p>
+<h3>Step 4: Pruning ka asar</h3>
+<p>Pruning (sorted candidates par <code>break</code>, sum se bada ho to ruko, duplicate skip) tree ko chhota karta hai, lekin worst case bound aksar wahi rehta hai. Combination Sum mein depth <code>target / min</code>, aur branching <code>n</code>, isliye <b>O(n<sup>target/min</sup>)</b> upper bound. Practical mein sorted prune se bahut kam nodes banate hain. Interview mein bolo: "worst case ye hai, pruning se average kam".</p>
+<h3>Step 5: Space</h3>
+<p>Space = recursion depth x per-level extra. Subsets mein depth n aur path list n, to <b>O(n)</b> (output chhod kar). Combination Sum mein depth <code>target / min</code>, to <b>O(target / min)</b>. Word Search mein depth = word length L, to <b>O(L)</b> (in-place marking ke saath, board ke alag visited array ke bina). Output ka size (2<sup>n</sup> subsets x n) time ka lower bound hai, space mein usko alag likho.</p>
+<div class="box ok"><b class="t">Word Search ka tighter bound</b>Table mein <code>O(m n 4<sup>L</sup>)</code> ek safe upper bound hai. Asal mein pehle step par 4 directions hain, aur uske baad wapas wali cell visited hai, to sirf 3 directions bachte hain. Nodes per start ~ <code>4 x 3<sup>L-1</sup></code>, isliye tight bound <b>O(m n 3<sup>L</sup>)</b>.</div>
+<h3>Common mistakes</h3>
+<ul><li><b>Output space ko algorithm space samajhna</b>: result list ka size alag hai, aur wo lower bound hai.</li><li><b>Leaf par copy ka cost bhoolna</b>: "O(2<sup>n</sup>)" likhne par bhi har subset copy O(n) hai, to total O(n 2<sup>n</sup>).</li><li><b>Pruning ko worst case improvement samajhna</b>: pruning average mein madad karta hai, big-O worst case aksar same.</li><li><b>Dedupe ka sorting cost</b>: sort ek baar O(n log n), phir backtracking ka kaam alag.</li></ul>
+<h2 id="wrap">D. Summary, pruning checklist aur practice list</h2>
+<h3>Sab 10 problems: pattern aur kya choose</h3>
+<table><tr><th>#</th><th>Problem</th><th>Choose kya</th><th>Dedupe / prune</th><th>Time</th></tr>
+<tr><td>1</td><td>Subsets II</td><td>Next index</td><td>sort, skip same level dup</td><td>O(n 2<sup>n</sup>)</td></tr>
+<tr><td>2</td><td>Permutations II</td><td>Unused element</td><td>sort, used[i-1] rule</td><td>O(n n!)</td></tr>
+<tr><td>3</td><td>Combination Sum</td><td>Candidate (same index)</td><td>sort, break on &gt; remain</td><td>pruned</td></tr>
+<tr><td>4</td><td>Combination Sum II</td><td>Candidate (next index)</td><td>sort, skip same level dup</td><td>pruned</td></tr>
+<tr><td>5</td><td>Generate Parentheses</td><td>( or )</td><td>open &lt; n, close &lt; open</td><td>Catalan</td></tr>
+<tr><td>6</td><td>Letter Combinations</td><td>Letter of digit</td><td>none</td><td>O(4<sup>n</sup>)</td></tr>
+<tr><td>7</td><td>Palindrome Partitioning</td><td>Palindrome prefix</td><td>isPal check</td><td>O(n 2<sup>n</sup>)</td></tr>
+<tr><td>8</td><td>Restore IP</td><td>Part of length 1-3</td><td>leading 0, &gt;255, length</td><td>O(1)</td></tr>
+<tr><td>9</td><td>N-Queens</td><td>Column in row</td><td>col, diagonal flags</td><td>O(n!)</td></tr>
+<tr><td>10</td><td>Sudoku</td><td>Digit 1-9 in empty cell</td><td>row, col, box</td><td>pruned</td></tr>
+</table>
+<h3>Pruning checklist</h3>
+<ul><li>Kya ye branch ka koi valid answer ban sakta hai? Nahi to pehle hi return.</li><li>Sorted input ho to loop break kar sakte ho (candidate &gt; remaining).</li><li>Duplicates ho to sort karo, aur same level par skip karo.</li><li>Constraint pehle check, phir choose (O(1) check ke saath).</li><li>Har choose ka undo, aur har return path par state wapas pehle jaisi.</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Word Search</td><td>Grid backtracking</td><td>Visited mark + undo</td></tr>
+<tr><td>Subsets (basic)</td><td>Include / exclude</td><td>Problem 1 ka bina dedupe</td></tr>
+<tr><td>Permutations (basic)</td><td>Swap backtrack</td><td>Problem 2 ka bina dedupe</td></tr>
+<tr><td>Split a String Into the Max Number of Unique Substrings</td><td>Backtracking + set</td><td>Choose piece, set mein check</td></tr>
+<tr><td>Partition to K Equal Sum Subsets</td><td>Backtracking with buckets</td><td>Prune: bucket same sum</td></tr>
+<tr><td>Sudoku-like: Valid Sudoku (check only)</td><td>Constraint check</td><td>Problem 10 ka check hissa</td></tr>
+<tr><td>Expression Add Operators</td><td>Choose operator</td><td>Prune: leading zero</td></tr>
+<tr><td>Rat in a Maze (all paths)</td><td>Grid backtracking</td><td>Problem N-Queens jaisa undo</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Concepts (A) aur template (B) pehle, template ko kaagaz par likho.</li><li>Har problem ka pehla sawal: "choose kya hai, solution kab, prune kab?"</li><li>Tree diagram ko haath se banao, dead ends pe x lagao.</li><li>Java code bina dekhe likho, undo ka dhyan rakho.</li></ol></div>
+</div>
+</body>
+</html>

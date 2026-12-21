@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intervals: Insert, Merge, Greedy, Sweep Line, Heap (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Intervals: Insert, Merge, Meeting Rooms aur Heap</h1>
+<p class="sub">Java | Hinglish | sort karke linear scan, greedy by end, sweep line, aur min-heap. Har code random tests se verified hai.</p>
+<nav><b>Index</b>
+<a href="#basics">A. Interval ke basics aur overlap ka rule</a>
+<a href="#decide">B. Kaunsa tareeka kab</a>
+<a href="#s1">1. Insert Interval (57)</a>
+<a href="#s2">2. Merge Intervals (56)</a>
+<a href="#s3">3. Non-overlapping Intervals (435)</a>
+<a href="#s4">4. Meeting Rooms (253)</a>
+<a href="#s5">5. Meeting Rooms II (352)</a>
+<a href="#s6">6. Minimum Interval to Include Each Query (1851)</a>
+<a href="#complex">C. Complexity ek nazar mein</a>
+<a href="#wrap">D. Summary aur practice list</a>
+</nav>
+<h2 id="basics">A. Interval ke basics aur overlap ka rule</h2>
+<p>Interval ka matlab ek range <code>[start, end]</code>. Zyadatar LeetCode problems mein dono ends included (closed) hote hain. Isliye do intervals <b>overlap</b> karte hain agar ek ka start doosre ke end se pehle ho. Touching intervals (jaise <code>[1,4]</code> aur <code>[4,5]</code>) ka rule problem par depend karta hai:</p>
+<table><tr><th>Problem</th><th>Touching (end == start) ka rule</th></tr>
+<tr><td>Merge Intervals (56)</td><td>Merge hote hain: <code>[1,5]</code></td></tr>
+<tr><td>Insert Interval (57)</td><td>Merge hote hain (overlap maana jaata hai)</td></tr>
+<tr><td>Non-overlapping (435)</td><td>Overlap nahi: <code>[1,2]</code> aur <code>[2,3]</code> dono rakh sakte ho</td></tr>
+<tr><td>Meeting Rooms II (352)</td><td>Ek meeting end ho aur doosri usi time start ho, to same room (room free)</td></tr>
+</table>
+<p>Ye rule dhyan se dekho, kyunki code mein <code>&gt;</code> ya <code>&gt;=</code> ka ek hi fark galat answer deta hai.</p>
+<h3>Teen common technique</h3>
+<ul><li><b>Sort by start</b>: Merge, Meeting Rooms I. Sort ke baad sirf adjacent intervals ko compare karna kaafi hai.</li><li><b>Sort by end (greedy)</b>: Non-overlapping (435). Jo interval sabse jaldi khatam hota hai, use lene se aage ke liye sabse zyada jagah bachti hai.</li><li><b>Min-heap ya sweep line</b>: Meeting Rooms II, Minimum Interval to Include Query. Ek hi time par kitne intervals active hain, ya kaunsa active interval sabse chhota hai.</li></ul>
+<h2 id="decide">B. Kaunsa tareeka kab</h2>
+<table><tr><th>Sawal</th><th>Technique</th></tr>
+<tr><td>Intervals merge karo, ya list mein naya interval daalo</td><td>Sort (ya already sorted) + linear scan</td></tr>
+<tr><td>Max kitne intervals rakh sakte ho jo overlap na karein</td><td>Sort by end + greedy</td></tr>
+<tr><td>Kya ek hi room mein sab meetings ho jaayengi?</td><td>Sort by start + adjacent check</td></tr>
+<tr><td>Ek hi time par sabse zyada active intervals kitne?</td><td>Min-heap of end times, ya sweep line (+1 / -1 events)</td></tr>
+<tr><td>Har query ke liye wo sabse chhota interval jo use cover kare</td><td>Sort + two pointers + min-heap (lazy removal)</td></tr>
+</table>
+<h2 id="s1">1. Insert Interval</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sorted list ka linear scan, 3 phases</td><td>O(n)</td><td>O(n) output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Sorted, non-overlapping intervals ki list aur ek naya interval. Naya interval insert karo, aur jo overlap karein unhe merge karo.</p>
+<h3>Idea aur steps</h3>
+<ol><li><b>Phase 1 (pehle wale)</b>: jab tak interval ka end, naye interval ke start se pehle hai, use seedha result mein daalo.</li><li><b>Phase 2 (overlap)</b>: jab tak interval ka start, naye ke end se chhota ya barabar hai, naye interval ko merge karo: start ka min, end ka max.</li><li><b>Phase 3 (baad wale)</b>: merged naya interval result mein daalo, aur baaki intervals bina change ke daal do.</li><li>Sorted list hai, isliye ek hi pass kaafi hai. Binary search ki zaroorat nahi, kyunki output bhi O(n) hi hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class InsertSol {
+    public int[][] insert(int[][] intervals, int[] newInterval) {
+        List&lt;int[]&gt; result = new ArrayList&lt;&gt;();
+        int i = 0;
+        int n = intervals.length;
+        while (i &lt; n &amp;&amp; intervals[i][1] &lt; newInterval[0]) {
+            result.add(intervals[i]);
+            i++;
+        }
+        while (i &lt; n &amp;&amp; intervals[i][0] &lt;= newInterval[1]) {
+            newInterval[0] = Math.min(newInterval[0], intervals[i][0]);
+            newInterval[1] = Math.max(newInterval[1], intervals[i][1]);
+            i++;
+        }
+        result.add(newInterval);
+        while (i &lt; n) {
+            result.add(intervals[i]);
+            i++;
+        }
+        return result.toArray(new int[result.size()][]);
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>list ka current interval</th><th>condition</th><th>action</th><th>newInterval</th></tr>
+<tr><td>phase 1</td><td>[1,2]</td><td>end 2 < start 4</td><td>result = [[1,2]]</td><td>[4,8]</td></tr>
+<tr><td>phase 1</td><td>[3,5]</td><td>end 5 < start 4? no</td><td>phase 2 se shuru</td><td>[4,8]</td></tr>
+<tr><td>phase 2</td><td>[3,5]</td><td>start 3 <= end 8</td><td>merge: [min(4,3), max(8,5)]</td><td>[3,8]</td></tr>
+<tr><td>phase 2</td><td>[6,7]</td><td>start 6 <= end 8</td><td>merge: [3, max(8,7)]</td><td>[3,8]</td></tr>
+<tr><td>phase 2</td><td>[8,10]</td><td>start 8 <= end 8</td><td>merge: [3, 10]</td><td>[3,10]</td></tr>
+<tr><td>phase 2</td><td>[12,16]</td><td>start 12 <= end 10? no</td><td>phase 2 khatam</td><td>[3,10]</td></tr>
+<tr><td>phase 3</td><td>naya [3,10] result mein, phir [12,16]</td><td>-</td><td>result = [[1,2],[3,10],[12,16]]</td><td>-</td></tr>
+</table>
+<p>Oracle: naya interval list mein daal kar sort + merge (alag implementation) karo, aur dono ka output compare karo. 1000 random tests par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Code <code>newInterval</code> array ko modify karta hai. Agar caller ko original chahiye, to copy bhejo.</div>
+<h2 id="s2">2. Merge Intervals</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort by start + merge into last</td><td>O(n log n)</td><td>O(n) output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Intervals ki list. Jo overlap karte hain unhe merge karo, aur non-overlapping list return karo.</p>
+<figure><svg viewBox="0 0 520 198" width="100%" style="max-width:520px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Input intervals (sorted by start)</text><text x="100" y="54" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">input [1,3]</text><rect x="110.0" y="40" width="44.7" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="114.0" y="53" font-size="11.5" style="fill:#9aa5b1">[1,3]</text><text x="100" y="84" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">input [2,6]</text><rect x="132.4" y="70" width="89.4" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="136.4" y="83" font-size="11.5" style="fill:#9aa5b1">[2,6]</text><text x="100" y="114" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">input [8,10]</text><rect x="266.5" y="100" width="44.7" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="270.5" y="113" font-size="11.5" style="fill:#9aa5b1">[8,10]</text><text x="100" y="144" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">input [15,18]</text><rect x="422.9" y="130" width="67.1" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="426.9" y="143" font-size="11.5" style="fill:#9aa5b1">[15,18]</text><text x="14" y="188" font-size="12.5" style="fill:#9aa5b1">[1,3] aur [2,6] overlap karte hain, merge: [1,6]</text></svg><figcaption>Fig 2.1: pehle do bars overlap karte hain, isliye ek bar ban jaayega.</figcaption></figure>
+<h3>Idea aur steps</h3>
+<ol><li>Sort by start. Ab overlap wale intervals adjacent honge.</li><li>Result list ke aakhri interval ka end dekho. Agar current ka start us end se bada hai, to naya group. Warna last ka end <code>max</code> karo.</li><li>Touching rule: <code>interval[0] &gt; last[1]</code> ho to naya group. Equal ho to merge (touching merge hote hain).</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class MergeSol {
+    public int[][] merge(int[][] intervals) {
+        if (intervals == null || intervals.length == 0) {
+            return new int[0][0];
+        }
+        Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+        List&lt;int[]&gt; merged = new ArrayList&lt;&gt;();
+        for (int[] interval : intervals) {
+            if (merged.isEmpty() || interval[0] &gt; merged.get(merged.size() - 1)[1]) {
+                merged.add(interval);
+            } else {
+                merged.get(merged.size() - 1)[1] = Math.max(merged.get(merged.size() - 1)[1], interval[1]);
+            }
+        }
+        return merged.toArray(new int[merged.size()][]);
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>sorted interval</th><th>merged (pehle)</th><th>check: start > last end?</th><th>merged (baad)</th></tr>
+<tr><td>[1,3]</td><td>[]</td><td>list khaali</td><td>[[1,3]]</td></tr>
+<tr><td>[2,6]</td><td>[[1,3]]</td><td>2 > 3? no, merge</td><td>[[1,6]]</td></tr>
+<tr><td>[8,10]</td><td>[[1,6]]</td><td>8 > 6? yes, naya</td><td>[[1,6],[8,10]]</td></tr>
+<tr><td>[15,18]</td><td>[[1,6],[8,10]]</td><td>15 > 10? yes, naya</td><td>[[1,6],[8,10],[15,18]]</td></tr>
+</table>
+<p>Oracle: sort + merge (alag code) aur coverage check. Random tests par output same aur result sorted, non-overlapping, aur original points ka union same.</p>
+<div class="box warn"><b class="t">Dhyan do</b><code>merged.add(interval)</code> input ke array ka reference daalta hai, aur baad mein uska end change karte hain. Input array badal jaata hai. Agar input zaroori hai to <code>interval.clone()</code> karo.</div>
+<h2 id="s3">3. Non-overlapping Intervals (minimum removal)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Greedy: sort by end, keep the earliest-ending</td><td>O(n log n)</td><td>O(1) extra</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Minimum kitne intervals remove karne padenge taaki bache hue sab non-overlapping ho jaayein. Touching ([1,2], [2,3]) overlap nahi hai.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Max non-overlapping set chahiye, kyunki answer = <code>n - max</code>.</li><li>Sort by end. Pehla interval (sabse jaldi khatam hone wala) hamesha lo, kyunki wo aage ke liye sabse zyada jagah chhodta hai.</li><li>Har agla interval: agar uska start &lt; last selected ka end, to overlap, remove (count++). Warna select karo, aur <code>end</code> update karo.</li><li>Exchange argument: agar optimal solution mein ek ke bajaye sabse jaldi khatam hone wala interval na ho, to usse swap karne se overlap nahi badhta.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class NonOverSol {
+    public int eraseOverlapIntervals(int[][] intervals) {
+        if (intervals == null || intervals.length == 0) {
+            return 0;
+        }
+        Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[1], b[1]));
+        int end = intervals[0][1];
+        int removedCount = 0;
+        for (int i = 1; i &lt; intervals.length; i++) {
+            if (intervals[i][0] &lt; end) {
+                removedCount++;
+            } else {
+                end = intervals[i][1];
+            }
+        }
+        return removedCount;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>sorted by end</th><th>end (selected)</th><th>check start < end?</th><th>action</th><th>removed</th></tr>
+<tr><td>[1,2]</td><td>2</td><td>-</td><td>select (first)</td><td>0</td></tr>
+<tr><td>[2,3]</td><td>2 -> 3</td><td>2 < 2? no</td><td>select, end = 3</td><td>0</td></tr>
+<tr><td>[1,3]</td><td>3</td><td>1 < 3? yes</td><td>remove</td><td>1</td></tr>
+<tr><td>[3,4]</td><td>3 -> 4</td><td>3 < 3? no</td><td>select, end = 4</td><td>1</td></tr>
+</table>
+<p>Answer 1. Sort by end ka greedy sahi hai. Sort by start se galat hota: <code>[[1,10],[2,3],[3,4]]</code> mein start se sort karke <code>[1,10]</code> lo to 2 remove karne padte, jabki end se sort karke <code>[2,3],[3,4]</code> rakh sakte ho (sirf 1 remove).</p>
+<p>Oracle: saare subsets (n &lt;= 7), jo pairwise non-overlapping hain unme se sabse bada. Answer <code>n - max</code>. 1000 random tests par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Sort by start karke "jo pehle aaye wo lo" galat hai. Greedy hamesha end se sort karo.</div>
+<h2 id="s4">4. Meeting Rooms (kya saari meetings ek room mein?)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort by start + adjacent check</td><td>O(n log n)</td><td>O(1) extra</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Meetings ki list. Kya ek person saari attend kar sakta hai (koi do overlap na karein)?</p>
+<h3>Idea aur steps</h3>
+<ol><li>Sort by start.</li><li>Adjacent meetings check karo: agar <code>a[i].end &gt; a[i+1].start</code>, to overlap, <code>false</code>.</li><li>Sorted hone se overlap hamesha adjacent pair mein dikhega, isliye poora pairwise check nahi karna.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class Rooms1Sol {
+    public boolean canAttendMeetings(int[][] intervals) {
+        if (intervals == null || intervals.length == 0) {
+            return true;
+        }
+        Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+        for (int i = 0; i &lt; intervals.length - 1; i++) {
+            if (intervals[i][1] &gt; intervals[i + 1][0]) {
+                return false;
+            }
+        }
+        return true;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>sorted</th><th>pair</th><th>check: end > next start?</th><th>answer</th></tr>
+<tr><td>[0,30],[5,10],[15,20]</td><td>[0,30] , [5,10]</td><td>30 > 5, yes</td><td>false</td></tr>
+<tr><td>[7,10],[2,4]  -> sorted [2,4],[7,10]</td><td>[2,4] , [7,10]</td><td>4 > 7? no</td><td>true (agar ye akela pair hota)</td></tr>
+</table>
+<p>Oracle: har pair ka strict overlap check (<code>a.start &lt; b.end &amp;&amp; b.start &lt; a.end</code>). 1000 random tests par match.</p>
+<h2 id="s5">5. Meeting Rooms II (minimum rooms)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Min-heap of end times (ya sweep line)</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Meetings ki list. Saari meetings ke liye minimum kitne rooms chahiye? Ek hi time par jitne meetings active hon, utne rooms.</p>
+<figure><svg viewBox="0 0 520 168" width="100%" style="max-width:520px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Meetings (time ke saath)</text><text x="100" y="54" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">[0,30]</text><rect x="110.0" y="40" width="380.0" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="114.0" y="53" font-size="11.5" style="fill:#9aa5b1">[0,30]</text><text x="100" y="84" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">[5,10]</text><rect x="173.3" y="70" width="63.3" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="177.3" y="83" font-size="11.5" style="fill:#9aa5b1">[5,10]</text><text x="100" y="114" font-size="12.5" text-anchor="end" style="fill:#e6e9ee">[15,20]</text><rect x="300.0" y="100" width="63.3" height="18" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="304.0" y="113" font-size="11.5" style="fill:#9aa5b1">[15,20]</text><text x="14" y="158" font-size="12.5" style="fill:#9aa5b1">[5,10] aur [15,20] dono [0,30] ke andar: max 2 ek saath</text></svg><figcaption>Fig 5.1: 0 se 30 ke beech kisi bhi time par sabse zyada 2 meetings active hain (jaise t = 7 ya t = 17).</figcaption></figure>
+<h3>Idea aur steps</h3>
+<ol><li>Sort by start.</li><li>Min-heap mein active meetings ke end times rakho. Heap ka top sabse pehle khatam hone wali meeting hai.</li><li>Naya meeting ka start &gt;= heap top, to ek room free ho gaya: top nikaal do (room reuse).</li><li>Naya meeting ka end heap mein daal do. Aakhir mein heap ka size = rooms chahiye.</li><li><b>Sweep line (doosra tareeka)</b>: har meeting ke do events, start (+1) aur end (-1). Time ke hisaab se sort karo, aur same time par end pehle process karo. Running sum ka max answer hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class Rooms2Sol {
+    public int minMeetingRooms(int[][] intervals) {
+        if (intervals == null || intervals.length == 0) {
+            return 0;
+        }
+        Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+        PriorityQueue&lt;Integer&gt; minHeap = new PriorityQueue&lt;&gt;();
+        minHeap.add(intervals[0][1]);
+        for (int i = 1; i &lt; intervals.length; i++) {
+            int[] currentInterval = intervals[i];
+            if (currentInterval[0] &gt;= minHeap.peek()) {
+                minHeap.poll();
+            }
+            minHeap.add(currentInterval[1]);
+        }
+        return minHeap.size();
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>meeting (sorted)</th><th>heap (end times)</th><th>check: start >= top?</th><th>heap size</th></tr>
+<tr><td>[0,30]</td><td>{30}</td><td>pehla, bas add</td><td>1</td></tr>
+<tr><td>[5,10]</td><td>{10, 30}</td><td>5 >= 30? no, add</td><td>2</td></tr>
+<tr><td>[15,20]</td><td>{20, 30}</td><td>15 >= 10? yes, poll 10, phir add 20</td><td>2</td></tr>
+</table>
+<p>Answer 2. Sweep line se bhi: events <code>(0,+) (5,+) (10,-) (15,+) (20,-) (30,-)</code>, running sum ka max 2.</p>
+<p>Oracle: har integer time <code>t</code> par count (<code>start &lt;= t &lt; end</code>) aur max. 1000 random tests par match.</p>
+<h2 id="s6">6. Minimum Interval to Include Each Query</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort intervals + queries, heap by size, lazy removal</td><td>O((n + q) log n)</td><td>O(n + q)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Intervals <code>[left, right]</code> (closed) aur queries. Har query ke liye wo interval jo use cover kare aur jiska size (<code>right - left + 1</code>) sabse chhota ho. Na mile to -1.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Intervals ko left se sort karo. Queries ko value se sort karo, par original index saath rakho, taaki answer order mein return ho.</li><li>Queries ko chhote se bade order mein process karo. Har query par wo sab intervals heap mein daal do jinka left &lt;= query.</li><li>Heap ko size ke hisaab se order karo. Top par wo interval jo query ko cover karta hai ya nahi, pehle check karo: agar <code>top.right &lt; query</code>, to poll karo (ab wo kabhi kaam nahi aayega, kyunki queries badhte hain).</li><li>Heap khaali nahi, to top ka size answer hai. Warna -1.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class MinQSol {
+    public int[] minInterval(int[][] intervals, int[] queries) {
+        int n = intervals.length;
+        int m = queries.length;
+        Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+        int[][] queriesWithIndex = new int[m][2];
+        for (int i = 0; i &lt; m; i++) {
+            queriesWithIndex[i][0] = queries[i];
+            queriesWithIndex[i][1] = i;
+        }
+        Arrays.sort(queriesWithIndex, (a, b) -&gt; Integer.compare(a[0], b[0]));
+        int[] result = new int[m];
+        int intervalPointer = 0;
+        PriorityQueue&lt;int[]&gt; minHeap = new PriorityQueue&lt;&gt;((a, b) -&gt; (a[1] - a[0]) - (b[1] - b[0]));
+        for (int i = 0; i &lt; m; i++) {
+            int queryVal = queriesWithIndex[i][0];
+            int originalIdx = queriesWithIndex[i][1];
+            while (intervalPointer &lt; n &amp;&amp; intervals[intervalPointer][0] &lt;= queryVal) {
+                minHeap.add(intervals[intervalPointer]);
+                intervalPointer++;
+            }
+            while (!minHeap.isEmpty() &amp;&amp; minHeap.peek()[1] &lt; queryVal) {
+                minHeap.poll();
+            }
+            if (!minHeap.isEmpty()) {
+                int[] smallestInterval = minHeap.peek();
+                result[originalIdx] = smallestInterval[1] - smallestInterval[0] + 1;
+            } else {
+                result[originalIdx] = -1;
+            }
+        }
+        return result;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>query</th><th>heap mein daale (left <= q)</th><th>top ko poll (right < q)</th><th>answer (size)</th></tr>
+<tr><td>2</td><td>[1,4] (size 4), [2,4] (size 3)</td><td>top [2,4] right 4 >= 2, koi nahi</td><td>3 ([2,4])</td></tr>
+<tr><td>3</td><td>[3,6] (size 4)</td><td>top [2,4] right 4 >= 3, koi nahi</td><td>3 ([2,4])</td></tr>
+<tr><td>4</td><td>[4,4] (size 1)</td><td>top [4,4] right 4 >= 4, koi nahi</td><td>1 ([4,4])</td></tr>
+<tr><td>5</td><td>-</td><td>top [4,4] right 4 < 5 poll, [2,4] poll, [1,4] poll, top [3,6]</td><td>4 ([3,6])</td></tr>
+</table>
+<p>Answer <code>[3, 3, 1, 4]</code>. Dusre example <code>[[2,3],[2,5],[1,8],[20,25]]</code>, queries <code>[2,19,5,22]</code>, answer <code>[2,-1,4,6]</code>. Query 19 ke liye heap khaali (koi interval 19 cover nahi karta), isliye -1.</p>
+<p>Oracle: har query par saare intervals check karke sabse chhota size. 1000 random tests par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Lazy removal sirf top par hota hai. Ye sahi hai, kyunki har query par top check hota hai, aur query badhte hain. Jo interval neeche hai aur expire ho gaya, wo tab hi top par aayega jab check karna zaroori ho.</div>
+<h2 id="complex">C. Complexity ek nazar mein</h2>
+<table><tr><th>Problem</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>Insert Interval (57)</td><td>O(n)</td><td>O(n)</td><td>Ek hi pass, output list</td></tr>
+<tr><td>Merge Intervals (56)</td><td>O(n log n)</td><td>O(n)</td><td>Sort dominant, scan O(n)</td></tr>
+<tr><td>Non-overlapping (435)</td><td>O(n log n)</td><td>O(1)</td><td>Sort by end, scan O(n)</td></tr>
+<tr><td>Meeting Rooms (253)</td><td>O(n log n)</td><td>O(1)</td><td>Sort, adjacent check</td></tr>
+<tr><td>Meeting Rooms II (352)</td><td>O(n log n)</td><td>O(n)</td><td>Sort + heap ops log n each</td></tr>
+<tr><td>Min Interval for Queries (1851)</td><td>O((n + q) log n)</td><td>O(n + q)</td><td>Sort + heap per interval/query</td></tr>
+</table>
+<div class="box ok"><b class="t">Interview mein kya bolna hai</b><ul><li>Pehle sort ka cost bolo (n log n), kyunki baaki scan O(n) hai.</li><li>Greedy ka proof 1 line mein: "end se sort karke sabse jaldi khatam wala lo, aage ke liye sabse zyada jagah".</li><li>Heap ka size = ek hi time par active intervals ki maximum sankhya.</li></ul></div>
+<h2 id="wrap">D. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Technique</th><th>Time</th></tr>
+<tr><td>Insert Interval</td><td>linear scan, 3 phases</td><td>O(n)</td></tr>
+<tr><td>Merge Intervals</td><td>sort by start + merge</td><td>O(n log n)</td></tr>
+<tr><td>Non-overlapping</td><td>sort by end, greedy</td><td>O(n log n)</td></tr>
+<tr><td>Meeting Rooms</td><td>sort + adjacent</td><td>O(n log n)</td></tr>
+<tr><td>Meeting Rooms II</td><td>min-heap / sweep line</td><td>O(n log n)</td></tr>
+<tr><td>Min Interval for Queries</td><td>sort + heap + two pointers</td><td>O((n+q) log n)</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye, same technique)</h3>
+<table><tr><th>Sawal</th><th>Technique</th><th>Hint</th></tr>
+<tr><td>Remove Covered Intervals</td><td>sort by start, then end desc</td><td>Ek interval doosre mein cover ho to remove</td></tr>
+<tr><td>Interval List Intersections</td><td>two pointers on sorted lists</td><td>Overlap = max(start), min(end)</td></tr>
+<tr><td>Employee Free Time</td><td>merge all, find gaps</td><td>Merge ke baad gaps nikalo</td></tr>
+<tr><td>My Calendar I</td><td>sorted list + check</td><td>Insert with overlap check</td></tr>
+<tr><td>Data Stream as Disjoint Intervals</td><td>TreeMap / sorted insert</td><td>Insert + merge</td></tr>
+<tr><td>Maximum CPU Load</td><td>sweep line</td><td>Start +load, end -load</td></tr>
+</table>
+<div class="box ok"><b class="t">Is file ko kaise padhein</b><ol><li>Pehle overlap ka rule (Section A) samjho, phir har code ka touching case test karo.</li><li>Insert aur Merge ka dry run haath se bharo.</li><li>Meeting Rooms II ka heap aur sweep line dono se ek hi answer nikaalo.</li></ol></div>
+</div>
+</body>
+</html>

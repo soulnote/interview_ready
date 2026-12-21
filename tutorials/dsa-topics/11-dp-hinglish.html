@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Programming: Memoization aur Top-Down / Bottom-Up (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Dynamic Programming: Memoization, Top-Down aur Bottom-Up</h1>
+<p class="sub">Java | Hinglish | recursion se memo, memo se table, aur dono ke beech switch karne ka tarika</p>
+<nav><b>Index</b>
+<a href="#concepts">A. DP ka mool vichaar</a>
+<a href="#memo">B. Memoization (top-down) poori tarah</a>
+<a href="#switch">C. Top-down se bottom-up mein switch</a>
+<a href="#p1">1. Fibonacci</a>
+<a href="#p2">2. House Robber</a>
+<a href="#p3">3. Coin Change</a>
+<a href="#p4">4. Unique Paths</a>
+<a href="#p5">5. Longest Common Subsequence</a>
+<a href="#p6">6. Edit Distance</a>
+<a href="#p7">7. 0/1 Knapsack</a>
+<a href="#p8">8. Longest Increasing Subsequence</a>
+<a href="#p9">9. Climbing Stairs</a>
+<a href="#p10">10. Min Cost Climbing Stairs</a>
+<a href="#p11">11. House Robber II</a>
+<a href="#p12">12. Longest Palindromic Substring</a>
+<a href="#p13">13. Palindromic Substrings</a>
+<a href="#p14">14. Decode Ways</a>
+<a href="#p15">15. Coin Change II</a>
+<a href="#p16">16. Maximum Product Subarray</a>
+<a href="#p17">17. Word Break</a>
+<a href="#p18">18. Partition Equal Subset Sum</a>
+<a href="#p19">19. Target Sum</a>
+<a href="#p20">20. Stock with Cooldown</a>
+<a href="#p21">21. Interleaving String</a>
+<a href="#p22">22. Distinct Subsequences</a>
+<a href="#p23">23. Longest Increasing Path in Matrix</a>
+<a href="#p24">24. Burst Balloons</a>
+<a href="#p25">25. Regular Expression Matching</a>
+<a href="#pattern">D. Pattern pehchan aur mistakes</a>
+<a href="#complex">E. Complexity kaise nikalein</a>
+<a href="#wrap">F. Summary aur practice list</a>
+</nav>
+<h2 id="concepts">A. DP ka mool vichaar</h2>
+<p>DP tab kaam karta hai jab do cheezein ho: <b>overlapping subproblems</b> (wahi chhota sawal bar-bar poochha jaata hai) aur <b>optimal substructure</b> (bade sawal ka jawab chhote sawalon ke best jawab se banta hai). DP ka kaam hai har chhota sawal sirf ek baar solve karna aur jawab save karna.</p>
+<div class="box "><b class="t">Analogy: notebook mein jawab likhna</b>Ek teacher ne 20 baar same sawal poocha. Pehli baar tum soch kar jawab dete ho aur notebook mein likh lete ho. Agli baar notebook dekh kar seedha jawab dete ho. DP bilkul yahi hai: <b>recursion</b> soch hai, <b>memo</b> notebook hai.</div>
+<p>DP solve karne ke 4 kadam, har problem mein:</p>
+<ol><li><b>State</b>: sawal ko kaise likhte ho? (e.g. <code>f(i)</code> = i tak ka answer, <code>f(i, j)</code> = do strings ke i aur j se shuru hone wala)</li><li><b>Base case</b>: sabse chhota sawal, jiska jawab seedha pata hai.</li><li><b>Transition</b>: state ka jawab chhote states se kaise banta hai (recurrence).</li><li><b>Answer kahan hai</b>: poore problem ka state kaunsa hai.</li></ol>
+<h2 id="memo">B. Memoization (top-down) poori tarah</h2>
+<h3>Problem: brute recursion mein kya galat hai?</h3>
+<p>Fibonacci ka seedha recursion <code>fib(n) = fib(n-1) + fib(n-2)</code> likhna aasan hai. Lekin <code>fib(5)</code> ke tree mein <code>fib(2)</code> ek hi value ke liye kai baar calculate hota hai.</p>
+<figure><svg viewBox="0 0 832 462" width="100%" style="max-width:832px" role="img"><line x1="492.4" y1="60.0" x2="310.2" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="310.2" y1="138.0" x2="204.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="204.5" y1="216.0" x2="134.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="294.0" x2="87.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="294.0" x2="181.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="204.5" y1="216.0" x2="275.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="310.2" y1="138.0" x2="416.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="416.0" y1="216.0" x2="369.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="416.0" y1="216.0" x2="463.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="492.4" y1="60.0" x2="674.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="674.5" y1="138.0" x2="604.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="604.0" y1="216.0" x2="557.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="604.0" y1="216.0" x2="651.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="674.5" y1="138.0" x2="745.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="454.4" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="492.4" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(5)</text><rect x="272.2" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="310.2" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(4)</text><rect x="166.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="204.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="96.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="134.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="49.0" y="343.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="87.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="143.0" y="343.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="181.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0)</text><rect x="237.0" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="378.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="416.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="331.0" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="369.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="425.0" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="463.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0)</text><rect x="636.5" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="674.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="566.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="604.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="519.0" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="557.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="613.0" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="651.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0)</text><rect x="707.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="745.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text></svg><figcaption>Fig B.1: fib(5) ka brute tree. Total calls = 15, jabki distinct states sirf 0 se 5 tak = 6. Bahut saare nodes ek hi state ke duplicate hain.</figcaption></figure>
+<h3>Memo kaise kaam karta hai</h3>
+<p>Har state ka jawab pehli baar nikalne par ek array (<code>memo</code>) mein save karo. Agli baar us state par pahunchne par pehle memo dekho. Agar value hai, to recursion wahin rok do. Ye bas ek <b>cache</b> hai, DP ki logic wahi recurrence hi hai.</p>
+<figure><svg viewBox="0 0 775 462" width="100%" style="max-width:775px" role="img"><line x1="535.2" y1="60.0" x2="404.9" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="404.9" y1="138.0" x2="283.2" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="283.2" y1="216.0" x2="179.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="179.0" y1="294.0" x2="109.5" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="179.0" y1="294.0" x2="248.5" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="283.2" y1="216.0" x2="387.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="404.9" y1="138.0" x2="526.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="535.2" y1="60.0" x2="665.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="497.2" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="535.2" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(5)</text><rect x="366.9" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="404.9" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(4)</text><rect x="245.2" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="283.2" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="141.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="179.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="71.5" y="343.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="109.5" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="210.5" y="343.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="248.5" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0)</text><rect x="349.5" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="387.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="466.0" y="187.0" width="121" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="526.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2) memo</text><rect x="605.0" y="109.0" width="121" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="665.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3) memo</text></svg><figcaption>Fig B.2: Memo ke saath fib(5). Peela "memo" node wo call hai jo sirf cache se jawab leta hai. Distinct states = 4 (fib(2) se fib(5)), aur calls bahut kam ho gaye.</figcaption></figure>
+<h3>Java code: top-down (memoization)</h3>
+<pre><code>static class Fib {
+    // Top-down: n tak ke sub-answers lazily, memo mein save
+    static long topDown(int n, long[] memo) {
+        if (n &lt;= 1) return n;
+        if (memo[n] != -1) return memo[n];
+        memo[n] = topDown(n - 1, memo) + topDown(n - 2, memo);
+        return memo[n];
+    }
+
+    // Bottom-up: chhote n se badhte hue, dependencies pehle fill hoti hain
+    static long bottomUp(int n) {
+        if (n &lt;= 1) return n;
+        long[] dp = new long[n + 1];
+        dp[0] = 0;
+        dp[1] = 1;
+        for (int i = 2; i &lt;= n; i++) dp[i] = dp[i - 1] + dp[i - 2];
+        return dp[n];
+    }
+
+    static long brute(int n) {
+        if (n &lt;= 1) return n;
+        return brute(n - 1) + brute(n - 2);
+    }
+}</code></pre>
+<h4>Hinglish mein kya ho raha hai</h4>
+<ul><li><code>memo[n] != -1</code>: check karo jawab pehle se hai ya nahi. Sentinel <code>-1</code> isliye kyunki fib ka valid jawab 0 bhi ho sakta hai.</li><li><code>memo[n] = ...</code> ke baad return: save karna return se pehle zaroori hai, warna cache kabhi bharta nahi.</li><li>Base case (<code>n &lt;= 1</code>) memo se pehle hai, kyunki wo seedha jawab hai.</li></ul>
+<div class="box warn"><b class="t">Memo ki 3 zaroori baatein</b><ol><li>Memo ka size state-space ke hisaab se hona chahiye (<code>n+1</code>, <code>[n+1][m+1]</code>), ek index bhi kam hua to <code>ArrayIndexOutOfBounds</code>.</li><li>Sentinel value (<code>-1</code>, <code>null</code>) aisi honi chahiye jo valid answer kabhi na ho.</li><li>Memo ko har test case ke liye naya banao. Purana memo dusre input ke jawab de sakta hai.</li></ol></div>
+<h3>Top-down ka cost</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Time</td><td>har state ek baar calculate, har state O(transitions)</td><td>Fib: O(n), LCS: O(nm)</td></tr>
+<tr><td>Space</td><td>memo array + recursion stack</td><td>Fib: O(n) memo + O(n) stack</td></tr>
+<tr><td>Sirf zarurat wale states</td><td>haan, lazily sirf wahi calculate hote hain jo chahiye</td><td>kuch states skip ho sakte hain</td></tr>
+</table>
+<h2 id="switch">C. Top-down se bottom-up mein switch</h2>
+<p>Top-down aur bottom-up ek hi recurrence hain. Farq sirf itna hai ki <b>kis direction mein states bharte ho</b>. Top-down bade sawal se shuru karke chhote tak recursion jaata hai. Bottom-up chhote sawal se shuru karke bade tak table bharta hai.</p>
+<table><tr><th>Pehlu</th><th>Top-down (memoization)</th><th>Bottom-up (tabulation)</th></tr>
+<tr><td>Direction</td><td>bada sawal -> chhota (recursion)</td><td>chhota sawal -> bada (loop)</td></tr>
+<tr><td>Data structure</td><td>memo array (sirf zarurat wale states)</td><td>dp array (sab states)</td></tr>
+<tr><td>Kaun se states bante hain</td><td>sirf wahi jo call hote hain</td><td>saare states, chahe zaroori ho ya na ho</td></tr>
+<tr><td>Stack overflow risk</td><td>haan, n lakh ho to <code>StackOverflowError</code></td><td>nahi, loop hai</td></tr>
+<tr><td>Likhna aasan</td><td>recurrence seedha copy hota hai</td><td>dependency order sochna padta hai</td></tr>
+<tr><td>Space optimize</td><td>mushkil</td><td>aksar rolling variables se O(1) ya O(row) ho jaata hai</td></tr>
+</table>
+<h3>Switch karne ka recipe</h3>
+<ol><li><b>Top-down pehle likho</b>. Recurrence sahi hai to brute se match karo (is tutorial mein sab problems aise hi test hue hain).</li><li><b>Dependency dekho</b>: state <code>f(x)</code> kin states par depend karta hai? Jaise LCS <code>f(i, j)</code> <code>f(i+1, j+1)</code>, <code>f(i+1, j)</code>, <code>f(i, j+1)</code> par depend karta hai.</li><li><b>Loop ka order nikalo</b>: dependency pehle fill honi chahiye. Agar state ka dependency <code>i+1</code> hai, to <code>i</code> ko ulta (n-1 se 0) chalao. Agar <code>i-1</code> par depend hai, to 0 se aage.</li><li><b>Base cases pehle set karo</b>: <code>dp[0]</code>, extra row/column, ya <code>dp[n][*]</code>. Ye recursion ke <code>if (base) return</code> ka direct replacement hai.</li><li><b>Har recursive call ko array read se badlo</b>: <code>f(x)</code> ki jagah <code>dp[x]</code>. Memo <code>dp</code> ban jaata hai.</li><li><b>Answer wahi state padho</b> jo top-down mein <code>f(start)</code> tha, jaise <code>dp[0][0]</code> ya <code>dp[n-1]</code>.</li><li><b>Space optimize (optional)</b>: agar state sirf pichhle row/k values par depend karta hai, to poora table na rakho.</li></ol>
+<div class="box ok"><b class="t">Mapping ek nazar mein</b><table><tr><th>Top-down</th><th>Bottom-up</th></tr><tr><td>base case <code>if (...) return</code></td><td>loop se pehle init</td></tr><tr><td><code>f(x)</code> call</td><td><code>dp[x]</code> read</td></tr><tr><td><code>memo[x] = ...; return</code></td><td><code>dp[x] = ...</code></td></tr><tr><td>memo check (<code>!= sentinel</code>)</td><td>loop ka order hi check hai</td></tr></table></div>
+<h3>Dry run: ek hi recurrence, dono taraf se</h3>
+<p>Coins <code>[1, 3, 4]</code>, amount 6. Bottom-up table mein har amount <code>a</code> par best coin ka <code>last</code> bhi rakha hai, taaki jawab ke saath coins bhi nikal sako.</p>
+<table><tr><th>a</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+<tr><td>dp[a]</td><td>0</td><td>1</td><td>2</td><td>1</td><td>1</td><td>2</td><td>2</td></tr>
+<tr><td>last coin</td><td>-</td><td>1</td><td>1</td><td>3</td><td>4</td><td>1</td><td>3</td></tr>
+</table>
+<p>Dekho: <code>dp[6] = 2</code> (3 + 3). Greedy ne 4 + 1 + 1 (3 coins) liya tha. Ye DP ka fayda hai: sab options check hote hain.</p>
+<h2 id="p1">1. Fibonacci (Climbing stairs ka base)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear recurrence, 2 pichhle states</td><td>O(n)</td><td>O(n) array, O(1) rolling</td></tr>
+</table>
+<h3>Recurrence</h3>
+<p><code>f(n) = f(n-1) + f(n-2)</code>, base <code>f(0) = 0</code>, <code>f(1) = 1</code>. Ye problem ka sabse simple DP hai, isliye top-down aur bottom-up ka fark yahin se shuru.</p>
+<h3>Java code: top-down aur bottom-up dono (brute ke saath)</h3>
+<pre><code>static class Fib {
+    // Top-down: n tak ke sub-answers lazily, memo mein save
+    static long topDown(int n, long[] memo) {
+        if (n &lt;= 1) return n;
+        if (memo[n] != -1) return memo[n];
+        memo[n] = topDown(n - 1, memo) + topDown(n - 2, memo);
+        return memo[n];
+    }
+
+    // Bottom-up: chhote n se badhte hue, dependencies pehle fill hoti hain
+    static long bottomUp(int n) {
+        if (n &lt;= 1) return n;
+        long[] dp = new long[n + 1];
+        dp[0] = 0;
+        dp[1] = 1;
+        for (int i = 2; i &lt;= n; i++) dp[i] = dp[i - 1] + dp[i - 2];
+        return dp[n];
+    }
+
+    static long brute(int n) {
+        if (n &lt;= 1) return n;
+        return brute(n - 1) + brute(n - 2);
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Switch ka nateeja</b>Top-down ka <code>memo[n] != -1</code> check bottom-up mein gayab hai, kyunki loop 2 se n tak order mein hi chalta hai, aur dp[i-1], dp[i-2] pehle se bhare hote hain. Bottom-up ka <code>dp[i]</code> pura array rakhta hai, lekin sirf pichhle 2 values chahiye, isliye rolling variables se O(1) space ho sakti hai.</div>
+<h2 id="p2">2. House Robber</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Take ya skip (linear)</td><td>O(n)</td><td>O(n), O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek line mein houses hain, har ek mein paisa hai. Do adjacent houses mat looto. Max kitna loot sakte ho?</p>
+<h3>Recurrence</h3>
+<p><code>f(i)</code> = houses <code>0..i</code> mein max loot. Ya to house <code>i</code> chhodo (<code>f(i-1)</code>), ya loot lo (<code>nums[i] + f(i-2)</code>). Base <code>f(-1) = 0</code>.</p>
+<h3>Java code</h3>
+<pre><code>static class HouseRobber {
+    // f(i) = max loot from houses 0..i
+    static int topDown(int[] nums, int i, Integer[] memo) {
+        if (i &lt; 0) return 0;
+        if (memo[i] != null) return memo[i];
+        memo[i] = Math.max(topDown(nums, i - 1, memo), nums[i] + topDown(nums, i - 2, memo));
+        return memo[i];
+    }
+
+    static int bottomUp(int[] nums) {
+        int n = nums.length;
+        if (n == 0) return 0;
+        int[] dp = new int[n];
+        dp[0] = nums[0];
+        for (int i = 1; i &lt; n; i++) {
+            int skip = dp[i - 1];
+            int take = nums[i] + (i &gt;= 2 ? dp[i - 2] : 0);
+            dp[i] = Math.max(skip, take);
+        }
+        return dp[n - 1];
+    }
+
+    static int brute(int[] nums, int i) {
+        if (i &lt; 0) return 0;
+        return Math.max(brute(nums, i - 1), nums[i] + brute(nums, i - 2));
+    }
+}</code></pre>
+<h3>Dry run: nums = [2, 7, 9, 3, 1]</h3>
+<table><tr><th>i</th><th>nums[i]</th><th>skip = dp[i-1]</th><th>take = nums[i] + dp[i-2]</th><th>dp[i]</th></tr>
+<tr><td>0</td><td>2</td><td>-</td><td>-</td><td>2</td></tr>
+<tr><td>1</td><td>7</td><td>2</td><td>7</td><td>7</td></tr>
+<tr><td>2</td><td>9</td><td>7</td><td>9+2=11</td><td>11</td></tr>
+<tr><td>3</td><td>3</td><td>11</td><td>3+7=10</td><td>11</td></tr>
+<tr><td>4</td><td>1</td><td>11</td><td>1+11=12</td><td>12</td></tr>
+</table>
+<p>Jawab <code>dp[4] = 12</code> (2 + 9 + 1). Top-down mein yahi <code>f(4)</code> se shuru hota, aur <code>f(2)</code> jaise states memo se milte.</p>
+<h2 id="p3">3. Coin Change (minimum coins)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Unbounded choice, min over coins</td><td>O(amount x coins)</td><td>O(amount)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Coins ki list aur ek amount. Amount banane ke liye minimum kitne coins chahiye? Na ban sake to -1.</p>
+<h3>Recurrence</h3>
+<p><code>f(a) = 1 + min(f(a - c))</code> har coin <code>c</code> ke liye, jahan <code>a - c &gt;= 0</code>. Base <code>f(0) = 0</code>. Impossible state ke liye <code>INF</code> rakhte hain.</p>
+<h3>Java code</h3>
+<pre><code>static class CoinChange {
+    static final int INF = Integer.MAX_VALUE / 2;
+
+    // f(a) = amount a banane ke minimum coins; INF = impossible
+    static int topDown(int[] coins, int amount, int[] memo) {
+        if (amount == 0) return 0;
+        if (amount &lt; 0) return INF;
+        if (memo[amount] != -1) return memo[amount];
+        int best = INF;
+        for (int c : coins) {
+            int sub = topDown(coins, amount - c, memo);
+            if (sub != INF) best = Math.min(best, sub + 1);
+        }
+        memo[amount] = best;
+        return best;
+    }
+
+    static int bottomUp(int[] coins, int amount) {
+        int[] dp = new int[amount + 1];
+        Arrays.fill(dp, INF);
+        dp[0] = 0;
+        for (int a = 1; a &lt;= amount; a++) {
+            for (int c : coins) {
+                if (c &lt;= a &amp;&amp; dp[a - c] != INF) dp[a] = Math.min(dp[a], dp[a - c] + 1);
+            }
+        }
+        return dp[amount];
+    }
+
+    static int brute(int[] coins, int amount) {
+        if (amount == 0) return 0;
+        if (amount &lt; 0) return INF;
+        int best = INF;
+        for (int c : coins) {
+            int sub = brute(coins, amount - c);
+            if (sub != INF) best = Math.min(best, sub + 1);
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Sentinel aur overflow</b>Impossible state ke liye <code>INF = Integer.MAX_VALUE / 2</code> rakha hai, kyunki <code>INF + 1</code> bhi int mein fit ho. Agar <code>Integer.MAX_VALUE</code> rakhte, to <code>sub + 1</code> overflow karke negative ho jaata. Ye bottom-up aur top-down dono mein same rule hai.</div>
+<h3>Main sawal: dono mein kya bharta hai?</h3>
+<p>Top-down mein <code>memo[a]</code> sirf wahi amount tak bharta hai jo recursion ne chhua. Bottom-up mein <code>dp[0..amount]</code> sab bhar jaata hai. Yahan dono ka cost same hai, kyunki sab amounts 0 se amount tak zaroori hain.</p>
+<h2 id="p4">4. Unique Paths (grid)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>2D grid, dono direction se aaye</td><td>O(m x n)</td><td>O(m x n), O(n) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>m x n grid, robot top-left se bottom-right jaana chahta hai, sirf right ya down move. Kitne raaste hain?</p>
+<h3>Recurrence</h3>
+<p><code>f(r, c) = f(r-1, c) + f(r, c-1)</code>. Pehli row aur pehla column sab 1 (ek hi raasta). Ye grid ke har cell ka ek 2D state hai, aur top-down bhi 2D memo use karta hai.</p>
+<h3>Java code</h3>
+<pre><code>static class UniquePaths {
+    // paths(r, c) = top se aaye + left se aaye
+    static long topDown(int r, int c, long[][] memo) {
+        if (r == 0 || c == 0) return 1;
+        if (memo[r][c] != -1) return memo[r][c];
+        memo[r][c] = topDown(r - 1, c, memo) + topDown(r, c - 1, memo);
+        return memo[r][c];
+    }
+
+    static long bottomUp(int m, int n) {
+        long[][] dp = new long[m][n];
+        for (int r = 0; r &lt; m; r++) {
+            for (int c = 0; c &lt; n; c++) {
+                if (r == 0 || c == 0) dp[r][c] = 1;
+                else dp[r][c] = dp[r - 1][c] + dp[r][c - 1];
+            }
+        }
+        return dp[m - 1][n - 1];
+    }
+
+    static long brute(int r, int c) {
+        if (r == 0 || c == 0) return 1;
+        return brute(r - 1, c) + brute(r, c - 1);
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Loop order kyun aisa hai</b>Bottom-up mein <code>dp[r][c]</code> ko <code>dp[r-1][c]</code> aur <code>dp[r][c-1]</code> chahiye, dono pehle bhare hote hain. Isliye row aur column dono 0 se aage chalte hain. Row-by-row chalne se pichhli row ka sirf ek array rakhna kaafi hai.</div>
+<h2 id="p5">5. Longest Common Subsequence (LCS)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do strings, prefix/suffix state</td><td>O(n x m)</td><td>O(n x m), O(m) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do strings ka sabse lamba subsequence (letters ka order same, beech mein gap allowed) batao.</p>
+<h3>Recurrence</h3>
+<p>State <code>f(i, j)</code> = <code>s1[i..]</code> aur <code>s2[j..]</code> ka LCS. Agar <code>s1[i] == s2[j]</code>, to <code>1 + f(i+1, j+1)</code>. Warna <code>max(f(i+1, j), f(i, j+1))</code>.</p>
+<h3>Java code</h3>
+<pre><code>static class LCS {
+    // f(i, j) = s1[i..] aur s2[j..] ka LCS length
+    static int topDown(String s1, String s2, int i, int j, int[][] memo) {
+        if (i == s1.length() || j == s2.length()) return 0;
+        if (memo[i][j] != -1) return memo[i][j];
+        if (s1.charAt(i) == s2.charAt(j)) {
+            memo[i][j] = 1 + topDown(s1, s2, i + 1, j + 1, memo);
+        } else {
+            memo[i][j] = Math.max(topDown(s1, s2, i + 1, j, memo), topDown(s1, s2, i, j + 1, memo));
+        }
+        return memo[i][j];
+    }
+
+    static int bottomUp(String s1, String s2) {
+        int n = s1.length(), m = s2.length();
+        int[][] dp = new int[n + 1][m + 1];   // extra row/col = base case 0
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int j = m - 1; j &gt;= 0; j--) {
+                if (s1.charAt(i) == s2.charAt(j)) dp[i][j] = 1 + dp[i + 1][j + 1];
+                else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+            }
+        }
+        return dp[0][0];
+    }
+
+    static int brute(String s1, String s2, int i, int j) {
+        if (i == s1.length() || j == s2.length()) return 0;
+        if (s1.charAt(i) == s2.charAt(j)) return 1 + brute(s1, s2, i + 1, j + 1);
+        return Math.max(brute(s1, s2, i + 1, j), brute(s1, s2, i, j + 1));
+    }
+}</code></pre>
+<h3>Dry run: "abc" aur "ac" ka suffix table</h3>
+<p>Rows <code>i</code> (s1 ka index), columns <code>j</code> (s2 ka index). Har cell <code>dp[i][j]</code> = <code>f(i, j)</code>. Extra row/column <code>n</code> aur <code>m</code> base case 0 hain.</p>
+<table><tr><th>i \ j</th><th>j=0 (a)</th><th>j=1 (c)</th><th>j=2 (end)</th></tr>
+<tr><td>i=0 (a)</td><td>2</td><td>1</td><td>0</td></tr>
+<tr><td>i=1 (b)</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>i=2 (c)</td><td>1</td><td>1</td><td>0</td></tr>
+<tr><td>i=3 (end)</td><td>0</td><td>0</td><td>0</td></tr>
+</table>
+<p>Jawab <code>dp[0][0] = 2</code> ("ac"). Bottom-up mein i aur j dono ulte chalte hain, kyunki state aage ke (i+1, j+1) par depend karta hai.</p>
+<h4>Switch ka dhyan</h4>
+<ul><li>Top-down mein <code>f(0, 0)</code> start hai, bottom-up mein <code>dp[0][0]</code> answer hai. Dono same cell.</li><li>Top-down mein recursion kisi bhi order mein call hota hai, par memo ensure karta hai har state ek hi baar bane.</li></ul>
+<h2 id="p6">6. Edit Distance</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do strings, 3 choices (insert, delete, replace)</td><td>O(n x m)</td><td>O(n x m)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek word ko doosre mein badalne ke liye minimum insert, delete, replace operations.</p>
+<h3>Recurrence</h3>
+<p><code>f(i, j)</code> = <code>s1[i..]</code> ko <code>s2[j..]</code> banane ke ops. Agar letters same hain, to aage badho (free). Warna <code>1 + min(insert, delete, replace)</code>. Base: ek string khatam ho to baaki doosri ki length.</p>
+<h3>Java code</h3>
+<pre><code>static class EditDistance {
+    // f(i, j) = s1[i..] ko s2[j..] mein badalne ke minimum ops
+    static int topDown(String s1, String s2, int i, int j, int[][] memo) {
+        if (i == s1.length()) return s2.length() - j;
+        if (j == s2.length()) return s1.length() - i;
+        if (memo[i][j] != -1) return memo[i][j];
+        if (s1.charAt(i) == s2.charAt(j)) {
+            memo[i][j] = topDown(s1, s2, i + 1, j + 1, memo);
+        } else {
+            int insert = topDown(s1, s2, i, j + 1, memo);
+            int delete = topDown(s1, s2, i + 1, j, memo);
+            int replace = topDown(s1, s2, i + 1, j + 1, memo);
+            memo[i][j] = 1 + Math.min(insert, Math.min(delete, replace));
+        }
+        return memo[i][j];
+    }
+
+    static int bottomUp(String s1, String s2) {
+        int n = s1.length(), m = s2.length();
+        int[][] dp = new int[n + 1][m + 1];
+        for (int i = 0; i &lt;= n; i++) dp[i][m] = n - i;
+        for (int j = 0; j &lt;= m; j++) dp[n][j] = m - j;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int j = m - 1; j &gt;= 0; j--) {
+                if (s1.charAt(i) == s2.charAt(j)) dp[i][j] = dp[i + 1][j + 1];
+                else dp[i][j] = 1 + Math.min(dp[i][j + 1], Math.min(dp[i + 1][j], dp[i + 1][j + 1]));
+            }
+        }
+        return dp[0][0];
+    }
+
+    static int brute(String s1, String s2, int i, int j) {
+        if (i == s1.length()) return s2.length() - j;
+        if (j == s2.length()) return s1.length() - i;
+        if (s1.charAt(i) == s2.charAt(j)) return brute(s1, s2, i + 1, j + 1);
+        return 1 + Math.min(brute(s1, s2, i, j + 1), Math.min(brute(s1, s2, i + 1, j), brute(s1, s2, i + 1, j + 1)));
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Base case dhyan se</b>Bottom-up mein extra row <code>dp[n][*]</code> aur column <code>dp[*][m]</code> base case hain: <code>dp[i][m] = n - i</code> (s1 ke baaki letters delete) aur <code>dp[n][j] = m - j</code> (s2 ke baaki letters insert). Ye recursion ke <code>if (i == n) return m - j</code> ka direct map hai.</div>
+<h2 id="p7">7. 0/1 Knapsack</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Items, take ya skip, capacity state</td><td>O(n x cap)</td><td>O(n x cap), O(cap) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Items ka weight aur value hai, aur bag ki capacity. Har item ek hi baar le sakte ho. Max value kya hogi?</p>
+<h3>Recurrence</h3>
+<p><code>f(i, cap)</code> = item <code>i</code> se aage, bache capacity <code>cap</code> mein max value. Skip: <code>f(i+1, cap)</code>. Take (agar fit ho): <code>v[i] + f(i+1, cap - w[i])</code>.</p>
+<h3>Java code</h3>
+<pre><code>static class Knapsack {
+    // f(i, cap) = item i se aage ke items, bache capacity ke saath, max value
+    static int topDown(int[] w, int[] v, int i, int cap, int[][] memo) {
+        if (i == w.length) return 0;
+        if (memo[i][cap] != -1) return memo[i][cap];
+        int skip = topDown(w, v, i + 1, cap, memo);
+        int take = 0;
+        if (w[i] &lt;= cap) take = v[i] + topDown(w, v, i + 1, cap - w[i], memo);
+        memo[i][cap] = Math.max(skip, take);
+        return memo[i][cap];
+    }
+
+    static int bottomUp(int[] w, int[] v, int cap) {
+        int n = w.length;
+        int[][] dp = new int[n + 1][cap + 1];   // dp[n][*] = 0
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int c = 0; c &lt;= cap; c++) {
+                int skip = dp[i + 1][c];
+                int take = (w[i] &lt;= c) ? v[i] + dp[i + 1][c - w[i]] : 0;
+                dp[i][c] = Math.max(skip, take);
+            }
+        }
+        return dp[0][cap];
+    }
+
+    static int brute(int[] w, int[] v, int i, int cap) {
+        if (i == w.length) return 0;
+        int skip = brute(w, v, i + 1, cap);
+        int take = (w[i] &lt;= cap) ? v[i] + brute(w, v, i + 1, cap - w[i]) : 0;
+        return Math.max(skip, take);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Rolling array ke liye ulta loop</b>Agar 1D array se optimize karo (dp[c] ek hi array mein), to capacity ko ulta (<code>cap</code> se 0) chalana padta hai. Warna ek hi item do baar le liya jaata (unbounded ban jaata). Ye switch karne ka sabse common bug hai.</div>
+<h2 id="p8">8. Longest Increasing Subsequence (LIS)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Index state, har j > i par check</td><td>O(n^2)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein sabse lamba strictly increasing subsequence ki length.</p>
+<h3>Recurrence</h3>
+<p><code>f(i)</code> = <code>i</code> se shuru hone wala LIS. <code>f(i) = 1 + max f(j)</code> for <code>j &gt; i</code> with <code>a[j] &gt; a[i]</code>, warna 1. Poora answer <code>max over all i</code>, kyunki LIS kisi bhi index se shuru ho sakta hai.</p>
+<h3>Java code</h3>
+<pre><code>static class LIS {
+    // f(i) = i se shuru hone wala longest increasing subsequence
+    static int topDown(int[] a, int i, int[] memo) {
+        if (memo[i] != 0) return memo[i];
+        int best = 1;
+        for (int j = i + 1; j &lt; a.length; j++) {
+            if (a[j] &gt; a[i]) best = Math.max(best, 1 + topDown(a, j, memo));
+        }
+        memo[i] = best;
+        return best;
+    }
+
+    static int bottomUp(int[] a) {
+        int n = a.length;
+        if (n == 0) return 0;
+        int[] dp = new int[n];
+        Arrays.fill(dp, 1);
+        int answer = 0;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int j = i + 1; j &lt; n; j++) {
+                if (a[j] &gt; a[i]) dp[i] = Math.max(dp[i], 1 + dp[j]);
+            }
+            answer = Math.max(answer, dp[i]);
+        }
+        return answer;
+    }
+
+    // saare subsets, sirf wo jo strictly increasing hain
+    static int brute(int[] a) {
+        int n = a.length, best = 0;
+        for (int mask = 1; mask &lt; (1 &lt;&lt; n); mask++) {
+            int last = Integer.MIN_VALUE, len = 0;
+            boolean ok = true;
+            for (int i = 0; i &lt; n &amp;&amp; ok; i++) {
+                if ((mask &gt;&gt; i &amp; 1) == 1) {
+                    if (a[i] &lt;= last) ok = false;
+                    else { last = a[i]; len++; }
+                }
+            }
+            if (ok) best = Math.max(best, len);
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Memo sentinel 0 kyun</b>LIS ka har valid jawab kam se kam 1 hota hai, isliye <code>0</code> ko "abhi calculate nahi hua" ki sentinel value bana sakte hain. Fib mein <code>-1</code> chahiye tha kyunki 0 valid jawab tha.</div>
+<h2 id="p9">9. Climbing Stairs</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Fibonacci jaisa linear recurrence</td><td>O(n)</td><td>O(n) memo, O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n</code> steps hain, ek baar mein 1 ya 2 step chad sakte ho. Top tak pahunchne ke kitne distinct tareeqe hain?</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>ways(n) = ways(n-1) + ways(n-2)</code>, base <code>ways(1) = 1</code>, <code>ways(2) = 2</code>. Ye Fibonacci hi hai, bas index ek aage: <code>ways(n) = fib(n+1)</code>. Tests mein ye check hota hai.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion mein state sirf <code>n</code> hai. <code>ways(n-1)</code> aur <code>ways(n-2)</code> ka tree bilkul Fibonacci jaisa hai, aur <code>ways(3)</code>, <code>ways(2)</code> jaise calls baar-baar aate hain. Memo array <code>memo[n]</code> mein jawab save hota hai, to har n sirf ek baar solve hota hai.</p>
+<ul><li>Sentinel <code>-1</code> hai, kyunki <code>ways</code> ka valid jawab 0 nahi hota (n &gt;= 1).</li><li>Base <code>n &lt;= 2</code> par <code>return n</code> (1 ya 2 ways).</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class ClimbingStairs {
+    static long topDown(int n) {
+        long[] memo = new long[n + 1];
+        Arrays.fill(memo, -1);
+        return go(n, memo);
+    }
+
+    static long go(int n, long[] memo) {
+        if (n &lt;= 2) return n;
+        if (memo[n] != -1) return memo[n];
+        return memo[n] = go(n - 1, memo) + go(n - 2, memo);
+    }
+
+    static long bottomUp(int n) {
+        if (n &lt;= 2) return n;
+        long a = 1, b = 2;
+        for (int i = 3; i &lt;= n; i++) {
+            long c = a + b;
+            a = b;
+            b = c;
+        }
+        return b;
+    }
+
+    static long brute(int n) {
+        if (n &lt;= 2) return n;
+        return brute(n - 1) + brute(n - 2);
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Loop <code>i = 3</code> se <code>n</code> tak chalta hai, aur har step par sirf pichhle do values chahiye. Isliye <code>memo</code> ki jagah do variables (<code>a</code>, <code>b</code>) kaafi hain. Ye P1 (Fibonacci) ka hi rolling version hai.</p>
+</div>
+<h2 id="p10">10. Min Cost Climbing Stairs</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear DP, do jump options</td><td>O(n)</td><td>O(n) memo, O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>cost[i]</code> step <code>i</code> par chadhne ka cost hai. Aap step 0 ya step 1 se shuru kar sakte ho, aur ek baar mein 1 ya 2 step badh sakte ho. Top index <code>n</code> hai (array ke baad). Minimum total cost batao.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i)</code> = step <code>i</code> par chadh kar top tak ka minimum cost, <b>jisme step i ka cost bhi shamil hai</b>. Choice: <code>go(i) = cost[i] + min(go(i+1), go(i+2))</code>. Base: <code>i &gt;= n</code> par <code>0</code> (top par pahunch gaye). Jawab <code>min(go(0), go(1))</code>.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion ka state <code>i</code> hai. Har call aage ke do steps dekhta hai, aur wahi <code>go(i+2)</code> dono branches se aata hai. Memo se <code>go(i)</code> ek baar nikalta hai. Ye "aage se peeche" wali recursion hai, isliye memo ka key <code>i</code> hi kaafi hai.</p>
+<ul><li>Start ke do options (0 ya 1) ko <code>min</code> se combine karte hain, alag recursion nahi likhte.</li><li>Sentinel <code>-1</code>, kyunki cost 0 ho sakta hai aur wo valid jawab hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class MinCostClimbingStairs {
+    // go(i) = step i par chadh kar top (index n) tak ka min cost
+    static int topDown(int[] cost) {
+        int[] memo = new int[cost.length];
+        Arrays.fill(memo, -1);
+        return Math.min(go(cost, 0, memo), go(cost, 1, memo));
+    }
+
+    static int go(int[] cost, int i, int[] memo) {
+        if (i &gt;= cost.length) return 0;
+        if (memo[i] != -1) return memo[i];
+        return memo[i] = cost[i] + Math.min(go(cost, i + 1, memo), go(cost, i + 2, memo));
+    }
+
+    static int bottomUp(int[] cost) {
+        int n = cost.length;
+        int[] dp = new int[n + 2];   // dp[n] aur dp[n+1] = top par 0 cost
+        for (int i = n - 1; i &gt;= 0; i--) {
+            dp[i] = cost[i] + Math.min(dp[i + 1], dp[i + 2]);
+        }
+        return Math.min(dp[0], dp[1]);
+    }
+
+    static int brute(int[] cost) {
+        return Math.min(plain(cost, 0), plain(cost, 1));
+    }
+
+    static int plain(int[] cost, int i) {
+        if (i &gt;= cost.length) return 0;
+        return cost[i] + Math.min(plain(cost, i + 1), plain(cost, i + 2));
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Loop <code>i = n-1</code> se <code>0</code> tak chalta hai, <code>dp</code> array size <code>n+2</code> rakhte hain taaki <code>dp[i+2]</code> out of bounds na ho. <code>dp[n]</code> aur <code>dp[n+1]</code> 0 hain (top par cost 0).</p>
+<table><tr><th>i</th><th>cost[i]</th><th>go(i) = cost[i] + min(go(i+1), go(i+2))</th></tr>
+<tr><td>2</td><td>20</td><td>20 + min(0, 0) = 20</td></tr>
+<tr><td>1</td><td>15</td><td>15 + min(go(2)=20, go(3)=0) = 15</td></tr>
+<tr><td>0</td><td>10</td><td>10 + min(go(1)=15, go(2)=20) = 25</td></tr>
+</table>
+<p>Answer <code>min(go(0), go(1)) = min(25, 15) = 15</code>. Dhyan do: pasted explanation mein <code>[10, 15, 20]</code> ka jawab 10 likha tha, lekin 0 se shuru karke 2 step lene par index 2 (cost 20) par land karte ho, top par nahi. Sahi jawab 15 hai (index 1 se start, 2 step se top).</p>
+</div>
+<h2 id="p11">11. House Robber II (circular)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do linear subproblems</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Houses ek circle mein hain. Pehla aur aakhri house adjacent hain, isliye dono ek saath nahi loot sakte. Max loot batao.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p>Circle ko do linear case mein todo: (a) pehle house ko chhod kar <code>[1 .. n-1]</code>, ya (b) aakhri ko chhod kar <code>[0 .. n-2]</code>. Dono par P2 ka recurrence chalao, max lo. Yani <code>answer = max(rob(0..n-2), rob(1..n-1))</code>.</p>
+<h3>Recursion se memo tak</h3>
+<p>Ye naya state nahi hai. Har linear sub-array ke liye P2 wala memo (<code>f(i) = max(f(i-1), nums[i] + f(i-2))</code>) reuse hota hai. Memo ke andar kuch naya nahi, bas input array alag hai.</p>
+<ul><li><code>n == 1</code> special case: ek hi house hai, uska value return karo.</li><li>Dono sub-arrays ke liye alag memo banao (size <code>n-1</code>), kyunki index ka matlab har array mein alag hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class HouseRobberII {
+    // Circle mein pehla aur aakhri ek saath nahi: do linear case, har ek ke liye P2 ka memo
+    static int topDown(int[] nums) {
+        int n = nums.length;
+        if (n == 1) return nums[0];
+        int a = Dp.HouseRobber.topDown(Arrays.copyOfRange(nums, 0, n - 1), n - 2, new Integer[n - 1]);
+        int b = Dp.HouseRobber.topDown(Arrays.copyOfRange(nums, 1, n), n - 2, new Integer[n - 1]);
+        return Math.max(a, b);
+    }
+
+    static int bottomUp(int[] nums) {
+        int n = nums.length;
+        if (n == 1) return nums[0];
+        return Math.max(Dp.HouseRobber.bottomUp(Arrays.copyOfRange(nums, 0, n - 1)),
+                        Dp.HouseRobber.bottomUp(Arrays.copyOfRange(nums, 1, n)));
+    }
+
+    static int brute(int[] nums) {
+        int n = nums.length;
+        if (n == 1) return nums[0];
+        return Math.max(Dp.HouseRobber.brute(Arrays.copyOfRange(nums, 0, n - 1), n - 2),
+                        Dp.HouseRobber.brute(Arrays.copyOfRange(nums, 1, n), n - 2));
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Harek sub-array ke liye naya memo chahiye. Ek hi memo do array ke saath share kiya to index galat map hote hain.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>P2 ke bottom-up ko do baar chalao: ek <code>[0 .. n-2]</code> par, ek <code>[1 .. n-1]</code> par, aur max lo. Har linear run O(n), total O(n).</p>
+</div>
+<h2 id="p12">12. Longest Palindromic Substring</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Interval DP (i, j)</td><td>O(n^2)</td><td>O(n^2)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String ka sabse lamba palindrome substring batao. Ek se zyada ho to koi bhi.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>pal(i, j)</code> = <code>s[i..j]</code> palindrome hai? Choice: <code>pal(i, j) = (s[i] == s[j]) &amp;&amp; pal(i+1, j-1)</code>. Base: <code>i &gt;= j</code> par <code>true</code> (ek char ya khaali). Har (i, j) par check karo, aur jo sabse lamba true ho, woh answer.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion mein state ek interval <code>(i, j)</code> hai. <code>pal(i+1, j-1)</code> hi wo sub-interval hai jo bahut saare (i, j) ke liye kaam aata hai. Memo <code>Boolean[i][j]</code> se har interval sirf ek baar check hota hai. Bina memo, har (i, j) par poora inner check dobara hota.</p>
+<ul><li>Null sentinel use karte hain, kyunki <code>false</code> bhi valid jawab hai.</li><li>Answer nikalne ke liye saare (i, j) pe loop, memo ki wajah se har <code>pal</code> call O(1) amortized.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class LongestPalindrome {
+    // s[i..j] palindrome hai? memo se har interval sirf ek baar
+    static boolean isPal(String s, int i, int j, Boolean[][] memo) {
+        if (i &gt;= j) return true;
+        if (memo[i][j] != null) return memo[i][j];
+        boolean r = s.charAt(i) == s.charAt(j) &amp;&amp; isPal(s, i + 1, j - 1, memo);
+        memo[i][j] = r;
+        return r;
+    }
+
+    static String topDown(String s) {
+        int n = s.length();
+        Boolean[][] memo = new Boolean[n][n];
+        int best = 0, start = 0;
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i; j &lt; n; j++) {
+                if (j - i + 1 &gt; best &amp;&amp; isPal(s, i, j, memo)) {
+                    best = j - i + 1;
+                    start = i;
+                }
+            }
+        }
+        return s.substring(start, start + best);
+    }
+
+    static String bottomUp(String s) {
+        int n = s.length();
+        if (n &lt; 2) return s;
+        boolean[][] dp = new boolean[n][n];
+        int best = 1, start = 0;
+        for (int i = 0; i &lt; n; i++) dp[i][i] = true;
+        for (int len = 2; len &lt;= n; len++) {
+            for (int i = 0; i + len - 1 &lt; n; i++) {
+                int j = i + len - 1;
+                dp[i][j] = s.charAt(i) == s.charAt(j) &amp;&amp; (len == 2 || dp[i + 1][j - 1]);
+                if (dp[i][j] &amp;&amp; len &gt; best) {
+                    best = len;
+                    start = i;
+                }
+            }
+        }
+        return s.substring(start, start + best);
+    }
+
+    static int bruteLength(String s) {
+        int n = s.length(), best = 0;
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i; j &lt; n; j++) {
+                String sub = s.substring(i, j + 1);
+                if (new StringBuilder(sub).reverse().toString().equals(sub)) best = Math.max(best, sub.length());
+            }
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Loop <code>i</code> pe bahar aur <code>j</code> pe andar rakho to <code>dp[i+1][j-1]</code> ka jo row abhi bhara nahi, wo default false padhega. Length-wise order sabse safe hai.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Bottom-up mein length ke order mein chalte hain: <code>len = 1, 2, 3, ...</code>. <code>dp[i][j]</code> ko <code>dp[i+1][j-1]</code> chahiye, jo ek chhoti length hai, isliye chhoti length pehle bharni hai. Loop ka order = dependency ka order, yahi main rule hai.</p>
+</div>
+<h2 id="p13">13. Palindromic Substrings (count)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Interval DP, count</td><td>O(n^2)</td><td>O(n^2)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String ke saare palindromic substrings ki count (same letters, alag index wale bhi alag count hote hain).</p>
+<h3>Recurrence (state aur choice)</h3>
+<p>Wahi <code>pal(i, j)</code> recurrence (P12). Har (i, j) jiske liye <code>pal(i, j)</code> true hai, count++. <code>"aaa"</code> mein 6: length 1 wale 3, length 2 wale 2, length 3 wala 1.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion P12 jaisi hi hai, bas answer count hai. Memo ke bina <code>pal(i+1, j-1)</code> tak poora chain dobara check hota. Memo ke saath har interval ek hi baar, aur count sirf wahan badhta jahan memo true hai.</p>
+<p>Alternative (sirf jaanne ke liye): "expand around center" se O(n^2) time, O(1) space. Memo wala tareeqa same recurrence par chalta hai, isliye switch samajhna asaan hai.</p>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class PalindromicSubstrings {
+    static int topDown(String s) {
+        int n = s.length(), count = 0;
+        Boolean[][] memo = new Boolean[n][n];
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i; j &lt; n; j++) {
+                if (LongestPalindrome.isPal(s, i, j, memo)) count++;
+            }
+        }
+        return count;
+    }
+
+    static int bottomUp(String s) {
+        int n = s.length(), count = 0;
+        boolean[][] dp = new boolean[n][n];
+        for (int len = 1; len &lt;= n; len++) {
+            for (int i = 0; i + len - 1 &lt; n; i++) {
+                int j = i + len - 1;
+                dp[i][j] = s.charAt(i) == s.charAt(j) &amp;&amp; (len &lt;= 2 || dp[i + 1][j - 1]);
+                if (dp[i][j]) count++;
+            }
+        }
+        return count;
+    }
+
+    static int brute(String s) {
+        int n = s.length(), count = 0;
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i; j &lt; n; j++) {
+                String sub = s.substring(i, j + 1);
+                if (new StringBuilder(sub).reverse().toString().equals(sub)) count++;
+            }
+        }
+        return count;
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Length ke order mein chalo, aur har true <code>dp[i][j]</code> par count badhao. Ek hi loop mein fill aur count dono ho jaate hain. Length 1 aur 2 ke base cases ke liye condition <code>len &lt;= 2</code> likha hai, kyunki wahan <code>dp[i+1][j-1]</code> ka index valid nahi hota.</p>
+</div>
+<h2 id="p14">14. Decode Ways</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear DP, 1 ya 2 digit chunk</td><td>O(n)</td><td>O(n) memo, O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Digits ki string ko A=1 ... Z=26 se decode karne ke total ways. Leading zero wala chunk invalid hai, <code>"0"</code> akela bhi invalid.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i)</code> = <code>s[i..]</code> ko decode karne ke ways. <code>s[i] == '0'</code> to 0. Warna <code>go(i) = go(i+1)</code> (ek digit ka letter) <b>plus</b> <code>go(i+2)</code> agar <code>s[i..i+1]</code> 10 se 26 ke beech ho. Base: <code>i == n</code> par 1.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion state <code>i</code> hai, aur <code>go(i)</code> ke do branch <code>go(i+1)</code> aur <code>go(i+2)</code> hain. Memo se <code>go(i)</code> ek baar nikalta hai. Ek hi function mein 0-case aur base case check karo, memo sirf non-zero index par store hota hai.</p>
+<ul><li>Sentinel <code>-1</code>, kyunki 0 ways valid answer hai.</li><li>Bina memo, string "111...1" par exponential calls honge.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class DecodeWays {
+    // go(i) = s[i..] ko decode karne ke ways
+    static long go(String s, int i, long[] memo) {
+        int n = s.length();
+        if (i == n) return 1;
+        if (s.charAt(i) == &#x27;0&#x27;) return 0;
+        if (memo[i] != -1) return memo[i];
+        long ways = go(s, i + 1, memo);
+        if (i + 1 &lt; n &amp;&amp; Integer.parseInt(s.substring(i, i + 2)) &lt;= 26) ways += go(s, i + 2, memo);
+        return memo[i] = ways;
+    }
+
+    static long topDown(String s) {
+        long[] memo = new long[s.length()];
+        Arrays.fill(memo, -1);
+        return go(s, 0, memo);
+    }
+
+    static long bottomUp(String s) {
+        int n = s.length();
+        long[] dp = new long[n + 1];
+        dp[n] = 1;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            if (s.charAt(i) == &#x27;0&#x27;) continue;   // dp[i] = 0
+            dp[i] = dp[i + 1];
+            if (i + 1 &lt; n &amp;&amp; Integer.parseInt(s.substring(i, i + 2)) &lt;= 26) dp[i] += dp[i + 2];
+        }
+        return dp[0];
+    }
+
+    static long plain(String s, int i) {
+        int n = s.length();
+        if (i == n) return 1;
+        if (s.charAt(i) == &#x27;0&#x27;) return 0;
+        long ways = plain(s, i + 1);
+        if (i + 1 &lt; n &amp;&amp; Integer.parseInt(s.substring(i, i + 2)) &lt;= 26) ways += plain(s, i + 2);
+        return ways;
+    }
+
+    static long brute(String s) {
+        return plain(s, 0);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Digit 0 wala case pehle check karo. Agar <code>s[i] == 0</code> ke baad bhi recursion chalegi, to <code>"06"</code> galat count hoga.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><table><tr><th>i</th><th>s[i]</th><th>go(i)</th></tr>
+<tr><td>3</td><td>(end)</td><td>1</td></tr>
+<tr><td>2</td><td>6</td><td>1 (go(3), kyunki "6" valid)</td></tr>
+<tr><td>1</td><td>2</td><td>go(2) + go(3) = 1 + 1 = 2 ("26" valid)</td></tr>
+<tr><td>0</td><td>2</td><td>go(1) + go(2) = 2 + 1 = 3 ("22" valid)</td></tr>
+</table>
+<p>Answer <code>go(0) = 3</code> for <code>"226"</code>: BZ, VF, BBF. Bottom-up mein <code>dp[n] = 1</code> se shuru, aur i ko <code>n-1</code> se 0 tak ulta chalao.</p>
+</div>
+<h2 id="p15">15. Coin Change II (number of combinations)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Unbounded choice, combinations</td><td>O(n x amount)</td><td>O(n x amount) memo, O(amount) 1D version</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Coins se amount banane ke distinct combinations ki count. Order matter nahi karta (1+2 aur 2+1 same), aur har coin unlimited.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, amt)</code> = <code>coins[i..]</code> se <code>amt</code> banane ke ways. Do choices: coin <code>i</code> skip (<code>go(i+1, amt)</code>), ya le lo (<code>go(i, amt - coins[i])</code>, same index, kyunki coin unlimited hai). Base: <code>amt == 0</code> par 1, <code>i == n</code> par 0.</p>
+<h3>Recursion se memo tak</h3>
+<p>Index <code>i</code> ko state mein rakhna order ko fix karta hai. Agar state sirf <code>amt</code> hota, to recursion 1+2 aur 2+1 dono count karta (permutations). Index se coins ka order ek direction mein chalta hai, isliye combinations unique rehte hain.</p>
+<ul><li>Memo <code>long[n][amount+1]</code>, sentinel <code>-1</code>.</li><li>Take wali call same <code>i</code> pe jaati hai, isliye memo key me <code>i</code> zaroori hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class CoinChangeII {
+    // go(i, amt) = coins[i..] se amt banane ke ways (index se order fix, isliye combinations)
+    static long go(int[] coins, int i, int amt, long[][] memo) {
+        if (amt == 0) return 1;
+        if (i == coins.length) return 0;
+        if (memo[i][amt] != -1) return memo[i][amt];
+        long ways = go(coins, i + 1, amt, memo);
+        if (coins[i] &lt;= amt) ways += go(coins, i, amt - coins[i], memo);
+        return memo[i][amt] = ways;
+    }
+
+    static long topDown(int[] coins, int amount) {
+        long[][] memo = new long[coins.length][amount + 1];
+        for (long[] row : memo) Arrays.fill(row, -1);
+        return go(coins, 0, amount, memo);
+    }
+
+    static long bottomUp(int[] coins, int amount) {
+        int n = coins.length;
+        long[][] dp = new long[n + 1][amount + 1];
+        dp[n][0] = 1;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int a = 0; a &lt;= amount; a++) {
+                dp[i][a] = dp[i + 1][a];
+                if (coins[i] &lt;= a) dp[i][a] += dp[i][a - coins[i]];
+            }
+        }
+        return dp[0][amount];
+    }
+
+    static long brute(int[] coins, int i, int amt) {
+        if (amt == 0) return 1;
+        if (i == coins.length) return 0;
+        long ways = brute(coins, i + 1, amt);
+        if (coins[i] &lt;= amt) ways += brute(coins, i, amt - coins[i]);
+        return ways;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Dono loops swap karoge (amount outer, coin inner) to permutations count hote hain, combinations nahi. Order yahan dependency aur problem dono se decide hota hai.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Bottom-up 2D table: <code>dp[i][amt]</code> ko <code>dp[i+1][*]</code> aur same row ke <code>dp[i][amt - coin]</code> chahiye. Isliye <code>i</code> ulta (n-1 se 0), aur <code>amt</code> aage (0 se amount) chalte hain. Ye top-down ke "take" branch ka direct map hai. Ek coin ko outer loop, amount ko inner loop karne se 1D version banta hai (testing mein use hua), wo bhi combinations hi count karta hai.</p>
+</div>
+<h2 id="p16">16. Maximum Product Subarray</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Ending-here state, do values (max aur min)</td><td>O(n)</td><td>O(n) memo, O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Contiguous non-empty subarray ka max product.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i)</code> = {max, min} product un subarrays ka jo index <code>i</code> par khatam hote hain. Candidates: <code>x = nums[i]</code>, <code>x * max(i-1)</code>, <code>x * min(i-1)</code>. Max = max(candidates), min = min(candidates). Answer = max over all <code>i</code> ka <code>go(i)[max]</code>.</p>
+<h3>Recursion se memo tak</h3>
+<p>Ek negative number min ko max bana sakta hai, isliye sirf max track karna kaafi nahi. Recursion ko do values (max aur min) return karni padti hain. Memo <code>long[][]</code> mein har index ka pair store hota hai, aur <code>null</code> sentinel se "abhi calculate nahi hua" pata chalta hai.</p>
+<ul><li>Ek index ke max aur min dono ek saath memo mein, dono ek hi recursion se nikalte hain.</li><li>Recursion depth = array length. Bahut lamba array (lakhs) ho to stack overflow ho sakta hai; tab bottom-up use karo.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class MaxProductSubarray {
+    // go(i) = {max, min} product jo i par khatam hone wale subarray ka hai
+    static long[] go(int[] a, int i, long[][] memo) {
+        if (memo[i] != null) return memo[i];
+        long x = a[i];
+        if (i == 0) return memo[0] = new long[]{x, x};
+        long[] prev = go(a, i - 1, memo);
+        long mx = Math.max(x, Math.max(x * prev[0], x * prev[1]));
+        long mn = Math.min(x, Math.min(x * prev[0], x * prev[1]));
+        return memo[i] = new long[]{mx, mn};
+    }
+
+    static long topDown(int[] a) {
+        long[][] memo = new long[a.length][];
+        long best = Long.MIN_VALUE;
+        for (int i = 0; i &lt; a.length; i++) best = Math.max(best, go(a, i, memo)[0]);
+        return best;
+    }
+
+    static long bottomUp(int[] a) {
+        long mx = a[0], mn = a[0], best = a[0];
+        for (int i = 1; i &lt; a.length; i++) {
+            long x = a[i];
+            long newMx = Math.max(x, Math.max(x * mx, x * mn));
+            long newMn = Math.min(x, Math.min(x * mx, x * mn));
+            mx = newMx;
+            mn = newMn;
+            best = Math.max(best, mx);
+        }
+        return best;
+    }
+
+    static long brute(int[] a) {
+        long best = Long.MIN_VALUE;
+        for (int i = 0; i &lt; a.length; i++) {
+            long prod = 1;
+            for (int j = i; j &lt; a.length; j++) {
+                prod *= a[j];
+                best = Math.max(best, prod);
+            }
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Max update karne se pehle min ko purani value se nikalo. Dono ek hi line mein update karo, warna naya max galat min ke saath multiply ho jaayega.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Ek hi loop mein <code>mx</code> aur <code>mn</code> rakhte hain, aur har step par wahi formula. Pichhle index ki sirf do values chahiye, isliye array ki zaroorat nahi, O(1) space. Ye memo ke pair ka rolling version hai.</p>
+</div>
+<h2 id="p17">17. Word Break</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Prefix / suffix segmentation</td><td>O(n^2) substring checks</td><td>O(n) memo + dictionary</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String ko dictionary ke words ke space-separated sequence mein todna possible hai? Ek word baar baar use ho sakta hai.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i)</code> = <code>s[i..]</code> ko segment kar sakte hain? Choice: har <code>j &gt; i</code> ke liye, agar <code>s[i..j)</code> dictionary mein hai aur <code>go(j)</code> true hai, to true. Base: <code>i == n</code> par true.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion state suffix start <code>i</code> hai. Ek hi suffix <code>go(j)</code> alag-alag split points se aata hai, to memo ke bina bahut duplicate calls hote. Memo <code>Boolean[n]</code> mein suffix ka answer store hota hai, aur wo true/false dono valid hain (null sentinel).</p>
+<ul><li>Dictionary ko <code>HashSet</code> mein rakho, <code>contains</code> O(1) average.</li><li>True milte hi loop break karo, aage check ki zaroorat nahi.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class WordBreak {
+    // go(i) = s[i..] dictionary words se banaya ja sakta hai?
+    static boolean go(String s, int i, Set&lt;String&gt; dict, Boolean[] memo) {
+        if (i == s.length()) return true;
+        if (memo[i] != null) return memo[i];
+        boolean ok = false;
+        for (int j = i + 1; j &lt;= s.length() &amp;&amp; !ok; j++) {
+            if (dict.contains(s.substring(i, j)) &amp;&amp; go(s, j, dict, memo)) ok = true;
+        }
+        return memo[i] = ok;
+    }
+
+    static boolean topDown(String s, List&lt;String&gt; words) {
+        return go(s, 0, new HashSet&lt;&gt;(words), new Boolean[s.length()]);
+    }
+
+    static boolean bottomUp(String s, List&lt;String&gt; words) {
+        Set&lt;String&gt; dict = new HashSet&lt;&gt;(words);
+        int n = s.length();
+        boolean[] dp = new boolean[n + 1];
+        dp[n] = true;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            for (int j = i + 1; j &lt;= n; j++) {
+                if (dp[j] &amp;&amp; dict.contains(s.substring(i, j))) {
+                    dp[i] = true;
+                    break;
+                }
+            }
+        }
+        return dp[0];
+    }
+
+    static boolean plain(String s, int i, Set&lt;String&gt; dict) {
+        if (i == s.length()) return true;
+        for (int j = i + 1; j &lt;= s.length(); j++) {
+            if (dict.contains(s.substring(i, j)) &amp;&amp; plain(s, j, dict)) return true;
+        }
+        return false;
+    }
+
+    static boolean brute(String s, List&lt;String&gt; words) {
+        return plain(s, 0, new HashSet&lt;&gt;(words));
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p><code>dp[i]</code> = <code>s[i..]</code> segment hota hai ya nahi, <code>dp[n] = true</code> se shuru. <code>i</code> ko n-1 se 0 tak chalate hain, aur har <code>i</code> par <code>j</code> aage se check karte hain. <code>dp[j]</code> pehle ban chuka hota hai. Pasted code ka prefix wala version bhi sahi hai (dp[i] = s[0..i) segment hota hai), wo bhi same recurrence hai, bas direction ulti hai.</p>
+</div>
+<h2 id="p18">18. Partition Equal Subset Sum</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Subset sum (take ya skip)</td><td>O(n x total/2)</td><td>O(n x total/2) memo, O(total/2) 1D</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array ko do subsets mein todo jinka sum barabar ho. Total odd ho to answer false.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p>Total ka aadha <code>target</code>. <code>go(i, rem)</code> = <code>nums[i..]</code> ke subset se <code>rem</code> banega? Choice: skip (<code>go(i+1, rem)</code>) ya take (<code>go(i+1, rem - nums[i])</code>, agar fit ho). Base: <code>rem == 0</code> par true, <code>i == n</code> par false.</p>
+<h3>Recursion se memo tak</h3>
+<p>State do cheezein hain: index aur bacha hua sum. Recursion ek item ko lene ya chhodne ka faisla karta hai. Memo <code>Boolean[n+1][target+1]</code> se har (i, rem) ek baar. Yahi 0/1 knapsack ka structure hai (P7 jaisa).</p>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class PartitionEqualSubset {
+    static boolean topDown(int[] nums) {
+        int total = 0;
+        for (int x : nums) total += x;
+        if (total % 2 != 0) return false;
+        int target = total / 2;
+        Boolean[][] memo = new Boolean[nums.length + 1][target + 1];
+        return go(nums, 0, target, memo);
+    }
+
+    // go(i, rem) = nums[i..] ke subset se rem banega?
+    static boolean go(int[] nums, int i, int rem, Boolean[][] memo) {
+        if (rem == 0) return true;
+        if (i == nums.length) return false;
+        if (memo[i][rem] != null) return memo[i][rem];
+        boolean r = go(nums, i + 1, rem, memo) || (nums[i] &lt;= rem &amp;&amp; go(nums, i + 1, rem - nums[i], memo));
+        return memo[i][rem] = r;
+    }
+
+    static boolean bottomUp(int[] nums) {
+        int total = 0;
+        for (int x : nums) total += x;
+        if (total % 2 != 0) return false;
+        int target = total / 2;
+        boolean[] dp = new boolean[target + 1];
+        dp[0] = true;
+        for (int num : nums) {
+            for (int j = target; j &gt;= num; j--) dp[j] = dp[j] || dp[j - num];
+        }
+        return dp[target];
+    }
+
+    static boolean plain(int[] nums, int i, int rem) {
+        if (rem == 0) return true;
+        if (i == nums.length) return false;
+        return plain(nums, i + 1, rem) || (nums[i] &lt;= rem &amp;&amp; plain(nums, i + 1, rem - nums[i]));
+    }
+
+    static boolean brute(int[] nums) {
+        int total = 0;
+        for (int x : nums) total += x;
+        if (total % 2 != 0) return false;
+        return plain(nums, 0, total / 2);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>1D array mein <code>j</code> aage chalaoge to same item do baar use ho jaayega. Ye P7 ka hi bug hai, isliye yaad rakho.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Pasted code ka 1D bottom-up (<code>dp[j] = dp[j] || dp[j - num]</code>, <code>j</code> ulta) P7 ke 0/1 knapsack rolling jaisa hai. Ulta loop isliye, taaki ek item do baar na gina jaaye. Top-down mein ye problem nahi, kyunki <code>go(i+1, ...)</code> har item ko ek hi baar index karta hai.</p>
+</div>
+<h2 id="p19">19. Target Sum</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sign choice, count of ways</td><td>O(n x sum range)</td><td>O(n x sum range) memo, O(total) 1D</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Har number ke aage + ya - lagao. Kitne expressions ka sum target banega?</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, sum)</code> = <code>nums[i..]</code> par sign lagakar, bache hue sum se target tak ke ways. Choice: <code>go(i+1, sum + nums[i]) + go(i+1, sum - nums[i])</code>. Base: <code>i == n</code> par 1 agar <code>sum == target</code>, warna 0.</p>
+<h3>Recursion se memo tak</h3>
+<p>Sum negative bhi ho sakta hai, isliye memo index ke liye offset <code>+total</code> lagte hain (<code>sum</code> range <code>[-total, total]</code>). Memo key <code>(i, sum)</code> hai, aur ek hi (i, sum) par kai paths ka count same hai.</p>
+<ul><li>Offset ke bina negative index crash karega.</li><li>Subset transform (neeche) se P = (total + target) / 2 subsets ginne ka bottom-up mil jaata hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class TargetSum {
+    // go(i, sum) = nums[i..] par sign lagakar target tak sum aane ke ways
+    static long go(int[] nums, int i, int sum, int target, long[][] memo, int offset) {
+        if (i == nums.length) return sum == target ? 1 : 0;
+        if (memo[i][sum + offset] != -1) return memo[i][sum + offset];
+        long r = go(nums, i + 1, sum + nums[i], target, memo, offset)
+               + go(nums, i + 1, sum - nums[i], target, memo, offset);
+        return memo[i][sum + offset] = r;
+    }
+
+    static long topDown(int[] nums, int target) {
+        int total = 0;
+        for (int x : nums) total += x;
+        long[][] memo = new long[nums.length][2 * total + 1];
+        for (long[] row : memo) Arrays.fill(row, -1);
+        return go(nums, 0, 0, target, memo, total);
+    }
+
+    // Subset transformation: P = (total + target) / 2 wale subsets ginno
+    static long bottomUp(int[] nums, int target) {
+        int total = 0;
+        for (int x : nums) total += x;
+        if (Math.abs(target) &gt; total || (total + target) % 2 != 0) return 0;
+        int s = (total + target) / 2;
+        long[] dp = new long[s + 1];
+        dp[0] = 1;
+        for (int num : nums) {
+            for (int j = s; j &gt;= num; j--) dp[j] += dp[j - num];
+        }
+        return dp[s];
+    }
+
+    static long brute(int[] nums, int i, int sum, int target) {
+        if (i == nums.length) return sum == target ? 1 : 0;
+        return brute(nums, i + 1, sum + nums[i], target) + brute(nums, i + 1, sum - nums[i], target);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Zero ka case: <code>+0</code> aur <code>-0</code> alag expression hain, to count double hona chahiye. Ulta loop ke saath <code>dp[j] += dp[j]</code> apne aap ye double kar deta hai, aur yehi sahi hai.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Math: <code>P - N = target</code> aur <code>P + N = total</code>, to <code>P = (total + target) / 2</code>. Ab "kitne subsets ka sum P" ban gaya. Ye P18 ka counting version hai, 1D dp mein <code>dp[j] += dp[j - num]</code>, <code>j</code> ulta. <code>total + target</code> odd ho ya <code>|target| &gt; total</code> ho to answer 0.</p>
+</div>
+<h2 id="p20">20. Best Time to Buy and Sell Stock with Cooldown</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>State machine (holding / not holding)</td><td>O(n)</td><td>O(n) memo, O(1) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Stock prices ke saath max profit. Ek baar mein ek hi stock. Har sell ke baad agle din cooldown (us din buy nahi kar sakte).</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, h)</code>, <code>h</code> = 1 matlab stock haath mein. Agar <code>h = 0</code>: skip <code>go(i+1, 0)</code> ya buy <code>-p[i] + go(i+1, 1)</code>. Agar <code>h = 1</code>: skip <code>go(i+1, 1)</code> ya sell <code>p[i] + go(i+2, 0)</code> (cooldown ki wajah se i+2). Base: <code>i &gt;= n</code> par 0.</p>
+<h3>Recursion se memo tak</h3>
+<p>State <code>(i, h)</code> hai, kyunki "kya haath mein stock hai" wahi decide karta hai ki agla kya ho sakta hai. Cooldown ko <code>i+2</code> se encode karte hain, alag state nahi chahiye. Memo <code>Integer[n][2]</code> mein har (i, h) ek baar.</p>
+<ul><li>Sell ke baad <code>go(i+2, 0)</code>, <code>go(i+1, 0)</code> nahi. Yehi cooldown hai.</li><li>Pasted code ke s0/s1/s2 states wahi cheez hain, bas naam alag: s0 = h0, s1 = h1, s2 = "abhi bech diya" (cooldown).</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class StockCooldown {
+    // go(i, holding): din i se aage ka max profit; holding = 1 matlab stock haath mein
+    static int go(int[] p, int i, int holding, Integer[][] memo) {
+        if (i &gt;= p.length) return 0;
+        if (memo[i][holding] != null) return memo[i][holding];
+        int r;
+        if (holding == 0) {
+            r = Math.max(go(p, i + 1, 0, memo), -p[i] + go(p, i + 1, 1, memo));
+        } else {
+            // sell karo to agla din cooldown: i+2 par free
+            r = Math.max(go(p, i + 1, 1, memo), p[i] + go(p, i + 2, 0, memo));
+        }
+        return memo[i][holding] = r;
+    }
+
+    static int topDown(int[] prices) {
+        return go(prices, 0, 0, new Integer[prices.length][2]);
+    }
+
+    static int bottomUp(int[] p) {
+        int n = p.length;
+        int[][] dp = new int[n + 2][2];
+        for (int i = n - 1; i &gt;= 0; i--) {
+            dp[i][0] = Math.max(dp[i + 1][0], -p[i] + dp[i + 1][1]);
+            dp[i][1] = Math.max(dp[i + 1][1], p[i] + dp[i + 2][0]);
+        }
+        return dp[0][0];
+    }
+
+    static int plain(int[] p, int i, int holding) {
+        if (i &gt;= p.length) return 0;
+        if (holding == 0) return Math.max(plain(p, i + 1, 0), -p[i] + plain(p, i + 1, 1));
+        return Math.max(plain(p, i + 1, 1), p[i] + plain(p, i + 2, 0));
+    }
+
+    static int brute(int[] prices) {
+        return plain(prices, 0, 0);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Sell wale transition mein <code>i+1</code> likhoge to cooldown skip ho jaayega aur answer galat aayega (jaise <code>[1,2,3,0,2]</code> par 4 aayega).</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p><code>dp[i][0]</code> aur <code>dp[i][1]</code> ko <code>dp[i+1]</code> aur <code>dp[i+2]</code> se nikalo, <code>i</code> ko n-1 se 0 tak chalao. <code>dp[n]</code>, <code>dp[n+1]</code> 0 hain. Answer <code>dp[0][0]</code>. Table size <code>n+2</code> is wajah se hai.</p>
+<p><code>dp[i][h]</code> = din <code>i</code> se aage ka max profit, jab <code>h = 1</code> ka matlab din <code>i</code> ke start par stock haath mein hai. <code>[1, 2, 3, 0, 2]</code> ke liye:</p>
+<table><tr><th>i</th><th>prices[i]</th><th>dp[i][0] (stock nahi)</th><th>dp[i][1] (stock haath mein)</th></tr>
+<tr><td>4</td><td>2</td><td>0</td><td>2 (sell karo, profit 2)</td></tr>
+<tr><td>3</td><td>0</td><td>2</td><td>2 (buy 0 aur kal sell)</td></tr>
+<tr><td>2</td><td>3</td><td>2</td><td>3 (sell karo, profit 3)</td></tr>
+<tr><td>1</td><td>2</td><td>2</td><td>4</td></tr>
+<tr><td>0</td><td>1</td><td>3</td><td>4</td></tr>
+</table>
+<p>Answer <code>dp[0][0] = 3</code>: din 0 par 1 par buy, din 1 par 2 par sell (+1), din 3 par 0 par buy, din 4 par 2 par sell (+2). Din 2 cooldown mein hai, isliye us din koi action nahi.</p>
+</div>
+<h2 id="p21">21. Interleaving String</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do strings ka merge, 2D state</td><td>O(n1 x n2)</td><td>O(n1 x n2) memo, O(n2) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Kya <code>s3</code> <code>s1</code> aur <code>s2</code> ka interleaving hai? Dono ke letters ka order bana rehna chahiye.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, j)</code> = <code>s1[i..]</code> aur <code>s2[j..]</code> se <code>s3[i+j..]</code> banega? <code>k = i + j</code>. Choice: <code>s1[i] == s3[k]</code> hai to <code>go(i+1, j)</code>; ya <code>s2[j] == s3[k]</code> hai to <code>go(i, j+1)</code>. Base: <code>k == len(s3)</code> par true (lengths pehle check kar lete hain).</p>
+<h3>Recursion se memo tak</h3>
+<p>State do pointers <code>(i, j)</code> hain: kitna s1 aur kitna s2 "use" ho chuka. Ek hi <code>(i, j)</code> tak pahunchne ke kai raaste hain, to memo <code>Boolean[n1+1][n2+1]</code> se har cell ek baar. Recursion ek step par do valid choices mein se ek ya dono le sakta hai.</p>
+<ul><li>Pehle length check: <code>len(s3) != len(s1) + len(s2)</code> ho to <code>false</code>.</li><li>Memo ka sentinel <code>null</code>, kyunki <code>false</code> valid jawab hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class InterleavingString {
+    // go(i, j) = s1[i..] aur s2[j..] se s3[i+j..] banega?
+    static boolean go(String s1, String s2, String s3, int i, int j, Boolean[][] memo) {
+        int n1 = s1.length(), n2 = s2.length(), k = i + j;
+        if (k == s3.length()) return true;
+        if (memo[i][j] != null) return memo[i][j];
+        boolean r = (i &lt; n1 &amp;&amp; s1.charAt(i) == s3.charAt(k) &amp;&amp; go(s1, s2, s3, i + 1, j, memo))
+                 || (j &lt; n2 &amp;&amp; s2.charAt(j) == s3.charAt(k) &amp;&amp; go(s1, s2, s3, i, j + 1, memo));
+        return memo[i][j] = r;
+    }
+
+    static boolean topDown(String s1, String s2, String s3) {
+        if (s3.length() != s1.length() + s2.length()) return false;
+        return go(s1, s2, s3, 0, 0, new Boolean[s1.length() + 1][s2.length() + 1]);
+    }
+
+    static boolean bottomUp(String s1, String s2, String s3) {
+        int n1 = s1.length(), n2 = s2.length();
+        if (s3.length() != n1 + n2) return false;
+        boolean[][] dp = new boolean[n1 + 1][n2 + 1];
+        dp[n1][n2] = true;
+        for (int i = n1; i &gt;= 0; i--) {
+            for (int j = n2; j &gt;= 0; j--) {
+                if (i == n1 &amp;&amp; j == n2) continue;
+                int k = i + j;
+                dp[i][j] = (i &lt; n1 &amp;&amp; s1.charAt(i) == s3.charAt(k) &amp;&amp; dp[i + 1][j])
+                        || (j &lt; n2 &amp;&amp; s2.charAt(j) == s3.charAt(k) &amp;&amp; dp[i][j + 1]);
+            }
+        }
+        return dp[0][0];
+    }
+
+    static boolean plain(String s1, String s2, String s3, int i, int j) {
+        int n1 = s1.length(), n2 = s2.length(), k = i + j;
+        if (k == s3.length()) return true;
+        return (i &lt; n1 &amp;&amp; s1.charAt(i) == s3.charAt(k) &amp;&amp; plain(s1, s2, s3, i + 1, j))
+            || (j &lt; n2 &amp;&amp; s2.charAt(j) == s3.charAt(k) &amp;&amp; plain(s1, s2, s3, i, j + 1));
+    }
+
+    static boolean brute(String s1, String s2, String s3) {
+        if (s3.length() != s1.length() + s2.length()) return false;
+        return plain(s1, s2, s3, 0, 0);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Dono sub-choice mein index check <code>i &lt; n1</code> aur <code>j &lt; n2</code> ke saath karo, warna <code>s1.charAt</code> out of bounds.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Yahan recursion start se end ki taraf hai (state = kitna consume hua). Bottom-up mein direction ulti karte hain: <code>dp[i][j]</code> = "s1[i..] aur s2[j..] se s3[i+j..] banega", to <code>i</code> aur <code>j</code> dono n se 0 tak ulte chalte hain, aur <code>dp[n1][n2] = true</code> base hai. Pasted code forward wala hai (dp[i][j] = prefix), wo bhi sahi hai, bas direction ka farq hai.</p>
+</div>
+<h2 id="p22">22. Distinct Subsequences</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Subsequence matching, 2D state</td><td>O(n x m)</td><td>O(n x m) memo, O(m) rolling</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>s mein t kitni baar subsequence ke roop mein aati hai (letters ka order same, beech mein gap allowed)?</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, j)</code> = <code>s[i..]</code> mein <code>t[j..]</code> kitni baar banega. Choice: <code>s[i]</code> skip karo (<code>go(i+1, j)</code>). Agar <code>s[i] == t[j]</code>, to match bhi karo (<code>go(i+1, j+1)</code>). Base: <code>j == m</code> par 1 (t khatam, ek way mila), <code>i == n</code> par 0.</p>
+<h3>Recursion se memo tak</h3>
+<p>Ek match ko lena ya chhodna, dono ka count add hota hai. Memo <code>long[n][m]</code> mein (i, j) ka count store. Ye count bahut bada ho sakta hai, isliye <code>long</code>. Pasted explanation ka recurrence isi ke barabar hai: match par <code>dp[i-1][j-1] + dp[i-1][j]</code>, mismatch par <code>dp[i-1][j]</code>.</p>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class DistinctSubsequences {
+    // go(i, j) = s[i..] mein t[j..] kitni baar subsequence ban sakta hai
+    static long go(String s, String t, int i, int j, long[][] memo) {
+        if (j == t.length()) return 1;
+        if (i == s.length()) return 0;
+        if (memo[i][j] != -1) return memo[i][j];
+        long r = go(s, t, i + 1, j, memo);
+        if (s.charAt(i) == t.charAt(j)) r += go(s, t, i + 1, j + 1, memo);
+        return memo[i][j] = r;
+    }
+
+    static long topDown(String s, String t) {
+        long[][] memo = new long[s.length()][t.length()];
+        for (long[] row : memo) Arrays.fill(row, -1);
+        return go(s, t, 0, 0, memo);
+    }
+
+    static long bottomUp(String s, String t) {
+        int n = s.length(), m = t.length();
+        long[][] dp = new long[n + 1][m + 1];
+        for (int i = n; i &gt;= 0; i--) {
+            for (int j = m; j &gt;= 0; j--) {
+                if (j == m) dp[i][j] = 1;
+                else if (i == n) dp[i][j] = 0;
+                else {
+                    dp[i][j] = dp[i + 1][j];
+                    if (s.charAt(i) == t.charAt(j)) dp[i][j] += dp[i + 1][j + 1];
+                }
+            }
+        }
+        return dp[0][0];
+    }
+
+    static long plain(String s, String t, int i, int j) {
+        if (j == t.length()) return 1;
+        if (i == s.length()) return 0;
+        long r = plain(s, t, i + 1, j);
+        if (s.charAt(i) == t.charAt(j)) r += plain(s, t, i + 1, j + 1);
+        return r;
+    }
+
+    static long brute(String s, String t) {
+        return plain(s, t, 0, 0);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Base case ka order: <code>j == m</code> wala check pehle lagaao. Agar <code>i == n</code> pehle aaya, to khaali t bhi 0 count hoga, jo galat hai (khaali t ko 1 way milta hai).</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Dono index ulte chalte hain. <code>dp[i][j]</code> ko <code>dp[i+1][j]</code> aur <code>dp[i+1][j+1]</code> chahiye, jo pehle ban chuke. Base <code>j == m</code> ke liye pure row mein 1, aur <code>i == n</code> par 0 (j &lt; m). Answer <code>dp[0][0]</code>.</p>
+</div>
+<h2 id="p23">23. Longest Increasing Path in a Matrix</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Graph (DAG) par longest path, memo</td><td>O(m x n)</td><td>O(m x n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Grid mein up/down/left/right move karke, har step par value strictly badhni chahiye. Sabse lamba path ki length.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>dfs(r, c)</code> = <code>(r, c)</code> se shuru hone wala longest increasing path. Choice: har neighbor jiska value bada hai, <code>1 + dfs(neighbor)</code>. Base: koi neighbor bada nahi to 1. Answer = <code>max over all cells</code>.</p>
+<h3>Recursion se memo tak</h3>
+<p>Ye recursion memo ke liye perfect hai, kyunki value strictly badhti hai, isliye koi cycle nahi banta. Ek cell se wahi cell wapas nahi aa sakti. Iska matlab visited array ki zarurat nahi, aur memo safe hai. Memo <code>int[m][n]</code> mein 0 sentinel (path length kam se kam 1 hai, to 0 "abhi nahi bana" ke liye chalega).</p>
+<ul><li>Bina memo, har cell se sab paths ginne padenge, exponential.</li><li>Recursion depth 200x200 grid mein 40000 tak ho sakti hai; Java default stack par ye risky hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class LongestIncreasingPath {
+    static final int[][] DIRS = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}};
+
+    // dfs(r, c) = (r, c) se shuru hone wala longest increasing path
+    static int dfs(int[][] a, int r, int c, int[][] memo) {
+        if (memo[r][c] != 0) return memo[r][c];
+        int best = 1;
+        for (int[] d : DIRS) {
+            int nr = r + d[0], nc = c + d[1];
+            if (nr &gt;= 0 &amp;&amp; nr &lt; a.length &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; a[0].length &amp;&amp; a[nr][nc] &gt; a[r][c]) {
+                best = Math.max(best, 1 + dfs(a, nr, nc, memo));
+            }
+        }
+        return memo[r][c] = best;
+    }
+
+    static int topDown(int[][] a) {
+        int[][] memo = new int[a.length][a[0].length];
+        int best = 0;
+        for (int r = 0; r &lt; a.length; r++) {
+            for (int c = 0; c &lt; a[0].length; c++) best = Math.max(best, dfs(a, r, c, memo));
+        }
+        return best;
+    }
+
+    // Bade value se chhote tak order: neighbor (bada value) pehle solve ho chuka hota hai
+    static int bottomUp(int[][] a) {
+        int rows = a.length, cols = a[0].length;
+        List&lt;int[]&gt; cells = new ArrayList&lt;&gt;();
+        for (int r = 0; r &lt; rows; r++) {
+            for (int c = 0; c &lt; cols; c++) cells.add(new int[]{r, c});
+        }
+        cells.sort(Comparator.comparingInt((int[] x) -&gt; -a[x[0]][x[1]]));
+        int[][] dp = new int[rows][cols];
+        int best = 0;
+        for (int[] cell : cells) {
+            int r = cell[0], c = cell[1];
+            int bestHere = 1;
+            for (int[] d : DIRS) {
+                int nr = r + d[0], nc = c + d[1];
+                if (nr &gt;= 0 &amp;&amp; nr &lt; rows &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; cols &amp;&amp; a[nr][nc] &gt; a[r][c]) {
+                    bestHere = Math.max(bestHere, 1 + dp[nr][nc]);
+                }
+            }
+            dp[r][c] = bestHere;
+            best = Math.max(best, bestHere);
+        }
+        return best;
+    }
+
+    static int plain(int[][] a, int r, int c) {
+        int best = 1;
+        for (int[] d : DIRS) {
+            int nr = r + d[0], nc = c + d[1];
+            if (nr &gt;= 0 &amp;&amp; nr &lt; a.length &amp;&amp; nc &gt;= 0 &amp;&amp; nc &lt; a[0].length &amp;&amp; a[nr][nc] &gt; a[r][c]) {
+                best = Math.max(best, 1 + plain(a, nr, nc));
+            }
+        }
+        return best;
+    }
+
+    static int brute(int[][] a) {
+        int best = 0;
+        for (int r = 0; r &lt; a.length; r++) {
+            for (int c = 0; c &lt; a[0].length; c++) best = Math.max(best, plain(a, r, c));
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Sort ulta karoge (chhota pehle) to neighbor ka dp abhi 0 padhega, aur answer galat aayega.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p>Cells ko value ke descending order mein sort karo. Bade value wale neighbors pehle process hote hain, to <code>dp[nr][nc]</code> pehle ready hai. Har cell ke liye <code>1 + max</code> over bade neighbors. Ye topological order ka example hai: graph ke edges (bada neighbor) ka order se dependency fix ho jaati hai.</p>
+</div>
+<h2 id="p24">24. Burst Balloons</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Interval DP, last element socho</td><td>O(n^3)</td><td>O(n^2)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Har balloon ko phodne par <code>left x cur x right</code> coins milte hain. Phodne ke baad neighbors jud jaate hain. Saare phodne ka max coins.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p>Array ke aage peeche <code>1</code> lagao: <code>A = [1, nums..., 1]</code>. <code>go(i, j)</code> = <code>A[i]</code> aur <code>A[j]</code> ke beech ke balloons phodne ka max. Har <code>k</code> (i, j ke beech) ko <b>sabse aakhir mein</b> phodne ka soch: <code>go(i, j) = max over k of A[i] * A[k] * A[j] + go(i, k) + go(k, j)</code>. Base: <code>j - i &lt; 2</code> par 0.</p>
+<h3>Recursion se memo tak</h3>
+<p>Sabse aakhir wala balloon <code>k</code> ke neighbors fixed hote hain: <code>A[i]</code> aur <code>A[j]</code>, kyunki beech ka sab phod chuka hota hai. Isliye sub-problems <code>(i, k)</code> aur <code>(k, j)</code> independent hain. Memo <code>int[m][m]</code> mein (i, j). Agar "pehle kaunsa phodna" socho to neighbors badalte hain aur state bigadti hai, isliye "last" wala soch zaroori hai.</p>
+<ul><li>Sentinel <code>-1</code>, kyunki coins 0 ho sakte hain.</li><li>Pasted explanation mein "first" aur "last" dono ki baatein mix thi. Recursion ke liye sirf "last" socho.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class BurstBalloons {
+    // go(i, j) = A[i] aur A[j] ke beech ke saare balloons burst karke max coins
+    // (k = wo balloon jo sabse aakhir mein burst hoga)
+    static int go(int[] A, int i, int j, int[][] memo) {
+        if (j - i &lt; 2) return 0;
+        if (memo[i][j] != -1) return memo[i][j];
+        int best = 0;
+        for (int k = i + 1; k &lt; j; k++) {
+            best = Math.max(best, A[i] * A[k] * A[j] + go(A, i, k, memo) + go(A, k, j, memo));
+        }
+        return memo[i][j] = best;
+    }
+
+    static int[] pad(int[] nums) {
+        int n = nums.length;
+        int[] A = new int[n + 2];
+        A[0] = 1;
+        A[n + 1] = 1;
+        System.arraycopy(nums, 0, A, 1, n);
+        return A;
+    }
+
+    static int topDown(int[] nums) {
+        int[] A = pad(nums);
+        int[][] memo = new int[A.length][A.length];
+        for (int[] row : memo) Arrays.fill(row, -1);
+        return go(A, 0, A.length - 1, memo);
+    }
+
+    static int bottomUp(int[] nums) {
+        int[] A = pad(nums);
+        int m = A.length;
+        int[][] dp = new int[m][m];
+        for (int len = 2; len &lt; m; len++) {
+            for (int i = 0; i + len &lt; m; i++) {
+                int j = i + len;
+                for (int k = i + 1; k &lt; j; k++) {
+                    dp[i][j] = Math.max(dp[i][j], A[i] * A[k] * A[j] + dp[i][k] + dp[k][j]);
+                }
+            }
+        }
+        return dp[0][m - 1];
+    }
+
+    static int brute(int[] nums) {
+        return plainGo(pad(nums), 0, nums.length + 1);
+    }
+
+    static int plainGo(int[] A, int i, int j) {
+        if (j - i &lt; 2) return 0;
+        int best = 0;
+        for (int k = i + 1; k &lt; j; k++) {
+            best = Math.max(best, A[i] * A[k] * A[j] + plainGo(A, i, k) + plainGo(A, k, j));
+        }
+        return best;
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b>Padding (<code>1</code> boundaries) bhoolne par <code>A[0]</code> aur <code>A[n+1]</code> ka index crash karega. Sahi answer <code>dp[0][n+1]</code> hai, <code>dp[1][n]</code> nahi.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p><code>len = j - i</code> ko 2 se n+1 tak badhao, aur har <code>(i, j)</code> ke liye <code>k</code> loop. <code>dp[i][k]</code> aur <code>dp[k][j]</code> chhote len ke hain, to pehle ban chuke. Answer <code>dp[0][n+1]</code>. Ye top-down ke "for k" loop ka direct map hai.</p>
+</div>
+<h2 id="p25">25. Regular Expression Matching</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>2D state, pattern ka lookahead</td><td>O(n x m)</td><td>O(n x m)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String <code>s</code> aur pattern <code>p</code> match karo. <code>.</code> koi bhi char, <code>*</code> pichhle element ke zero ya zyada baar. Poori string match honi chahiye.</p>
+<h3>Recurrence (state aur choice)</h3>
+<p><code>go(i, j)</code> = <code>s[i..]</code> aur <code>p[j..]</code> match? Agar <code>p[j+1] == '*'</code>: zero baar (<code>go(i, j+2)</code>) ya ek baar aur (<code>first &amp;&amp; go(i+1, j)</code>). Warna <code>first &amp;&amp; go(i+1, j+1)</code>, jahan <code>first</code> = <code>p[j]</code> s[i] se match karta hai. Base: <code>j == m</code> par <code>i == n</code>.</p>
+<h3>Recursion se memo tak</h3>
+<p>Recursion state <code>(i, j)</code> hai. <code>*</code> ke liye do alag branches (zero aur ek aur) same <code>(i, j+2)</code> aur <code>(i+1, j)</code> ko call karti hain. Memo <code>Boolean[n+1][m+1]</code> mein har (i, j) ek baar. Yeh ek jagah se alag patterns ke overlap ko rokta hai, jo bina memo exponential hota.</p>
+<ul><li>Pattern valid maana gaya hai (<code>*</code> se pehle hamesha koi char hota hai).</li><li>Java ka <code>String.matches</code> same semantics deta hai, isliye testing mein wo independent oracle hai.</li></ul>
+<h3>Java code: memo (top-down), bottom-up, aur brute</h3>
+<pre><code>static class RegexMatch {
+    // go(i, j) = s[i..] aur p[j..] match karte hain?
+    static boolean go(String s, String p, int i, int j, Boolean[][] memo) {
+        int n = s.length(), m = p.length();
+        if (j == m) return i == n;
+        if (memo[i][j] != null) return memo[i][j];
+        boolean first = i &lt; n &amp;&amp; (p.charAt(j) == &#x27;.&#x27; || p.charAt(j) == s.charAt(i));
+        boolean r;
+        if (j + 1 &lt; m &amp;&amp; p.charAt(j + 1) == &#x27;*&#x27;) {
+            // zero baar (j aur j+1 hata do) ya ek baar aur (i+1, j wahi)
+            r = go(s, p, i, j + 2, memo) || (first &amp;&amp; go(s, p, i + 1, j, memo));
+        } else {
+            r = first &amp;&amp; go(s, p, i + 1, j + 1, memo);
+        }
+        return memo[i][j] = r;
+    }
+
+    static boolean topDown(String s, String p) {
+        return go(s, p, 0, 0, new Boolean[s.length() + 1][p.length() + 1]);
+    }
+
+    static boolean bottomUp(String s, String p) {
+        int n = s.length(), m = p.length();
+        boolean[][] dp = new boolean[n + 1][m + 1];
+        for (int i = n; i &gt;= 0; i--) {
+            for (int j = m; j &gt;= 0; j--) {
+                if (j == m) {
+                    dp[i][j] = i == n;
+                    continue;
+                }
+                boolean first = i &lt; n &amp;&amp; (p.charAt(j) == &#x27;.&#x27; || p.charAt(j) == s.charAt(i));
+                if (j + 1 &lt; m &amp;&amp; p.charAt(j + 1) == &#x27;*&#x27;) {
+                    dp[i][j] = dp[i][j + 2] || (first &amp;&amp; dp[i + 1][j]);
+                } else {
+                    dp[i][j] = first &amp;&amp; dp[i + 1][j + 1];
+                }
+            }
+        }
+        return dp[0][0];
+    }
+
+    static boolean plain(String s, String p, int i, int j) {
+        int n = s.length(), m = p.length();
+        if (j == m) return i == n;
+        boolean first = i &lt; n &amp;&amp; (p.charAt(j) == &#x27;.&#x27; || p.charAt(j) == s.charAt(i));
+        if (j + 1 &lt; m &amp;&amp; p.charAt(j + 1) == &#x27;*&#x27;) {
+            return plain(s, p, i, j + 2) || (first &amp;&amp; plain(s, p, i + 1, j));
+        }
+        return first &amp;&amp; plain(s, p, i + 1, j + 1);
+    }
+
+    static boolean brute(String s, String p) {
+        return plain(s, p, 0, 0);
+    }
+}</code></pre>
+<div class="box warn"><b class="t">Dhyan do</b><code>j+1 &lt; m</code> check bhoolne par <code>p.charAt(j+1)</code> out of bounds. <code>*</code> wale branch mein <code>first</code> check karna bhi zaroori hai, warna <code>"b"</code> ko <code>"c*"</code> match karega.</div>
+<div class="box ok"><b class="t">Switch: top-down se bottom-up</b><p><code>dp[i][j]</code> ko <code>dp[i][j+2]</code>, <code>dp[i+1][j]</code>, <code>dp[i+1][j+1]</code> chahiye. Isliye <code>i</code> ko n se 0 tak, aur <code>j</code> ko m se 0 tak ulte chalate hain. Base <code>j == m</code> par <code>dp[i][m] = (i == n)</code>. Answer <code>dp[0][0]</code>.</p>
+</div>
+<h2 id="pattern">D. Pattern pehchan aur common mistakes</h2>
+<h3>Kaun sa DP state, ek nazar mein</h3>
+<table><tr><th>Problem mein dikhe</th><th>State</th><th>Example</th></tr>
+<tr><td>Ek index tak / ek index se shuru</td><td><code>f(i)</code></td><td>Fib, House Robber, LIS</td></tr>
+<tr><td>Do strings ke prefixes / suffixes</td><td><code>f(i, j)</code></td><td>LCS, Edit Distance</td></tr>
+<tr><td>Grid mein raaste ya cost</td><td><code>f(r, c)</code></td><td>Unique Paths</td></tr>
+<tr><td>Items aur capacity</td><td><code>f(i, cap)</code></td><td>Knapsack</td></tr>
+<tr><td>Amount banana</td><td><code>f(amount)</code></td><td>Coin Change</td></tr>
+<tr><td>Do indexes ka range (i, j), kisi substring/interval par</td><td><code>f(i, j)</code></td><td>Palindromes, Burst Balloons</td></tr>
+<tr><td>Index + bacha hua target / sum</td><td><code>f(i, rem)</code></td><td>Partition, Target Sum, Coin Change II</td></tr>
+<tr><td>Haath mein stock ya nahi (ya koi mode)</td><td><code>f(i, state)</code></td><td>Stock with Cooldown</td></tr>
+<tr><td>Grid, par values strictly badhte hue</td><td><code>dfs(r, c)</code></td><td>Longest Increasing Path</td></tr>
+<tr><td>Do strings, ek pattern ka match</td><td><code>f(i, j)</code></td><td>Interleaving, Distinct Subsequences, Regex</td></tr>
+</table>
+<h3>Common mistakes</h3>
+<ul><li><b>Memo store karna bhool jaana</b>: return se pehle <code>memo[x] = ...</code> chahiye.</li><li><b>Sentinel conflict</b>: valid jawab same value ho to memo check galat (Fib 0, LIS 0).</li><li><b>Loop order ulta</b>: bottom-up mein dependency pehle bharni chahiye, warna kuch cell 0 (default) padhe jaate hain.</li><li><b>INF overflow</b>: <code>Integer.MAX_VALUE + 1</code> negative. <code>MAX_VALUE / 2</code> rakho.</li><li><b>Base case miss</b>: out-of-bounds index, ya galat default (<code>dp[0]</code> set nahi kiya).</li><li><b>Rolling array ke saath ulta loop</b> (0/1 knapsack): capacity ulta chalao.</li></ul>
+<h3>Pattern pehchanne ke signals</h3>
+<ul><li>"maximum/minimum/count of ways" aur "har choice se next state badalta hai" -> DP.</li><li>Greedy kaam nahi karta (coin example ne dikhaya), lekin brute exponential hai -> DP.</li><li>Subproblem same baar aata hai (fib tree mein duplicate nodes) -> memo.</li></ul>
+<h2 id="complex">E. Complexity kaise nikalein</h2>
+<p>DP ka time formula ek hi hai: <b>Time = (states ki sankhya) x (transitions per state) x (cost per transition)</b>. Space = <b>memo ya table ka size</b> + <b>recursion stack (top-down)</b>. Ye formula har problem par chalta hai, bas teeno cheezein input se nikalni hoti hain.</p>
+<h3>Step 1: States ginno</h3>
+<p>State ki har dimension ki range multiply karo. <code>f(i)</code> mein n states, <code>f(i, j)</code> mein n x m, <code>f(i, cap)</code> mein n x (capacity + 1). Ye sochna ki kitne alag inputs ho sakte hain, memo array ke size se match karta hai.</p>
+<h3>Step 2: Transitions per state</h3>
+<p>Har state se kitne choices nikalte hain. Fib: 1 (sirf ek sub-call pair, O(1)). LCS: 3 (match ya do skip). Coin Change: coins ki sankhya C. LIS (O(n<sup>2</sup>) version): n. Interval DP (Burst Balloons): k loop se n. Constant choices (2 ya 3) ko O(1) maan lete hain.</p>
+<h3>Step 3: Cost per transition</h3>
+<p>Zyadatar cost O(1) hai, lekin string ka <code>substring</code> (Word Break) ya string compare O(length) hai. Java mein <code>s.substring(i, j)</code> naya string copy karta hai, to Word Break ka total O(n<sup>3</sup>) ho sakta hai.</p>
+<h3>Worked example 1: Coin Change, amount = 11, coins = [1, 2, 5]</h3>
+<p>States: amount 0 se 11, to 12 states. Har state C = 3 coins check karta hai, to 12 x 3 = 36 transitions (base case chhod kar ~33 real checks). Time <b>O(amount x C)</b>. Space: dp array size 12, to <b>O(amount)</b>. Dhyan do: ye amount ka function hai, coins ki value ka nahi, isliye ye pseudo-polynomial bhi hai.</p>
+<h3>Worked example 2: LCS, "abc" vs "ac"</h3>
+<p>States: (n+1) x (m+1) = 4 x 3 = 12 cells. Har cell O(1) (ek comparison, do max). Time <b>O(n m)</b> = 3 x 2 = 6 comparisons ke asli cells, jo table mein dikhta hai. Space: <b>O(n m)</b> table, rolling row se <b>O(min(n, m))</b>.</p>
+<h3>Step 4: Space, top-down aur bottom-up ka farq</h3>
+<ul><li><b>Bottom-up</b>: space = pura table. Rolling (sirf pichhla row/value) se O(1) ya O(row) tak aata hai, jaise P1, P2, P9, P16, P20.</li><li><b>Top-down</b>: space = memo + recursion stack. Stack ki depth = sabse lambi dependency chain. LCS mein ye O(n + m) hai, Longest Increasing Path mein O(m n) tak ho sakti hai (ek snake path), to stack overflow ka risk.</li><li>Memo table aur table dono states ke barabar hote hain, to top-down mein extra stack ka bhi dhyan rakho.</li></ul>
+<h3>Step 5: Pseudo-polynomial warning</h3>
+<p>Partition Equal Subset Sum, Target Sum, 0/1 Knapsack mein time <b>O(n x S)</b> hai, jahan S = sum ya capacity ki value. Ye input ki size (bits mein) ke hisaab se polynomial nahi hai. Example: <code>[10<sup>9</sup>, 10<sup>9</sup>]</code> mein n = 2 hai, lekin S = 2 x 10<sup>9</sup>, aur dp array 10<sup>9</sup> booleans ka hoga, jo memory mein nahi aayega. Interview mein ye bolna bahut kaam ka hai.</p>
+<h3>Full table: sab problems ek nazar mein</h3>
+<table><tr><th>Problem</th><th>States</th><th>Transitions</th><th>Time</th><th>Space</th></tr>
+<tr><td>1. Fibonacci</td><td>n</td><td>O(1)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>2. House Robber</td><td>n</td><td>O(1)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>3. Coin Change</td><td>amount + 1</td><td>C (coins)</td><td>O(amount x C)</td><td>O(amount)</td></tr>
+<tr><td>4. Unique Paths</td><td>m x n</td><td>O(1)</td><td>O(m n)</td><td>O(m n) (O(n) rolling)</td></tr>
+<tr><td>5. LCS</td><td>(n+1)(m+1)</td><td>O(1)</td><td>O(n m)</td><td>O(n m) (O(m) rolling)</td></tr>
+<tr><td>6. Edit Distance</td><td>(n+1)(m+1)</td><td>O(1)</td><td>O(n m)</td><td>O(n m)</td></tr>
+<tr><td>7. 0/1 Knapsack</td><td>n x W</td><td>O(1)</td><td>O(n W) pseudo-poly</td><td>O(n W) (O(W) rolling)</td></tr>
+<tr><td>8. LIS (O(n<sup>2</sup>))</td><td>n</td><td>n</td><td>O(n<sup>2</sup>)</td><td>O(n)</td></tr>
+<tr><td>9. Climbing Stairs</td><td>n</td><td>O(1)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>10. Min Cost Climbing Stairs</td><td>n</td><td>O(1)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>11. House Robber II</td><td>2 x n</td><td>O(1)</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>12. Longest Palindromic Substring</td><td>n<sup>2</sup></td><td>O(1)</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>13. Palindromic Substrings</td><td>n<sup>2</sup></td><td>O(1)</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>14. Decode Ways</td><td>n</td><td>O(1) (2-char parse)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>15. Coin Change II</td><td>n x amount</td><td>2</td><td>O(n x amount)</td><td>O(n x amount) (O(amount) 1D)</td></tr>
+<tr><td>16. Maximum Product Subarray</td><td>n</td><td>O(1)</td><td>O(n)</td><td>O(n) (O(1) rolling)</td></tr>
+<tr><td>17. Word Break</td><td>n</td><td>n (j loop)</td><td>O(n<sup>3</sup>) (substring copy)</td><td>O(n)</td></tr>
+<tr><td>18. Partition Equal Subset Sum</td><td>n x S/2</td><td>O(1)</td><td>O(n S) pseudo-poly</td><td>O(S) 1D</td></tr>
+<tr><td>19. Target Sum</td><td>n x (2S + 1)</td><td>O(1)</td><td>O(n S) pseudo-poly</td><td>O(S) 1D</td></tr>
+<tr><td>20. Stock with Cooldown</td><td>2n</td><td>O(1)</td><td>O(n)</td><td>O(1) rolling</td></tr>
+<tr><td>21. Interleaving String</td><td>n1 x n2</td><td>O(1)</td><td>O(n1 n2)</td><td>O(n2) rolling</td></tr>
+<tr><td>22. Distinct Subsequences</td><td>n x m</td><td>O(1)</td><td>O(n m)</td><td>O(m) rolling</td></tr>
+<tr><td>23. Longest Increasing Path</td><td>m x n</td><td>4 (neighbors)</td><td>O(m n)</td><td>O(m n) memo + stack</td></tr>
+<tr><td>24. Burst Balloons</td><td>approx n<sup>2</sup> / 2</td><td>n (k loop)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>25. Regex Matching</td><td>n x m</td><td>O(1)</td><td>O(n m)</td><td>O(n m) (O(m) rolling)</td></tr>
+</table>
+<h3>Common mistakes</h3>
+<ul><li><b>States ko calls se count karna</b>: memo ke baad calls nahi, states count hote hain.</li><li><b>Substring ka cost bhoolna</b>: Word Break mein <code>substring</code> O(len) hai, to ek loop O(n) ka extra kaam.</li><li><b>Pseudo-polynomial ko polynomial bolna</b>: S input ki value hai, size nahi.</li><li><b>Top-down ka stack bhoolna</b>: lambi dependency chain (LIP, lambi string) par stack overflow ho sakta hai, bottom-up se bachte hain.</li></ul>
+<h2 id="wrap">F. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>State</th><th>Top-down ki key</th><th>Bottom-up ki key</th></tr>
+<tr><td>Fibonacci</td><td>f(n)</td><td>memo[n] != -1</td><td>dp[i] = dp[i-1] + dp[i-2]</td></tr>
+<tr><td>House Robber</td><td>f(i)</td><td>max(skip, take)</td><td>loop 0 se n-1</td></tr>
+<tr><td>Coin Change</td><td>f(a)</td><td>min over coins</td><td>loop amount 1 se n</td></tr>
+<tr><td>Unique Paths</td><td>f(r, c)</td><td>base: edges 1</td><td>row by row</td></tr>
+<tr><td>LCS</td><td>f(i, j)</td><td>match ? 1 + f(i+1,j+1)</td><td>i aur j ulte</td></tr>
+<tr><td>Edit Distance</td><td>f(i, j)</td><td>3 choices min</td><td>base: last row/col</td></tr>
+<tr><td>Knapsack</td><td>f(i, cap)</td><td>take ya skip</td><td>i ulta, cap 0 se</td></tr>
+<tr><td>LIS</td><td>f(i)</td><td>max over j > i</td><td>i ulta</td></tr>
+<tr><td>Climbing Stairs</td><td>f(n)</td><td>fib(n+1) jaisa</td><td>2 variables</td></tr>
+<tr><td>Min Cost Climbing Stairs</td><td>f(i)</td><td>cost[i] + min(f(i+1), f(i+2))</td><td>i ulta, dp[n], dp[n+1] = 0</td></tr>
+<tr><td>House Robber II</td><td>f(i) x 2</td><td>do linear run</td><td>P2 bottom-up do baar</td></tr>
+<tr><td>Longest Palindromic Substring</td><td>pal(i, j)</td><td>i==j-ish base, inner pal</td><td>length ascending</td></tr>
+<tr><td>Palindromic Substrings</td><td>pal(i, j)</td><td>count true</td><td>length ascending</td></tr>
+<tr><td>Decode Ways</td><td>f(i)</td><td>zero check, 1 digit + 2 digit</td><td>i ulta, dp[n] = 1</td></tr>
+<tr><td>Coin Change II</td><td>f(i, amt)</td><td>take (same i) + skip (i+1)</td><td>i ulta, amt aage</td></tr>
+<tr><td>Max Product Subarray</td><td>f(i) = {max, min}</td><td>x, x*max, x*min</td><td>rolling mx, mn</td></tr>
+<tr><td>Word Break</td><td>f(i)</td><td>j loop, dict + f(j)</td><td>i ulta, dp[n] = true</td></tr>
+<tr><td>Partition Equal Subset</td><td>f(i, rem)</td><td>skip ya take</td><td>P7 jaisa ulta j loop</td></tr>
+<tr><td>Target Sum</td><td>f(i, sum)</td><td>+nums ya -nums, offset</td><td>subset count transform</td></tr>
+<tr><td>Stock with Cooldown</td><td>f(i, holding)</td><td>sell -> i+2</td><td>i ulta, dp[i+2]</td></tr>
+<tr><td>Interleaving String</td><td>f(i, j)</td><td>s1 ya s2 se next char</td><td>i, j ulte</td></tr>
+<tr><td>Distinct Subsequences</td><td>f(i, j)</td><td>skip + match</td><td>i, j ulte</td></tr>
+<tr><td>Longest Increasing Path</td><td>dfs(r, c)</td><td>bade neighbor ka 1 + dfs</td><td>value descending sort</td></tr>
+<tr><td>Burst Balloons</td><td>f(i, j)</td><td>last k: A[i]*A[k]*A[j]</td><td>length ascending</td></tr>
+<tr><td>Regex Matching</td><td>f(i, j)</td><td>* ka zero ya ek branch</td><td>i, j ulte</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye)</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Longest Palindromic Subsequence</td><td>LCS(s, reverse(s))</td><td>Sirf ek string, LCS wala recurrence</td></tr>
+<tr><td>Minimum Path Sum</td><td>Unique Paths jaisa</td><td>min(up, left) + grid value</td></tr>
+<tr><td>Triangle</td><td>bottom-up triangle</td><td>Neeche se upar, ek hi array</td></tr>
+<tr><td>Maximum Subarray (Kadane)</td><td>f(i) ending here</td><td>max(x, f(i-1)+x)</td></tr>
+<tr><td>Palindrome Partitioning II</td><td>interval + min cuts</td><td>pal(i,j) memo (P12) se</td></tr>
+<tr><td>Russian Doll Envelopes</td><td>LIS 2D</td><td>Sort + LIS (P8)</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Fib ka top-down aur bottom-up code khud likho. Brute se match karo.</li><li>Coin Change ka dp table haath se bharo, phir <code>last</code> se coins nikalo.</li><li>LCS ka recurrence likho, phir loop ka order khud nikalo, dependency dekh kar.</li></ol></div>
+</div>
+</body>
+</html>

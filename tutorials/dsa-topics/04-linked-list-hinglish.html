@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA #4: Linked List (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DSA Deep Dive #4: Linked List</h1>
+<p class="sub">5 problems | Java | Hinglish | mental model, patterns, dry-run aur time/space ka hisaab</p>
+<nav><b>Index</b>
+<a href="#intro">0. Linked List ka mental model</a>
+<a href="#p1">1. Copy List with Random Pointer</a>
+<a href="#p2">2. Find the Duplicate Number</a>
+<a href="#p3">3. LRU Cache</a>
+<a href="#p4">4. Merge k Sorted Lists</a>
+<a href="#p5">5. Reverse Nodes in k-Group</a>
+<a href="#wrap">6. Patterns ka summary aur practice list</a>
+</nav>
+<h2 id="intro">0. Linked List ka mental model</h2>
+<p>Linked list ek chain hai jisme har node do cheezein rakhta hai: <b>value</b> aur <b>next</b> (agle node ka pata). Array mein index se seedha jump hota hai, par linked list mein sirf <b>head</b> se shuru karke ek-ek karke chalna padta hai. Ye fark sabse zaroori hai.</p>
+<div class="box "><b class="t">Train wali analogy</b>Ek train socho jisme har dibba ek node hai. Dibbe ek doosre se coupling (<code>next</code>) se judte hain. Dibba tabhi milta hai jab koi coupling uski taraf ho. Agar tum beech ka coupling khologe aur wapas nahi jodoge, to uske aage ka pura hissa train se bhatak jayega. Linked list ke har bug ka sabse bada karan yahi hai.</div>
+<figure><svg viewBox="0 0 514 170" width="100%" style="max-width:514px" role="img"><defs><marker id="ar" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4fc3f7"/></marker></defs><text x="24" y="22" font-size="14" style="fill:#e6e9ee">Node = value + next pointer. Head se shuru, null par khatam</text><rect x="24" y="60" width="70" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="59" y="86" text-anchor="middle" font-size="15">1</text><line x1="96" y1="80" x2="126" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="128" y="60" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="163" y="86" text-anchor="middle" font-size="15">2</text><line x1="200" y1="80" x2="230" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="232" y="60" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="267" y="86" text-anchor="middle" font-size="15">3</text><line x1="304" y1="80" x2="334" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="336" y="60" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="371" y="86" text-anchor="middle" font-size="15">4</text><text x="410" y="85" font-size="12" style="fill:#9aa5b1">null</text><text x="24" y="126" font-size="12.5" style="fill:#9aa5b1">head = node(1). head.next = node(2). Node 1 ko koi pointer nahi chahiye to wo &quot;bhool&quot; jaata hai (garbage).</text></svg><figcaption>Fig 0.1: Node ek box hai (value + next). Chain head se null tak.</figcaption></figure>
+<h3>Teen rules jo har problem mein kaam aate hain</h3>
+<ol><li><b>Pointer hi raasta hai.</b> Node tak pahunchne ka tareeka sirf koi pointer hai. Jo pointer overwrite kiya, uska purana raasta gaya.</li><li><b>Pehle save, phir rewire.</b> <code>next</code> badalne se pehle agla node variable mein save karo. Lagbhag har linked list bug isi mein hota hai.</li><li><b>Dummy head lagao.</b> Agar head badal sakta hai (delete, merge, reverse), to <code>dummy.next = head</code> karke dummy ke peeche kaam karo. Head ka special case khatam.</li></ol>
+<h3>Patterns ek nazar mein</h3>
+<table><tr><th>Pattern</th><th>Kab sochna hai</th><th>Is tutorial mein</th></tr>
+<tr><td><b>Dummy (sentinel) head</b></td><td>Head change ho sakta hai</td><td>Copy list, Merge k, Reverse k-group, LRU (dummy head/tail)</td></tr>
+<tr><td><b>Save-then-rewire</b></td><td>Koi <code>next</code> ya <code>prev</code> badalna ho</td><td>Har problem</td></tr>
+<tr><td><b>Interleave, then split</b></td><td>Har node ka extra pointer chahiye, par extra map nahi chahiye</td><td>Copy list (O(1) space)</td></tr>
+<tr><td><b>Fast &amp; slow pointers</b></td><td>Cycle, middle, k-th from end</td><td>Find Duplicate (Floyd)</td></tr>
+<tr><td><b>Min-heap of heads</b></td><td>Kai sorted lists mein se sabse chhota</td><td>Merge k sorted lists</td></tr>
+<tr><td><b>Head-insertion reversal</b></td><td>Ek ek node ko group ke aage laana</td><td>Reverse k-group</td></tr>
+<tr><td><b>HashMap + doubly list</b></td><td>O(1) lookup aur O(1) reorder dono</td><td>LRU cache</td></tr>
+</table>
+<h3>Sochne ka order (har problem ke liye)</h3>
+<ol><li>Boxes aur arrows draw karo. Har node ka <code>next</code> aur <code>random</code> (agar ho) likho.</li><li>Har pointer change se pehle likho: "ye pointer badal raha hoon, to kya kho jayega?"</li><li>Brute force bolo (array / map / sort se), phir optimized ka idea.</li><li>Dry run 0 node, 1 node, aur 2 node par karo. Zyadatar bugs yahin pakde jaate hain.</li></ol>
+<h2 id="p1">1. Copy List with Random Pointer</h2>
+<table><tr><th>Pattern</th><th>Extra space</th><th>Time</th><th>Key idea</th></tr>
+<tr><td>Interleave, then split</td><td>O(1) (output chhodkar)</td><td>O(n)</td><td>Copy ko original ke theek baad rakho, to copy.random = orig.random.next</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek linked list hai jisme har node ke paas <code>next</code> ke alawa ek <code>random</code> pointer bhi hai (list ke kisi bhi node ya <code>null</code> par). Iski <b>deep copy</b> banao: naye nodes, same values, same <code>next</code> aur <code>random</code> structure. Original ko change nahi karna.</p>
+<p>Example: <code>[[7,null],[13,0],[11,4],[10,2],[1,0]]</code> ka format hai <code>[val, random index]</code>. Output bhi wahi structure hona chahiye.</p>
+<figure><svg viewBox="0 0 548 190" width="100%" style="max-width:548px" role="img"><defs><marker id="ar" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4fc3f7"/></marker></defs><text x="24" y="22" font-size="14" style="fill:#e6e9ee">Original list: next (solid) aur random (dashed)</text><path d="M159,78 Q109,6 59,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="109" y="8" text-anchor="middle" font-size="11" style="fill:#ffca28">random</text><path d="M259,78 Q359,-22 459,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="359" y="-20" text-anchor="middle" font-size="11" style="fill:#ffca28">random</text><path d="M359,78 Q309,6 259,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="309" y="8" text-anchor="middle" font-size="11" style="fill:#ffca28">random</text><path d="M459,78 Q259,6 59,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="259" y="8" text-anchor="middle" font-size="11" style="fill:#ffca28">random</text><rect x="24" y="80" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="59" y="106" text-anchor="middle" font-size="15">7</text><line x1="96" y1="100" x2="122" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="124" y="80" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="159" y="106" text-anchor="middle" font-size="15">13</text><line x1="196" y1="100" x2="222" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="224" y="80" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="259" y="106" text-anchor="middle" font-size="15">11</text><line x1="296" y1="100" x2="322" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="324" y="80" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="359" y="106" text-anchor="middle" font-size="15">10</text><line x1="396" y1="100" x2="422" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="424" y="80" width="70" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="459" y="106" text-anchor="middle" font-size="15">1</text><text x="498" y="105" font-size="12" style="fill:#9aa5b1">null</text><text x="24" y="146" font-size="12.5" style="fill:#9aa5b1">Random: 13 -&gt; 7, 11 -&gt; 1, 10 -&gt; 11, 1 -&gt; 7. (null random wale nodes par arc nahi hai.)</text></svg><figcaption>Fig 1.1: Original list. Sawal sirf ye hai ki random arcs copy mein kaise bane.</figcaption></figure>
+<h3>Step 1: Brute force (HashMap)</h3>
+<p>Pehle har original node ki ek copy banao aur map mein rakho: <code>original -> copy</code>. Phir dusre pass mein <code>copy.next = map.get(orig.next)</code> aur <code>copy.random = map.get(orig.random)</code>. Map ke bina random pointer ka target abhi bana hi nahi hota, isliye ye map zaroori hai.</p>
+<pre><code>// Version A: HashMap. Original -&gt; copy ka map, do pass.
+static Node withMap(Node head) {
+    if (head == null) return null;
+    Map&lt;Node, Node&gt; map = new HashMap&lt;&gt;();
+    for (Node cur = head; cur != null; cur = cur.next) map.put(cur, new Node(cur.val));
+    for (Node cur = head; cur != null; cur = cur.next) {
+        Node copy = map.get(cur);
+        copy.next = map.get(cur.next);
+        copy.random = map.get(cur.random);
+    }
+    return map.get(head);</code></pre>
+<p><b>O(n) time</b>, <b>O(n) extra space</b> (map). Sawal chahta hai ki extra space kam ho.</p>
+<h3>Step 2: Pointer position ko hi key bana do (Version B)</h3>
+<p>Map ki jagah list ka structure hi kaam kar sakta hai. Har original <code>N</code> ke theek baad uski copy <code>N'</code> daal do. Ab <code>N.next</code> hamesha <code>N'</code> hai, aur <code>N'</code> ka agla original <code>N.next</code> hai. Iska matlab: kisi bhi original <code>X</code> ki copy <b><code>X.next</code></b> par mil jaati hai, bina map ke.</p>
+<figure><svg viewBox="0 0 888 170" width="100%" style="max-width:888px" role="img"><defs><marker id="ar" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4fc3f7"/></marker></defs><text x="24" y="22" font-size="14" style="fill:#e6e9ee">Step 1 ke baad: O (original, neela) aur C (copy, hara) ek ke baad ek</text><rect x="24" y="60" width="60" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="54" y="86" text-anchor="middle" font-size="15">O7</text><line x1="86" y1="80" x2="106" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="108" y="60" width="60" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="138" y="86" text-anchor="middle" font-size="15">C7</text><line x1="170" y1="80" x2="190" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="192" y="60" width="60" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="222" y="86" text-anchor="middle" font-size="15">O13</text><line x1="254" y1="80" x2="274" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="276" y="60" width="60" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="306" y="86" text-anchor="middle" font-size="15">C13</text><line x1="338" y1="80" x2="358" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="360" y="60" width="60" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="390" y="86" text-anchor="middle" font-size="15">O11</text><line x1="422" y1="80" x2="442" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="444" y="60" width="60" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="474" y="86" text-anchor="middle" font-size="15">C11</text><line x1="506" y1="80" x2="526" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="528" y="60" width="60" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="558" y="86" text-anchor="middle" font-size="15">O10</text><line x1="590" y1="80" x2="610" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="612" y="60" width="60" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="642" y="86" text-anchor="middle" font-size="15">C10</text><line x1="674" y1="80" x2="694" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="696" y="60" width="60" height="40" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="726" y="86" text-anchor="middle" font-size="15">O1</text><line x1="758" y1="80" x2="778" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="780" y="60" width="60" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="810" y="86" text-anchor="middle" font-size="15">C1</text><text x="844" y="85" font-size="12" style="fill:#9aa5b1">null</text><text x="24" y="126" font-size="12.5" style="fill:#9aa5b1">Ab har copy ka pata hai: copy = original.next. Random ke liye koi map nahi chahiye.</text></svg><figcaption>Fig 1.2: Step 1 ke baad list. Original (neela) aur uski copy (hara) ek ke baad ek.</figcaption></figure>
+<p>Teen steps:</p>
+<ol><li><b>Interleave:</b> har original ke baad copy insert karo.</li><li><b>Random set:</b> <code>copy.random = orig.random.next</code>. Kyunki <code>orig.random</code> ki copy theek uske <code>next</code> par hai.</li><li><b>Split:</b> copy nodes ko alag karo aur original ka <code>next</code> wapas theek karo.</li></ol>
+<pre><code>// Version B: Interleave -&gt; random set -&gt; split. O(1) extra space.
+static Node interleave(Node head) {
+    Node iter = head, next;
+    while (iter != null) {                       // Step 1: N -&gt; N&#x27; -&gt; N2
+        next = iter.next;
+        Node copy = new Node(iter.val);
+        iter.next = copy;
+        copy.next = next;
+        iter = next;
+    }
+    iter = head;                                 // Step 2: random
+    while (iter != null) {
+        if (iter.random != null) iter.next.random = iter.random.next;
+        iter = iter.next.next;
+    }
+    iter = head;                                 // Step 3: split
+    Node pseudoHead = new Node(0), copyIter = pseudoHead;
+    while (iter != null) {
+        next = iter.next.next;
+        Node copy = iter.next;
+        copyIter.next = copy;
+        copyIter = copy;
+        iter.next = next;
+        iter = next;
+    }
+    return pseudoHead.next;</code></pre>
+<h3>Dry run: values 7, 13, 11, 10, 1 (random: null, 0, 4, 2, 0)</h3>
+<p>Step 2 mein har copy ke random ka target: copy ka random = <code>orig.random.next</code>.</p>
+<table><tr><th>orig index</th><th>orig value</th><th>orig.random</th><th>copy.random set karna</th><th>kya hua</th></tr>
+<tr><td>0</td><td>7</td><td>null</td><td>null</td><td>null hi rakha</td></tr>
+<tr><td>1</td><td>13</td><td>index 0 (7)</td><td>C1.random = O0.next = C0</td><td>copy ka random copy ko point karta hai</td></tr>
+<tr><td>2</td><td>11</td><td>index 4 (1)</td><td>C2.random = O4.next = C4</td><td>copy ka random copy ko point karta hai</td></tr>
+<tr><td>3</td><td>10</td><td>index 2 (11)</td><td>C3.random = O2.next = C2</td><td>copy ka random copy ko point karta hai</td></tr>
+<tr><td>4</td><td>1</td><td>index 0 (7)</td><td>C4.random = O0.next = C0</td><td>copy ka random copy ko point karta hai</td></tr>
+</table>
+<p>Step 3 ke baad copy list = <code>7 -> 13 -> 11 -> 10 -> 1</code> (naye nodes) aur original wapas <code>7 -> 13 -> 11 -> 10 -> 1</code> (same pointers). Copy random pointers original nodes ko nahi, copy nodes ko point karte hain.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Extra space</th><th>Kaise</th></tr>
+<tr><td>A: HashMap</td><td>O(n)</td><td>O(n)</td><td>Map mein n entries</td></tr>
+<tr><td>B: Interleave</td><td>O(n)</td><td>O(1)</td><td>Teen linear pass. Copy nodes output hain, extra nahi</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Empty list (head = null):</b> loops nahi chalte, <code>pseudoHead.next</code> null.</li><li><b>Ek node, random null ya khud par:</b> random khud par ho to <code>iter.random.next</code> wahi copy hoga, sahi.</li><li><b>Step 2 mein <code>iter.next.next</code>:</b> copy ko skip karne ke liye. Galti: <code>iter = iter.next</code> likhna.</li><li><b>Split mein original restore karna bhool jaana:</b> original list ka structure toot jayega. Sawal mein restore zaroori nahi, par achhi practice hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class CopyRandom {
+    static class Node {
+        int val; Node next, random;
+        Node(int val) { this.val = val; }
+    }
+
+    // Version A: HashMap. Original -&gt; copy ka map, do pass.
+    static Node withMap(Node head) {
+        if (head == null) return null;
+        Map&lt;Node, Node&gt; map = new HashMap&lt;&gt;();
+        for (Node cur = head; cur != null; cur = cur.next) map.put(cur, new Node(cur.val));
+        for (Node cur = head; cur != null; cur = cur.next) {
+            Node copy = map.get(cur);
+            copy.next = map.get(cur.next);
+            copy.random = map.get(cur.random);
+        }
+        return map.get(head);
+    }
+
+    // Version B: Interleave -&gt; random set -&gt; split. O(1) extra space.
+    static Node interleave(Node head) {
+        Node iter = head, next;
+        while (iter != null) {                       // Step 1: N -&gt; N&#x27; -&gt; N2
+            next = iter.next;
+            Node copy = new Node(iter.val);
+            iter.next = copy;
+            copy.next = next;
+            iter = next;
+        }
+        iter = head;                                 // Step 2: random
+        while (iter != null) {
+            if (iter.random != null) iter.next.random = iter.random.next;
+            iter = iter.next.next;
+        }
+        iter = head;                                 // Step 3: split
+        Node pseudoHead = new Node(0), copyIter = pseudoHead;
+        while (iter != null) {
+            next = iter.next.next;
+            Node copy = iter.next;
+            copyIter.next = copy;
+            copyIter = copy;
+            iter.next = next;
+            iter = next;
+        }
+        return pseudoHead.next;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p2">2. Find the Duplicate Number</h2>
+<table><tr><th>Pattern</th><th>Constraint</th><th>Time</th><th>Space</th></tr>
+<tr><td>Floyd cycle detection (fast &amp; slow)</td><td>Array modify nahi, O(1) extra space</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n + 1</code> integers hain, har ek <code>[1, n]</code> mein. Sirf ek number repeat hota hai. Woh batao. Array modify mat karo, aur sirf constant extra space.</p>
+<table><tr><th>nums</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1, 3, 4, 2, 2]</td><td>2</td><td>2 do baar hai</td></tr>
+<tr><td>[3, 1, 3, 4, 2]</td><td>3</td><td>3 do baar hai</td></tr>
+</table>
+<h3>Step 1: Brute force</h3>
+<p>Set mein ek-ek karke daalo, jo pehle se ho use return karo. Sahi hai, par <b>O(n) extra space</b> lagti hai, aur sawal ki shart todti hai.</p>
+<pre><code>// Version A: HashSet. O(n) time, O(n) space.
+static int withSet(int[] nums) {
+    Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+    for (int v : nums) if (!seen.add(v)) return v;
+    return -1;</code></pre>
+<h3>Step 2: Array ko linked list maan lo</h3>
+<p>Index ko node maano, aur <code>nums[index]</code> ko uska <code>next</code>. Values <code>1..n</code> hain aur indices <code>0..n</code>, to har node ka next valid hai. Pigeonhole ke hisaab se do indices ek hi value par jaate hain (duplicate), to ek <b>cycle</b> banti hai, aur duplicate hi cycle ka <b>entry point</b> hai.</p>
+<figure><svg viewBox="0 0 577 190" width="100%" style="max-width:577px" role="img"><defs><marker id="ar" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4fc3f7"/></marker></defs><text x="24" y="22" font-size="14" style="fill:#e6e9ee">Index = node, value = next. 2 -&gt; 4 -&gt; 2 ek cycle hai, entry point 2</text><path d="M54,78 Q102,6 150,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="102" y="8" text-anchor="middle" font-size="11" style="fill:#ffca28">nums[0]=1</text><path d="M150,78 Q246,-22 342,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="246" y="-20" text-anchor="middle" font-size="11" style="fill:#ffca28">nums[1]=3</text><path d="M342,78 Q294,6 246,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="294" y="8" text-anchor="middle" font-size="11" style="fill:#ffca28">nums[3]=2</text><path d="M246,78 Q342,-22 438,78" fill="none" stroke="#ffca28" stroke-width="1.8" stroke-dasharray="5 4"/><text x="342" y="-20" text-anchor="middle" font-size="11" style="fill:#ffca28">nums[2]=4</text><path d="M438,78 Q342,-22 246,78" fill="none" stroke="#ef5350" stroke-width="1.8" stroke-dasharray="5 4"/><text x="342" y="-20" text-anchor="middle" font-size="11" style="fill:#ef5350">nums[4]=2</text><rect x="24" y="80" width="60" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="54" y="106" text-anchor="middle" font-size="15">1</text><line x1="86" y1="100" x2="118" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="120" y="80" width="60" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="150" y="106" text-anchor="middle" font-size="15">3</text><line x1="182" y1="100" x2="214" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="216" y="80" width="60" height="40" rx="6" fill="#401c1c" stroke="#ef5350" stroke-width="2"/><text x="246" y="106" text-anchor="middle" font-size="15">4</text><line x1="278" y1="100" x2="310" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="312" y="80" width="60" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="342" y="106" text-anchor="middle" font-size="15">2</text><line x1="374" y1="100" x2="406" y2="100" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="408" y="80" width="60" height="40" rx="6" fill="#401c1c" stroke="#ef5350" stroke-width="2"/><text x="438" y="106" text-anchor="middle" font-size="15">2</text><text x="472" y="105" font-size="12" style="fill:#9aa5b1">null</text><text x="24" y="146" font-size="12.5" style="fill:#9aa5b1">Index 0 se shuru: 0 -&gt; 1 -&gt; 3 -&gt; 2 -&gt; 4 -&gt; 2 -&gt; 4 ... Cycle ka entry = duplicate (2).</text></svg><figcaption>Fig 2.1: [1,3,4,2,2] ko graph ki tarah dekho. 2 -> 4 -> 2 cycle hai, entry 2.</figcaption></figure>
+<h3>Step 3: Floyd ka do phase algorithm (Version B)</h3>
+<ol><li><b>Phase 1 (cycle mein milna):</b> slow ek step, fast do step. Jab milen, cycle hai.</li><li><b>Phase 2 (entry dhundhna):</b> fast ko wapas <code>nums[0]</code> par, dono ek-ek step. Jahan milen, wahi duplicate.</li></ol>
+<pre><code>// Version B: Floyd cycle detection. O(n) time, O(1) space, array change nahi karta.
+static int floyd(int[] nums) {
+    int slow = nums[0], fast = nums[0];
+    do {
+        slow = nums[slow];
+        fast = nums[nums[fast]];
+    } while (slow != fast);
+    fast = nums[0];
+    while (slow != fast) {
+        slow = nums[slow];
+        fast = nums[fast];
+    }
+    return slow;</code></pre>
+<div class="box "><b class="t">Phase 2 kyon kaam karta hai? (intuition)</b>Maan lo tail ki lambai <code>a</code>, cycle mein entry tak ka hissa <code>a</code> aur cycle ki lambai <code>c</code>. Jab slow aur fast milte hain, fast ne slow se do guna distance kaata hai. Is se ek relation nikalta hai: <code>a</code> aur "meeting point se entry tak ka hissa" barabar hote hain. Isliye ek pointer start se aur ek meeting point se ek-ek step chale to entry par milenge.</div>
+<h3>Dry run: nums = [1, 3, 4, 2, 2]</h3>
+<table><tr><th>phase</th><th>slow</th><th>fast</th><th>kya hua</th></tr>
+<tr><td>Phase 1</td><td>1</td><td>1</td><td>shuruat: dono nums[0] = 1</td></tr>
+<tr><td>Phase 1</td><td>3</td><td>2</td><td>slow = nums[slow], fast = nums[nums[fast]]</td></tr>
+<tr><td>Phase 1</td><td>2</td><td>2</td><td>slow = nums[slow], fast = nums[nums[fast]] <b>(milne wale, answer)</b></td></tr>
+<tr><td>Reset</td><td>2</td><td>1</td><td>fast wapas nums[0] = 1, slow = meeting point 2</td></tr>
+<tr><td>Phase 2</td><td>4</td><td>3</td><td>dono ek-ek step</td></tr>
+<tr><td>Phase 2</td><td>2</td><td>2</td><td>dono ek-ek step <b>(milne wale, answer)</b></td></tr>
+</table>
+<p>Answer <b>2</b>. Phase 1 mein meeting point 2 mila, aur Phase 2 mein bhi 2 hi mila.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: HashSet</td><td>O(n)</td><td>O(n)</td><td>Ek pass, set mein n values</td></tr>
+<tr><td>B: Floyd</td><td>O(n)</td><td>O(1)</td><td>Phase 1 O(n), Phase 2 O(n) (tail + cycle ki lambai ke hisaab se), koi extra array nahi</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>n = 1</b> (do elements, dono 1): nums = [1, 1], slow = fast = 1 turant, Phase 2 bhi 1.</li><li><b>Duplicate array ke end par</b>: cycle ka entry wahi value hai, position se fark nahi padta.</li><li>Galti: Phase 2 mein <code>fast = nums[0]</code> bhool jaana, to meeting point hi wapas aa jaata hai.</li><li>Array modify karna (sorting, negative marking) sawal ki shart todta hai. Floyd array ko chhedta nahi.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class FindDup {
+    // Version A: HashSet. O(n) time, O(n) space.
+    static int withSet(int[] nums) {
+        Set&lt;Integer&gt; seen = new HashSet&lt;&gt;();
+        for (int v : nums) if (!seen.add(v)) return v;
+        return -1;
+    }
+
+    // Version B: Floyd cycle detection. O(n) time, O(1) space, array change nahi karta.
+    static int floyd(int[] nums) {
+        int slow = nums[0], fast = nums[0];
+        do {
+            slow = nums[slow];
+            fast = nums[nums[fast]];
+        } while (slow != fast);
+        fast = nums[0];
+        while (slow != fast) {
+            slow = nums[slow];
+            fast = nums[fast];
+        }
+        return slow;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p3">3. LRU Cache</h2>
+<table><tr><th>Pattern</th><th>Data structures</th><th>get</th><th>put</th><th>Space</th></tr>
+<tr><td>HashMap + doubly linked list</td><td>Map: key -> node. List: latest head ke paas</td><td>O(1)</td><td>O(1)</td><td>O(capacity)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>LRU (Least Recently Used) cache design karo. <code>get(key)</code>: value ya <code>-1</code>. <code>put(key, value)</code>: naya ya update. Capacity bhar jaye to sabse purani (least recently used) key hatao. Dono O(1) average.</p>
+<table><tr><th>Input</th><th>Output</th></tr>
+<tr><td>capacity = 2; put(1,1), put(2,2), get(1), put(3,3), get(2), put(4,4), get(1), get(3), get(4)</td><td>null, null, 1, null, -1, null, -1, 3, 4</td></tr>
+</table>
+<h3>Step 1: Sawal kya maangta hai</h3>
+<p>Do kaam ek saath chahiye: (1) key se value O(1) mein (HashMap), (2) "kaun sabse purana hai" ka order O(1) mein badalna (list). Dono ko mila kar: map se node milta hai, aur us node ko list mein kahin se bhi O(1) mein nikal kar head par rakh sakte hain, kyunki doubly list mein <code>prev</code> pata hai.</p>
+<figure><svg viewBox="0 0 466 170" width="100%" style="max-width:466px" role="img"><defs><marker id="ar" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 z" fill="#4fc3f7"/></marker></defs><text x="24" y="22" font-size="14" style="fill:#e6e9ee">Doubly list: head ke paas latest, tail ke paas oldest</text><rect x="24" y="60" width="110" height="40" rx="6" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="79" y="86" text-anchor="middle" font-size="15">MRU  3:3</text><line x1="136" y1="80" x2="156" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="158" y="60" width="110" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.2"/><text x="213" y="86" text-anchor="middle" font-size="15">1:1</text><line x1="270" y1="80" x2="290" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ar)"/><rect x="292" y="60" width="110" height="40" rx="6" fill="#401c1c" stroke="#ef5350" stroke-width="2"/><text x="347" y="86" text-anchor="middle" font-size="15">LRU  (tail.prev)</text><text x="406" y="85" font-size="12" style="fill:#9aa5b1">null</text><text x="24" y="126" font-size="12.5" style="fill:#9aa5b1">Har get/put wali key ko head par laate hain. Capacity bhari ho to tail.prev (LRU) nikalte hain.</text></svg><figcaption>Fig 3.1: Head = sabse naya, tail ke paas = sabse purana. Har use par node head par.</figcaption></figure>
+<h3>Step 2: Brute force (ArrayList)</h3>
+<p>Ek list mein latest pehle rakho. Har operation mein linear search. Sahi logic, par O(capacity) per op.</p>
+<pre><code>// Version A: ArrayList, index 0 = most recent. Har operation O(n).
+static class Brute {
+    private final int capacity;
+    private final List&lt;int[]&gt; items = new ArrayList&lt;&gt;();   // {key, value}
+    Brute(int capacity) { this.capacity = capacity; }
+
+    int get(int key) {
+        for (int i = 0; i &lt; items.size(); i++) {
+            if (items.get(i)[0] == key) {
+                int[] item = items.remove(i);
+                items.add(0, item);
+                return item[1];
+            }
+        }
+        return -1;
+    }
+
+    void put(int key, int value) {
+        for (int i = 0; i &lt; items.size(); i++) {
+            if (items.get(i)[0] == key) {
+                items.remove(i);
+                break;
+            }
+        }
+        if (!items.isEmpty() &amp;&amp; items.size() == capacity &amp;&amp; !containsKey(key)) {
+            items.remove(items.size() - 1);
+        }
+        items.add(0, new int[]{key, value});
+    }
+
+    private boolean containsKey(int key) {
+        for (int[] it : items) if (it[0] == key) return true;
+        return false;</code></pre>
+<h3>Step 3: HashMap + doubly list (Version B)</h3>
+<p>Dummy <code>head</code> aur <code>tail</code> ke beech list. <code>remove(node)</code> aur <code>insertToHead(node)</code> sirf pointers badalte hain, kisi if-else ki zarurat nahi (dummy ki wajah se).</p>
+<pre><code>// Version B: HashMap + doubly linked list (user ka code, same logic).
+static class Fast {
+    class Node {
+        int key, value; Node prev, next;
+        Node(int key, int value) { this.key = key; this.value = value; }
+    }
+    private final HashMap&lt;Integer, Node&gt; map = new HashMap&lt;&gt;();
+    private final int capacity;
+    private final Node head, tail;
+
+    Fast(int capacity) {
+        this.capacity = capacity;
+        head = new Node(0, 0);
+        tail = new Node(0, 0);
+        head.next = tail;
+        tail.prev = head;
+    }
+
+    int get(int key) {
+        if (!map.containsKey(key)) return -1;
+        Node node = map.get(key);
+        remove(node);
+        insertToHead(node);
+        return node.value;
+    }
+
+    void put(int key, int value) {
+        if (map.containsKey(key)) {
+            Node node = map.get(key);
+            node.value = value;
+            remove(node);
+            insertToHead(node);
+        } else {
+            if (map.size() == capacity) {
+                map.remove(tail.prev.key);
+                remove(tail.prev);
+            }
+            Node newNode = new Node(key, value);
+            map.put(key, newNode);
+            insertToHead(newNode);
+        }
+    }
+
+    private void remove(Node node) {
+        node.prev.next = node.next;
+        node.next.prev = node.prev;
+    }
+
+    private void insertToHead(Node node) {
+        node.next = head.next;
+        node.prev = head;
+        head.next.prev = node;
+        head.next = node;</code></pre>
+<div class="box warn"><b class="t">Ek bhool jo bahut hoti hai</b>Eviction ke time map se key hatana zaroori hai, aur uski key node ke andar honi chahiye (<code>tail.prev.key</code>). Agar node mein sirf value hoti to map se key kaise hatate? Isliye node mein <code>key</code> bhi rakha hai.</div>
+<h3>Dry run: capacity = 2 (sawal ka example)</h3>
+<table><tr><th>operation</th><th>return</th><th>kya hua</th><th>list (latest pehle)</th></tr>
+<tr><td>put(1,1)</td><td>null</td><td>naya</td><td>1:1</td></tr>
+<tr><td>put(2,2)</td><td>null</td><td>naya</td><td>2:2 1:1</td></tr>
+<tr><td>get(1)</td><td>1</td><td>MRU par le aaye</td><td>1:1 2:2</td></tr>
+<tr><td>put(3,3)</td><td>null</td><td>naya (evict LRU 2)</td><td>3:3 1:1</td></tr>
+<tr><td>get(2)</td><td>-1</td><td>miss</td><td>3:3 1:1</td></tr>
+<tr><td>put(4,4)</td><td>null</td><td>naya (evict LRU 1)</td><td>4:4 3:3</td></tr>
+<tr><td>get(1)</td><td>-1</td><td>miss</td><td>4:4 3:3</td></tr>
+<tr><td>get(3)</td><td>3</td><td>MRU par le aaye</td><td>3:3 4:4</td></tr>
+<tr><td>get(4)</td><td>4</td><td>MRU par le aaye</td><td>4:4 3:3</td></tr>
+</table>
+<p>Dhyan do: <code>get(1)</code> ke baad 1 MRU ban gaya, to <code>put(3,3)</code> ne 2 ko hataya (LRU). Aakhir mein <code>get(4)=4</code>, <code>get(3)=3</code>.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>get</th><th>put</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: ArrayList</td><td>O(cap)</td><td>O(cap)</td><td>O(cap)</td><td>Linear search, shift</td></tr>
+<tr><td>B: HashMap + DLL</td><td>O(1)</td><td>O(1)</td><td>O(cap)</td><td>Map lookup + pointer relink</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>capacity = 1</b>: har naya put purana hata deta hai.</li><li><b>Same key ka put:</b> value update, eviction nahi (map.size() check se pehle "already hai" branch).</li><li><b>get ke baad MRU update:</b> sirf get nahi, put ke update mein bhi. Dono ko bhoolna common galti hai.</li><li>Node ke <code>prev</code> / <code>next</code> badalte waqt order: pehle <code>remove</code>, phir <code>insertToHead</code>.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class LRU {
+    // Version A: ArrayList, index 0 = most recent. Har operation O(n).
+    static class Brute {
+        private final int capacity;
+        private final List&lt;int[]&gt; items = new ArrayList&lt;&gt;();   // {key, value}
+        Brute(int capacity) { this.capacity = capacity; }
+
+        int get(int key) {
+            for (int i = 0; i &lt; items.size(); i++) {
+                if (items.get(i)[0] == key) {
+                    int[] item = items.remove(i);
+                    items.add(0, item);
+                    return item[1];
+                }
+            }
+            return -1;
+        }
+
+        void put(int key, int value) {
+            for (int i = 0; i &lt; items.size(); i++) {
+                if (items.get(i)[0] == key) {
+                    items.remove(i);
+                    break;
+                }
+            }
+            if (!items.isEmpty() &amp;&amp; items.size() == capacity &amp;&amp; !containsKey(key)) {
+                items.remove(items.size() - 1);
+            }
+            items.add(0, new int[]{key, value});
+        }
+
+        private boolean containsKey(int key) {
+            for (int[] it : items) if (it[0] == key) return true;
+            return false;
+        }
+    }
+
+    // Version B: HashMap + doubly linked list (user ka code, same logic).
+    static class Fast {
+        class Node {
+            int key, value; Node prev, next;
+            Node(int key, int value) { this.key = key; this.value = value; }
+        }
+        private final HashMap&lt;Integer, Node&gt; map = new HashMap&lt;&gt;();
+        private final int capacity;
+        private final Node head, tail;
+
+        Fast(int capacity) {
+            this.capacity = capacity;
+            head = new Node(0, 0);
+            tail = new Node(0, 0);
+            head.next = tail;
+            tail.prev = head;
+        }
+
+        int get(int key) {
+            if (!map.containsKey(key)) return -1;
+            Node node = map.get(key);
+            remove(node);
+            insertToHead(node);
+            return node.value;
+        }
+
+        void put(int key, int value) {
+            if (map.containsKey(key)) {
+                Node node = map.get(key);
+                node.value = value;
+                remove(node);
+                insertToHead(node);
+            } else {
+                if (map.size() == capacity) {
+                    map.remove(tail.prev.key);
+                    remove(tail.prev);
+                }
+                Node newNode = new Node(key, value);
+                map.put(key, newNode);
+                insertToHead(newNode);
+            }
+        }
+
+        private void remove(Node node) {
+            node.prev.next = node.next;
+            node.next.prev = node.prev;
+        }
+
+        private void insertToHead(Node node) {
+            node.next = head.next;
+            node.prev = head;
+            head.next.prev = node;
+            head.next = node;
+        }
+    }
+}
+</code></pre>
+</details>
+<h2 id="p4">4. Merge k Sorted Lists</h2>
+<table><tr><th>Pattern</th><th>Heap mein kya</th><th>Time</th><th>Space</th></tr>
+<tr><td>Min-heap of current heads</td><td>Har list ka current head (k ek saath)</td><td>O(N log k)</td><td>O(k)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>k</code> sorted linked lists diye hain. Unhe ek sorted list mein merge karo. <code>lists = [[1,4,5],[1,3,4],[2,6]]</code> se <code>1,1,2,3,4,4,5,6</code>.</p>
+<h3>Step 1: Do lists ka merge kaise hota hai</h3>
+<p>Do sorted lists ke liye do pointers: jo chhota hai use output mein daalo, aage badhao. Ye ek jaisa hi hai, bas <code>k</code> lists ke liye sabse chhota kaise dhundhein?</p>
+<h3>Step 2: Brute force (sort)</h3>
+<p>Saari values ek array mein daalo, sort karo, nayi list banao. Sahi, par sorted input ka fayda nahi uthaya.</p>
+<pre><code>// Version A: Saari values collect, sort, nayi list. O(N log N).
+static ListNode bruteForce(ListNode[] lists) {
+    List&lt;Integer&gt; all = new ArrayList&lt;&gt;();
+    for (ListNode l : lists) for (ListNode c = l; c != null; c = c.next) all.add(c.val);
+    Collections.sort(all);
+    ListNode dummy = new ListNode(0), tail = dummy;
+    for (int v : all) { tail.next = new ListNode(v); tail = tail.next; }
+    return dummy.next;</code></pre>
+<p><b>O(N log N)</b> (N = total nodes). Sorted lists ka fayda nahi.</p>
+<h3>Step 3: Min-heap (Version B)</h3>
+<p>Har list ka <b>current head</b> heap mein. Heap top par hamesha sabse chhota. Top ko nikalo, output mein daalo, aur us list ka <b>next</b> heap mein daalo. Heap mein kabhi k se zyada nodes nahi.</p>
+<pre><code>// Version B: Min-heap of list heads. O(N log k). Comparator Integer.compare (overflow safe).
+static ListNode heap(ListNode[] lists) {
+    if (lists == null || lists.length == 0) return null;
+    ListNode dummy = new ListNode(-1), prev = dummy;
+    PriorityQueue&lt;ListNode&gt; minPQ = new PriorityQueue&lt;&gt;((a, b) -&gt; Integer.compare(a.val, b.val));
+    for (ListNode node : lists) if (node != null) minPQ.offer(node);
+    while (!minPQ.isEmpty()) {
+        ListNode curr = minPQ.poll();
+        prev.next = curr;
+        prev = prev.next;
+        if (curr.next != null) minPQ.offer(curr.next);
+    }
+    return dummy.next;</code></pre>
+<div class="box "><b class="t">Comparator: <code>a.val - b.val</code> kyon nahi?</b>Agar values bahut bade positive aur negative ho to <code>a.val - b.val</code> overflow kar sakta hai. <code>Integer.compare(a.val, b.val)</code> ye problem nahi deta, isliye yahan use kiya hai.</div>
+<h3>Dry run: lists = [[1,4,5], [1,3,4], [2,6]]</h3>
+<table><tr><th>nikla (value)</th><th>kis list se</th><th>next kya hua</th><th>heap mein (sorted)</th></tr>
+<tr><td>1</td><td>list 0</td><td>next = 4, heap mein dala</td><td>1 2 4</td></tr>
+<tr><td>1</td><td>list 1</td><td>next = 3, heap mein dala</td><td>2 3 4</td></tr>
+<tr><td>2</td><td>list 2</td><td>next = 6, heap mein dala</td><td>3 4 6</td></tr>
+<tr><td>3</td><td>list 1</td><td>next = 4, heap mein dala</td><td>4 4 6</td></tr>
+<tr><td>4</td><td>list 0</td><td>next = 5, heap mein dala</td><td>4 5 6</td></tr>
+<tr><td>4</td><td>list 1</td><td>list khatam</td><td>5 6</td></tr>
+<tr><td>5</td><td>list 0</td><td>list khatam</td><td>6</td></tr>
+<tr><td>6</td><td>list 2</td><td>list khatam</td><td></td></tr>
+</table>
+<p>Tie mein (do 1) kaunsa pehle nikle, ye heap ke andar ke order par hai. Output mein kisi bhi tie ka farak nahi padta, dono 1 hain.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Sort</td><td>O(N log N)</td><td>O(N)</td><td>Saari values array mein</td></tr>
+<tr><td>B: Heap</td><td>O(N log k)</td><td>O(k)</td><td>Har node ek baar heap mein (log k), heap size k</td></tr>
+</table>
+<div class="box ok"><b class="t">Divide and conquer ka dusra tareeka</b>Lists ko pairs mein merge karte jao (log k rounds), har round O(N). Total O(N log k), same time, aur heap ki zarurat nahi. Interview mein dono bolna accha lagta hai.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Khaali array / sab null:</b> <code>null</code> return.</li><li><b>Kuch lists khaali:</b> null ko heap mein nahi daalte, check zaroori hai.</li><li>Galti: <code>poll</code> ke baad next daalna bhool jaana, to list adhoori rah jati hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class MergeK {
+    static class ListNode {
+        int val; ListNode next;
+        ListNode(int val) { this.val = val; }
+        ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+    }
+
+    // Version A: Saari values collect, sort, nayi list. O(N log N).
+    static ListNode bruteForce(ListNode[] lists) {
+        List&lt;Integer&gt; all = new ArrayList&lt;&gt;();
+        for (ListNode l : lists) for (ListNode c = l; c != null; c = c.next) all.add(c.val);
+        Collections.sort(all);
+        ListNode dummy = new ListNode(0), tail = dummy;
+        for (int v : all) { tail.next = new ListNode(v); tail = tail.next; }
+        return dummy.next;
+    }
+
+    // Version B: Min-heap of list heads. O(N log k). Comparator Integer.compare (overflow safe).
+    static ListNode heap(ListNode[] lists) {
+        if (lists == null || lists.length == 0) return null;
+        ListNode dummy = new ListNode(-1), prev = dummy;
+        PriorityQueue&lt;ListNode&gt; minPQ = new PriorityQueue&lt;&gt;((a, b) -&gt; Integer.compare(a.val, b.val));
+        for (ListNode node : lists) if (node != null) minPQ.offer(node);
+        while (!minPQ.isEmpty()) {
+            ListNode curr = minPQ.poll();
+            prev.next = curr;
+            prev = prev.next;
+            if (curr.next != null) minPQ.offer(curr.next);
+        }
+        return dummy.next;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p5">5. Reverse Nodes in k-Group</h2>
+<table><tr><th>Pattern</th><th>Idea</th><th>Time</th><th>Space</th></tr>
+<tr><td>Head-insertion reversal, group wise</td><td>Har group ke nodes ko group ke pehle node ke aage ek-ek karke laao</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Linked list ko <code>k</code>-sized groups mein ulto. Bache hue (k se kam) nodes waise hi rehne do. <b>Node values nahi, nodes hi relink hone chahiye.</b></p>
+<table><tr><th>head</th><th>k</th><th>Output</th></tr>
+<tr><td>[1, 2, 3, 4, 5]</td><td>2</td><td>[2, 1, 4, 3, 5]</td></tr>
+<tr><td>[1, 2, 3, 4, 5]</td><td>3</td><td>[3, 2, 1, 4, 5]</td></tr>
+</table>
+<h3>Step 1: Simple case, pehle ek group ulto (2 nodes)</h3>
+<p>List <code>1 -> 2 -> 3</code>, k=2. Reverse karne ka ek tareeka: <code>pre</code> (group se pehle ka node), <code>cur</code> (group ka pehla), <code>nex</code> (cur ke baad wala). Ab <code>nex</code> ko <code>pre</code> ke theek baad daal do:</p>
+<ol><li><code>cur.next = nex.next</code>: 1 ka next ab 3 hai (2 bahar).</li><li><code>nex.next = pre.next</code>: 2 ka next ab 1.</li><li><code>pre.next = nex</code>: dummy ka next ab 2. Result: <code>2 -> 1 -> 3</code>.</li></ol>
+<p>Ye "head-insertion" hai: <code>nex</code> ko uthake group ke aage laana. Ek group ke liye <code>k-1</code> baar yahi karte hain, aur <code>cur</code> group ka pehla node hi rehta hai, jo aakhir mein group ke end par hota hai.</p>
+<h3>Step 2: Brute force (array mein ulto)</h3>
+<p>Values ek array mein lo, har full group ko ulto, nayi list banao. Sahi hai, par nodes ko relink nahi kar raha, naye nodes bana raha hai. Sawal "node values nahi, nodes" bolta hai, isliye ye sirf comparison ke liye hai.</p>
+<pre><code>// Version A: Array mein values lo, block-wise ulto, nayi list banao.
+static ListNode bruteForce(ListNode head, int k) {
+    List&lt;Integer&gt; vals = new ArrayList&lt;&gt;();
+    for (ListNode c = head; c != null; c = c.next) vals.add(c.val);
+    for (int s = 0; s + k &lt;= vals.size(); s += k) Collections.reverse(vals.subList(s, s + k));
+    ListNode dummy = new ListNode(0), tail = dummy;
+    for (int v : vals) { tail.next = new ListNode(v); tail = tail.next; }
+    return dummy.next;
+}
+
+static int lengthOfLinkedList(ListNode head) {
+    int length = 0;
+    for (ListNode t = head; t != null; t = t.next) length++;
+    return length;</code></pre>
+<h3>Step 3: Optimized (Version B)</h3>
+<ol><li>Pehle poori list ki length count karo, taaki pata chale kitne full groups hain (<code>length &ge; k</code>).</li><li>Dummy head lagao, <code>pre = dummy</code>.</li><li>Har full group ke liye: <code>cur = pre.next</code>, <code>nex = cur.next</code>. Phir <code>k-1</code> baar head-insertion.</li><li>Group ke baad <code>pre = cur</code> (group ka end), <code>length -= k</code>.</li></ol>
+<pre><code>// Version B: Head-insertion reversal, groups ke andar.
+static ListNode reverseKGroup(ListNode head, int k) {
+    if (head == null || head.next == null || k == 1) return head;
+    int length = lengthOfLinkedList(head);
+    ListNode dummyHead = new ListNode(0);
+    dummyHead.next = head;
+    ListNode pre = dummyHead, cur, nex;
+    while (length &gt;= k) {
+        cur = pre.next;
+        nex = cur.next;
+        for (int i = 1; i &lt; k; i++) {
+            cur.next = nex.next;
+            nex.next = pre.next;
+            pre.next = nex;
+            nex = cur.next;
+        }
+        pre = cur;
+        length -= k;
+    }
+    return dummyHead.next;</code></pre>
+<div class="box warn"><b class="t">Length pehle kyon?</b>Length na pata ho to ye pata nahi chalega ki bacha hua hissa full group hai ya nahi. Agar bacha hissa k se chhota hai aur hum use bhi ulto, to sawal ki shart toot jati hai. <code>length &ge; k</code> ye check karta hai.</div>
+<h3>Dry run: [1, 2, 3, 4, 5], k = 2</h3>
+<table><tr><th>group</th><th>pre</th><th>bachi length</th><th>list (dummy ke baad)</th></tr>
+<tr><td>[1, 2] ulta</td><td>dummy</td><td>5</td><td>2 -> 1 -> 3 -> 4 -> 5</td></tr>
+<tr><td>[3, 4] ulta</td><td>1</td><td>3</td><td>2 -> 1 -> 4 -> 3 -> 5</td></tr>
+<tr><td>5 bacha (k=2 se kam)</td><td>3</td><td>1</td><td>rukh gaye, loop band</td></tr>
+</table>
+<p>Ulta <code>pre = cur</code> ke baad group ka end (1, phir 3) ban jata hai, isliye agla group wahin se shuru hota hai.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Array</td><td>O(n)</td><td>O(n)</td><td>Values array mein, nayi list</td></tr>
+<tr><td>B: Head-insertion</td><td>O(n)</td><td>O(1)</td><td>Length pass O(n); har node ek baar relink (k-1 ka har group, total n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>k = 1:</b> koi change nahi. Code ye early return karta hai.</li><li><b>k = n:</b> ek hi group, poori list ulti.</li><li><b>k &gt; n:</b> <code>length &ge; k</code> false, list waisi hi.</li><li>Galti: <code>pre = cur</code> bhool jaana, to agla group galat node se shuru hoga.</li><li>Galti: <code>nex = cur.next</code> ko loop mein update na karna. Har step par <code>nex</code> ko agla node chahiye.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class ReverseK {
+    static class ListNode {
+        int val; ListNode next;
+        ListNode(int val) { this.val = val; }
+        ListNode(int val, ListNode next) { this.val = val; this.next = next; }
+    }
+
+    // Version A: Array mein values lo, block-wise ulto, nayi list banao.
+    static ListNode bruteForce(ListNode head, int k) {
+        List&lt;Integer&gt; vals = new ArrayList&lt;&gt;();
+        for (ListNode c = head; c != null; c = c.next) vals.add(c.val);
+        for (int s = 0; s + k &lt;= vals.size(); s += k) Collections.reverse(vals.subList(s, s + k));
+        ListNode dummy = new ListNode(0), tail = dummy;
+        for (int v : vals) { tail.next = new ListNode(v); tail = tail.next; }
+        return dummy.next;
+    }
+
+    static int lengthOfLinkedList(ListNode head) {
+        int length = 0;
+        for (ListNode t = head; t != null; t = t.next) length++;
+        return length;
+    }
+
+    // Version B: Head-insertion reversal, groups ke andar.
+    static ListNode reverseKGroup(ListNode head, int k) {
+        if (head == null || head.next == null || k == 1) return head;
+        int length = lengthOfLinkedList(head);
+        ListNode dummyHead = new ListNode(0);
+        dummyHead.next = head;
+        ListNode pre = dummyHead, cur, nex;
+        while (length &gt;= k) {
+            cur = pre.next;
+            nex = cur.next;
+            for (int i = 1; i &lt; k; i++) {
+                cur.next = nex.next;
+                nex.next = pre.next;
+                pre.next = nex;
+                nex = cur.next;
+            }
+            pre = cur;
+            length -= k;
+        }
+        return dummyHead.next;
+    }
+}
+</code></pre>
+</details>
+<h2 id="wrap">6. Patterns ka summary aur practice list</h2>
+<h3>Kaun sa pattern kab</h3>
+<table><tr><th>Sawal ka signal</th><th>Pattern</th><th>Problem</th></tr>
+<tr><td>"random pointer", "deep copy", "O(1) space"</td><td>Interleave, then split</td><td>Copy list</td></tr>
+<tr><td>"cycle", "duplicate", "array as linked list"</td><td>Floyd fast/slow</td><td>Find duplicate</td></tr>
+<tr><td>"O(1) get aur put", "least recently used"</td><td>HashMap + doubly list</td><td>LRU</td></tr>
+<tr><td>"k sorted lists", "merge"</td><td>Min-heap of heads (ya divide and conquer)</td><td>Merge k</td></tr>
+<tr><td>"groups mein ulto", "k-group"</td><td>Head-insertion reversal + dummy + length</td><td>Reverse k-group</td></tr>
+</table>
+<h3>Har linked list problem ka checklist</h3>
+<ul><li>Dummy head chahiye? (head badal sakta hai ya nahi)</li><li>Har <code>next</code> / <code>prev</code> badalne se pehle save kiya?</li><li>Null checks: empty list, ek node, last node.</li><li>Relink ke baad list tooti to nahi (dry run 2-3 nodes par)?</li><li>Extra space kitna? Map ki zarurat hai ya pointer position kaafi?</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Reverse Linked List</td><td>Head-insertion / pre-cur-nex</td><td>k-group ka base case</td></tr>
+<tr><td>Linked List Cycle (I / II)</td><td>Floyd</td><td>Cycle ka entry point, Problem 2 jaisa</td></tr>
+<tr><td>Middle of the Linked List</td><td>Fast & slow</td><td>Fast ke null par slow middle</td></tr>
+<tr><td>Remove Nth Node From End</td><td>Two pointers with gap</td><td>Dummy zaroori</td></tr>
+<tr><td>Add Two Numbers</td><td>Dummy + carry</td><td>Carry ke liye dummy</td></tr>
+<tr><td>Palindrome Linked List</td><td>Middle + reverse</td><td>Fast/slow + half reverse</td></tr>
+<tr><td>Intersection of Two Linked Lists</td><td>Two pointers switching</td><td>Length difference ke bina</td></tr>
+<tr><td>Merge Two Sorted Lists</td><td>Dummy + two pointers</td><td>Merge k ka chhota roop</td></tr>
+<tr><td>Swap Nodes in Pairs</td><td>Save-then-rewire</td><td>k=2 wala reverse</td></tr>
+<tr><td>Design Browser History</td><td>Doubly linked list</td><td>LRU jaisa pointer kaam</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Mental model section pehle padho, aur har problem ke pehle boxes-arrows kaagaz par banao.</li><li>Dry-run tables ko haath se chalao (Reverse k-group aur LRU khaas).</li><li>Java code bina dekhe likhne ki koshish karo, phir compare karo.</li><li>Practice list ke sawal par pehle bolo: "kaun sa pattern, dummy chahiye ya nahi?"</li></ol></div>
+</div>
+</body>
+</html>

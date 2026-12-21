@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA #3: Binary Search (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DSA Deep Dive #3: Binary Search</h1>
+<p class="sub">5 problems | Java | Hinglish | pattern recognition, dry-run, time/space ka hisaab</p>
+<nav><b>Index</b>
+<a href="#intro">0. Binary Search kya hai, aur pattern kaise pehchanein</a>
+<a href="#p1">1. Koko Eating Bananas (answer par binary search)</a>
+<a href="#p2">2. Find Minimum in Rotated Sorted Array</a>
+<a href="#p3">3. Search in Rotated Sorted Array</a>
+<a href="#p4">4. Time Based Key-Value Store</a>
+<a href="#p5">5. Median of Two Sorted Arrays</a>
+<a href="#wrap">6. Summary, decision table aur practice list</a>
+</nav>
+<h2 id="intro">0. Binary Search kya hai, aur pattern kaise pehchanein</h2>
+<p>Binary search ek sorted cheez mein har step par <b>half ko discard</b> karta hai. Isliye 10<sup>9</sup> elements mein bhi sirf ~30 steps lagte hain (log<sub>2</sub> 10<sup>9</sup> &asymp; 30).</p>
+<div class="box "><b class="t">Analogy: dictionary mein word dhundhna</b>Dictionary mein "Mango" dhundhna ho to beech ka page kholte ho. Wahan "Lemon" hai, to "M" aage hai, to aage ka aadha hissa dekhte ho. Har baar aadha hissa khatam. Yahi binary search hai: ek sorted range, ek check, aur ek half ka faisla.</div>
+<figure><svg viewBox="0 0 760 150" width="100%" style="max-width:760px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Sorted range par binary search: pehla mid = (0+100)/2 = 50</text><line x1="60" y1="80" x2="700" y2="80" stroke="#6b7a8a" stroke-width="2"/><text x="60.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><line x1="60.0" y1="76" x2="60.0" y2="84" stroke="#4a5866"/><text x="124.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">10</text><line x1="124.0" y1="76" x2="124.0" y2="84" stroke="#4a5866"/><text x="188.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">20</text><line x1="188.0" y1="76" x2="188.0" y2="84" stroke="#4a5866"/><text x="252.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">30</text><line x1="252.0" y1="76" x2="252.0" y2="84" stroke="#4a5866"/><text x="316.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">40</text><line x1="316.0" y1="76" x2="316.0" y2="84" stroke="#4a5866"/><text x="380.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">50</text><line x1="380.0" y1="76" x2="380.0" y2="84" stroke="#4a5866"/><text x="444.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">60</text><line x1="444.0" y1="76" x2="444.0" y2="84" stroke="#4a5866"/><text x="508.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">70</text><line x1="508.0" y1="76" x2="508.0" y2="84" stroke="#4a5866"/><text x="572.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">80</text><line x1="572.0" y1="76" x2="572.0" y2="84" stroke="#4a5866"/><text x="636.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">90</text><line x1="636.0" y1="76" x2="636.0" y2="84" stroke="#4a5866"/><text x="700.0" y="100" text-anchor="middle" font-size="11" style="fill:#9aa5b1">100</text><line x1="700.0" y1="76" x2="700.0" y2="84" stroke="#4a5866"/><circle cx="220.0" cy="80" r="6" fill="#4fc3f7"/><text x="220.0" y="66" text-anchor="middle" font-size="12" font-weight="bold" style="fill:#4fc3f7">mid</text><circle cx="380.0" cy="80" r="6" fill="#ffca28"/><text x="380.0" y="66" text-anchor="middle" font-size="12" font-weight="bold" style="fill:#ffca28">mid2</text></svg><figcaption>Fig 0.1: Har step par range aadhi ho jati hai. 100 se 50, 50 se 25, 25 se 12, aur aage.</figcaption></figure>
+<h3>Pattern pehchanne ka sabse important sawal</h3>
+<p>Binary search sirf "sorted array mein element dhundhna" nahi hai. Asli idea yeh hai: <b>ek aisa sawaal jiska jawab check karne ke liye ek point par <code>yes</code> ya <code>no</code> mile, aur wo yes/no ek sorted line par ek hi jagah badalta ho</b>. Is line ko <b>monotonic</b> kehte hain: ek taraf sab "no", doosri taraf sab "yes".</p>
+<table><tr><th>Signal (sawal mein dikhe)</th><th>Matlab</th><th>Kya search karna hai</th></tr>
+<tr><td>"minimum speed / capacity / time jisse kaam ho jaye"</td><td>Answer ek range mein hai, aur bada answer hamesha valid</td><td>Answer ko hi search karo (Koko)</td></tr>
+<tr><td>"sorted" array, lekin rotate / shift hua</td><td>Ek half hamesha sorted rehta hai</td><td>Sorted half pehchan kar decide karo (Rotated)</td></tr>
+<tr><td>"target ya uske aas-paas ka element"</td><td>Sorted order ka fayda</td><td>Index ya position (Search, Time Map)</td></tr>
+<tr><td>"O(log n)" ya "O(log(m+n))" likha ho</td><td>Koi linear scan allowed nahi</td><td>Binary search ka koi na koi roop</td></tr>
+<tr><td>"do sorted arrays ka X-wa element"</td><td>Dono ko ek saath merge kiye bina</td><td>Partition par binary search (Median)</td></tr>
+</table>
+<div class="box warn"><b class="t">Kab binary search NAHI chalta</b><ul><li>Array sorted nahi hai aur sorted karne ka koi tareeka nahi (aur na hi rotation ka pattern).</li><li>Condition monotonic nahi hai: kuch range mein yes, phir no, phir yes. Aisi condition par binary search galat half chhod sakta hai.</li><li>Sirf ek element ka sawal aur array unsorted: linear scan hi chahiye.</li></ul></div>
+<h3>Binary search ka template: "first true" dhundhna</h3>
+<p>Zyadatar problems isi ek template ka roop hain. Range <code>[lo, hi]</code> mein pehla index dhundho jahan <code>check(x)</code> pehli baar <b>true</b> ho (ya last false ke baad ka).</p>
+<pre><code>int lo = low_bound, hi = high_bound;
+int answer = hi;                       // ya -1, jo bhi &quot;kuch nahi mila&quot; ho
+while (lo &lt;= hi) {
+    int mid = lo + (hi - lo) / 2;      // overflow se bachne ke liye (lo + hi)/2 nahi
+    if (check(mid)) {                  // yes: mid valid hai, chhota answer dhundho
+        answer = mid;
+        hi = mid - 1;
+    } else {                           // no: mid chhota hai, bada chahiye
+        lo = mid + 1;
+    }
+}
+return answer;</code></pre>
+<p>Ye template Koko ka answer hai. Baaki problems mein mid par decision alag hota hai, lekin loop ka dhaancha wahi rehta hai.</p>
+<h3>Binary search ki 3 common galtiyan</h3>
+<ol><li><b><code>mid = (lo + hi) / 2</code></b>: bade numbers par <code>lo + hi</code> int overflow kar sakta hai. Hamesha <code>lo + (hi - lo) / 2</code> likho.</li><li><b><code>while (lo &lt; hi)</code> vs <code>while (lo &lt;= hi)</code></b>: dono ka update alag hona chahiye. <code>&lt;=</code> ke saath <code>lo = mid + 1</code> / <code>hi = mid - 1</code>. <code>&lt;</code> ke saath <code>hi = mid</code> aksar hota hai (Rotated Min mein dikhega).</li><li><b>Infinite loop:</b> <code>lo = mid</code> likh do aur <code>hi = mid</code> bhi, aur loop <code>lo &lt; hi</code> ho to mid kabhi badhta nahi. Ek side ko hamesha <code>mid + 1</code> ya <code>mid - 1</code> se badhao (ya <code>mid</code> ke saath <code>(lo + hi + 1) / 2</code> upper-mid lo).</li></ol>
+<h2 id="p1">1. Koko Eating Bananas</h2>
+<table><tr><th>Pattern</th><th>Search kis par</th><th>Monotonic check</th><th>Time</th><th>Space</th></tr>
+<tr><td>Binary search on answer</td><td>Speed k (1 se maxPile)</td><td>k bada: ghante kam ya barabar</td><td>O(n log maxPile)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Koko ke paas <code>n</code> kele ke dher hain, <code>piles[i]</code> dher mein kele. Har ghante woh ek speed <code>k</code> se khati hai: ek dher se <code>k</code> kele. Agar dher mein <code>k</code> se kam hain to wo dher khatam karke us ghante aage nahi khati. Guards <code>h</code> ghante mein wapas aayenge. <b>Minimum integer k</b> batao jisse Koko h ghante mein saare kele khaa le.</p>
+<table><tr><th>piles</th><th>h</th><th>Output</th><th>Samjho</th></tr>
+<tr><td>[3, 6, 7, 11]</td><td>8</td><td>4</td><td>k=4: 1 + 2 + 2 + 3 = 8 ghante. k=3: 1+2+3+4 = 10, bahut zyada</td></tr>
+<tr><td>[30, 11, 23, 4, 20]</td><td>5</td><td>30</td><td>Har dher 1 ghante mein, to 5 ghante. Speed 30 se kam nahi chalegi</td></tr>
+<tr><td>[30, 11, 23, 4, 20]</td><td>6</td><td>23</td><td>k=23: 2+1+1+1+1 = 6 ghante</td></tr>
+</table>
+<h3>Step 1: Asli sawal kya hai?</h3>
+<p>Speed <code>k</code> ka sawal alag hai: array mein kisi element ko dhundhna nahi. Hum <b>ek number (speed) dhundh rahe hain</b> jiske liye ek check ho sakta hai: "is speed par Koko time par khaa legi?" Ye check <code>O(n)</code> mein ho jata hai (har dher ke liye <code>ceil(p / k)</code>).</p>
+<div class="box ok"><b class="t">Monotonic check: sabse important baat</b>Agar speed <code>k</code> par Koko time par khaa leti hai, to <b>har badi speed par bhi</b> khaa legi (kyunki ghante kam ya barabar hi honge). Agar <code>k</code> par nahi khaa paati, to <b>har chhoti speed par bhi nahi</b>. Yani "yes" ek taraf se shuru hota hai aur baad mein sab "yes". Ye monotonic hai, isliye binary search chalega. Yes ka sabse chhota point = answer.</div>
+<figure><svg viewBox="0 0 760 120" width="100%" style="max-width:760px" role="img"><rect x="60" y="60" width="268" height="26" rx="6" fill="#401c1c" stroke="#ef5350"/><rect x="328" y="60" width="371" height="26" rx="6" fill="#1b3a22" stroke="#66bb6a"/><text x="194.4" y="77" text-anchor="middle" font-size="13" style="fill:#e6e9ee">speed chhoti: time kam nahi, FAIL</text><text x="514.4" y="77" text-anchor="middle" font-size="13" style="fill:#e6e9ee">speed badi: time mein fit, OK</text><text x="328.8" y="46" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">answer = is boundary ka sabse chhota OK</text><text x="60" y="116" font-size="12" style="fill:#9aa5b1">speed k: 1 .................................................. maxPile</text></svg><figcaption>Fig 1.1: Speed ki line par pehle FAIL zone, phir OK zone. Hum boundary dhundh rahe hain.</figcaption></figure>
+<h3>Step 2: Brute force</h3>
+<p>Speed 1 se shuru karo, har speed par ghante ginao. Jo pehli speed time par khaa le, wahi answer.</p>
+<pre><code>// Version A: Brute force. Har speed 1 se maxPile tak try karo.
+static int bruteForce(int[] piles, int h) {
+    int maxPile = 0;
+    for (int p : piles) maxPile = Math.max(maxPile, p);
+    for (int k = 1; k &lt;= maxPile; k++) {
+        if (hoursNeeded(piles, k) &lt;= h) return k;
+    }
+    return maxPile;
+}
+
+static long hoursNeeded(int[] piles, int k) {
+    long hours = 0;
+    for (int p : piles) hours += (p + k - 1) / k;       // ceiling division
+    return hours;</code></pre>
+<p>Worst case: maxPile tak har speed. maxPile = 10<sup>9</sup> ho to bahut slow. Har check O(n), to <b>O(n &middot; maxPile)</b>.</p>
+<h3>Step 3: Binary search on the answer (Version B)</h3>
+<p>Speed ki range <code>[1, maxPile]</code> hai. Answer isi range mein hai, aur monotonic hai. Ab template chalao: <code>check(mid)</code> yes hai to chhoti speed try karo (<code>right = mid - 1</code>), no hai to badi (<code>left = mid + 1</code>).</p>
+<pre><code>// Version B: Binary search on answer. Speed monotonic hai: bada k hamesha kam ya barabar ghante leta hai.
+static int binarySearch(int[] piles, int h) {
+    int maxPile = 0;
+    for (int p : piles) maxPile = Math.max(maxPile, p);
+    int left = 1, right = maxPile, result = maxPile;
+    while (left &lt;= right) {
+        int mid = left + (right - left) / 2;
+        if (hoursNeeded(piles, mid) &lt;= h) {
+            result = mid;
+            right = mid - 1;
+        } else {
+            left = mid + 1;
+        }
+    }
+    return result;</code></pre>
+<div class="box "><b class="t">Ceiling division ka trick</b><code>ceil(p / k)</code> integer mein <code>(p + k - 1) / k</code> hota hai. Example: p = 7, k = 3: (7 + 2) / 3 = 3 (7/3 = 2.33, upar round = 3). Floating point ki zarurat nahi.</div>
+<h3>Dry run: piles = [3, 6, 7, 11], h = 8</h3>
+<p>Range shuru: <code>left = 1</code>, <code>right = maxPile = 11</code>.</p>
+<table><tr><th>left</th><th>right</th><th>mid (speed)</th><th>total ghante</th><th><= 8 ?</th><th>agla step</th></tr>
+<tr><td>1</td><td>11</td><td>6</td><td>6</td><td>haan (yes)</td><td>result = 6, right = mid-1</td></tr>
+<tr><td>1</td><td>5</td><td>3</td><td>10</td><td>nahi (no)</td><td>left = mid+1</td></tr>
+<tr><td>4</td><td>5</td><td>4</td><td>8</td><td>haan (yes)</td><td>result = 4, right = mid-1</td></tr>
+</table>
+<p>Answer <b>4</b>. Dekho: speed 6 par 6 ghante (yes), to chhoti try ki. Speed 4 par 8 (yes), speed 3 par 10 (no). Chhoti yes-boundary 4 hai.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n &middot; maxPile)</td><td>O(1)</td><td>Har speed par n ka check</td></tr>
+<tr><td>B: Binary search on answer</td><td>O(n &middot; log maxPile)</td><td>O(1)</td><td>log(maxPile) checks (~30 for 10<sup>9</sup>), har check O(n)</td></tr>
+</table>
+<div class="box ok"><b class="t">Kyon log maxPile, aur kyon n</b>Binary search <code>log2(maxPile)</code> steps leta hai. Har step par hum saare <code>n</code> piles dekhte hain. To total O(n log maxPile). Ye brute force O(n &middot; maxPile) se kaafi chhota hai jab maxPile bada ho.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Total hours overflow:</b> ghante <code>long</code> mein rakho. Kam speed par ghante bahut bade ho sakte hain (sum of many piles).</li><li><b>Speed 0 se bachao:</b> range <code>left = 1</code> se shuru. 0 se division crash hoga.</li><li><b>h = n:</b> har dher ek ghante mein, to answer = maxPile.</li><li>Answer ko <code>result</code> mein yes par hi save karo. Loop khatam hone par <code>left</code> ya <code>right</code> ko answer maanna galat hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class Koko {
+
+    // Version A: Brute force. Har speed 1 se maxPile tak try karo.
+    static int bruteForce(int[] piles, int h) {
+        int maxPile = 0;
+        for (int p : piles) maxPile = Math.max(maxPile, p);
+        for (int k = 1; k &lt;= maxPile; k++) {
+            if (hoursNeeded(piles, k) &lt;= h) return k;
+        }
+        return maxPile;
+    }
+
+    static long hoursNeeded(int[] piles, int k) {
+        long hours = 0;
+        for (int p : piles) hours += (p + k - 1) / k;       // ceiling division
+        return hours;
+    }
+
+    // Version B: Binary search on answer. Speed monotonic hai: bada k hamesha kam ya barabar ghante leta hai.
+    static int binarySearch(int[] piles, int h) {
+        int maxPile = 0;
+        for (int p : piles) maxPile = Math.max(maxPile, p);
+        int left = 1, right = maxPile, result = maxPile;
+        while (left &lt;= right) {
+            int mid = left + (right - left) / 2;
+            if (hoursNeeded(piles, mid) &lt;= h) {
+                result = mid;
+                right = mid - 1;
+            } else {
+                left = mid + 1;
+            }
+        }
+        return result;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p2">2. Find Minimum in Rotated Sorted Array</h2>
+<table><tr><th>Pattern</th><th>Kya compare karna</th><th>Time</th><th>Space</th></tr>
+<tr><td>Binary search (sorted half pehchano)</td><td>nums[mid] vs nums[right]</td><td>O(log n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek sorted array (unique elements) ko 1 se n baar rotate kiya gaya. Uska <b>minimum</b> O(log n) mein nikalo.</p>
+<table><tr><th>nums</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[3, 4, 5, 1, 2]</td><td>1</td><td>Original [1,2,3,4,5] ko 3 baar rotate kiya</td></tr>
+<tr><td>[4, 5, 6, 7, 0, 1, 2]</td><td>0</td><td>Rotation ke baad 0 beech mein aa gaya</td></tr>
+<tr><td>[11, 13, 15, 17]</td><td>11</td><td>Rotate nahi hua (n baar ghoomkar wahi), pehla hi min</td></tr>
+</table>
+<h3>Step 1: Rotated array ki shape</h3>
+<p>Rotated array mein do sorted hisse hote hain, aur minimum wahin hai jahan ek hisse se doosra shuru hota hai. Ye "jump" point hi answer hai.</p>
+<figure><svg viewBox="0 0 545 172" width="100%" style="max-width:545px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">[3,4,5 | 1,2]: rotation point par minimum (1)</text><rect x="160" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="180" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">3</text><text x="180" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="206" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="226" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">4</text><text x="226" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="252" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="272" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="272" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="298" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="318" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="318" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="344" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="364" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">2</text><text x="364" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><text x="180" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="180" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="364" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="364" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Left hissa [3,4,5] sorted, right hissa [1,2] sorted. Jump 5 se 1 par.</text></svg><figcaption>Fig 2.1: Rotated array ka shape.</figcaption></figure>
+<p>Problem: linear scan se answer O(n) mein milta hai. O(log n) ke liye hume ek aisa check chahiye jo bata de ki <b>minimum left mein hai ya right mein</b>.</p>
+<h3>Step 2: Brute force</h3>
+<pre><code>// Version A: Brute force. Poora array ghoom ke minimum.
+static int bruteForce(int[] nums) {
+    int min = Integer.MAX_VALUE;
+    for (int v : nums) min = Math.min(min, v);
+    return min;</code></pre>
+<p>Har element ek baar, <b>O(n)</b>.</p>
+<h3>Step 3: Key comparison: nums[mid] vs nums[right] (Version B)</h3>
+<p><code>right</code> hamesha sorted hisse ke end ko dikhata hai (ya rotation ke baad ke hisse ka end). Ab <code>mid</code> ko <code>right</code> se compare karo:</p>
+<table><tr><th>Condition</th><th>Matlab</th><th>Action</th></tr>
+<tr><td><code>nums[mid] &gt; nums[right]</code></td><td>mid aur right ke beech jump hai, yani rotation point mid ke right mein hai (mid khud min nahi ho sakta)</td><td><code>left = mid + 1</code></td></tr>
+<tr><td><code>nums[mid] &le; nums[right]</code></td><td>mid se right tak sorted hai, min mid ya uske left mein hai</td><td><code>right = mid</code> (mid ko chhodna nahi)</td></tr>
+</table>
+<pre><code>// Version B: Binary search. Sorted half ka pehla element candidate, unsorted half mein search.
+static int binarySearch(int[] nums) {
+    int left = 0, right = nums.length - 1;
+    while (left &lt; right) {                       // left == right par ek hi candidate bacha hai
+        int mid = left + (right - left) / 2;
+        if (nums[mid] &gt; nums[right]) {           // rotation point mid ke right mein hai
+            left = mid + 1;
+        } else {                                 // mid se right tak sorted hai, min mid ya uske left mein
+            right = mid;
+        }
+    }
+    return nums[left];</code></pre>
+<div class="box warn"><b class="t">Kyon <code>right = mid</code> aur <code>while (left &lt; right)</code>?</b>Yahan mid ko kabhi discard nahi karte, kyunki wo candidate ho sakta hai. Isliye <code>right = mid</code> (mid - 1 nahi). Aur loop <code>left &lt; right</code> par chalta hai: jab left == right, ek hi candidate bacha, wahi answer. Agar <code>left &lt;= right</code> likho aur <code>right = mid</code> ho, to <code>left == right</code> par infinite loop ho sakta hai.</div>
+<h3>Dry run: nums = [3, 4, 5, 1, 2]</h3>
+<table><tr><th>left</th><th>right</th><th>mid</th><th>nums[mid]</th><th>nums[right]</th><th>nums[mid] > nums[right]?</th><th>action</th></tr>
+<tr><td>0</td><td>4</td><td>2</td><td>5</td><td>2</td><td>haan</td><td>right</td></tr>
+<tr><td>3</td><td>4</td><td>3</td><td>1</td><td>2</td><td>nahi</td><td>left (mid samet)</td></tr>
+<tr><td>3</td><td>3</td><td>-</td><td>-</td><td>-</td><td>nahi</td><td>loop khatam, answer</td></tr>
+</table>
+<p>Answer <b>1</b>. Pehle mid = 2 (value 5) &gt; right (2), to rotation right mein. Left = 3. Phir mid = 3 (value 1) &le; right, to right = 3. Loop khatam: left = right = 3, value 1.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n)</td><td>O(1)</td><td>Har element ek baar</td></tr>
+<tr><td>B: Binary search</td><td>O(log n)</td><td>O(1)</td><td>Har step range ko aadha karta hai (left ya right ko mid ke paas le jaata hai)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Rotate nahi hua</b> (sorted array): <code>nums[mid] &le; nums[right]</code> hamesha, right = mid, answer nums[0].</li><li><b>Ek element:</b> loop nahi chalega, nums[0].</li><li><b>Do element:</b> [2,1]: mid = 0, nums[0]=2 &gt; nums[1]=1, left = 1. Answer 1.</li><li>Common galti: <code>nums[mid]</code> ko <code>nums[left]</code> se compare karna. Wo bhi kaam karta hai, par left wala case tricky hai (left == mid par). <code>right</code> se compare karna simple aur safe hai.</li><li>Duplicates ho to ye logic fail ho sakta hai (nums[mid] == nums[right] par kaunsa side?). Sawal unique maanta hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class RotatedMin {
+
+    // Version A: Brute force. Poora array ghoom ke minimum.
+    static int bruteForce(int[] nums) {
+        int min = Integer.MAX_VALUE;
+        for (int v : nums) min = Math.min(min, v);
+        return min;
+    }
+
+    // Version B: Binary search. Sorted half ka pehla element candidate, unsorted half mein search.
+    static int binarySearch(int[] nums) {
+        int left = 0, right = nums.length - 1;
+        while (left &lt; right) {                       // left == right par ek hi candidate bacha hai
+            int mid = left + (right - left) / 2;
+            if (nums[mid] &gt; nums[right]) {           // rotation point mid ke right mein hai
+                left = mid + 1;
+            } else {                                 // mid se right tak sorted hai, min mid ya uske left mein
+                right = mid;
+            }
+        }
+        return nums[left];
+    }
+}
+</code></pre>
+</details>
+<h2 id="p3">3. Search in Rotated Sorted Array</h2>
+<table><tr><th>Pattern</th><th>Kya decide karna</th><th>Time</th><th>Space</th></tr>
+<tr><td>Binary search + sorted half pehchan</td><td>Target sorted half mein hai ya nahi</td><td>O(log n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Rotated sorted array (distinct integers) aur ek <code>target</code>. Target ka index batao, nahi mila to <code>-1</code>. O(log n) mein.</p>
+<table><tr><th>nums</th><th>target</th><th>Output</th></tr>
+<tr><td>[4, 5, 6, 7, 0, 1, 2]</td><td>0</td><td>4</td></tr>
+<tr><td>[4, 5, 6, 7, 0, 1, 2]</td><td>3</td><td>-1</td></tr>
+<tr><td>[1]</td><td>0</td><td>-1</td></tr>
+</table>
+<h3>Step 1: Brute force</h3>
+<pre><code>// Version A: Brute force. Ek-ek element dekho.
+static int bruteForce(int[] nums, int target) {
+    for (int i = 0; i &lt; nums.length; i++) if (nums[i] == target) return i;
+    return -1;</code></pre>
+<p><b>O(n)</b>. Sorted hone ka fayda nahi utha raha.</p>
+<h3>Step 2: Har step par ek sorted half hota hai</h3>
+<p>Mid ke do taraf se ek half hamesha sorted hota hai. Pehle yeh pehchano ki kaunsa half sorted hai (<code>nums[left] &le; nums[mid]</code> ho to left sorted). Phir check karo ki target us sorted half ki range mein hai ya nahi.</p>
+<ul><li>Agar target sorted half ki range mein hai: wahan search karo (sorted half mein binary search seedha kaam karta hai).</li><li>Agar nahi: target doosre half mein hi ho sakta hai, wahan search karo.</li></ul>
+<table><tr><th>Sorted half</th><th>Range check</th><th>Agar haan</th><th>Agar nahi</th></tr>
+<tr><td>Left sorted (<code>nums[left] &le; nums[mid]</code>)</td><td><code>nums[left] &le; target &lt; nums[mid]</code></td><td>right = mid - 1</td><td>left = mid + 1</td></tr>
+<tr><td>Right sorted (else)</td><td><code>nums[mid] &lt; target &le; nums[right]</code></td><td>left = mid + 1</td><td>right = mid - 1</td></tr>
+</table>
+<figure><svg viewBox="0 0 652 172" width="100%" style="max-width:652px" role="img"><text x="28" y="22" font-size="14" style="fill:#e6e9ee">Target 0, mid index 3 (value 7): left [4,5,6,7] sorted hai</text><rect x="168" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="188" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">4</text><text x="188" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0</text><rect x="214" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="234" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">5</text><text x="234" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">1</text><rect x="260" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="280" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">6</text><text x="280" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">2</text><rect x="306" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="326" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">7</text><text x="326" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">3</text><rect x="352" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="372" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">0</text><text x="372" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">4</text><rect x="398" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="418" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">1</text><text x="418" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">5</text><rect x="444" y="44" width="40" height="40" rx="6" fill="#1d2631" stroke="#6b7a8a"/><text x="464" y="70" text-anchor="middle" font-size="17" style="fill:#e6e9ee">2</text><text x="464" y="102" text-anchor="middle" font-size="11" style="fill:#9aa5b1">6</text><text x="188" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="188" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">L</text><text x="464" y="120" text-anchor="middle" font-size="13" style="fill:#ffca28">&#9650;</text><text x="464" y="136" text-anchor="middle" font-size="13" font-weight="bold" style="fill:#ffca28">R</text><text x="28" y="162" font-size="12.5" style="fill:#9aa5b1">Target 0 us range [4, 7) mein nahi hai, to left sorted half chhod ke right mein jao.</text></svg><figcaption>Fig 3.1: Sorted half pehchanna, phir range check. Ye dono decisions is problem ka dil hain.</figcaption></figure>
+<h3>Step 3: Binary search (Version B)</h3>
+<pre><code>// Version B: Binary search. Pehle sorted half pehchano, phir check karo target usme hai ya nahi.
+static int binarySearch(int[] nums, int target) {
+    int left = 0, right = nums.length - 1;
+    while (left &lt;= right) {
+        int mid = left + (right - left) / 2;
+        if (nums[mid] == target) return mid;
+        if (nums[left] &lt;= nums[mid]) {                        // left half sorted hai
+            if (nums[left] &lt;= target &amp;&amp; target &lt; nums[mid]) right = mid - 1;
+            else left = mid + 1;
+        } else {                                              // right half sorted hai
+            if (nums[mid] &lt; target &amp;&amp; target &lt;= nums[right]) left = mid + 1;
+            else right = mid - 1;
+        }
+    }
+    return -1;</code></pre>
+<p>Range checks mein <code>&lt;</code> aur <code>&le;</code> ka dhyan do. Sorted half ki range <code>[nums[left], nums[mid])</code> hoti hai: <code>mid</code> ko pehle hi <code>if (nums[mid] == target)</code> se check kar liya, isliye <code>&lt;</code> safe hai.</p>
+<h3>Dry run: nums = [4, 5, 6, 7, 0, 1, 2], target = 0</h3>
+<table><tr><th>left</th><th>right</th><th>mid</th><th>nums[mid]</th><th>kaunsa half sorted</th><th>action</th></tr>
+<tr><td>4</td><td>6</td><td>3</td><td>7</td><td>left sorted</td><td>target right mein, left = mid+1</td></tr>
+<tr><td>4</td><td>4</td><td>5</td><td>1</td><td>left sorted</td><td>target left mein, right = mid-1</td></tr>
+<tr><td>4</td><td>4</td><td>4</td><td>0</td><td>mil gaya</td><td></td></tr>
+</table>
+<p>Answer <b>4</b> (0 index 4 par). Pehle mid = 3 (value 7), left sorted [4..7], target 0 uss range mein nahi, to right mein gaye.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Brute force</td><td>O(n)</td><td>O(1)</td><td>Har element</td></tr>
+<tr><td>B: Binary search</td><td>O(log n)</td><td>O(1)</td><td>Har step ek half discard. Sorted half check O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Target nahi hai:</b> loop <code>-1</code> return karta hai.</li><li><b>Rotate nahi hua:</b> ek hi sorted half, binary search normal chalta hai.</li><li><b>Ek element:</b> [1] target 0: -1.</li><li><b>Galti:</b> <code>nums[left] &le; target &le; nums[mid]</code> likhna (ek equal case extra). mid ko pehle check kar liya to <code>&lt;</code> sahi hai.</li><li>Ye problem ka rule duplicates ko allow nahi karta. Duplicates ho to <code>nums[left] == nums[mid] == nums[right]</code> par sorted half pehchanna impossible ho jata hai aur worst case O(n) ho sakta hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class RotatedSearch {
+
+    // Version A: Brute force. Ek-ek element dekho.
+    static int bruteForce(int[] nums, int target) {
+        for (int i = 0; i &lt; nums.length; i++) if (nums[i] == target) return i;
+        return -1;
+    }
+
+    // Version B: Binary search. Pehle sorted half pehchano, phir check karo target usme hai ya nahi.
+    static int binarySearch(int[] nums, int target) {
+        int left = 0, right = nums.length - 1;
+        while (left &lt;= right) {
+            int mid = left + (right - left) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[left] &lt;= nums[mid]) {                        // left half sorted hai
+                if (nums[left] &lt;= target &amp;&amp; target &lt; nums[mid]) right = mid - 1;
+                else left = mid + 1;
+            } else {                                              // right half sorted hai
+                if (nums[mid] &lt; target &amp;&amp; target &lt;= nums[right]) left = mid + 1;
+                else right = mid - 1;
+            }
+        }
+        return -1;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p4">4. Time Based Key-Value Store</h2>
+<table><tr><th>Pattern</th><th>Kya sorted hai</th><th>set</th><th>get</th><th>Space</th></tr>
+<tr><td>HashMap + sorted list + binary search (upper bound)</td><td>Har key ki list timestamp ke order mein</td><td>O(1) amortized</td><td>O(log n)</td><td>O(total entries)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek key-value store banao jisme ek key ki <b>alag-alag timestamps par values</b> store hon. <code>get(key, t)</code> pe us key ki woh value do jiska timestamp <code>&le; t</code> ho, aur un sabme sabse bada ho. Koi value nahi to <code>""</code>.</p>
+<table><tr><th>Operation</th><th>Result</th></tr>
+<tr><td>set("foo", "bar", 1)</td><td>store</td></tr>
+<tr><td>get("foo", 1)</td><td>"bar"</td></tr>
+<tr><td>get("foo", 3)</td><td>"bar" (ts 1 sabse bada <= 3)</td></tr>
+<tr><td>set("foo", "bar2", 4)</td><td>store</td></tr>
+<tr><td>get("foo", 4)</td><td>"bar2"</td></tr>
+<tr><td>get("foo", 5)</td><td>"bar2"</td></tr>
+</table>
+<h3>Step 1: Sawal ka tareeka</h3>
+<p>Har <code>get</code> ka sawal: "<b>ts &le; t</b> wala sabse bada timestamp kaunsa hai?" Ye ek upper bound / floor search hai. Agar entries timestamp ke order mein hon, to binary search se seedha mil jaata hai. Set karte waqt timestamps badhte hue aate hain (problem ki guarantee), to list apne aap sorted rehti hai, bas end mein <code>add</code> karo.</p>
+<h3>Step 2: Brute force (Version A)</h3>
+<p>Get par poori list scan karo, <code>ts &le; t</code> wali entries mein sabse bada timestamp ka value lo.</p>
+<pre><code>// Version A: Brute force. Get par list ko poora scan karo, best (&lt;= ts, sabse bada) dhundho.
+static class BruteTimeMap {
+    private final Map&lt;String, List&lt;int[]&gt;&gt; store = new HashMap&lt;&gt;();   // {ts} aur value alag rakhna mushkil, isliye Object list
+    private final Map&lt;String, List&lt;String&gt;&gt; values = new HashMap&lt;&gt;();
+    private final Map&lt;String, List&lt;Integer&gt;&gt; times = new HashMap&lt;&gt;();
+
+    void set(String key, String value, int ts) {
+        values.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(value);
+        times.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(ts);
+    }
+
+    String get(String key, int ts) {
+        List&lt;Integer&gt; t = times.get(key);
+        if (t == null) return &quot;&quot;;
+        String best = &quot;&quot;;
+        int bestTs = Integer.MIN_VALUE;
+        for (int i = 0; i &lt; t.size(); i++) {
+            if (t.get(i) &lt;= ts &amp;&amp; t.get(i) &gt; bestTs) {
+                bestTs = t.get(i);
+                best = values.get(key).get(i);
+            }
+        }
+        return best;</code></pre>
+<p>Get <b>O(n)</b> (n = us key ki entries). Set O(1). Sawal ka constraint get ko O(log n) maangta hai.</p>
+<h3>Step 3: Binary search (Version B)</h3>
+<p>Entries ek sorted list mein hain. Hum "ts &le; t" ka <b>last true</b> dhundh rahe hain. Jab <code>entry.ts &lt; t</code> mile, to wo ek candidate hai (result save), aur bada chahiye to right half. Jab <code>entry.ts &gt; t</code>, to left half.</p>
+<pre><code>// Version B: HashMap + sorted list (timestamps badhte hue aate hain) + binary search.
+static class SearchTimeMap {
+    private static class Entry {
+        final String value;
+        final int timestamp;
+        Entry(String value, int timestamp) { this.value = value; this.timestamp = timestamp; }
+    }
+
+    private final Map&lt;String, List&lt;Entry&gt;&gt; map = new HashMap&lt;&gt;();
+
+    void set(String key, String value, int timestamp) {
+        map.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(new Entry(value, timestamp));
+    }
+
+    String get(String key, int timestamp) {
+        List&lt;Entry&gt; entries = map.get(key);
+        if (entries == null) return &quot;&quot;;
+        int left = 0, right = entries.size() - 1;
+        String result = &quot;&quot;;
+        while (left &lt;= right) {
+            int mid = left + (right - left) / 2;
+            Entry current = entries.get(mid);
+            if (current.timestamp == timestamp) return current.value;
+            if (current.timestamp &lt; timestamp) {
+                result = current.value;      // possible answer, aur bada chahiye to right mein
+                left = mid + 1;
+            } else {
+                right = mid - 1;
+            }
+        }
+        return result;</code></pre>
+<h3>Dry run: entries = [(bar,1), (bar2,4)], get("foo", 3)</h3>
+<table><tr><th>left</th><th>right</th><th>mid</th><th>mid ka ts</th><th>kya hua</th></tr>
+<tr><td>0</td><td>1</td><td>0</td><td>1</td><td>chota: result = bar, left = mid+1</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>4</td><td>bada: right = mid-1</td></tr>
+</table>
+<p>Answer <b>bar</b>. ts 4 &gt; 3, to right = 0 (ts 1 ka index). Loop mein result = "bar" tha, wahi jawab. Jab left/right cross hue, loop khatam.</p>
+<h3>Ek chhota trick: exact match</h3>
+<p>Agar <code>ts == t</code> mil jaye, to seedha wahi value return kar sakte hain, kyunki wahi sabse bada aur <code>&le; t</code> bhi hai (timestamps unique hain). Code mein <code>return current.value</code> isi liye hai.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>set</th><th>get</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Linear scan</td><td>O(1)</td><td>O(n)</td><td>O(total)</td><td>Get mein poori list</td></tr>
+<tr><td>B: Binary search</td><td>O(1) amortized (ArrayList add)</td><td>O(log n)</td><td>O(total)</td><td>log2(n) steps, har ek O(1) list access</td></tr>
+</table>
+<div class="box ok"><b class="t">Kyon "amortized" O(1) set?</b>ArrayList add mein kabhi-kabhi array double hota hai (copy O(n)). Lekin har add ka average cost O(1) hai, kyunki doubling ka total cost n ke barabar rehta hai. Sorted rehne ki wajah se kuch insert nahi karna padta.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Key nahi hai:</b> <code>""</code>.</li><li><b>Sab timestamps se chhota get:</b> koi valid entry nahi, <code>""</code> (result init empty).</li><li><b>Sab timestamps se bada get:</b> last entry ki value.</li><li><b>Timestamps unsorted aaye</b> (sawal ki guarantee nahi): list ko insert ke waqt sorted rakhna padega (binary search insertion), warna binary search galat.</li><li>Galti: <code>result</code> set karke <code>right = mid - 1</code> karna (candidate se left jaana). Candidate mila to right half dekhna chahiye.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class TimeMap {
+
+    // Version A: Brute force. Get par list ko poora scan karo, best (&lt;= ts, sabse bada) dhundho.
+    static class BruteTimeMap {
+        private final Map&lt;String, List&lt;int[]&gt;&gt; store = new HashMap&lt;&gt;();   // {ts} aur value alag rakhna mushkil, isliye Object list
+        private final Map&lt;String, List&lt;String&gt;&gt; values = new HashMap&lt;&gt;();
+        private final Map&lt;String, List&lt;Integer&gt;&gt; times = new HashMap&lt;&gt;();
+
+        void set(String key, String value, int ts) {
+            values.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(value);
+            times.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(ts);
+        }
+
+        String get(String key, int ts) {
+            List&lt;Integer&gt; t = times.get(key);
+            if (t == null) return &quot;&quot;;
+            String best = &quot;&quot;;
+            int bestTs = Integer.MIN_VALUE;
+            for (int i = 0; i &lt; t.size(); i++) {
+                if (t.get(i) &lt;= ts &amp;&amp; t.get(i) &gt; bestTs) {
+                    bestTs = t.get(i);
+                    best = values.get(key).get(i);
+                }
+            }
+            return best;
+        }
+    }
+
+    // Version B: HashMap + sorted list (timestamps badhte hue aate hain) + binary search.
+    static class SearchTimeMap {
+        private static class Entry {
+            final String value;
+            final int timestamp;
+            Entry(String value, int timestamp) { this.value = value; this.timestamp = timestamp; }
+        }
+
+        private final Map&lt;String, List&lt;Entry&gt;&gt; map = new HashMap&lt;&gt;();
+
+        void set(String key, String value, int timestamp) {
+            map.computeIfAbsent(key, k -&gt; new ArrayList&lt;&gt;()).add(new Entry(value, timestamp));
+        }
+
+        String get(String key, int timestamp) {
+            List&lt;Entry&gt; entries = map.get(key);
+            if (entries == null) return &quot;&quot;;
+            int left = 0, right = entries.size() - 1;
+            String result = &quot;&quot;;
+            while (left &lt;= right) {
+                int mid = left + (right - left) / 2;
+                Entry current = entries.get(mid);
+                if (current.timestamp == timestamp) return current.value;
+                if (current.timestamp &lt; timestamp) {
+                    result = current.value;      // possible answer, aur bada chahiye to right mein
+                    left = mid + 1;
+                } else {
+                    right = mid - 1;
+                }
+            }
+            return result;
+        }
+    }
+}
+</code></pre>
+</details>
+<h2 id="p5">5. Median of Two Sorted Arrays</h2>
+<table><tr><th>Pattern</th><th>Kis par binary search</th><th>Time</th><th>Space</th></tr>
+<tr><td>Partition binary search</td><td>Chhote array mein partition point</td><td>O(log min(m, n))</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do sorted arrays <code>nums1</code> (size m) aur <code>nums2</code> (size n). Dono ka combined median <b>O(log(m+n))</b> mein nikalo. Merge nahi karna.</p>
+<table><tr><th>nums1</th><th>nums2</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1, 3]</td><td>[2]</td><td>2.0</td><td>Merged [1,2,3], beech ka 2</td></tr>
+<tr><td>[1, 2]</td><td>[3, 4]</td><td>2.5</td><td>Merged [1,2,3,4], beech ke do (2,3) ka average</td></tr>
+<tr><td>[]</td><td>[1]</td><td>1.0</td><td>Ek hi array</td></tr>
+</table>
+<h3>Pattern pehchanna: "median" ka asli matlab</h3>
+<p>Median ka matlab: array ko <b>do barabar hisson</b> mein todna. Left hisse ke sab elements right hisse ke sab elements se chhote ya barabar hon. Total length odd ho to left mein ek extra element. Jab yeh partition mil jaye, median left ka max (ya do ka average) hai.</p>
+<div class="box ok"><b class="t">Yeh "partition" dhundhna hi binary search hai</b>Partition ek sawal hai: "nums1 mein kitne elements left mein lu?" Ek number (mid1) choose karo. Left mein kitne nums2 ke lene hain, wo <b>automatically</b> tay ho jata hai: <code>mid2 = half - mid1</code> (half = left mein total chahiye). Ab sirf ek number (mid1) par binary search. Aur check: "kya left ka max &le; right ka min, dono taraf?" Ye check monotonic hai: mid1 bahut bada ho to left ka max bahut bada, mid1 chhota ho to left mein kam.</div>
+<h3>Step 1: Brute force (Version A)</h3>
+<p>Dono arrays ko merge karo (do pointers, O(m+n)). Median middle se nikalo.</p>
+<pre><code>// Version A: Brute force. Dono arrays merge karo, beech ka element (ya do ka average) lo.
+static double bruteForce(int[] a, int[] b) {
+    int[] merged = new int[a.length + b.length];
+    int i = 0, j = 0, k = 0;
+    while (i &lt; a.length &amp;&amp; j &lt; b.length) merged[k++] = a[i] &lt;= b[j] ? a[i++] : b[j++];
+    while (i &lt; a.length) merged[k++] = a[i++];
+    while (j &lt; b.length) merged[k++] = b[j++];
+    int n = merged.length;
+    if (n % 2 == 1) return merged[n / 2];
+    return (merged[n / 2 - 1] + (double) merged[n / 2]) / 2.0;</code></pre>
+<p><b>O(m+n)</b> time, <b>O(m+n)</b> space (merged array). Sawal O(log) maangta hai.</p>
+<h3>Step 2: Partition ka idea, pehle samjho</h3>
+<p>Combined sorted array <code>[1, 2, 3, 4]</code> ko todo: left <code>[1, 2]</code>, right <code>[3, 4]</code>. Median (2+3)/2. Ab yeh todna do arrays mein kaise dikhega? Hum <code>nums1</code> ko <code>mid1</code> par todte hain, <code>nums2</code> ko <code>mid2</code> par, aur <code>mid1 + mid2 = half</code>.</p>
+<table><tr><th>Partition (nums1=[1,3], nums2=[2,4], half=2)</th><th>nums1 left | right</th><th>nums2 left | right</th><th>Check: l1 &le; r2 && l2 &le; r1</th><th>Sahi?</th></tr>
+<tr><td>mid1 = 0, mid2 = 2</td><td>(khaali) | [1, 3]</td><td>[2, 4] | (khaali)</td><td>l2 = 4 &le; r1 = 1 ? nahi</td><td>nahi, mid1 badhao</td></tr>
+<tr><td>mid1 = 1, mid2 = 1</td><td>[1] | [3]</td><td>[2] | [4]</td><td>l1=1 &le; r2=4 haan, l2=2 &le; r1=3 haan</td><td><b>haan</b>: median = (max(1,2) + min(3,4)) / 2 = 2.5</td></tr>
+</table>
+<p>Sahi partition ki shart: <b>l1 &le; r2</b> aur <b>l2 &le; r1</b>. Yani nums1 ka left ka last element nums2 ke right ke first se chhota ho, aur nums2 ka left ka last nums1 ke right ke first se chhota ho.</p>
+<h3>Step 3: Smaller array par binary search (Version B)</h3>
+<ol><li>Hamesha chhota array <code>nums1</code> rakho (swap karo), taki search <code>log(min(m,n))</code> ho.</li><li><code>half = (m + n + 1) / 2</code>: left side mein kitne elements chahiye.</li><li><code>mid1</code> (nums1 se) aur <code>mid2 = half - mid1</code> (nums2 se). Dono ke border elements: <code>l1, r1, l2, r2</code>. Out of range par <code>MIN_VALUE</code> (left) ya <code>MAX_VALUE</code> (right).</li><li>Check: <code>l1 &le; r2 &amp;&amp; l2 &le; r1</code> to sahi, median nikalo. <code>l1 &gt; r2</code> to mid1 chhota karo (<code>high = mid1 - 1</code>). Warna mid1 badhao (<code>low = mid1 + 1</code>).</li></ol>
+<pre><code>// Version B: Binary search on partition of the smaller array.
+static double partition(int[] nums1, int[] nums2) {
+    int n1 = nums1.length, n2 = nums2.length;
+    if (n1 &gt; n2) return partition(nums2, nums1);
+
+    int total = n1 + n2;
+    int half = (total + 1) / 2;                    // left side mein kitne elements chahiye
+    int low = 0, high = n1;
+
+    while (low &lt;= high) {
+        int mid1 = low + (high - low) / 2;         // nums1 se mid1 elements left mein
+        int mid2 = half - mid1;                    // nums2 se mid2 elements left mein
+
+        int l1 = (mid1 == 0) ? Integer.MIN_VALUE : nums1[mid1 - 1];
+        int r1 = (mid1 == n1) ? Integer.MAX_VALUE : nums1[mid1];
+        int l2 = (mid2 == 0) ? Integer.MIN_VALUE : nums2[mid2 - 1];
+        int r2 = (mid2 == n2) ? Integer.MAX_VALUE : nums2[mid2];
+
+        if (l1 &lt;= r2 &amp;&amp; l2 &lt;= r1) {                // sahi partition
+            if (total % 2 == 1) return Math.max(l1, l2);
+            return (Math.max(l1, l2) + (double) Math.min(r1, r2)) / 2.0;   // double cast: overflow se bachav
+        } else if (l1 &gt; r2) {
+            high = mid1 - 1;                       // nums1 ka left bahut bada hai
+        } else {
+            low = mid1 + 1;                        // nums2 ka left bahut bada hai
+        }
+    }
+    return 0.0;</code></pre>
+<div class="box warn"><b class="t">Overflow ka ek chhota bug</b>Sample mein <code>Math.max(l1,l2) + Math.min(r1,r2)</code> int mein karne par do bade numbers (jaise 2<sup>31</sup>-1 wale) overflow kar jaate hain. Isliye <code>(double)</code> cast pehle. Maine yeh test kiya: <code>[MAX]</code> aur <code>[MAX-1]</code>, median ~2.1 &times; 10<sup>9</sup>, sahi aaya.</div>
+<h3>Dry run: nums1 = [1, 3], nums2 = [2] (swap ke baad chhota = [2])</h3>
+<p>Total = 3, half = 2. Pehle chhota array: a = [2] (n1=1), b = [1, 3] (n2=2).</p>
+<table><tr><th>low</th><th>high</th><th>mid1</th><th>mid2</th><th>l1</th><th>r1</th><th>l2</th><th>r2</th><th>kya hua</th></tr>
+<tr><td>0</td><td>1</td><td>0</td><td>2</td><td>-inf</td><td>2</td><td>3</td><td>+inf</td><td>l2 > r1: low = mid1+1</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>2</td><td>+inf</td><td>1</td><td>3</td><td>sahi partition</td></tr>
+</table>
+<p>Answer <b>2</b>. Left side mein [2 (a se)] aur [1] (b se) = left max 2, total odd, median 2.</p>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise nikla</th></tr>
+<tr><td>A: Merge</td><td>O(m + n)</td><td>O(m + n)</td><td>Ek pass dono arrays par</td></tr>
+<tr><td>B: Partition</td><td>O(log min(m, n))</td><td>O(1)</td><td>Binary search sirf chhote array par. Har step O(1) (4 border values)</td></tr>
+</table>
+<div class="box ok"><b class="t">Kyon min(m,n) par search, aur kyon log</b>Binary search ka range <code>[0, n1]</code> hai. Chhota array (n1) ho to log(n1) steps. Dono arrays ko log(m) aur log(n) mein chhota karne ki zarurat nahi, kyunki partition nums2 par automatically tay ho jata hai (mid2 = half - mid1).</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek array khaali:</b> <code>[]</code> aur <code>[1]</code>: partition ek hi array par, border MIN/MAX se handle.</li><li><b>Total even:</b> do middle elements ka average (double).</li><li><b>Total odd:</b> max(l1, l2) sirf left side se.</li><li><b>Chhote array ko swap nahi kiya:</b> search O(log max) ho jayega, aur half ka formula bhi dono ke liye sahi nahi lagega.</li><li>Galti: <code>low &lt;= high</code> ki jagah <code>low &lt; high</code>. Dono ke update alag honge; loop sahi range cover karna chahiye.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class MedianSorted {
+
+    // Version A: Brute force. Dono arrays merge karo, beech ka element (ya do ka average) lo.
+    static double bruteForce(int[] a, int[] b) {
+        int[] merged = new int[a.length + b.length];
+        int i = 0, j = 0, k = 0;
+        while (i &lt; a.length &amp;&amp; j &lt; b.length) merged[k++] = a[i] &lt;= b[j] ? a[i++] : b[j++];
+        while (i &lt; a.length) merged[k++] = a[i++];
+        while (j &lt; b.length) merged[k++] = b[j++];
+        int n = merged.length;
+        if (n % 2 == 1) return merged[n / 2];
+        return (merged[n / 2 - 1] + (double) merged[n / 2]) / 2.0;
+    }
+
+    // Version B: Binary search on partition of the smaller array.
+    static double partition(int[] nums1, int[] nums2) {
+        int n1 = nums1.length, n2 = nums2.length;
+        if (n1 &gt; n2) return partition(nums2, nums1);
+
+        int total = n1 + n2;
+        int half = (total + 1) / 2;                    // left side mein kitne elements chahiye
+        int low = 0, high = n1;
+
+        while (low &lt;= high) {
+            int mid1 = low + (high - low) / 2;         // nums1 se mid1 elements left mein
+            int mid2 = half - mid1;                    // nums2 se mid2 elements left mein
+
+            int l1 = (mid1 == 0) ? Integer.MIN_VALUE : nums1[mid1 - 1];
+            int r1 = (mid1 == n1) ? Integer.MAX_VALUE : nums1[mid1];
+            int l2 = (mid2 == 0) ? Integer.MIN_VALUE : nums2[mid2 - 1];
+            int r2 = (mid2 == n2) ? Integer.MAX_VALUE : nums2[mid2];
+
+            if (l1 &lt;= r2 &amp;&amp; l2 &lt;= r1) {                // sahi partition
+                if (total % 2 == 1) return Math.max(l1, l2);
+                return (Math.max(l1, l2) + (double) Math.min(r1, r2)) / 2.0;   // double cast: overflow se bachav
+            } else if (l1 &gt; r2) {
+                high = mid1 - 1;                       // nums1 ka left bahut bada hai
+            } else {
+                low = mid1 + 1;                        // nums2 ka left bahut bada hai
+            }
+        }
+        return 0.0;
+    }
+}
+</code></pre>
+</details>
+<h2 id="wrap">6. Summary, decision table aur practice list</h2>
+<h3>Pattern recognition: 5 sawal jo khud se poochho</h3>
+<ol><li><b>Kya jawab ek range mein hai?</b> (minimum speed, minimum capacity) Haan to "answer par binary search".</li><li><b>Kya ek check hai jo yes/no de aur ek hi jagah badle?</b> Haan to monotonic hai, binary search chalega.</li><li><b>Kya array sorted hai ya rotate / do sorted parts mein?</b> Sorted half pehchano.</li><li><b>Kya do sorted cheezein ek saath ek hi number (median, k-th) chahiye?</b> Partition binary search.</li><li><b>Kya key ke saath time / version ke hisaab se "latest jo &le; t" chahiye?</b> Sorted list + floor binary search.</li></ol>
+<h3>Five problems: kaunsa template</h3>
+<table><tr><th>Problem</th><th>Kya search</th><th>Monotonic / decision</th><th>Template</th></tr>
+<tr><td>Koko</td><td>Speed (answer)</td><td>Yes/no: time mein khaa paayi?</td><td>First true (yes ka sabse chhota)</td></tr>
+<tr><td>Rotated Min</td><td>Index (rotation point)</td><td>mid &gt; right?</td><td>Left &lt; right, right = mid</td></tr>
+<tr><td>Rotated Search</td><td>Target index</td><td>Sorted half + range check</td><td>Exact match + half discard</td></tr>
+<tr><td>Time Map</td><td>Floor (largest &le; t)</td><td>ts &lt; t: candidate, right half</td><td>Last true (floor)</td></tr>
+<tr><td>Median</td><td>Partition mid1</td><td>l1 &le; r2 and l2 &le; r1</td><td>Partition valid dhundho</td></tr>
+</table>
+<div class="box bad"><b class="t">Binary search kab nahi chalta (dobara)</b>Condition monotonic na ho, array na sorted na rotated, aur sorted order ka fayda na mil raha ho. Duplicates aur rotate ek saath ho to rotated search ka O(log n) guarantee toot jata hai.</div>
+<h3>Common galtiyan (sab problems ke liye)</h3>
+<ul><li><code>(lo + hi) / 2</code> overflow. <code>lo + (hi - lo) / 2</code> likho.</li><li>Answer ko save kiye bina loop se bahar answer maan lena.</li><li>Off-by-one: <code>mid + 1</code> / <code>mid - 1</code> ka galat update, jisse ek element skip ya infinite loop.</li><li>Sorted half pehchanne mein <code>&lt;</code> / <code>&le;</code> ka farak.</li><li>Median mein overflow aur chhota array swap bhool jana.</li></ul>
+<h3>Practice list (isi pattern ke aur sawal)</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Capacity To Ship Packages Within D Days</td><td>Answer par binary search</td><td>Koko jaisa, speed ki jagah capacity</td></tr>
+<tr><td>Minimum Number of Days to Make m Bouquets</td><td>Answer par binary search</td><td>Din par monotonic check</td></tr>
+<tr><td>Split Array Largest Sum</td><td>Answer par binary search</td><td>Max sum ka minimum</td></tr>
+<tr><td>Find Peak Element</td><td>Mid vs mid+1</td><td>Slope ki direction</td></tr>
+<tr><td>Search in Rotated Sorted Array II</td><td>Rotated search (duplicates)</td><td>Duplicates wala tricky case</td></tr>
+<tr><td>Find First and Last Position of Element</td><td>Lower / upper bound</td><td>Template ke do roop</td></tr>
+<tr><td>Kth Smallest Element in a Sorted Matrix</td><td>Answer par binary search</td><td>Count &le; mid</td></tr>
+<tr><td>Median of Two Sorted Arrays II (k-th)</td><td>Partition</td><td>k-th element ka generalization</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Har problem pehle brute force bolo, phir pattern signal dhundho.</li><li>Dry-run table ko kaagaz par haath se chalao (Koko aur Median khaaskar).</li><li>Template code khud bina dekhe likho.</li><li>Practice list ke ek sawal ko pehle sirf "answer par ya index par binary search?" bolkar pehchano.</li></ol></div>
+</div>
+</body>
+</html>

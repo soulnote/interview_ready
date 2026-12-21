@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapter Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Adapter Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Adapter hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Adapter pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: direct SDK calls se registry tak (5 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: Payment gateway adapters (poora code)</a>
+  <a href="#compare">8. Adapter vs Decorator vs Proxy vs Facade, aur JDK mein Adapter</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Adapter hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Adapter ek <i>structural</i> pattern hai. Ek class ke interface ko <b>doosre interface mein badal deta hai</b>, jo client ko chahiye. Is se wo classes saath kaam kar leti hain jo interface mismatch ki wajah se nahi kar paati thi. Dono mein se kisi ka code badalna nahi padta.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Travel plug adapter. Aapka laptop charger 2-pin Indian plug ka hai, par hotel ka socket UK ka hai. Aap na charger badalte ho, na hotel ki wiring. Beech mein ek adapter lagate ho jo shape badal deta hai. Charger ko lagta hai wo apna normal socket use kar raha hai, aur socket ko lagta hai usse UK plug hi laga hai.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Aapko ek <b>third-party ya legacy library</b> use karni hai jiska interface aapke code se match nahi karta (alag method name, alag parameters, alag units, alag error style).</li>
+  <li>Us library ka <b>source badal nahi sakte</b> (jar hai, ya doosri team ka hai).</li>
+  <li>Client code mein seedha SDK ke types phailaoge to <b>har jagah vendor se bandh</b> jaoge, aur vendor badalna mushkil ho jayega.</li>
+  <li>Hume chahiye: <b>apna ek stable interface</b>, aur ek chhoti si translation layer jo vendor ki ajeeb-o-gareeb baatein ek hi jagah handle kare.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Adapter wo interface (Target) implement karta hai jo client ko chahiye, aur andar ek Adaptee (purani/third-party class) rakhta hai.</li>
+  <li>Client ki call aane par Adapter parameters aur results ko translate karke Adaptee ko forward kar deta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Third-party / legacy class use karni hai jiska interface aapse match nahi karta.</li>
+      <li>Kai vendors ek hi kaam karte hain (payment, SMS, storage) aur sabko ek common interface ke peeche chhupana hai.</li>
+      <li>Naye system ko purane system se jodna hai bina purane ko chhede (migration, anti-corruption layer).</li>
+      <li>Vendor baad mein badal sakta hai, aur aapko ek hi jagah change karna hai.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Aap khud dono interfaces ke owner ho aur seedha align kar sakte ho: adapter ki jagah interface hi theek kar do.</li>
+      <li>Sirf ek-do cheezein hain: ek chhota helper method kaafi hai.</li>
+      <li>Aapko naya behaviour <b>jodna</b> hai, interface badalna nahi: wahan <b>Decorator</b>.</li>
+      <li>Ek jatil subsystem ke upar <b>saral interface</b> dena hai (kai classes ko ek simple call mein): wahan <b>Facade</b>.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Adapter pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Payment example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Client ko kya chahiye? Kaun se vendors? Kya aage aur aayenge?</td><td>Checkout ko ek <code>pay(customerId, amountPaise)</code> chahiye. Do vendors abhi: purana bank SDK, aur FastPay. Aage aur aa sakte hain.</td></tr>
+<tr><td>2. Target pehchano</td><td>Apna stable interface likho, vendor ko dekhe bina. Client isi pe depend karega.</td><td><code>PaymentProcessor</code> + <code>PaymentResult</code></td></tr>
+<tr><td>3. Mismatch table banao</td><td>Target aur har Adaptee ke beech kya-kya alag hai? Method name, parameters, units, return type, errors, threading.</td><td>Neeche table (Fig 2 ke saath).</td></tr>
+<tr><td>4. Class design</td><td>Object adapter (composition) ya class adapter (inheritance)? Exceptions kaise translate? Kaun banata hai?</td><td>Object adapter. SDK exceptions <code>PaymentResult</code> mein badalte hain. Registry se adapter milta hai.</td></tr>
+<tr><td>5. Edge cases &amp; test</td><td>Invalid input, vendor failure, capability gap (vendor jo nahi kar sakta), contract test har adapter pe.</td><td>Amount &lt;= 0, timeout, declined, blocked account.</td></tr>
+</table>
+
+<h3>Mismatch table (Phase 3 ka kaam)</h3>
+<table>
+<tr><th>Cheez</th><th>Hamara Target</th><th>LegacyBankSdk</th><th>FastPaySdk</th></tr>
+<tr><td>Method</td><td><code>pay(customerId, amountPaise)</code></td><td><code>makeTransfer(accountNo, rupees)</code></td><td><code>charge(ChargeRequest)</code></td></tr>
+<tr><td>Amount unit</td><td>paise (<code>long</code>)</td><td>rupees (<code>double</code>)</td><td>minor units (<code>long</code>) + currency</td></tr>
+<tr><td>Result</td><td><code>PaymentResult(success, reference, message)</code></td><td><code>int</code> code (0 ok, 1 funds, 2 blocked) + <code>lastTxnId()</code></td><td><code>ChargeResponse(status, id, error)</code></td></tr>
+<tr><td>Errors</td><td>Result mein failure, exception nahi</td><td>Error code</td><td>Exception (timeout) + status string</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Pehle <b>Target interface</b> likho, vendor dekhe bina. Phir mismatch table banao. Isse dikhta hai ki aap vendor ke hisaab se apna design nahi bana rahe, balki apni zarurat ke hisaab se vendor ko mold kar rahe ho. Ye Adapter ka asli matlab hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Payment example</th></tr>
+<tr><td><b>Target</b> (interface)</td><td>Wo interface jo client chahta hai aur use karta hai.</td><td><code>PaymentProcessor</code></td></tr>
+<tr><td><b>Client</b></td><td>Sirf Target jaanta hai.</td><td><code>CheckoutService</code></td></tr>
+<tr><td><b>Adaptee</b></td><td>Existing class jiska interface alag hai. Hum ise badalte nahi.</td><td><code>LegacyBankSdk</code>, <code>FastPaySdk</code></td></tr>
+<tr><td><b>Adapter</b></td><td>Target implement karta hai, Adaptee ko wrap karke calls aur data translate karta hai.</td><td><code>LegacyBankAdapter</code>, <code>FastPayAdapter</code></td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 420" width="100%" role="img" aria-label="Adapter class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="arry" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+  </defs>
+
+  <!-- Client -->
+  <rect x="10" y="30" width="170" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="95" y="58" text-anchor="middle" font-size="14" font-weight="bold">CheckoutService</text>
+  <text x="95" y="80" text-anchor="middle" font-size="11">(Client)</text>
+
+  <!-- Target -->
+  <rect x="260" y="20" width="290" height="90" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="405" y="44" text-anchor="middle" font-size="15" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; PaymentProcessor</text>
+  <text x="405" y="62" text-anchor="middle" font-size="11" style="fill:#66bb6a">(Target)</text>
+  <line x1="260" y1="70" x2="550" y2="70" stroke="#4fc3f7"/>
+  <text x="272" y="94" font-size="12.5">+ pay(customerId, amountPaise) : PaymentResult</text>
+
+  <line x1="180" y1="65" x2="258" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="219" y="57" text-anchor="middle" font-size="11">uses</text>
+
+  <!-- Adapters -->
+  <rect x="180" y="200" width="190" height="80" rx="6" fill="#1d2631" stroke="#ffca28" stroke-width="2"/>
+  <text x="275" y="226" text-anchor="middle" font-size="14" font-weight="bold">LegacyBankAdapter</text>
+  <text x="275" y="246" text-anchor="middle" font-size="11">- sdk : LegacyBankSdk</text>
+  <text x="275" y="264" text-anchor="middle" font-size="11">pay(): paise-&gt;rupees, code-&gt;result</text>
+
+  <rect x="450" y="200" width="190" height="80" rx="6" fill="#1d2631" stroke="#ffca28" stroke-width="2"/>
+  <text x="545" y="226" text-anchor="middle" font-size="14" font-weight="bold">FastPayAdapter</text>
+  <text x="545" y="246" text-anchor="middle" font-size="11">- sdk : FastPaySdk</text>
+  <text x="545" y="264" text-anchor="middle" font-size="11">pay(): build request, catch errors</text>
+
+  <line x1="275" y1="200" x2="360" y2="112" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="545" y1="200" x2="470" y2="112" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- Adaptees -->
+  <rect x="180" y="340" width="190" height="65" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="275" y="366" text-anchor="middle" font-size="14" font-weight="bold">LegacyBankSdk</text>
+  <text x="275" y="386" text-anchor="middle" font-size="11">makeTransfer(acct, rupees) : int</text>
+  <rect x="450" y="340" width="190" height="65" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="545" y="366" text-anchor="middle" font-size="14" font-weight="bold">FastPaySdk</text>
+  <text x="545" y="386" text-anchor="middle" font-size="11">charge(ChargeRequest) : ChargeResponse</text>
+  <text x="710" y="372" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Adaptees</text>
+  <text x="710" y="388" text-anchor="middle" font-size="11" style="fill:#9aa5b1">(code badalte nahi)</text>
+
+  <line x1="275" y1="280" x2="275" y2="338" stroke="#ffca28" stroke-width="2" marker-end="url(#arry)"/>
+  <text x="290" y="315" font-size="11" style="fill:#ffca28">has-a, forwards</text>
+  <line x1="545" y1="280" x2="545" y2="338" stroke="#ffca28" stroke-width="2" marker-end="url(#arry)"/>
+  <text x="560" y="315" font-size="11" style="fill:#ffca28">has-a, forwards</text>
+</svg>
+<figcaption>Fig 1: Adapter ka class diagram (object adapter). Client sirf Target dekhta hai. Adapter Target implement karta hai aur Adaptee ko wrap karta hai.</figcaption>
+</figure>
+
+<h3>Translation kaise hota hai</h3>
+<figure>
+<svg viewBox="0 0 800 270" width="100%" role="img" aria-label="Adapter translation">
+  <defs>
+    <marker id="tr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="trg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+  </defs>
+  <rect x="10" y="30" width="230" height="220" rx="8" fill="#1d2631" stroke="#66bb6a" stroke-width="2"/>
+  <text x="125" y="54" text-anchor="middle" font-size="14" font-weight="bold" style="fill:#66bb6a">Hamari duniya (Target)</text>
+  <text x="125" y="88" text-anchor="middle" font-size="12">pay("c1", 12345)</text>
+  <text x="125" y="108" text-anchor="middle" font-size="11" style="fill:#9aa5b1">amount: paise (long)</text>
+  <text x="125" y="190" text-anchor="middle" font-size="12">PaymentResult(</text>
+  <text x="125" y="208" text-anchor="middle" font-size="12">success, ref, message)</text>
+
+  <rect x="560" y="30" width="230" height="220" rx="8" fill="#1d2631" stroke="#ffca28" stroke-width="2"/>
+  <text x="675" y="54" text-anchor="middle" font-size="14" font-weight="bold" style="fill:#ffca28">SDK ki duniya (Adaptee)</text>
+  <text x="675" y="88" text-anchor="middle" font-size="12">makeTransfer("c1", 123.45)</text>
+  <text x="675" y="108" text-anchor="middle" font-size="11" style="fill:#9aa5b1">amount: rupees (double)</text>
+  <text x="675" y="190" text-anchor="middle" font-size="12">int code</text>
+  <text x="675" y="208" text-anchor="middle" font-size="11" style="fill:#9aa5b1">0 ok, 1 funds, 2 blocked</text>
+
+  <rect x="290" y="95" width="220" height="80" rx="8" fill="#171d25" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="400" y="122" text-anchor="middle" font-size="14" font-weight="bold">Adapter</text>
+  <text x="400" y="145" text-anchor="middle" font-size="11">paise / 100.0 = rupees</text>
+  <text x="400" y="162" text-anchor="middle" font-size="11">code ko PaymentResult banata hai</text>
+
+  <line x1="240" y1="98" x2="288" y2="115" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tr)"/>
+  <line x1="510" y1="115" x2="558" y2="98" stroke="#4fc3f7" stroke-width="2" marker-end="url(#tr)"/>
+  <line x1="558" y1="195" x2="512" y2="160" stroke="#66bb6a" stroke-width="2" marker-end="url(#trg)"/>
+  <line x1="288" y1="160" x2="242" y2="195" stroke="#66bb6a" stroke-width="2" marker-end="url(#trg)"/>
+  <text x="400" y="240" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Upar request ka translation, neeche response ka translation. Dono taraf conversion.</text>
+</svg>
+<figcaption>Fig 2: Adapter do taraf translate karta hai: request (input) aur response (output, errors).</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Teen naam: <b>Target</b> (jo chahiye), <b>Adaptee</b> (jo hai), <b>Adapter</b> (beech ka). Adapter ek taraf Target <i>implement</i> karta hai, doosri taraf Adaptee ko <i>wrap</i> karta hai. Yahi "is-a Target, has-a Adaptee" hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: direct SDK calls se registry tak (5 steps)</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Adapter evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="145" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="77" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="77" y="78" text-anchor="middle" font-size="12">Direct SDK calls</text>
+  <rect x="165" y="30" width="145" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="237" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="237" y="78" text-anchor="middle" font-size="12">Object adapter</text>
+  <rect x="325" y="30" width="145" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="397" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="397" y="78" text-anchor="middle" font-size="12">2nd adapter + errors</text>
+  <rect x="485" y="30" width="145" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="557" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="557" y="78" text-anchor="middle" font-size="12">Class adapter</text>
+  <rect x="645" y="30" width="150" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="720" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 5</text><text x="720" y="78" text-anchor="middle" font-size="12">Registry + lambda</text>
+  <line x1="150" y1="65" x2="163" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="310" y1="65" x2="323" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="470" y1="65" x2="483" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="630" y1="65" x2="643" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 3: Evolution ke 5 steps</figcaption>
+</figure>
+
+<p>Sab steps mein ye Target aur dono vendor SDKs (Adaptees) use honge. SDKs "third-party" hain, inhe edit nahi kar sakte:</p>
+<pre><code>// ---------- Target (hamara apna) ----------
+record PaymentResult(boolean success, String reference, String message) { }
+
+interface PaymentProcessor {
+    PaymentResult pay(String customerId, long amountPaise);
+}
+
+// ---------- Adaptee 1: purana bank SDK ----------
+class LegacyBankSdk {
+    private String lastTxnId;
+
+    int makeTransfer(String accountNo, double rupees) {
+        System.out.println("[LegacyBankSdk] transfer acct=" + accountNo + " rupees=" + rupees);
+        if (accountNo.startsWith("BLOCKED")) return 2;       // account blocked
+        if (rupees &gt; 10000) return 1;                        // insufficient funds
+        lastTxnId = "LB-" + accountNo;
+        return 0;                                            // ok
+    }
+
+    String lastTxnId() { return lastTxnId; }
+}
+
+// ---------- Adaptee 2: FastPay SDK ----------
+class ChargeRequest {
+    final String payer; final long minorUnits; final String currency;
+    ChargeRequest(String payer, long minorUnits, String currency) {
+        this.payer = payer; this.minorUnits = minorUnits; this.currency = currency;
+    }
+}
+
+class ChargeResponse {
+    final String status; final String id; final String error;
+    ChargeResponse(String status, String id, String error) {
+        this.status = status; this.id = id; this.error = error;
+    }
+}
+
+class FastPaySdk {
+    ChargeResponse charge(ChargeRequest request) {
+        System.out.println("[FastPaySdk] charge payer=" + request.payer
+                + " minor=" + request.minorUnits + " " + request.currency);
+        if (request.payer.equals("timeout")) throw new RuntimeException("connection timed out");
+        if (request.minorUnits &gt; 500_000) return new ChargeResponse("DECLINED", null, "limit exceeded");
+        return new ChargeResponse("OK", "FP-" + request.payer, null);
+    }
+}</code></pre>
+
+<!-- Step 1 -->
+<h3>Step 1: Client seedha SDK ko call kare (bad code)</h3>
+<pre><code>class BadCheckout {
+    private final LegacyBankSdk legacy = new LegacyBankSdk();
+    private final FastPaySdk fastPay = new FastPaySdk();
+
+    String checkout(String provider, String customer, long paise) {
+        if (provider.equals("LEGACY")) {
+            int code = legacy.makeTransfer(customer, paise / 100.0);
+            return code == 0 ? "paid " + legacy.lastTxnId() : "failed code " + code;
+        } else if (provider.equals("FASTPAY")) {
+            ChargeResponse response = fastPay.charge(new ChargeRequest(customer, paise, "INR"));
+            return response.status.equals("OK") ? "paid " + response.id : "failed " + response.error;
+        }
+        throw new IllegalArgumentException("Unknown provider: " + provider);
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li><b>Client SDK ke types, units aur error codes jaanta hai.</b> Vendor badla to checkout ka code badlega.</li>
+    <li><b>Unit conversion</b> (<code>paise / 100.0</code>) har jagah copy hoga. Ek jagah bhool gaye to amount 100 guna galat.</li>
+    <li>Naya vendor = naya <code>else if</code> (OCP violation).</li>
+    <li>SDK ke exceptions (timeout) seedha upar tak leak ho jaate hain.</li>
+    <li>Checkout ko test karne ke liye asli SDK chahiye.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Object adapter (composition)</h3>
+<pre><code>import java.util.Objects;
+
+class LegacyBankAdapter implements PaymentProcessor {
+    private final LegacyBankSdk sdk;
+
+    LegacyBankAdapter(LegacyBankSdk sdk) {
+        this.sdk = Objects.requireNonNull(sdk, "sdk");
+    }
+
+    public PaymentResult pay(String customerId, long amountPaise) {
+        if (amountPaise &lt;= 0) throw new IllegalArgumentException("amount must be positive");
+
+        int code = sdk.makeTransfer(customerId, amountPaise / 100.0);      // paise -&gt; rupees (sirf yahin)
+
+        switch (code) {
+            case 0:  return new PaymentResult(true, sdk.lastTxnId(), "OK");
+            case 1:  return new PaymentResult(false, null, "insufficient funds");
+            case 2:  return new PaymentResult(false, null, "account blocked");
+            default: return new PaymentResult(false, null, "unknown code " + code);
+        }
+    }
+}
+
+class CheckoutService {                                  // Client: SDK ka kuch nahi jaanta
+    private final PaymentProcessor processor;
+
+    CheckoutService(PaymentProcessor processor) {
+        this.processor = Objects.requireNonNull(processor, "processor");
+    }
+
+    String checkout(String customerId, long amountPaise) {
+        PaymentResult result = processor.pay(customerId, amountPaise);
+        return result.success() ? "PAID ref=" + result.reference() : "FAILED " + result.message();
+    }
+}</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b>Conversion ek jagah:</b> paise se rupees sirf adapter mein. Baaki poora system paise (<code>long</code>) mein baat karta hai.</li>
+    <li><b>Vendor ke codes domain ke shabdon mein:</b> <code>2</code> ka matlab "account blocked", ye knowledge adapter ke andar band hai.</li>
+    <li><b>Constructor injection:</b> SDK adapter ko di jati hai, to test mein fake SDK de sakte ho.</li>
+    <li><b>Adapter mein business logic nahi:</b> sirf translate karo. Discount, limit-policy jaisi baatein Adapter ka kaam nahi.</li>
+  </ol>
+</div>
+
+<!-- Step 3 -->
+<h3>Step 3: Doosra adapter (aur SDK ke exceptions translate karna)</h3>
+<pre><code>class FastPayAdapter implements PaymentProcessor {
+    private final FastPaySdk sdk;
+
+    FastPayAdapter(FastPaySdk sdk) {
+        this.sdk = Objects.requireNonNull(sdk, "sdk");
+    }
+
+    public PaymentResult pay(String customerId, long amountPaise) {
+        if (amountPaise &lt;= 0) throw new IllegalArgumentException("amount must be positive");
+        try {
+            ChargeResponse response = sdk.charge(new ChargeRequest(customerId, amountPaise, "INR"));
+            if ("OK".equals(response.status)) {
+                return new PaymentResult(true, response.id, "OK");
+            }
+            return new PaymentResult(false, null, response.error);
+        } catch (RuntimeException e) {
+            return new PaymentResult(false, null, "gateway unavailable");   // SDK exception bahar leak nahi
+        }
+    }
+}</code></pre>
+<p>Dono adapters ke baad <code>CheckoutService</code> ka ek bhi line nahi badli. Vendor badalna = adapter badalna. Ye hi Adapter ka fayda hai.</p>
+
+<div class="box warn">
+  <b class="t">Ek nuance</b>
+  Yahan <code>catch (RuntimeException)</code> sab kuch "gateway unavailable" bana deta hai, ye is demo ke liye theek hai. Production mein transient errors (timeout) aur permanent errors (invalid card) alag karo, taaki caller retry ka sahi faisla le sake. Aur <code>IllegalArgumentException</code> jaisi programming errors ko result mein mat chhupao.
+</div>
+
+<!-- Step 4 -->
+<h3>Step 4: Class adapter (inheritance)</h3>
+<p>Doosra tareeka: Adaptee ko <b>extend</b> karo aur Target <b>implement</b> karo. Wrap nahi, inherit.</p>
+<pre><code>class LegacyBankClassAdapter extends LegacyBankSdk implements PaymentProcessor {
+
+    public PaymentResult pay(String customerId, long amountPaise) {
+        int code = makeTransfer(customerId, amountPaise / 100.0);        // inherited method
+        return code == 0
+                ? new PaymentResult(true, lastTxnId(), "OK")
+                : new PaymentResult(false, null, "failed code " + code);
+    }
+}</code></pre>
+
+<table>
+<tr><th></th><th>Object adapter (composition)</th><th>Class adapter (inheritance)</th></tr>
+<tr><td>Kaise</td><td>Adaptee ko field mein rakhta hai</td><td>Adaptee ko extend karta hai</td></tr>
+<tr><td>Java mein</td><td>Hamesha possible</td><td>Sirf agar Adaptee <b>final nahi</b> hai aur Target interface hai (Java mein ek hi parent class)</td></tr>
+<tr><td>Subclasses ko bhi adapt?</td><td>Haan, koi bhi Adaptee subtype pass karo</td><td>Nahi, sirf us ek class ko</td></tr>
+<tr><td>Adaptee ke methods expose?</td><td>Nahi, andar chhupe</td><td>Haan (public methods inherit hote hain), encapsulation toot-ta hai</td></tr>
+<tr><td>Behaviour override</td><td>Mushkil (wrapper se)</td><td>Aasan (override kar do)</td></tr>
+<tr><td>Kab</td><td><b>Default choice</b></td><td>Adaptee ka behaviour override karna ho aur class final na ho</td></tr>
+</table>
+
+<div class="box ok">
+  <b class="t">Rule of thumb</b>
+  Java mein <b>object adapter</b> use karo. Composition over inheritance, testing aasan, aur "Adaptee ke saare public methods bahar expose ho gaye" wali dikkat nahi aati. Class adapter ke baare mein bas interview ke liye jaano.
+</div>
+
+<!-- Step 5 -->
+<h3>Step 5: Registry + lambda adapter</h3>
+<p>Adapter ko kaun chunega aur banayega? Ek jagah registry, Factory jaisa. Aur kyunki Target single-method interface hai, fake ya chhote adapters lambda se likh sakte ho.</p>
+<pre><code>import java.util.*;
+import java.util.function.Supplier;
+
+enum Provider { LEGACY_BANK, FAST_PAY }
+
+class PaymentProcessors {
+    private static final Map&lt;Provider, Supplier&lt;PaymentProcessor&gt;&gt; REGISTRY =
+            new EnumMap&lt;&gt;(Provider.class);
+
+    static {
+        REGISTRY.put(Provider.LEGACY_BANK, () -&gt; new LegacyBankAdapter(new LegacyBankSdk()));
+        REGISTRY.put(Provider.FAST_PAY,    () -&gt; new FastPayAdapter(new FastPaySdk()));
+    }
+
+    static PaymentProcessor forProvider(Provider provider) {
+        Supplier&lt;PaymentProcessor&gt; factory = REGISTRY.get(provider);
+        if (factory == null) throw new IllegalArgumentException("Unsupported: " + provider);
+        return factory.get();
+    }
+}
+
+// Test ya fake ke liye lambda adapter
+PaymentProcessor fake = (customerId, amountPaise) -&gt;
+        new PaymentResult(true, "MOCK-" + customerId, "ok");</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo client ne <code>new CheckoutService(new LegacyBankAdapter(new LegacyBankSdk())).checkout("c1", 12345)</code> chalaya. Phir ek second call <code>checkout("BLOCKED-9", 5000)</code> bhi.</p>
+
+<figure>
+<svg viewBox="0 0 800 430" width="100%" role="img" aria-label="Adapter sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+    <marker id="sqr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker>
+  </defs>
+  <rect x="10" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="80" y="32" text-anchor="middle" font-size="13">CheckoutService</text>
+  <rect x="300" y="10" width="170" height="34" rx="5" fill="#1d2631" stroke="#ffca28"/><text x="385" y="32" text-anchor="middle" font-size="13">LegacyBankAdapter</text>
+  <rect x="620" y="10" width="170" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="705" y="32" text-anchor="middle" font-size="13">LegacyBankSdk</text>
+  <line x1="80" y1="44" x2="80" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="385" y1="44" x2="385" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="705" y1="44" x2="705" y2="420" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <text x="20" y="68" font-size="12" style="fill:#66bb6a">Case A: success</text>
+  <line x1="80" y1="88" x2="383" y2="88" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="90" y="80" font-size="12">1. pay("c1", 12345)  (Target ka method)</text>
+  <path d="M385,108 C445,108 445,134 387,134" fill="none" stroke="#9aa5b1" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="455" y="126" font-size="12" style="fill:#9aa5b1">2. amount &gt; 0 check</text>
+  <line x1="385" y1="164" x2="703" y2="164" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="395" y="156" font-size="12" style="fill:#ffca28">3. makeTransfer("c1", 123.45)  (12345 / 100.0)</text>
+  <line x1="703" y1="196" x2="387" y2="196" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+  <text x="560" y="188" font-size="12" style="fill:#66bb6a">4. return 0</text>
+  <path d="M385,216 C445,216 445,242 387,242" fill="none" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="455" y="234" font-size="12" style="fill:#ffca28">5. code 0 -&gt; PaymentResult(true, "LB-c1")</text>
+  <line x1="383" y1="266" x2="82" y2="266" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+  <text x="100" y="258" font-size="12" style="fill:#66bb6a">6. PaymentResult(success)  -&gt; "PAID ref=LB-c1"</text>
+
+  <line x1="30" y1="290" x2="770" y2="290" stroke="#2c3743"/>
+  <text x="20" y="312" font-size="12" style="fill:#ef5350">Case B: blocked account</text>
+  <line x1="80" y1="332" x2="383" y2="332" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="90" y="324" font-size="12">7. pay("BLOCKED-9", 5000)</text>
+  <line x1="385" y1="352" x2="703" y2="352" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="395" y="344" font-size="12" style="fill:#ffca28">8. makeTransfer("BLOCKED-9", 50.0)</text>
+  <line x1="703" y1="376" x2="387" y2="376" stroke="#ef5350" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqr)"/>
+  <text x="560" y="368" font-size="12" style="fill:#ef5350">9. return 2</text>
+  <path d="M385,392 C445,392 445,410 387,410" fill="none" stroke="#ffca28" stroke-width="2"/>
+  <text x="455" y="406" font-size="11" style="fill:#ffca28">10. code 2 -&gt; "account blocked"</text>
+  <line x1="383" y1="424" x2="82" y2="424" stroke="#ef5350" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqr)"/>
+  <text x="100" y="418" font-size="12" style="fill:#ef5350">11. FAILED account blocked</text>
+</svg>
+<figcaption>Fig 4: Client ek hi Target method call karta hai. Adapter units aur codes ko dono taraf translate karta hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th></tr>
+<tr><td>1-2</td><td>CheckoutService, Adapter</td><td>Client ko SDK ka pata hi nahi. Adapter apna input validate karta hai.</td></tr>
+<tr><td>3</td><td>Adapter</td><td>Paise ko rupees mein badal ke SDK ka method call (<code>123.45</code>)</td></tr>
+<tr><td>4-6</td><td>SDK, Adapter</td><td>SDK <code>0</code> return karta hai, adapter use <code>PaymentResult(true, "LB-c1")</code> banata hai</td></tr>
+<tr><td>7-11</td><td>Same flow</td><td>SDK <code>2</code> return karta hai, adapter use <code>"account blocked"</code> ke message mein badalta hai. Client ko int code kabhi nahi dikha.</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Payment gateway adapters (poora code)</h2>
+
+<p><b>Requirement:</b> Checkout ek hi <code>PaymentProcessor</code> interface se payment kare. Backend mein purana bank SDK aur FastPay, dono chalein. Units (paise vs rupees) aur errors (code vs exception vs status) adapter sambhale. Client SDK ke types kabhi na dekhe. Test ke liye fake processor bhi chale.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+import java.util.function.Supplier;
+
+public class AdapterDemo {
+
+    // ---------- Target ----------
+    record PaymentResult(boolean success, String reference, String message) { }
+
+    interface PaymentProcessor {
+        PaymentResult pay(String customerId, long amountPaise);
+    }
+
+    // ---------- Adaptee 1: purana bank SDK (third-party, badal nahi sakte) ----------
+    static class LegacyBankSdk {
+        private String lastTxnId;
+
+        int makeTransfer(String accountNo, double rupees) {
+            System.out.println("[LegacyBankSdk] transfer acct=" + accountNo + " rupees=" + rupees);
+            if (accountNo.startsWith("BLOCKED")) return 2;
+            if (rupees &gt; 10000) return 1;
+            lastTxnId = "LB-" + accountNo;
+            return 0;
+        }
+
+        String lastTxnId() { return lastTxnId; }
+    }
+
+    // ---------- Adaptee 2: FastPay SDK ----------
+    static class ChargeRequest {
+        final String payer;
+        final long minorUnits;
+        final String currency;
+
+        ChargeRequest(String payer, long minorUnits, String currency) {
+            this.payer = payer;
+            this.minorUnits = minorUnits;
+            this.currency = currency;
+        }
+    }
+
+    static class ChargeResponse {
+        final String status;
+        final String id;
+        final String error;
+
+        ChargeResponse(String status, String id, String error) {
+            this.status = status;
+            this.id = id;
+            this.error = error;
+        }
+    }
+
+    static class FastPaySdk {
+        ChargeResponse charge(ChargeRequest request) {
+            System.out.println("[FastPaySdk] charge payer=" + request.payer
+                    + " minor=" + request.minorUnits + " " + request.currency);
+            if (request.payer.equals("timeout")) throw new RuntimeException("connection timed out");
+            if (request.minorUnits &gt; 500_000) return new ChargeResponse("DECLINED", null, "limit exceeded");
+            return new ChargeResponse("OK", "FP-" + request.payer, null);
+        }
+    }
+
+    // ---------- Adapters ----------
+    static class LegacyBankAdapter implements PaymentProcessor {
+        private final LegacyBankSdk sdk;
+
+        LegacyBankAdapter(LegacyBankSdk sdk) { this.sdk = Objects.requireNonNull(sdk, "sdk"); }
+
+        public PaymentResult pay(String customerId, long amountPaise) {
+            if (amountPaise &lt;= 0) throw new IllegalArgumentException("amount must be positive");
+            int code = sdk.makeTransfer(customerId, amountPaise / 100.0);
+            switch (code) {
+                case 0:  return new PaymentResult(true, sdk.lastTxnId(), "OK");
+                case 1:  return new PaymentResult(false, null, "insufficient funds");
+                case 2:  return new PaymentResult(false, null, "account blocked");
+                default: return new PaymentResult(false, null, "unknown code " + code);
+            }
+        }
+    }
+
+    static class FastPayAdapter implements PaymentProcessor {
+        private final FastPaySdk sdk;
+
+        FastPayAdapter(FastPaySdk sdk) { this.sdk = Objects.requireNonNull(sdk, "sdk"); }
+
+        public PaymentResult pay(String customerId, long amountPaise) {
+            if (amountPaise &lt;= 0) throw new IllegalArgumentException("amount must be positive");
+            try {
+                ChargeResponse response = sdk.charge(new ChargeRequest(customerId, amountPaise, "INR"));
+                if ("OK".equals(response.status)) return new PaymentResult(true, response.id, "OK");
+                return new PaymentResult(false, null, response.error);
+            } catch (RuntimeException e) {
+                return new PaymentResult(false, null, "gateway unavailable");
+            }
+        }
+    }
+
+    // ---------- Class adapter (comparison ke liye) ----------
+    static class LegacyBankClassAdapter extends LegacyBankSdk implements PaymentProcessor {
+        public PaymentResult pay(String customerId, long amountPaise) {
+            int code = makeTransfer(customerId, amountPaise / 100.0);
+            return code == 0
+                    ? new PaymentResult(true, lastTxnId(), "OK")
+                    : new PaymentResult(false, null, "failed code " + code);
+        }
+    }
+
+    // ---------- Registry ----------
+    enum Provider { LEGACY_BANK, FAST_PAY }
+
+    static class PaymentProcessors {
+        private static final Map&lt;Provider, Supplier&lt;PaymentProcessor&gt;&gt; REGISTRY = new EnumMap&lt;&gt;(Provider.class);
+
+        static {
+            REGISTRY.put(Provider.LEGACY_BANK, () -&gt; new LegacyBankAdapter(new LegacyBankSdk()));
+            REGISTRY.put(Provider.FAST_PAY,    () -&gt; new FastPayAdapter(new FastPaySdk()));
+        }
+
+        static PaymentProcessor forProvider(Provider provider) {
+            Supplier&lt;PaymentProcessor&gt; factory = REGISTRY.get(provider);
+            if (factory == null) throw new IllegalArgumentException("Unsupported: " + provider);
+            return factory.get();
+        }
+    }
+
+    // ---------- Client: sirf Target jaanta hai ----------
+    static class CheckoutService {
+        private final PaymentProcessor processor;
+
+        CheckoutService(PaymentProcessor processor) {
+            this.processor = Objects.requireNonNull(processor, "processor");
+        }
+
+        String checkout(String customerId, long amountPaise) {
+            PaymentResult result = processor.pay(customerId, amountPaise);
+            return result.success() ? "PAID ref=" + result.reference() : "FAILED " + result.message();
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("--- legacy bank via adapter ---");
+        CheckoutService legacy = new CheckoutService(PaymentProcessors.forProvider(Provider.LEGACY_BANK));
+        System.out.println(legacy.checkout("c1", 12345));
+        System.out.println(legacy.checkout("BLOCKED-9", 5000));
+        System.out.println(legacy.checkout("c2", 2_000_000));
+
+        System.out.println("--- fastpay via adapter ---");
+        CheckoutService fast = new CheckoutService(PaymentProcessors.forProvider(Provider.FAST_PAY));
+        System.out.println(fast.checkout("c3", 500));
+        System.out.println(fast.checkout("c4", 600_000));
+        System.out.println(fast.checkout("timeout", 500));
+
+        System.out.println("--- class adapter ---");
+        System.out.println(new CheckoutService(new LegacyBankClassAdapter()).checkout("c5", 7500));
+
+        System.out.println("--- lambda adapter (fake) ---");
+        PaymentProcessor fake = (customerId, amountPaise) -&gt; new PaymentResult(true, "MOCK-" + customerId, "ok");
+        System.out.println(new CheckoutService(fake).checkout("c6", 100));
+
+        try {
+            legacy.checkout("c7", 0);
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        try {
+            new CheckoutService(null);
+        } catch (NullPointerException e) {
+            System.out.println("null rejected: " + e.getMessage());
+        }
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>--- legacy bank via adapter ---
+[LegacyBankSdk] transfer acct=c1 rupees=123.45
+PAID ref=LB-c1
+[LegacyBankSdk] transfer acct=BLOCKED-9 rupees=50.0
+FAILED account blocked
+[LegacyBankSdk] transfer acct=c2 rupees=20000.0
+FAILED insufficient funds
+--- fastpay via adapter ---
+[FastPaySdk] charge payer=c3 minor=500 INR
+PAID ref=FP-c3
+[FastPaySdk] charge payer=c4 minor=600000 INR
+FAILED limit exceeded
+[FastPaySdk] charge payer=timeout minor=500 INR
+FAILED gateway unavailable
+--- class adapter ---
+[LegacyBankSdk] transfer acct=c5 rupees=75.0
+PAID ref=LB-c5
+--- lambda adapter (fake) ---
+PAID ref=MOCK-c6
+rejected: amount must be positive
+null rejected: processor</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b><code>CheckoutService</code> ki ek bhi line vendor ke hisaab se nahi badli.</b> Legacy aur FastPay dono ke saath wahi class chali.</li>
+  <li><b>Unit conversion output mein dikhta hai:</b> <code>12345</code> paise ne SDK ko <code>123.45</code> rupees banke dikhaya, aur FastPay ko minor units mein <code>500</code> hi gaya.</li>
+  <li><b>SDK ka timeout exception bahar nahi aaya.</b> Client ko <code>FAILED gateway unavailable</code> mila.</li>
+  <li><b>Validation (<code>amount &gt; 0</code>) adapter ke andar hai</b>, to SDK ko kabhi galat input nahi jaata. Ye programming error hai, isliye result nahi, <code>IllegalArgumentException</code>.</li>
+  <li><b>Lambda adapter</b> se test ke liye fake processor ek line mein ban gaya, kyunki Target single-method interface hai.</li>
+</ul>
+
+<div class="box warn">
+  <b class="t">Production note</b>
+  Yahan paise ko <code>/ 100.0</code> se rupees banaya kyunki purana SDK <code>double</code> maangta hai. Ye adapter ka bojh hai, par <code>double</code> mein paisa rakhna floating-point error laa sakta hai. Poore system mein paise (<code>long</code>) ya <code>BigDecimal</code> use karo aur <code>double</code> sirf is boundary pe, sirf us SDK ke liye. Aur <code>lastTxnId()</code> shared mutable state hai: ek SDK instance ko kai threads share karein to galat id mil sakti hai, isliye real code mein har call ke liye alag instance ya synchronization.
+</div>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Adapter ko fake SDK ke saath akele test karo (SDK ka subclass ya mock)
+class StubBankSdk extends LegacyBankSdk {
+    @Override int makeTransfer(String accountNo, double rupees) { return 2; }   // hamesha blocked
+}
+// PaymentResult r = new LegacyBankAdapter(new StubBankSdk()).pay("c1", 5000);
+// r.success() == false, r.message().equals("account blocked")
+
+// Client ko fake processor se test karo (SDK ki zarurat nahi)
+// new CheckoutService((c, a) -&gt; new PaymentResult(false, null, "declined")).checkout("c1", 100);
+// == "FAILED declined"
+
+// Contract test: har adapter ke liye wahi test (success, declined, blocked, bad amount) chalao.</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Adapter vs Decorator vs Proxy vs Facade, aur JDK mein Adapter</h2>
+
+<table>
+<tr><th></th><th>Adapter</th><th>Decorator</th><th>Proxy</th><th>Facade</th></tr>
+<tr><td>Intent</td><td>Interface badalna (translate)</td><td>Behaviour jodna</td><td>Access control / lazy / remote</td><td>Jatil subsystem ke upar simple interface</td></tr>
+<tr><td>Interface</td><td>Alag (Adaptee ka alag, Target ka alag)</td><td>Same</td><td>Same</td><td>Naya, simple</td></tr>
+<tr><td>Wrap kitne objects</td><td>Aksar ek</td><td>Ek (stack ho sakta hai)</td><td>Ek</td><td>Kai (subsystem)</td></tr>
+<tr><td>Client ko pata?</td><td>Client Target dekhta hai, Adaptee nahi</td><td>Client ko farak nahi</td><td>Client ko farak nahi</td><td>Client Facade dekhta hai</td></tr>
+<tr><td>Example</td><td>SDK ko hamare interface mein badalna</td><td>Retry, logging, cache</td><td>Lazy-load, auth check</td><td><code>PaymentFacade.checkout()</code> jo kai services chalaye</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">Teen wrappers ek line mein</b>
+  <b>Adapter</b> interface <i>badalta</i> hai. <b>Decorator</b> same interface rakh ke behaviour <i>jodta</i> hai. <b>Proxy</b> same interface rakh ke access <i>control</i> karta hai. Facade kai objects ko ek <i>simple</i> naye interface ke peeche chhupata hai.
+</div>
+
+<h3>Adapter vs Bridge (aksar confuse karta hai)</h3>
+<ul>
+  <li><b>Adapter</b> baad mein lagta hai: do existing, incompatible cheezein jodne ke liye.</li>
+  <li><b>Bridge</b> shuru mein plan hota hai: abstraction aur implementation ko alag evolve karne ke liye design karte ho.</li>
+</ul>
+
+<h3>JDK mein jaante hue Adapters</h3>
+<ul>
+  <li><b><code>Arrays.asList(array)</code>:</b> array ko <code>List</code> interface mein badalta hai. Ye array ke upar ek <b>view</b> hai (write-through), copy nahi.</li>
+  <li><b><code>InputStreamReader</code>:</b> byte stream (<code>InputStream</code>) ko character <code>Reader</code> mein badalta hai (charset ke saath).</li>
+  <li><b><code>Executors.callable(runnable)</code>:</b> <code>Runnable</code> ko <code>Callable</code> mein badalta hai.</li>
+  <li><b><code>Collections.enumeration(collection)</code>:</b> purane <code>Enumeration</code> API ki zarurat wale code ko naya collection deta hai.</li>
+</ul>
+
+<pre><code>String[] array = {"a", "b"};
+List&lt;String&gt; view = Arrays.asList(array);
+
+view.set(0, "z");
+// array[0] ab "z" hai: adapter ne data copy nahi kiya, wahi array use kar raha hai
+
+// view.add("c");   // UnsupportedOperationException: array ki size fixed hai, adapter wo capability de hi nahi sakta
+
+Callable&lt;Object&gt; callable = Executors.callable(() -&gt; System.out.println("runnable ran"));
+// callable.call();   // Runnable ko Callable ki tarah chalaya</code></pre>
+
+<div class="box warn">
+  <b class="t">Ye <code>Arrays.asList</code> ka asli sabak hai</b>
+  Adapter har capability nahi de sakta jo Target maangta hai. <code>List.add</code> Target ka hissa hai, par array resize nahi ho sakta, to adapter <code>UnsupportedOperationException</code> phenkta hai. Apne adapters mein bhi jo kuch Adaptee nahi kar sakta, use saaf bata do (documentation, exception), chup-chaap galat behaviour mat do.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Leaky adapter:</b> Target ke method ka return type ya exception SDK ka hai (<code>ChargeResponse</code>, <code>SdkException</code>). Phir client vendor se bandh ho gaya. Domain types return karo, SDK exceptions andar translate karo.</li>
+  <li><b>Adapter mein business logic:</b> discount, fraud checks, limits. Adapter sirf translator hai. Business rules service/domain mein.</li>
+  <li><b>Fat adapter:</b> bahut saare methods ek Adapter mein. Target interface chhota rakho (Interface Segregation), warna har vendor ke liye bada boilerplate.</li>
+  <li><b>Capability gap ko chhupana:</b> Target ek cheez maangta hai jo Adaptee nahi kar sakta, aur adapter chup-chaap kuch bhi return karta hai. Ya to Target chhota karo, ya clear <code>UnsupportedOperationException</code>.</li>
+  <li><b>Unit/format conversion bugs:</b> paise vs rupees, UTC vs local time, 0-based vs 1-based index. Adapter mein ek jagah conversion, aur uske liye alag tests (boundary values).</li>
+  <li><b>Semantic mismatch ko ignore karna:</b> sync vs async, retries ke saath idempotency, ya "ek call mein ek transaction" jaisi baatein sirf signature se match nahi hoti. Behaviour bhi match karo ya document karo.</li>
+  <li><b>Sab exceptions ek jaisi bana dena:</b> timeout (retry-able) aur declined (permanent) alag signal hone chahiye.</li>
+  <li><b>Thread-safety:</b> agar Adaptee thread-safe nahi hai (jaise yahan <code>lastTxnId</code>), to adapter ko synchronize karo ya har baar naya instance lo.</li>
+  <li><b>Adapter ka adapter ka adapter:</b> layers badhne se debug mushkil. Agar adapters chain ban rahe hain to design pe dobara socho.</li>
+  <li><b>Contract test na likhna:</b> har adapter alag behave kare to Target ke promise toot jaate hain. Same test suite sab adapters pe chalao.</li>
+  <li><b>SDK upgrade pe toot-na:</b> vendor ka naya version method badal de to sirf adapter badalna chahiye. Agar baaki code bhi tootta hai, to adapter ke bahar SDK types leak ho rahe hain.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "TAA"</b>
+  <b>T</b>arget (jo chahiye), <b>A</b>daptee (jo hai), <b>A</b>dapter (beech ka). Adapter Target <i>implement</i> karta hai aur Adaptee <i>wrap</i> karta hai.
+</div>
+
+<div class="box ok">
+  <b class="t">Translate checklist: "MURE"</b>
+  <b>M</b>ethod name, <b>U</b>nits, <b>R</b>eturn type, <b>E</b>rrors. Ye chaar cheezein har adapter mein check karo (Section 3 ki mismatch table).
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Client code mein vendor ke types, vendor ke error codes ya unit conversions bikhre dikhein, ya vendor badalne ka sochte hi dar lage, to Adapter (aur apna Target interface) ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle apna Target interface likhta hoon, vendor dekhe bina. Client sirf usi pe depend karega."</li>
+  <li>"Phir mismatch table: method, units, return type, errors."</li>
+  <li>"Adapter Target implement karta hai aur SDK ko wrap karta hai. Conversion aur error translation sirf wahin."</li>
+  <li>"Object adapter (composition) default, kyunki Java mein ek hi parent class hoti hai aur composition se encapsulation bachti hai."</li>
+  <li>"Adapter mein business logic nahi, aur SDK ke types/exceptions bahar leak nahi hone dete."</li>
+  <li>"Registry se adapter choose karta hoon, aur test mein lambda ya fake adapter."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Object adapter aur class adapter mein kya fark hai?</summary>
+<p>Object adapter Adaptee ko field mein rakhta hai (composition), class adapter use extend karta hai (inheritance). Java mein class adapter tab hi possible hai jab Adaptee final na ho, aur wo Adaptee ke public methods bhi expose kar deta hai. Isliye object adapter default.</p></details>
+<details><summary>Q: Adapter aur Facade mein kya fark hai?</summary>
+<p>Adapter ek class ka interface badalta hai taaki wo kisi expected interface mein fit ho. Facade kai classes ke upar ek naya, saral interface deta hai. Adapter compatibility ke liye, Facade simplification ke liye.</p></details>
+<details><summary>Q: Adapter aur Decorator mein kya fark hai?</summary>
+<p>Adapter interface badalta hai, Decorator same interface rakh ke naya behaviour jodta hai. Adapter ke wrapper ko dekh ke client ko pata chal sakta hai ki interface alag tha, Decorator mein client ko farak nahi padta.</p></details>
+<details><summary>Q: Adapter aur Proxy mein kya fark hai?</summary>
+<p>Proxy same interface rakhta hai aur access control, lazy loading ya remote access ke liye beech mein baithta hai. Adapter alag interface ko Target mein convert karta hai.</p></details>
+<details><summary>Q: Adapter kab nahi lagana chahiye?</summary>
+<p>Jab dono interfaces aapke control mein hain to seedha align karo. Jab sirf ek chhota helper kaafi hai. Jab aapko naya behaviour jodna hai (Decorator) ya simplify karna hai (Facade).</p></details>
+<details><summary>Q: Do-way (two-way) adapter kya hota hai?</summary>
+<p>Jo dono interfaces (Target aur Adaptee) implement kare, taaki dono taraf ka code use kar sake. Rare hai aur confusion badhata hai, zarurat ho tabhi.</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya vendor naya adapter, client untouched), Dependency Inversion (client Target interface pe depend karta hai), Single Responsibility (translation ek jagah), Interface Segregation (chhota Target).</p></details>
+<details><summary>Q: Adapter ka downside?</summary>
+<p>Ek aur layer aur classes ka bojh, thoda performance overhead, aur agar adapter leaky ho to faayda khatam. Capability gap ho to adapter use poora nahi chhupa sakta.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>Dono interfaces tumhare control mein hain?</td><td>Haan</td><td>Interface hi align karo, adapter nahi</td></tr>
+<tr><td>Third-party/legacy class ko apne interface mein fit karna hai?</td><td>Haan</td><td>Object Adapter</td></tr>
+<tr><td>Adaptee ka behaviour override karna hai, class final nahi?</td><td>Haan</td><td>Class Adapter (kam use hota hai)</td></tr>
+<tr><td>Same interface, naya behaviour jodna hai?</td><td>Haan</td><td>Decorator</td></tr>
+<tr><td>Kai classes ko ek simple call mein?</td><td>Haan</td><td>Facade</td></tr>
+<tr><td>Access control / lazy / remote?</td><td>Haan</td><td>Proxy</td></tr>
+<tr><td>Vendor baad mein badal sakta hai?</td><td>Haan</td><td>Apna Target + adapter + registry</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>SMS gateways:</b> Target <code>SmsSender.send(phone, text)</code>. Do vendors: ek <code>sendMessage(Message)</code> aur ek <code>post(url, jsonBody)</code> type. Dono ke adapters aur mismatch table banao. Phone number format (+91 vs 91) ka conversion kahan hoga?</li>
+  <li><b>Logging adapter:</b> apna <code>Logger</code> interface banao aur <code>java.util.logging</code> ke upar ek adapter likho (levels ka mapping: ERROR to SEVERE).</li>
+  <li><b>Date/time:</b> purani <code>java.util.Date</code> API aur <code>java.time.Instant</code> ke beech adapter. Time zone aur null handling ke edge cases test karo.</li>
+  <li><b>Storage:</b> <code>FileStore.save(key, bytes)</code> Target, local disk aur S3-jaisa SDK Adaptees. Capability gap (S3 mein rename nahi) ko kaise sambhaloge?</li>
+  <li><b>Contract test:</b> upar ke payment example ke liye ek shared test suite likho jo kisi bhi <code>PaymentProcessor</code> adapter pe chale (success, declined, blocked, bad amount). Do adapters pe chalao.</li>
+  <li><b>Refactor:</b> koi purana code jahan SDK ka type service ke andar tak aa gaya hai. Target interface nikalo, adapter banao, aur dekho kitni files se SDK import hat gaya.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Proxy ya Chain of Responsibility le sakte ho. Proxy ko Adapter aur Decorator ke saath compare karna pakka rahega, kyunki teeno ka structure similar hai par intent alag.
+</div>
+
+</div>
+</body>
+</html>

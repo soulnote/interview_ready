@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observer Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Observer Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Observer hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Observer pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: tight coupling se typed EventSource tak</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: Stock price notifications</a>
+  <a href="#compare">8. Observer vs Pub-Sub vs baaki, aur JDK mein Observer</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Observer hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Observer ek <i>behavioral</i> pattern hai. Ek object (<b>Subject</b>) ki state badalti hai, aur usse jude saare objects (<b>Observers</b>) ko apne aap khabar mil jati hai. Subject ko ye pata nahi hota ki observers kaun hain ya kya karenge, bas ek common interface pata hota hai.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  YouTube channel aur subscribers. Channel (Subject) naya video daalta hai, aur jo log subscribe + bell icon daba chuke hain (Observers) sabko notification milti hai. Channel ko ye nahi pata ki kaun phone pe dekhega, kaun laptop pe. Koi bhi kabhi bhi subscribe ya unsubscribe kar sakta hai, channel ka code nahi badalta.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Ek cheez badalti hai aur <b>kai aur cheezon</b> ko react karna hai (screen refresh, alert, log, cache invalidate).</li>
+  <li><b>Polling</b> (har kuch second mein pooch lo "kuch badla?") CPU aur network waste karta hai aur late hota hai.</li>
+  <li><b>Direct calls</b> (subject seedha display.show(), alert.check() bulaye) se subject sabke saath tightly coupled ho jata hai. Naya listener = subject ka code edit.</li>
+  <li>Hume chahiye: <b>loose coupling</b>, <b>runtime pe add/remove</b>, aur <b>automatic notification</b>.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Subject apne observers ki list rakhta hai, aur <code>subscribe / unsubscribe</code> deta hai.</li>
+  <li>State badalte hi subject list pe loop chala ke har observer ka <code>update(...)</code> call karta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Ek object ke change pe kai alag objects ko react karna hai, aur unki ginti runtime pe badalti hai.</li>
+      <li>Subject ko pata nahi hona chahiye ki listener kya karega (UI refresh, email, audit).</li>
+      <li>Event-driven flow: button click, order placed, price change.</li>
+      <li>Naye listeners bina subject edit kiye add karne hain (Open/Closed).</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Sirf ek fixed listener hai aur kabhi badlega nahi: seedha method call theek hai.</li>
+      <li>Notification ka <b>order</b> ya <b>guarantee</b> critical hai (transaction jaisi): wahan explicit orchestration ya workflow engine.</li>
+      <li>Listeners alag process/machine pe hain aur delivery reliable chahiye: wahan message broker (Kafka, SQS). Ye Observer ka distributed roop hai, par alag cheez.</li>
+      <li>Bahut zyada observers ke saath synchronous notify, jo subject ko slow kar de.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Observer pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Stock example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Kaun badalta hai, kaun sunna chahta hai, sync ya async, order, unsubscribe chahiye?</td><td>Stock price badalta hai. Display, Price alert, Audit sunenge. Runtime pe add/remove. Same price pe notify nahi. Ek observer fail ho to baaki chalein.</td></tr>
+<tr><td>2. Entities</td><td>Subject aur Observer pehchano.</td><td>Subject: <code>StockMarket</code>. Observers: <code>PortfolioDisplay</code>, <code>PriceAlert</code>, audit lambda.</td></tr>
+<tr><td>3. Event ka shape</td><td>Observer ko kya data milega? Push (event ke saath data) ya Pull (subject se khud maange)?</td><td>Push: immutable <code>PriceChange(symbol, old, new)</code> record.</td></tr>
+<tr><td>4. Class design</td><td>Observer interface, subject mein list, subscribe/unsubscribe/notify.</td><td><code>Observer&lt;T&gt;</code>, <code>EventSource&lt;T&gt;</code>, subscribe() jo unsubscribe handle return kare.</td></tr>
+<tr><td>5. Concurrency &amp; edge cases</td><td>Notify ke beech list badle to? Ek observer exception de to? Memory leak?</td><td><code>CopyOnWriteArrayList</code>, har observer ke around try/catch, unsubscribe handle.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Phase 3 (push vs pull) aur phase 5 (exception isolation, unsubscribe during notify, memory leak) bol do. Zyada log sirf subscribe/notify tak jaate hain, in edge cases se aap alag dikhoge.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Stock example</th></tr>
+<tr><td><b>Subject</b> (Observable)</td><td>State rakhta hai, observers ki list, subscribe/unsubscribe/notify deta hai.</td><td><code>StockMarket</code> (andar <code>EventSource</code>)</td></tr>
+<tr><td><b>Observer</b> (interface)</td><td>Ek <code>update(...)</code> method ka contract.</td><td><code>Observer&lt;PriceChange&gt;</code></td></tr>
+<tr><td><b>ConcreteObserver</b></td><td>Update aane pe apna kaam karta hai.</td><td><code>PortfolioDisplay</code>, <code>PriceAlert</code></td></tr>
+<tr><td><b>Event</b> (data)</td><td>Observer ko jo information milti hai.</td><td><code>PriceChange</code> record</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 380" width="100%" role="img" aria-label="Observer class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ffca28"/></marker>
+    <marker id="dia" markerWidth="14" markerHeight="10" refX="1" refY="5" orient="auto"><path d="M0,5 L7,0 L14,5 L7,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+  </defs>
+
+  <!-- Subject -->
+  <rect x="20" y="20" width="310" height="150" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="175" y="46" text-anchor="middle" font-size="16" font-weight="bold">StockMarket  (Subject)</text>
+  <line x1="20" y1="56" x2="330" y2="56" stroke="#4fc3f7"/>
+  <text x="32" y="78" font-size="12.5">- prices : Map&lt;String, Double&gt;</text>
+  <text x="32" y="96" font-size="12.5">- events : EventSource&lt;PriceChange&gt;</text>
+  <line x1="20" y1="108" x2="330" y2="108" stroke="#4fc3f7"/>
+  <text x="32" y="130" font-size="12.5">+ subscribe(observer) : Runnable</text>
+  <text x="32" y="148" font-size="12.5">+ setPrice(symbol, price) : void</text>
+  <text x="32" y="164" font-size="11" style="fill:#ffca28">  (andar publish(event) chalta hai)</text>
+
+  <!-- Observer interface -->
+  <rect x="470" y="20" width="310" height="80" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="625" y="46" text-anchor="middle" font-size="16" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; Observer&lt;T&gt;</text>
+  <line x1="470" y1="56" x2="780" y2="56" stroke="#4fc3f7"/>
+  <text x="482" y="82" font-size="12.5">+ update(event : T) : void</text>
+
+  <!-- Subject has many observers -->
+  <line x1="330" y1="60" x2="468" y2="60" stroke="#4fc3f7" stroke-width="2" marker-start="url(#dia)"/>
+  <text x="400" y="52" text-anchor="middle" font-size="11">0..*</text>
+
+  <!-- Concrete observers -->
+  <rect x="450" y="230" width="160" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="530" y="258" text-anchor="middle" font-size="14" font-weight="bold">PortfolioDisplay</text>
+  <text x="530" y="280" text-anchor="middle" font-size="11">update(PriceChange)</text>
+  <rect x="630" y="230" width="150" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="705" y="258" text-anchor="middle" font-size="14" font-weight="bold">PriceAlert</text>
+  <text x="705" y="280" text-anchor="middle" font-size="11">update(PriceChange)</text>
+
+  <line x1="530" y1="230" x2="600" y2="102" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="705" y1="230" x2="660" y2="102" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- notify arrow -->
+  <path d="M250,170 C250,330 400,330 448,300" fill="none" stroke="#ffca28" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <text x="300" y="345" font-size="12" style="fill:#ffca28">notify: har observer ka update(event) call</text>
+
+  <text x="20" y="372" font-size="12" style="fill:#9aa5b1">Subject ko sirf Observer interface pata hai. Concrete observer ka naam subject ke code mein kahin nahi aata.</text>
+</svg>
+<figcaption>Fig 1: Observer ka class diagram. Diamond = Subject ke paas observers ki list (aggregation).</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  <b>Subject ke andar list of Observer interface</b>. Concrete observers sirf interface implement karte hain. Arrow subject se concrete observer ki taraf nahi jata, sirf interface ki taraf jata hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: tight coupling se typed EventSource tak</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Observer evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="180" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="95" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="95" y="78" text-anchor="middle" font-size="12">Direct calls (coupled)</text>
+  <rect x="215" y="30" width="180" height="70" rx="8" fill="#3d3412" stroke="#ffca28"/>
+  <text x="305" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="305" y="78" text-anchor="middle" font-size="12">Classic Observer</text>
+  <rect x="425" y="30" width="180" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="515" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="515" y="78" text-anchor="middle" font-size="12">Typed event (push)</text>
+  <rect x="635" y="30" width="160" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="715" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="715" y="78" text-anchor="middle" font-size="12">Safe EventSource</text>
+  <line x1="185" y1="65" x2="213" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="395" y1="65" x2="423" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="605" y1="65" x2="633" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 2: Evolution ke 4 steps</figcaption>
+</figure>
+
+<!-- Step 1 -->
+<h3>Step 1: Direct calls (tight coupling)</h3>
+<pre><code>class PortfolioScreen {
+    void show(String s, double p) { System.out.println("[screen] " + s + " " + p); }
+}
+class AlertService {
+    void check(String s, double p) { if (p &gt; 100) System.out.println("[alert] " + s + " " + p); }
+}
+
+class BadStockMarket {
+    private final PortfolioScreen screen = new PortfolioScreen();
+    private final AlertService alerts = new AlertService();
+
+    void setPrice(String symbol, double price) {
+        screen.show(symbol, price);       // subject har listener ko jaanta hai
+        alerts.check(symbol, price);      // naya listener = yahan edit
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li><code>StockMarket</code> concrete classes se tightly coupled hai, naya listener aaya to isi class ko edit karna padega (OCP violation).</li>
+    <li>Runtime pe listener hata/jod nahi sakte.</li>
+    <li>Subject ka kaam (price rakhna) aur "kise batana hai" ka kaam mix ho gaya.</li>
+    <li>Test mein poora subject banane ke liye saare listeners bhi chahiye.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Classic Observer</h3>
+<pre><code>import java.util.*;
+
+interface StockObserver {
+    void onPriceChange(String symbol, double price);
+}
+
+class ClassicStockMarket {
+    private final List&lt;StockObserver&gt; observers = new ArrayList&lt;&gt;();
+
+    void register(StockObserver o)   { observers.add(o); }
+    void unregister(StockObserver o) { observers.remove(o); }
+
+    void setPrice(String symbol, double price) {
+        for (StockObserver o : observers) {
+            o.onPriceChange(symbol, price);
+        }
+    }
+}
+
+// StockObserver printer = (s, p) -&gt; System.out.println("[classic] " + s + " " + p);
+// market.register(printer);
+// market.setPrice("TCS", 50);
+// market.unregister(printer);</code></pre>
+<p><span class="pill p-ok">Plus</span>Loose coupling. Runtime pe add/remove. Naya listener = naya class, subject untouched.<br>
+<span class="pill p-bad">Minus</span>Primitive arguments (<code>symbol, price</code>) ka signature fixed hai. Naya field chahiye (old price) to har observer ka signature tootta hai. Ek observer exception de to loop beech mein ruk jata hai. Notify ke beech unsubscribe pe <code>ConcurrentModificationException</code>.</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Typed event object (Push model)</h3>
+<p><b>Push vs Pull:</b></p>
+<table>
+<tr><th></th><th>Push</th><th>Pull</th></tr>
+<tr><td>Kya milta hai</td><td>Subject data event mein bhej deta hai</td><td>Subject sirf "kuch badla" batata hai, observer khud getter se data maangta hai</td></tr>
+<tr><td>Fayda</td><td>Observer simple, subject ka internal expose nahi</td><td>Observer sirf wahi data leta hai jo chahiye</td></tr>
+<tr><td>Nuksaan</td><td>Zyada data bhejna pad sakta hai jo observer ko nahi chahiye</td><td>Subject ke getters expose, aur race (notify aur read ke beech state badal sakti hai)</td></tr>
+<tr><td>Kab</td><td>Chhota, immutable event (default choice)</td><td>Bada state, har observer ko alag hissa chahiye</td></tr>
+</table>
+<p>Hum <b>push with immutable event</b> chunenge, aur generic interface banayenge taaki naya field aane pe sirf event record badle.</p>
+<pre><code>record PriceChange(String symbol, double oldPrice, double newPrice) { }
+
+@FunctionalInterface
+interface Observer&lt;T&gt; {
+    void update(T event);
+}</code></pre>
+<p><code>@FunctionalInterface</code> hone se observer ko lambda ya method reference se bhi de sakte ho, alag class likhna zaruri nahi.</p>
+
+<!-- Step 4 -->
+<h3>Step 4: Safe, reusable EventSource</h3>
+<p>Subscribe/notify ka plumbing ek baar likh ke har subject mein reuse karo (inheritance nahi, composition).</p>
+<pre><code>import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+class EventSource&lt;T&gt; {
+    private final List&lt;Observer&lt;T&gt;&gt; observers = new CopyOnWriteArrayList&lt;&gt;();
+
+    public Runnable subscribe(Observer&lt;T&gt; observer) {
+        Objects.requireNonNull(observer, "observer");
+        observers.add(observer);
+        return () -&gt; observers.remove(observer);        // unsubscribe handle
+    }
+
+    public void publish(T event) {
+        for (Observer&lt;T&gt; observer : observers) {
+            try {
+                observer.update(event);
+            } catch (RuntimeException e) {                // ek ka fail baaki ko na roke
+                System.err.println("Observer failed: " + e.getMessage());
+            }
+        }
+    }
+}</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b><code>CopyOnWriteArrayList</code>:</b> notify ke dauran iterate karne wala snapshot dekhta hai. Beech mein subscribe/unsubscribe hone par <code>ConcurrentModificationException</code> nahi aata, thread-safe bhi. Read-heavy, write-rare case (observers kam badalte hain) mein ye sahi hai.</li>
+    <li><b><code>subscribe</code> unsubscribe handle (<code>Runnable</code>) return karta hai:</b> lambda observer ka reference rakhna nahi padta, aur "hata do" ek line mein.</li>
+    <li><b>Har observer ke around try/catch:</b> ek buggy listener baaki sab ka notification na roke.</li>
+    <li><b>Composition:</b> <code>StockMarket</code> ke andar <code>EventSource</code> field. Subject ko kisi base class se extend karne ki zarurat nahi, jo Java mein single inheritance ki wajah se bahut zaruri hai.</li>
+  </ol>
+</div>
+
+<p><span class="pill p-ok">Plus</span>Thread-safe list, exception isolation, lambda friendly, event extend karna aasan.<br>
+<span class="pill p-bad">Minus</span>Notify synchronous hai: ek slow observer subject ke thread ko roke rakhta hai. Observers ka order guarantee nahi karna chahiye.</p>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo teen observers subscribed hain: <code>PortfolioDisplay</code>, <code>PriceAlert(100)</code>, aur ek buggy lambda. Client ne <code>market.setPrice("INFY", 105)</code> call kiya (pichhla price 95).</p>
+
+<figure>
+<svg viewBox="0 0 800 400" width="100%" role="img" aria-label="Observer sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+    <marker id="sqr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker>
+  </defs>
+  <rect x="10" y="10" width="100" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="60" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="190" y="10" width="130" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="255" y="32" text-anchor="middle" font-size="13">StockMarket</text>
+  <rect x="400" y="10" width="130" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="465" y="32" text-anchor="middle" font-size="13">Display</text>
+  <rect x="560" y="10" width="110" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="615" y="32" text-anchor="middle" font-size="13">Alert</text>
+  <rect x="690" y="10" width="105" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="742" y="32" text-anchor="middle" font-size="13">Buggy</text>
+  <line x1="60" y1="44" x2="60" y2="390" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="255" y1="44" x2="255" y2="390" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="465" y1="44" x2="465" y2="390" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="615" y1="44" x2="615" y2="390" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="742" y1="44" x2="742" y2="390" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="60" y1="80" x2="253" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="68" y="72" font-size="12">1. setPrice("INFY",105)</text>
+
+  <path d="M255,108 C310,108 310,138 257,138" fill="none" stroke="#9aa5b1" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="320" y="128" font-size="12" style="fill:#9aa5b1">2. old=95, new=105 -&gt; badla hai, event banao</text>
+
+  <line x1="255" y1="180" x2="463" y2="180" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="268" y="172" font-size="12" style="fill:#66bb6a">3. update(event)</text>
+  <text x="475" y="198" font-size="11" style="fill:#66bb6a">95 -&gt; 105 print</text>
+
+  <line x1="255" y1="230" x2="613" y2="230" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="268" y="222" font-size="12" style="fill:#66bb6a">4. update(event)</text>
+  <text x="520" y="248" font-size="11" style="fill:#66bb6a">105 &gt; 100 : alert print</text>
+
+  <line x1="255" y1="285" x2="740" y2="285" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="268" y="277" font-size="12" style="fill:#ef5350">5. update(event)  -&gt; exception</text>
+
+  <path d="M255,310 C310,310 310,338 257,338" fill="none" stroke="#ffca28" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="320" y="332" font-size="12" style="fill:#ffca28">6. catch, log "Observer failed", aage badho</text>
+
+  <text x="400" y="380" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Buggy observer ke fail hone se Display aur Alert pe koi asar nahi, aur Client ko exception nahi dikha.</text>
+</svg>
+<figcaption>Fig 3: Subject sab observers ko ek-ek karke bulata hai. Ek ka failure isolate hota hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th></tr>
+<tr><td>1</td><td>Client</td><td><code>setPrice</code> call</td></tr>
+<tr><td>2</td><td>StockMarket</td><td>Map mein purana price (95) mila. Naya (105) alag hai, to <code>PriceChange(INFY, 95, 105)</code> banta hai. Agar same hota to yahin return, koi notification nahi.</td></tr>
+<tr><td>3</td><td>PortfolioDisplay</td><td><code>[display] INFY 95.0 -&gt; 105.0</code></td></tr>
+<tr><td>4</td><td>PriceAlert</td><td>105 &gt; 100, to alert print</td></tr>
+<tr><td>5-6</td><td>Buggy lambda</td><td>Exception phenki, <code>EventSource</code> ne catch karke log kiya</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Stock price notifications</h2>
+
+<p><b>Requirement:</b> Stock ka price badle to portfolio screen update ho, threshold cross hone pe alert aaye, aur har change audit list mein jaye. Observers runtime pe jud/hat sakein, ek observer fail ho to baaki na rukein, aur same price pe notification na jaye.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public class StockDemo {
+
+    // ---------- Event + Observer ----------
+    record PriceChange(String symbol, double oldPrice, double newPrice) { }
+
+    @FunctionalInterface
+    interface Observer&lt;T&gt; {
+        void update(T event);
+    }
+
+    // ---------- Reusable subject plumbing ----------
+    static class EventSource&lt;T&gt; {
+        private final List&lt;Observer&lt;T&gt;&gt; observers = new CopyOnWriteArrayList&lt;&gt;();
+
+        public Runnable subscribe(Observer&lt;T&gt; observer) {
+            Objects.requireNonNull(observer, "observer");
+            observers.add(observer);
+            return () -&gt; observers.remove(observer);
+        }
+
+        public void publish(T event) {
+            for (Observer&lt;T&gt; observer : observers) {
+                try {
+                    observer.update(event);
+                } catch (RuntimeException e) {
+                    System.err.println("Observer failed: " + e.getMessage());
+                }
+            }
+        }
+    }
+
+    // ---------- Subject ----------
+    static class StockMarket {
+        private final Map&lt;String, Double&gt; prices = new HashMap&lt;&gt;();
+        private final EventSource&lt;PriceChange&gt; events = new EventSource&lt;&gt;();
+
+        public Runnable subscribe(Observer&lt;PriceChange&gt; observer) {
+            return events.subscribe(observer);
+        }
+
+        public void setPrice(String symbol, double price) {
+            Double old = prices.put(symbol, price);
+            if (old != null &amp;&amp; old == price) return;          // no change, no notification
+            events.publish(new PriceChange(symbol, old == null ? price : old, price));
+        }
+    }
+
+    // ---------- Concrete observers ----------
+    static class PortfolioDisplay implements Observer&lt;PriceChange&gt; {
+        public void update(PriceChange e) {
+            System.out.printf("[display] %s %.1f -&gt; %.1f%n", e.symbol(), e.oldPrice(), e.newPrice());
+        }
+    }
+
+    static class PriceAlert implements Observer&lt;PriceChange&gt; {
+        private final double threshold;
+        PriceAlert(double threshold) { this.threshold = threshold; }
+
+        public void update(PriceChange e) {
+            if (e.newPrice() &gt; threshold) {
+                System.out.println("[alert] " + e.symbol() + " crossed " + threshold);
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        StockMarket market = new StockMarket();
+
+        Runnable unsubDisplay = market.subscribe(new PortfolioDisplay());
+        market.subscribe(new PriceAlert(100));
+        market.subscribe(e -&gt; { throw new IllegalStateException("bad observer"); });
+
+        List&lt;String&gt; audit = new ArrayList&lt;&gt;();
+        market.subscribe(e -&gt; audit.add(e.symbol() + ":" + e.newPrice()));   // lambda observer
+
+        market.setPrice("INFY", 95);
+        market.setPrice("INFY", 95);      // same price, silent
+        market.setPrice("INFY", 105);
+        unsubDisplay.run();               // display hata diya
+        market.setPrice("INFY", 110);     // display ab nahi dikhega
+        System.out.println("audit=" + audit);
+
+        // self-unsubscribe during notify
+        EventSource&lt;String&gt; source = new EventSource&lt;&gt;();
+        Runnable[] handle = new Runnable[1];
+        handle[0] = source.subscribe(msg -&gt; {
+            System.out.println("one-shot got " + msg);
+            handle[0].run();
+        });
+        source.publish("a");
+        source.publish("b");              // one-shot ab nahi aayega
+        System.out.println("done");
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+  <p>(<code>Observer failed</code> wali lines stderr pe jaati hain, terminal mein beech mein dikhengi.)</p>
+<pre><code>[display] INFY 95.0 -&gt; 95.0
+Observer failed: bad observer
+[display] INFY 95.0 -&gt; 105.0
+[alert] INFY crossed 100.0
+Observer failed: bad observer
+[alert] INFY crossed 100.0
+Observer failed: bad observer
+audit=[INFY:95.0, INFY:105.0, INFY:110.0]
+one-shot got a
+done</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b>Pehla price</b> (<code>old == null</code>) pe event bana, old = new rakha. Ye ek choice hai: aap chaho to first price pe notification skip kar sakte ho. Requirements mein clarify karo.</li>
+  <li><b>Buggy observer ke baad bhi</b> audit list mein teeno entries aayi, matlab exception isolation kaam kar raha hai.</li>
+  <li><b>Self-unsubscribe</b> <code>CopyOnWriteArrayList</code> ki wajah se safe hai. Normal <code>ArrayList</code> mein yahi <code>ConcurrentModificationException</code> deta (jab agla element iterate hota).</li>
+  <li><b>Display ko lambda ki jagah class</b> isliye rakha ki uska apna state/formatting ho sakta hai. Chhote kaam ke liye lambda kaafi hai.</li>
+</ul>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Subject ko test karne ke liye real display/alert nahi chahiye, sirf ek recorder observer
+List&lt;PriceChange&gt; received = new ArrayList&lt;&gt;();
+StockMarket market = new StockMarket();
+market.subscribe(received::add);
+
+market.setPrice("TCS", 50);
+market.setPrice("TCS", 60);
+// received.size() == 2, received.get(1).oldPrice() == 50</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Observer vs Pub-Sub vs baaki, aur JDK mein Observer</h2>
+
+<table>
+<tr><th></th><th>Observer</th><th>Pub-Sub (Event Bus / Broker)</th><th>Callback</th><th>Mediator</th></tr>
+<tr><td>Kaun kisko jaanta hai</td><td>Subject apne observers ko direct jaanta hai (list)</td><td>Publisher aur subscriber ek dusre ko nahi jaante, beech mein broker</td><td>Ek caller ek callee ko</td><td>Objects mediator ko jaante hain, ek dusre ko nahi</td></tr>
+<tr><td>Scope</td><td>Usually ek process / JVM</td><td>Process ke andar ya distributed (Kafka, SNS)</td><td>One-to-one</td><td>Many-to-many coordination</td></tr>
+<tr><td>Filtering / topics</td><td>Nahi (sab sunte hain)</td><td>Haan (topics, filters)</td><td>-</td><td>Mediator ka logic</td></tr>
+<tr><td>Delivery guarantee</td><td>Nahi, in-memory</td><td>Broker deta hai (retry, durable)</td><td>-</td><td>-</td></tr>
+<tr><td>Kab</td><td>Chhota, in-process event</td><td>Alag services, reliability, topics</td><td>Ek hi listener</td><td>Bahut objects ek dusre se baat karte hain</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">Interview mein fark</b>
+  Observer mein subject ke paas observers ka direct reference hota hai. Pub-Sub mein beech mein broker hota hai, to dono taraf ke log ek dusre ko nahi jaante. Observer ko Pub-Sub ka chhota, in-process roop samajh sakte ho.
+</div>
+
+<h3>JDK aur frameworks mein jaante hue Observers</h3>
+<ul>
+  <li><code>java.util.Observable</code> / <code>Observer</code>: Java 9 se <b>deprecated</b> hain (class se extend karna padta tha, thread-safe nahi, event type-safe nahi). Naya code mein mat use karo, interview mein bol dena.</li>
+  <li><code>java.beans.PropertyChangeSupport</code> / <code>PropertyChangeListener</code>: property change observer ka JDK version.</li>
+  <li><code>java.util.concurrent.Flow</code> (Java 9+): reactive streams (Publisher, Subscriber). Async + backpressure ke saath Observer ka advanced roop.</li>
+  <li>Swing/AWT <code>ActionListener</code>, JavaFX property listeners, Android <code>OnClickListener</code>.</li>
+  <li>Spring <code>ApplicationEventPublisher</code> / <code>@EventListener</code>, RxJava <code>Observable</code>.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Lapsed listener (memory leak):</b> observer subscribe kiya par unsubscribe nahi kiya, to subject ki list uska reference pakde rehti hai aur GC use free nahi karta. Lifecycle khatam hote hi unsubscribe handle call karo (ya <code>AutoCloseable</code>/<code>try-with-resources</code>). <code>WeakReference</code> bhi ek option hai par complex.</li>
+  <li><b>Notify ke beech list modify:</b> plain <code>ArrayList</code> pe <code>ConcurrentModificationException</code>. <code>CopyOnWriteArrayList</code> ya snapshot copy pe iterate karo.</li>
+  <li><b>Ek observer ki exception baaki ko rok de:</b> loop mein try/catch lagao.</li>
+  <li><b>Observer order pe depend karna:</b> list order ko contract mat banao. Agar order zaruri hai to wo orchestration hai, Observer nahi.</li>
+  <li><b>Synchronous slow observer:</b> subject ka thread block hota hai. Heavy kaam ho to observer ke andar executor pe bhejo ya <code>publish</code> hi async banao.</li>
+  <li><b>Cyclic updates:</b> A ka change B ko notify kare, B ka change phir A ko. Infinite loop. "Same value pe notify nahi" check (jaise upar) aur design mein cycle avoid karo.</li>
+  <li><b>Notification storm:</b> bahut tez changes pe har change notify. Debounce / batch karo.</li>
+  <li><b>Mutable event:</b> observers ek hi event object share karte hain. Ek ne badal diya to doosre ko galat data. Event ko immutable (<code>record</code>) rakho.</li>
+  <li><b>Subject ke andar <code>this</code> leak:</b> constructor mein <code>this</code> ko subscribe karwana jab object abhi poora bana nahi. Subscribe construction ke baad karo.</li>
+  <li><b>Debugging:</b> "kisne kya trigger kiya" flow code mein seedha nahi dikhta. Logging aur naming (<code>PriceChange</code>, <code>OrderPlaced</code>) clear rakho.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "SUN"</b>
+  <b>S</b>ubscribe, <b>U</b>nsubscribe, <b>N</b>otify. Subject ke teen kaam, yahi teen methods.
+</div>
+
+<div class="box ok">
+  <b class="t">Edge case mnemonic: "SEL"</b>
+  <b>S</b>napshot (CopyOnWrite), <b>E</b>xception isolate, <b>L</b>eak roko (unsubscribe). Interview mein ye teen bol do.
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Subject ke andar kai concrete classes ke naam dikhein (<code>screen.show()</code>, <code>emailService.send()</code>), ya <code>if (listenerType == ...)</code> dikhe, to Observer ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle direct calls: subject har listener se coupled, naya listener = subject edit."</li>
+  <li>"Observer: subject interface ki list rakhta hai, state badle to notify karta hai."</li>
+  <li>"Push model with immutable event, taaki naya field aaye to observers ka signature na toote."</li>
+  <li>"Edge cases: thread-safe list, exception isolation, unsubscribe handle se leak roka."</li>
+  <li>"Scale ya reliability chahiye to Pub-Sub / broker. Same-process chhote events ke liye Observer."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Observer aur Pub-Sub mein kya fark hai?</summary>
+<p>Observer mein subject observers ko direct jaanta hai aur seedha call karta hai (usually same process). Pub-Sub mein beech mein broker/event bus hota hai, publisher aur subscriber ek dusre ko nahi jaante, topics/filters hote hain, aur broker delivery (retry, durability) sambhal sakta hai.</p></details>
+<details><summary>Q: Push aur Pull model mein kab kaun?</summary>
+<p>Chhote aur immutable data ke liye push (event mein sab kuch). Agar state bada hai aur har observer ko alag hissa chahiye to pull, par tab subject ke getters expose hote hain aur notify aur read ke beech race ho sakti hai.</p></details>
+<details><summary>Q: Notify sync ya async hona chahiye?</summary>
+<p>Default sync: simple, order aur exception handling predictable. Agar observers slow hain to async (executor) karo, par tab ordering aur error handling alag se sochni padegi.</p></details>
+<details><summary>Q: Memory leak kaise hota hai aur kaise roken?</summary>
+<p>Subject ki list observer ka strong reference pakadti hai. Observer ka kaam khatam hone par bhi wo free nahi hota jab tak unsubscribe na ho. Unsubscribe handle return karo, lifecycle end pe call karo, ya try-with-resources / WeakReference use karo.</p></details>
+<details><summary>Q: java.util.Observable kyun deprecated hua?</summary>
+<p>Class inheritance chahiye thi (Java mein ek hi parent), event type-safe nahi tha, aur thread-safety ke guarantees weak the. Naya design interface + composition + typed event se karna better hai.</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya observer bina subject edit kiye), Dependency Inversion (subject Observer interface pe depend karta hai, concrete classes pe nahi), Single Responsibility (state rakhna aur react karna alag).</p></details>
+<details><summary>Q: Observer aur Strategy mein confusion?</summary>
+<p>Strategy: ek object kaam kaise karna hai wo algorithm badalta hai (ek active strategy). Observer: ek change pe kai objects ko khabar. Strategy "kaise", Observer "kisko batana".</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>Ek hi fixed listener?</td><td>Haan</td><td>Seedha call ya callback</td></tr>
+<tr><td>Kai listeners, runtime pe badalte, same process?</td><td>Haan</td><td>Observer (EventSource)</td></tr>
+<tr><td>Alag services, reliable delivery, topics?</td><td>Haan</td><td>Pub-Sub broker (Kafka / SNS / SQS)</td></tr>
+<tr><td>Async stream with backpressure?</td><td>Haan</td><td><code>Flow</code> / RxJava / Reactor</td></tr>
+<tr><td>Bahut objects ek dusre se baat karte hain?</td><td>Haan</td><td>Mediator</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Weather Station:</b> temperature badalne pe Current Display, Forecast aur Alert update ho. Push aur Pull dono versions likho aur compare karo.</li>
+  <li><b>Order Events:</b> <code>OrderService</code> order place kare to Inventory, Email aur Analytics observers react karein. Ek observer fail ho to order fail nahi hona chahiye. Test likho.</li>
+  <li><b>Typed event bus:</b> <code>EventBus</code> banao jisme <code>subscribe(Class&lt;T&gt;, Observer&lt;T&gt;)</code> aur <code>publish(Object)</code> ho. Event type ke hisaab se sahi observers ko route karo (ye Observer se Pub-Sub ki taraf ek kadam hai).</li>
+  <li><b>Leak ka saboot:</b> ek observer subscribe karo, uska <code>WeakReference</code> rakho, unsubscribe kiye bina GC chalao, aur dekho wo free hota hai ya nahi. Phir unsubscribe ke baad dekho.</li>
+  <li><b>Async notify:</b> <code>EventSource.publish</code> ko executor ke saath async banao. Ordering aur exception handling mein kya badla, likho.</li>
+  <li><b>Debounce:</b> bahut tez price changes pe sirf 100 ms mein ek notification jaye, aisa observer wrapper likho.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Strategy ya Decorator le sakte ho. Same 5-phase approach lagao: Requirements, Entities, Variation point, Class design, Edge cases + Test.
+</div>
+
+</div>
+</body>
+</html>

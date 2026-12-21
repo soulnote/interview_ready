@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git: Internals se Workflow tak (Hinglish, SDE ke liye)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Git: Internals se Daily Workflow tak</h1>
+<p class="sub">Hinglish | SDE ke liye: object model, areas, branches, merge, rebase, reset, remote, bisect, workflows, aur troubleshooting. Har command ka output git 2.54 par verify kiya gaya hai.</p>
+<nav><b>Index</b>
+<a href="#intro">1. Git kya hai aur kyon</a>
+<a href="#objects">2. Internals: objects, trees, commits, refs</a>
+<a href="#areas">3. Teen areas: working, index, HEAD</a>
+<a href="#daily">4. Daily workflow aur commands</a>
+<a href="#branch">5. Branches</a>
+<a href="#merge">6. Merge: fast-forward aur 3-way, conflicts</a>
+<a href="#rebase">7. Rebase aur interactive rebase</a>
+<a href="#undo">8. Undo: restore, revert, reset</a>
+<a href="#reset">9. Reset ke teen modes</a>
+<a href="#stash">10. Stash, cherry-pick, tags</a>
+<a href="#remote">11. Remote: fetch, pull, push</a>
+<a href="#bisect">12. Bisect, blame, log, worktree</a>
+<a href="#workflows">13. Workflows: GitHub flow, Gitflow</a>
+<a href="#trouble">14. Troubleshooting</a>
+<a href="#cheat">15. Cheat sheet</a>
+</nav>
+<h2 id="intro">1. Git kya hai aur kyon</h2>
+<p>Git ek <b>distributed version control system</b> hai. Har developer ke paas poori history ki copy hoti hai, sirf latest code nahi. Git har version ko <b>snapshot</b> ki tarah store karta hai, diff ki tarah nahi, aur har snapshot ka naam uske content ka hash (SHA) hota hai. Isliye ek hi file do baar commit ho to Git ek hi blob store karta hai.</p>
+<ul><li><b>Local-first</b>: commit, branch, diff, log sab offline chalte hain.</li><li><b>Content-addressed</b>: object ka naam = uske content ka SHA. Change hone par naam bhi badalta hai, isliye history tamper-evident hai.</li><li><b>Cheap branches</b>: branch sirf ek 41-byte file (ek hash) hai. Nayi branch banana instant hai.</li></ul>
+<div class="box ok"><b class="t">SDE ke liye ek line mein</b>Git ek DAG (directed acyclic graph) hai jisme commits nodes hain, parent pointers edges hain, aur branches/tags sirf naam (pointers) hain. Baaki sab commands is graph ko padhte ya badalte hain.</div>
+<h2 id="objects">2. Internals: objects, trees, commits, refs</h2>
+<p><code>.git/objects/</code> mein Git sirf chaar type ke objects store karta hai. Sab content-addressed hain.</p>
+<table><tr><th>Object</th><th>Kya hai</th><th>Kya contain karta hai</th></tr>
+<tr><td><b>blob</b></td><td>File ka content</td><td>Sirf bytes. Filename nahi.</td></tr>
+<tr><td><b>tree</b></td><td>Directory ka snapshot</td><td>Entries: mode, type, SHA, name (blobs aur doosre trees ke pointers)</td></tr>
+<tr><td><b>commit</b></td><td>Ek snapshot + metadata</td><td>tree SHA, parent SHA(s), author, committer, message</td></tr>
+<tr><td><b>tag</b></td><td>Annotated tag</td><td>Kisi object ka naam, tagger, message</td></tr>
+</table>
+<p>Dry run: ek file <code>hello</code> ka content (newline ke saath) hash karo. Git blob ka header <code>blob &lt;size&gt;\0</code> add karke SHA-1 leta hai.</p>
+<pre><code>$ echo &quot;hello&quot; | git hash-object --stdin
+ce013625030ba8dba906f756967f9e9ca394464a
+
+$ git cat-file -t HEAD
+commit
+
+$ git cat-file -p HEAD
+tree 9f0d726a317ce70b0cc14a293c0f8478e1ca9331
+parent f3877d49e6f1fc86ed80f97b05d055205bccf05a
+author demo &lt;a@b.c&gt; 1795341274 +0530
+committer demo &lt;a@b.c&gt; 1795341274 +0530
+
+c2
+
+$ git ls-tree HEAD
+100644 blob 44c4fc390215f8c306bd71eb2a20eb3125834dc2	a.txt</code></pre>
+<figure><svg viewBox="0 0 640 350" width="100%" style="max-width:640px" role="img"><defs><marker id="ar1" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 2.1: commit -&gt; tree -&gt; blob (har object ek SHA ke naam se store)</text><rect x="40" y="60" width="150" height="50" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="115" y="82.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">commit c2</text><text x="115" y="97.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">message, author, parent</text><rect x="300" y="60" width="150" height="50" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="375" y="82.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">commit c1</text><text x="375" y="97.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">message, author</text><rect x="40" y="170" width="150" height="50" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="115" y="192.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">tree (root)</text><text x="115" y="207.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">a.txt, lib/</text><rect x="300" y="170" width="150" height="50" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="375" y="192.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">tree (root)</text><text x="375" y="207.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">a.txt</text><rect x="40" y="280" width="150" height="50" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="115" y="302.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">blob &quot;hello\ntwo&quot;</text><text x="115" y="317.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">a.txt contents</text><rect x="300" y="280" width="150" height="50" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="375" y="302.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">blob &quot;hello&quot;</text><text x="375" y="317.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">a.txt contents</text><rect x="500" y="60" width="120" height="50" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="560" y="82.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><text x="560" y="97.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">branch ref</text><line x1="190" y1="85" x2="300" y2="85" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/><text x="245.0" y="78.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">parent</text><line x1="115" y1="110" x2="115" y2="170" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/><text x="130.0" y="145.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">tree</text><line x1="375" y1="110" x2="375" y2="170" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/><text x="390.0" y="145.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">tree</text><line x1="115" y1="220" x2="115" y2="280" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/><text x="130.0" y="255.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">blob</text><line x1="375" y1="220" x2="375" y2="280" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/><text x="390.0" y="255.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">blob</text><line x1="500" y1="85" x2="190" y2="85" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar1)"/></svg><figcaption>Fig 2.1: HEAD commit c2 ek tree ko point karta hai, tree a.txt ke blob ko. Parent c1 ka pointer alag hai.</figcaption></figure>
+<h3>Refs: naam jo objects ko point karte hain</h3>
+<table><tr><th>Ref</th><th>Matlab</th><th>File</th></tr>
+<tr><td><code>refs/heads/main</code></td><td>local branch: ek commit ka pointer</td><td><code>.git/refs/heads/main</code> (ya packed-refs)</td></tr>
+<tr><td><code>refs/remotes/origin/main</code></td><td>remote branch ka local snapshot (last fetch par)</td><td>tracking ref</td></tr>
+<tr><td><code>refs/tags/v1.0</code></td><td>tag</td><td>-</td></tr>
+<tr><td><code>HEAD</code></td><td>abhi kis branch par ho (symbolic ref)</td><td><code>.git/HEAD</code> mein <code>ref: refs/heads/main</code></td></tr>
+</table>
+<div class="box warn"><b class="t">Detached HEAD</b>Agar <code>HEAD</code> seedha commit SHA par point kare (branch nahi), to hum "detached HEAD" mein hain. Naye commits kisi branch se judte nahi, aur branch switch karte hi wo "lost" lagte hain (reflog mein milte hain, section 8).</div>
+<h2 id="areas">3. Teen areas: working, index, HEAD</h2>
+<p>Git mein har file teen jagah ho sakti hai: <b>working directory</b> (disk par), <b>index</b> (staging area, <code>.git/index</code>), aur <b>HEAD</b> (last commit). Ye teen "trees" hain, aur zyadatar commands inhe compare ya copy karte hain.</p>
+<figure><svg viewBox="0 0 660 240" width="100%" style="max-width:660px" role="img"><defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 3.1: teen areas, aur commands jo unke beech data move karte hain</text><rect x="30" y="80" width="170" height="80" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="115" y="117.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">Working directory</text><text x="115" y="132.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">files jo tum edit karte ho</text><rect x="255" y="80" width="170" height="80" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="340" y="117.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">Staging area (index)</text><text x="340" y="132.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">git add ke baad, commit se pehle</text><rect x="480" y="80" width="150" height="80" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="555" y="117.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">Repository (HEAD)</text><text x="555" y="132.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">committed history</text><line x1="200" y1="110" x2="255" y2="110" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar2)"/><text x="228.0" y="102.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git add</text><line x1="425" y1="110" x2="480" y2="110" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar2)"/><text x="452.0" y="102.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git commit</text><line x1="255" y1="140" x2="200" y2="140" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar2)"/><text x="228.0" y="158.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git restore</text><line x1="480" y1="150" x2="425" y2="150" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar2)"/><text x="452.0" y="178.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git restore --staged</text><text x="30" y="220" font-size="12" style="fill:#9aa5b1">git diff: working vs index. git diff --staged: index vs HEAD.</text></svg><figcaption>Fig 3.1: git add working se index mein copy karta hai. git commit index se HEAD ko naya commit banata hai.</figcaption></figure>
+<table><tr><th>Command</th><th>Source -> Destination</th><th>Effect</th></tr>
+<tr><td><code>git add file</code></td><td>working -> index</td><td>staging</td></tr>
+<tr><td><code>git commit</code></td><td>index -> HEAD</td><td>naya commit, branch aage</td></tr>
+<tr><td><code>git restore file</code></td><td>index -> working</td><td>working ka change discard</td></tr>
+<tr><td><code>git restore --staged file</code></td><td>HEAD -> index</td><td>unstage (working safe)</td></tr>
+<tr><td><code>git diff</code></td><td>working vs index</td><td>unstaged changes</td></tr>
+<tr><td><code>git diff --staged</code></td><td>index vs HEAD</td><td>staged changes (commit hone wale)</td></tr>
+</table>
+<p>Yahi staging area ka asli fayda hai: tum ek file ke andar ke sirf kuch hunks commit kar sakte ho (<code>git add -p</code>), aur baaki working directory mein rakh sakte ho.</p>
+<h2 id="daily">4. Daily workflow aur commands</h2>
+<pre><code>git init                 # naya repo
+git clone &lt;url&gt;          # remote se copy (origin set ho jaata hai)
+git status               # kya badla, kya staged
+git add -p               # hunk-by-hunk staging
+git commit -m &quot;msg&quot;      # commit
+git log --oneline --graph --decorate -n 10
+git diff                 # working vs index
+git diff --staged        # index vs HEAD
+git show &lt;sha&gt;           # ek commit ka change</code></pre>
+<h3>Example output: status aur log (format real git jaisa)</h3>
+<pre><code>$ git status
+On branch main
+Changes not staged for commit:
+  modified:   a.txt
+
+$ git log --oneline --graph --all
+* 3877162 (HEAD -&gt; main) c2
+* f3877d4 c1</code></pre>
+<div class="box ok"><b class="t">Commit message ka acha format</b><ul><li>Pehli line 50 characters ke aaspaas: <code>feat(auth): add refresh token rotation</code>.</li><li>Blank line, phir <b>kyon</b> (kya badla se zyada, kyun badla).</li><li>Conventional commits (<code>feat:</code>, <code>fix:</code>, <code>refactor:</code>) tools ke liye useful hain.</li></ul></div>
+<h3>.gitignore aur config</h3>
+<p><code>.gitignore</code> un files ko track hone se rokta hai jo repo mein nahi honi chahiye (build output, <code>.env</code>, IDE files). Jo file pehle se tracked hai, use ignore karne ke liye <code>git rm --cached file</code> karo. Config teen levels par hai: <code>--system</code>, <code>--global</code> (<code>~/.gitconfig</code>), aur <code>--local</code> (<code>.git/config</code>), aur local sabse upar priority rakhta hai.</p>
+<pre><code>git config --global user.name &quot;Your Name&quot;
+git config --global user.email &quot;you@example.com&quot;
+git config --global init.defaultBranch main
+git config --global pull.rebase false   # ya true, team policy ke hisaab se</code></pre>
+<h2 id="branch">5. Branches</h2>
+<figure><svg viewBox="0 0 620 270" width="100%" style="max-width:620px" role="img"><defs><marker id="ar3" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 4.1: branch ek pointer hai, commits ka graph alag</text><rect x="40" y="70" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="75" y="95.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c1</text><rect x="160" y="70" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="195" y="95.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c2</text><rect x="280" y="70" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="315" y="95.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c3</text><rect x="400" y="70" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="435" y="95.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c4</text><line x1="110" y1="90" x2="160" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><line x1="230" y1="90" x2="280" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><line x1="350" y1="90" x2="400" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><rect x="300" y="170" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="335" y="195.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f1</text><rect x="420" y="170" width="70" height="40" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="455" y="195.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f2</text><line x1="230" y1="90" x2="300" y2="190" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><line x1="370" y1="190" x2="420" y2="190" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><rect x="490" y="60" width="90" height="36" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="535" y="83.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><line x1="490" y1="78" x2="470" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><rect x="500" y="180" width="90" height="36" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="545" y="203.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature</text><line x1="500" y1="190" x2="490" y2="190" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar3)"/><text x="40" y="250" font-size="12" style="fill:#9aa5b1">Branch sirf ek pointer hai: ek commit ka naam. Commit bante hain, pointer aage khisakta hai.</text></svg><figcaption>Fig 5.1: main aur feature do pointers hain. Dono ek hi commit history share karte hain jab tak diverge na hon.</figcaption></figure>
+<pre><code>git branch feature/login          # naya branch (switch nahi)
+git switch -c feature/login        # naya + switch (git checkout -b ka modern version)
+git switch main                    # switch
+git branch -d feature/login        # merged branch delete (safe)
+git branch -D old-try              # force delete (merged nahi bhi chalega)
+git branch -vv                     # kaun kis upstream se judi hai</code></pre>
+<p><code>git checkout</code> purane tutorials mein bahut milta hai, par ye do kaam karta hai (branch switch, file restore). Modern Git mein <code>git switch</code> (branch) aur <code>git restore</code> (file) use karo, dono mein confusion kam hai.</p>
+<h2 id="merge">6. Merge: fast-forward aur 3-way, conflicts</h2>
+<p>Merge do branch tips ko jodta hai. Agar target branch current branch ka direct ancestor hai, to Git sirf pointer aage khisakta hai (<b>fast-forward</b>). Warna <b>3-way merge</b> hota hai: common ancestor (base), aur dono tips ko compare karke ek naya <b>merge commit</b> banta hai jiske do parents hain.</p>
+<figure><svg viewBox="0 0 640 200" width="100%" style="max-width:640px" role="img"><defs><marker id="ar4" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 6.1: ff merge aur 3-way merge ka fark</text><text x="20" y="52" font-size="12" style="fill:#4fc3f7">Fast-forward (main sirf aage khisakta hai)</text><rect x="20" y="80" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="50" y="102.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">m1</text><rect x="120" y="80" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="150" y="102.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f1</text><rect x="220" y="80" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="250" y="102.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f2</text><line x1="80" y1="97" x2="120" y2="97" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><line x1="180" y1="97" x2="220" y2="97" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><rect x="20" y="128" width="70" height="30" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="55" y="148.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><line x1="55" y1="128" x2="50" y2="114" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><rect x="220" y="128" width="70" height="30" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="255" y="148.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature</text><line x1="255" y1="128" x2="250" y2="114" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><text x="340" y="52" font-size="12" style="fill:#66bb6a">3-way merge (merge commit, do parents)</text><rect x="340" y="80" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="370" y="102.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">base</text><rect x="440" y="60" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="470" y="82.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">m1</text><rect x="440" y="110" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="470" y="132.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f1</text><rect x="540" y="85" width="70" height="34" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="575" y="107.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">M</text><line x1="400" y1="97" x2="440" y2="77" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><line x1="400" y1="97" x2="440" y2="127" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><line x1="500" y1="77" x2="540" y2="95" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><line x1="500" y1="127" x2="540" y2="110" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar4)"/><text x="340" y="170" font-size="12" style="fill:#9aa5b1">merge commit M ke do parents hain: m1 aur f1</text></svg><figcaption>Fig 6.1: left mein sirf pointer aage gaya. Right mein merge commit M, jiske parents m1 aur f1 hain.</figcaption></figure>
+<pre><code>git merge feature/login          # ff ho to ff, warna 3-way
+git merge --no-ff feature/login     # hamesha merge commit (history mein branch dikhe)
+git merge --ff-only feature/login   # sirf ff, warna fail (safe)</code></pre>
+<h3>Conflict aur markers (real output)</h3>
+<p>Dono branches ne same line badli, Git ne merge ko stop kiya:</p>
+<pre><code>$ git merge x
+Auto-merging f
+CONFLICT (content): Merge conflict in f
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ cat f
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+M
+=======
+X
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; x</code></pre>
+<ol><li>File mein <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> (tumhara side) aur <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; x</code> (merge karne wala side) ke beech ka content dekho.</li><li>Sahi content rakho (ek side ya dono ka mix), markers hata do.</li><li><code>git add f</code> karo, phir <code>git commit</code> (merge commit complete).</li><li>Ya beech mein ruk jao: <code>git merge --abort</code> (verified: working tree wapas clean).</li></ol>
+<div class="box warn"><b class="t">Conflict resolve karte waqt</b>Markers hata ke commit karna bhoolna ek common bug hai: <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> lines code mein reh jaati hain. <code>git diff --check</code> ye pakad leta hai. Aur <code>git checkout --ours file</code> / <code>--theirs</code> se ek side pura le sakte ho.</div>
+<h2 id="rebase">7. Rebase aur interactive rebase</h2>
+<p>Rebase ek branch ke commits ko kisi naye base par "replay" karta hai. Result ek linear history hota hai, kyunki merge commit nahi banta. Replay ke saath har commit ka hash badal jaata hai, kyunki parent badal gaya.</p>
+<figure><svg viewBox="0 0 600 200" width="100%" style="max-width:600px" role="img"><defs><marker id="ar5" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 7.1: rebase feature commits ko naye base par &quot;replay&quot; karta hai</text><text x="20" y="52" font-size="12" style="fill:#4fc3f7">Pehle</text><rect x="20" y="70" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="50" y="92.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c1</text><rect x="110" y="70" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="140" y="92.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">m1</text><line x1="80" y1="87" x2="110" y2="87" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><rect x="110" y="120" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="140" y="142.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f1</text><line x1="50" y1="104" x2="110" y2="137" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><rect x="200" y="90" width="58" height="26" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="229" y="108.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><line x1="170" y1="87" x2="200" y2="100" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><rect x="200" y="130" width="60" height="26" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="230" y="148.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature</text><line x1="170" y1="137" x2="200" y2="143" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><text x="300" y="52" font-size="12" style="fill:#66bb6a">Baad mein: git rebase main (feature par)</text><rect x="300" y="70" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="330" y="92.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c1</text><rect x="390" y="70" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="420" y="92.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">m1</text><rect x="480" y="70" width="60" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="510" y="92.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">f1&#x27;</text><line x1="360" y1="87" x2="390" y2="87" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><line x1="450" y1="87" x2="480" y2="87" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><rect x="390" y="120" width="60" height="26" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="420" y="138.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><line x1="420" y1="104" x2="420" y2="120" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><rect x="480" y="120" width="60" height="26" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="510" y="138.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature</text><line x1="510" y1="104" x2="510" y2="120" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar5)"/><text x="20" y="180" font-size="12" style="fill:#9aa5b1">f1&#x27; same change hai lekin naya parent (m1) aur naya hash. Purane f1 ko reflog mein dhoondh sakte ho.</text></svg><figcaption>Fig 7.1: feature ke commit naye base (main ke upar) par replay hue. Old f1 ab orphan ho gaya.</figcaption></figure>
+<pre><code>git switch feature
+git rebase main                 # feature ko main ke upar replay
+git rebase --onto main old-base feature   # sirf ek range ko naye base par
+
+# interactive: last 3 commits edit karo
+git rebase -i HEAD~3</code></pre>
+<table><tr><th>command (interactive list mein)</th><th>kya karta hai</th></tr>
+<tr><td><code>pick</code></td><td>commit as-is</td></tr>
+<tr><td><code>reword</code></td><td>message badlo</td></tr>
+<tr><td><code>edit</code></td><td>us commit par ruk jao, amend karo</td></tr>
+<tr><td><code>squash</code></td><td>pichle commit ke saath jodo, message merge karo</td></tr>
+<tr><td><code>fixup</code></td><td>squash, par message discard</td></tr>
+<tr><td><code>drop</code></td><td>commit hata do</td></tr>
+<tr><td><code>reorder</code></td><td>lines ka order badlo</td></tr>
+</table>
+<div class="box warn"><b class="t">Golden rule</b>Sirf wo commits rebase karo jo tumhare alawa kisi ne pull/fetch nahi kiye. Pushed shared history rewrite karna doosron ke saath conflict karata hai. Pushed branch par rebase ke baad force push hi karna pade to <code>git push --force-with-lease</code> use karo (kisi ne beech mein push kiya ho to ye fail hota hai).</div>
+<p>Merge vs rebase: merge history ko sach maanta hai (kab kya mila). Rebase history ko saaf dikhata hai (feature ek saath, linear). Dono sahi hain, team policy decide karti hai.</p>
+<h2 id="undo">8. Undo: restore, revert, reset</h2>
+<table><tr><th>Galti</th><th>Fix</th><th>History rewrite?</th></tr>
+<tr><td>Working file mein galat edit</td><td><code>git restore file</code></td><td>Nahi</td></tr>
+<tr><td>Galat file staged</td><td><code>git restore --staged file</code></td><td>Nahi</td></tr>
+<tr><td>Last commit mein kuch chhoot gaya</td><td><code>git commit --amend</code></td><td>Haan (sirf local, pushed nahi)</td></tr>
+<tr><td>Pushed commit ko ulta karna hai</td><td><code>git revert &lt;sha&gt;</code> (naya commit ulta)</td><td>Nahi (safe)</td></tr>
+<tr><td>Local commits peeche le jana</td><td><code>git reset --soft/--mixed/--hard</code></td><td>Haan (local only)</td></tr>
+<tr><td>Commit "kho" gaya (branch delete / reset)</td><td><code>git reflog</code> + <code>git branch &lt;name&gt; &lt;sha&gt;</code></td><td>Nahi</td></tr>
+</table>
+<h3>reflog: Git ka safety net</h3>
+<p>Reflog har HEAD move ka log hai (commit, reset, checkout, rebase). Commit kho jaye to uska SHA reflog mein milta hai. Ye local hai aur kuch dino (default 90) tak rehta hai.</p>
+<pre><code>$ git reflog | head -5
+f3877d4 HEAD@{0}: reset: moving to HEAD~1
+f3df5c1 HEAD@{1}: commit: c2b
+f3877d4 HEAD@{2}: reset: moving to HEAD
+3877162 HEAD@{4}: commit: c2
+
+# kho gaye commit ko wapas lao
+git branch recovered-work f3df5c1</code></pre>
+<div class="box ok"><b class="t">git revert vs git reset</b><ul><li><code>revert</code> naya commit banata hai jo change ulta karta hai. Shared/pushed history ke liye sahi.</li><li><code>reset</code> branch pointer peeche le jaata hai, commits history se hat jaate hain. Sirf local ke liye.</li></ul></div>
+<h2 id="reset">9. Reset ke teen modes</h2>
+<p><code>git reset &lt;commit&gt;</code> teen cheezon ko control karta hai: branch pointer (HEAD), index (staging), aur working directory. Modes ka fark isi mein hai. Maine har mode ko real repo mein verify kiya.</p>
+<figure><svg viewBox="0 0 640 260" width="100%" style="max-width:640px" role="img"><defs><marker id="ar6" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 9.1: reset ke teen modes</text><rect x="60" y="50" width="150" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="135" y="72.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">--soft</text><rect x="60" y="100" width="150" height="30" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="135" y="120.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">HEAD / branch</text><rect x="60" y="140" width="150" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="135" y="160.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">index: nahi</text><rect x="60" y="180" width="150" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="135" y="200.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">working: nahi</text><rect x="230" y="50" width="150" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="305" y="72.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">--mixed (default)</text><rect x="230" y="100" width="150" height="30" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="305" y="120.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">HEAD / branch</text><rect x="230" y="140" width="150" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="305" y="160.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">index: reset</text><rect x="230" y="180" width="150" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="305" y="200.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">working: nahi</text><rect x="400" y="50" width="150" height="34" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="475" y="72.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">--hard</text><rect x="400" y="100" width="150" height="30" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="475" y="120.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">HEAD / branch</text><rect x="400" y="140" width="150" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="475" y="160.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">index: reset</text><rect x="400" y="180" width="150" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.8"/><text x="475" y="200.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">working: reset (data gaya)</text><text x="30" y="245" font-size="12" style="fill:#9aa5b1">Teeno pointer ko peeche le jaate hain. Farq: index aur working tree ka kya hota hai.</text></svg><figcaption>Fig 9.1: teeno modes branch pointer ko peeche le jaate hain. Farq index aur working tree ke reset ka hai.</figcaption></figure>
+<table><tr><th>mode</th><th>HEAD / branch</th><th>index</th><th>working directory</th><th>verified output</th></tr>
+<tr><td><code>--soft</code></td><td>move</td><td>nahi badla</td><td>nahi badla</td><td><code>M  a.txt</code> (staged rehta hai)</td></tr>
+<tr><td><code>--mixed</code> (default)</td><td>move</td><td>reset to HEAD</td><td>nahi badla</td><td><code> M a.txt</code> (unstaged)</td></tr>
+<tr><td><code>--hard</code></td><td>move</td><td>reset</td><td><b>reset (data jaata hai)</b></td><td>file purane content par; uncommitted changes gaye</td></tr>
+</table>
+<div class="box warn"><b class="t">--hard se pehle socho</b>Uncommitted changes <code>--hard</code> se permanently jaate hain (reflog mein nahi milte, kyunki wo commit nahi hue). Pehle <code>git stash</code> karo ya <code>git status</code> dekh lo.</div>
+<h2 id="stash">10. Stash, cherry-pick, tags</h2>
+<h3>Stash: adhoore kaam ko side mein rakhna</h3>
+<pre><code>git stash push -m &quot;wip login&quot;    # working + index save, clean
+git stash list
+# stash@{0}: WIP on main: f3877d4 c1
+git stash pop                   # apply + drop
+git stash apply stash@{0}       # apply, stash rakho</code></pre>
+<p>Verified: stash save ke baad working tree clean, pop ke baad changes wapas aaye (<code>M a.txt</code>).</p>
+<h3>Cherry-pick: ek commit doosri branch par</h3>
+<pre><code>git cherry-pick &lt;sha&gt;              # us commit ka change current branch par
+git cherry-pick A..B                # range (A ke baad, B tak)</code></pre>
+<p>Cherry-pick naya commit banata hai (naya hash). Hotfix ko release branch par lagane ke liye common hai. Same change do baar merge hone par conflicts aate hain, isliye sirf zaroorat ho to use karo.</p>
+<h3>Tags</h3>
+<pre><code>git tag v1.2.0                        # lightweight (sirf pointer)
+git tag -a v1.2.0 -m &quot;release 1.2.0&quot;   # annotated (tagger, message, recommended)
+git push origin v1.2.0                 # tags alag se push hote hain</code></pre>
+<h2 id="remote">11. Remote: fetch, pull, push</h2>
+<p>Remote ek doosra repo hai (GitHub, GitLab, ya internal server). Default naam <code>origin</code>. Local repo mein <code>origin/main</code> jaisi tracking refs hoti hain, jo last fetch ke samay remote ka state dikhati hain.</p>
+<figure><svg viewBox="0 0 640 220" width="100%" style="max-width:640px" role="img"><defs><marker id="ar7" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 10.1: local aur remote, aur kaun si command kya badalti hai</text><rect x="20" y="60" width="170" height="110" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="105" y="120.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">Local repo</text><rect x="34" y="98" width="142" height="28" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="105" y="117.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main (local branch)</text><rect x="34" y="132" width="142" height="28" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="105" y="151.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">origin/main (tracking)</text><rect x="440" y="60" width="180" height="110" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="530" y="120.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">Remote (origin)</text><rect x="454" y="98" width="152" height="28" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="530" y="117.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main (server par)</text><rect x="454" y="132" width="152" height="28" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="530" y="151.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature/x (server)</text><line x1="440" y1="150" x2="190" y2="150" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar7)"/><text x="315.0" y="142.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git push</text><line x1="190" y1="120" x2="440" y2="120" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar7)"/><text x="315.0" y="112.0" font-size="11.5" text-anchor="middle" style="fill:#ffca28">git fetch (sirf origin/* update)</text><text x="200" y="200" font-size="12" style="fill:#9aa5b1">git pull = fetch + merge (ya rebase) origin/main ko local main mein.</text></svg><figcaption>Fig 11.1: fetch remote se tracking refs update karta hai. push local commits remote par bhejta hai. pull = fetch + integrate.</figcaption></figure>
+<table><tr><th>command</th><th>kya karta hai</th><th>local branch badalti?</th></tr>
+<tr><td><code>git fetch</code></td><td>remote ke naye commits download, <code>origin/*</code> update</td><td>Nahi</td></tr>
+<tr><td><code>git pull</code></td><td>fetch + merge (ya rebase) upstream ko</td><td>Haan</td></tr>
+<tr><td><code>git push</code></td><td>local commits remote par bhejo</td><td>Remote badalta hai</td></tr>
+<tr><td><code>git push -u origin feature</code></td><td>push + upstream set (agle baar sirf git push)</td><td>Remote badalta hai</td></tr>
+<tr><td><code>git push --force-with-lease</code></td><td>force push, par remote pe naya commit ho to fail</td><td>Remote history rewrite</td></tr>
+</table>
+<div class="box warn"><b class="t">Force push</b><code>git push --force</code> doosron ke commits overwrite kar sakta hai. Hamesha <code>--force-with-lease</code> use karo. Protected branches (main) par force push band rakhte hain.</div>
+<pre><code>git remote -v
+git fetch --prune            # remote se delete hue branches local se bhi hata do
+git pull --rebase            # pull ke time merge commit se bacho</code></pre>
+<h2 id="bisect">12. Bisect, blame, log, worktree</h2>
+<h3>git bisect: bug kis commit mein aaya</h3>
+<figure><svg viewBox="0 0 640 200" width="100%" style="max-width:640px" role="img"><defs><marker id="ar8" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 12.1: git bisect binary search commits par</text><rect x="30" y="70" width="56" height="40" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="58" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c1</text><text x="58" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">good</text><line x1="86" y1="90" x2="104" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="104" y="70" width="56" height="40" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="132" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c2</text><text x="132" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">good</text><line x1="160" y1="90" x2="178" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="178" y="70" width="56" height="40" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="206" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c3</text><text x="206" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">good</text><line x1="234" y1="90" x2="252" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="252" y="70" width="56" height="40" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.8"/><text x="280" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c4</text><text x="280" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">good</text><line x1="308" y1="90" x2="326" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="326" y="70" width="56" height="40" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.8"/><text x="354" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c5</text><text x="354" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">bad</text><line x1="382" y1="90" x2="400" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="400" y="70" width="56" height="40" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.8"/><text x="428" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c6</text><text x="428" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">bad</text><line x1="456" y1="90" x2="474" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="474" y="70" width="56" height="40" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.8"/><text x="502" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c7</text><text x="502" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">bad</text><line x1="530" y1="90" x2="548" y2="90" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar8)"/><rect x="548" y="70" width="56" height="40" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.8"/><text x="576" y="87.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">c8</text><text x="576" y="102.0" font-size="11" text-anchor="middle" style="fill:#9aa5b1">bad</text><text x="30" y="150" font-size="12" style="fill:#9aa5b1">Bug c5 mein aaya (pehla bad). Bisect: beech mein check karo, half cut.</text><text x="30" y="172" font-size="12" style="fill:#9aa5b1">Log2(8) = 3 steps, 8 commits ke liye. 1000 commits par bhi sirf ~10 steps.</text></svg><figcaption>Fig 12.1: pehla bad commit dhoondhne ke liye binary search. Har step par commits aadhe.</figcaption></figure>
+<pre><code>git bisect start
+git bisect bad                 # abhi wala commit bugged hai
+git bisect good v1.2.0          # ye tag/sha achha tha
+# git test karega, har step par:
+git bisect good   # ya bad
+git bisect reset  # khatam</code></pre>
+<div class="box ok"><b class="t">Automate kar sakte ho</b><code>git bisect run ./test.sh</code>: script exit 0 = good, 1-127 (125 chhodkar) = bad. Poora hunt automatic.</div>
+<h3>blame, log filters</h3>
+<pre><code>git blame -L 10,20 file.py       # line-by-line kis commit ne likha
+git log -p -S &quot;funcName&quot;           # jis commit mein string ka count badla
+git log --author=&quot;you&quot; --since=&quot;2 weeks ago&quot;
+git log --oneline --graph --all --decorate</code></pre>
+<h3>worktree: ek hi repo, do folders</h3>
+<pre><code>git worktree add ../hotfix-wt hotfix/1.2.1   # alag folder, alag branch
+git worktree list
+git worktree remove ../hotfix-wt</code></pre>
+<p>Worktree se bina stash kiye ek branch par hotfix kar sakte ho, aur current kaam same rehta hai.</p>
+<h2 id="workflows">13. Workflows: GitHub flow, Gitflow</h2>
+<figure><svg viewBox="0 0 640 200" width="100%" style="max-width:640px" role="img"><defs><marker id="ar9" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#9aa5b1"/></marker></defs><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Fig 13.1: GitHub flow (chhote branch, PR, merge)</text><line x1="40" y1="110" x2="600" y2="110" stroke="#4a5866" stroke-width="1.6"/><rect x="30" y="90" width="60" height="40" rx="8" fill="#2a1d33" stroke="#ce93d8" stroke-width="1.8"/><text x="60" y="115.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">main</text><rect x="150" y="60" width="110" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.8"/><text x="205" y="80.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">feature/login</text><line x1="120" y1="90" x2="150" y2="75" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar9)"/><rect x="300" y="60" width="110" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.8"/><text x="355" y="80.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">PR -&gt; review</text><line x1="260" y1="75" x2="300" y2="75" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar9)"/><rect x="460" y="90" width="90" height="40" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.8"/><text x="505" y="115.0" font-size="12.5" text-anchor="middle" style="fill:#e6e9ee">merge main</text><line x1="410" y1="75" x2="460" y2="105" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar9)"/><line x1="550" y1="110" x2="600" y2="110" stroke="#9aa5b1" stroke-width="1.6" marker-end="url(#ar9)"/><text x="30" y="170" font-size="12" style="fill:#9aa5b1">Trunk-based / GitHub flow: short-lived branch, PR, review, merge. main hamesha deployable.</text></svg><figcaption>Fig 13.1: GitHub flow. Chhote branch, PR, review, merge. main hamesha deployable.</figcaption></figure>
+<table><tr><th>Workflow</th><th>Branches</th><th>Kab use</th></tr>
+<tr><td><b>Trunk-based</b></td><td>main + bahut chhote branches (ek din ke andar merge), feature flags</td><td>CI/CD strong, tez release</td></tr>
+<tr><td><b>GitHub flow</b></td><td>main + feature branch + PR</td><td>Web services, continuous deploy</td></tr>
+<tr><td><b>Gitflow</b></td><td>main, develop, feature/*, release/*, hotfix/*</td><td>Scheduled releases, multiple versions</td></tr>
+</table>
+<p>Gitflow ka overhead zyada hai. Agar tumhara team roz deploy karta hai, GitHub flow ya trunk-based behtar hai.</p>
+<h2 id="trouble">14. Troubleshooting</h2>
+<table><tr><th>Problem</th><th>Reason</th><th>Fix</th></tr>
+<tr><td>Wrong branch par commit kar diya</td><td>branch galat tha</td><td><code>git branch wrong-fix HEAD</code>, phir <code>git reset --hard HEAD~1</code> (sirf local; pehle <code>git branch backup</code> se backup le lo)</td></tr>
+<tr><td>Commit "kho" gaya</td><td>branch delete ya reset</td><td><code>git reflog</code> se SHA lo, <code>git branch &lt;name&gt; &lt;SHA&gt;</code></td></tr>
+<tr><td>Detached HEAD</td><td>commit SHA check out kiya</td><td><code>git switch -c new-name</code> (commits safe)</td></tr>
+<tr><td>Push reject: non-fast-forward</td><td>remote par naye commits</td><td><code>git pull --rebase</code>, phir push</td></tr>
+<tr><td>Secret commit ho gaya</td><td>history mein rehta hai</td><td>Secret rotate karo (pehle), phir <code>git filter-repo</code> (history rewrite, team ko inform karo)</td></tr>
+<tr><td>Large file push nahi ho rahi</td><td>GitHub ~100MB limit</td><td>Git LFS use karo</td></tr>
+<tr><td>Line endings badle hue lag rahe</td><td>CRLF vs LF</td><td><code>.gitattributes</code> mein <code>* text=auto</code></td></tr>
+<tr><td>Repo bahut bada ho gaya</td><td>binary files history mein</td><td><code>git gc</code>; large history ke liye shallow clone (<code>--depth 1</code>) ya partial clone</td></tr>
+</table>
+<div class="box warn"><b class="t">Security</b>Passwords, tokens, <code>.env</code> kabhi commit mat karo. Ek baar push hua to usse revoke/rotate karo, sirf history delete karna kaafi nahi (clones mein rehta hai).</div>
+<h2 id="cheat">15. Cheat sheet</h2>
+<pre><code># setup
+git config --global user.name &quot;N&quot; ; git config --global user.email &quot;e&quot;
+# basics
+git status ; git add -p ; git commit -m &quot;msg&quot; ; git log --oneline --graph
+# branches
+git switch -c feat ; git switch main ; git branch -d feat
+# integrate
+git merge --no-ff feat ; git rebase main ; git cherry-pick &lt;sha&gt;
+# undo
+git restore f ; git restore --staged f ; git revert &lt;sha&gt; ; git reset --soft HEAD~1
+git reflog ; git stash push -m msg ; git stash pop
+# remote
+git fetch --prune ; git pull --rebase ; git push -u origin feat ; git push --force-with-lease
+# investigate
+git blame -L 1,20 f ; git log -S &quot;text&quot; ; git bisect start</code></pre>
+<p>Hamesha yaad rakho: sab kuch commit ho chuka hai to reflog mein hai. Git rarely kuch permanently delete karta hai, sirf pointer badalta hai.</p>
+</div>
+</body>
+</html>

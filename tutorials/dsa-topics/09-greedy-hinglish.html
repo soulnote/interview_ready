@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greedy: Concepts aur 8 Problems (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Greedy Algorithms: Concepts aur 8 Standard Problems</h1>
+<p class="sub">Java | Hinglish | local choice, exchange argument, sorting ka role, aur greedy kab fail hota hai (counterexample ke saath)</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Greedy ke concepts</a>
+<a href="#proof">B. Greedy sahi hai ya nahi: proof ka tareeka</a>
+<a href="#p1">1. Non-overlapping Intervals (Activity Selection)</a>
+<a href="#p2">2. Merge Intervals</a>
+<a href="#p3">3. Jump Game</a>
+<a href="#p4">4. Jump Game II (minimum jumps)</a>
+<a href="#p5">5. Gas Station</a>
+<a href="#p6">6. Fractional Knapsack</a>
+<a href="#p7">7. Assign Cookies</a>
+<a href="#p8">8. Partition Labels</a>
+<a href="#wrap">C. Summary, decision table aur practice list</a>
+</nav>
+<h2 id="concepts">A. Greedy ke concepts</h2>
+<p>Greedy algorithm har step par <b>us waqt ka sabse achha local choice</b> leta hai, aur wapas nahi jaata. Koi recursion, koi table nahi. Agar ye sahi ho, to bahut tez aur simple solution milta hai (aksar O(n log n) sort ke baad O(n)). Par ye har problem par sahi nahi hota: ye <b>sabit karna padta hai</b> ki local choice global answer tak le jaati hai.</p>
+<div class="box "><b class="t">Analogy: market mein paise bachana</b>Tum har item ke liye sabse sasta shop chunte ho, bina poore bazaar ka hisaab lagaye. Ye aksar kaam karta hai. Par agar ek item ka sasta option doosre item ke sath bundle hota (discount), to local choice galat ho sakta hai. Greedy ka sawal yahi hai: kya local choice kabhi bhi ghaata nahi deta?</div>
+<h3>Greedy kaam karne ke do conditions</h3>
+<table><tr><th>Condition</th><th>Matlab</th><th>Kaise pakdein</th></tr>
+<tr><td><b>Greedy choice property</b></td><td>Ek local choice ko kisi bhi optimal solution mein swap kiya ja sakta hai, aur wo phir bhi optimal rehta hai</td><td>Exchange argument (neeche)</td></tr>
+<tr><td><b>Optimal substructure</b></td><td>Choice ke baad bacha problem bhi usi tarah ka chhota problem hai</td><td>Choice ke baad problem dobara dekho</td></tr>
+</table>
+<h3>Sabse common greedy trick: sort karo</h3>
+<p>Zyadatar greedy problems mein pehla kaam sorting hai. Sort ke baad ek hi pass mein answer. Sort ka key chunna hi asli insight hai: <b>end time</b> (intervals), <b>ratio</b> (knapsack), <b>requirement</b> (cookies), ya <b>start</b> (merge).</p>
+<h3>Greedy vs DP vs Brute force</h3>
+<table><tr><th>Tareeka</th><th>Kab</th><th>Time (typical)</th><th>Sahi?</th></tr>
+<tr><td>Brute force</td><td>Chhote n, sab combos</td><td>exponential</td><td>Hamesha</td></tr>
+<tr><td>DP</td><td>Overlapping subproblems, choice ka asar baad tak</td><td>O(n &middot; states)</td><td>Hamesha (agar states sahi)</td></tr>
+<tr><td>Greedy</td><td>Greedy choice property sabit ho</td><td>O(n log n) sort</td><td>Sirf agar proof ho</td></tr>
+</table>
+<h3>Counterexample: greedy kab fail hota hai (coin change)</h3>
+<p>Coins <code>[1, 3, 4]</code>, amount <b>6</b>. Greedy: sabse bada pehle. 4 + 1 + 1 = 3 coins. Par 3 + 3 = 2 coins optimal hain. Local choice (4 lena) ne global answer kharab kar diya.</p>
+<figure><svg viewBox="0 0 574 384" width="100%" style="max-width:574px" role="img"><line x1="287.0" y1="60.0" x2="163.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="163.5" y1="138.0" x2="163.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="163.5" y1="216.0" x2="163.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="287.0" y1="60.0" x2="410.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="410.5" y1="138.0" x2="410.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="240.0" y="31.0" width="94" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="287.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">amount 6</text><rect x="89.5" y="109.0" width="148" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="163.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 4 (rem 2)</text><rect x="89.5" y="187.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="163.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 1 (rem 1)</text><rect x="49.0" y="265.0" width="229" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="163.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 1 (rem 0): 3 coins</text><rect x="336.5" y="109.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="410.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3 (rem 3)</text><rect x="296.0" y="187.0" width="229" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="410.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3 (rem 0): 2 coins</text></svg><figcaption>Fig A.1: Greedy (lal) ne 4 lekar 3 coins liye. Optimal (hara) 3 + 3 se 2 coins. Greedy yahan ek hi raasta leta hai, isliye fail.</figcaption></figure>
+<p>Indian coin system (1, 2, 5, 10, 20, 50, 100, 500) aur US (1, 5, 10, 25) par greedy sahi hai, kyunki ye canonical hain. Par har system par nahi. Ye test karne ke liye counterexample dhundho.</p>
+<pre><code>static int greedyCoins(int[] coins, int amount) {
+    int[] sorted = coins.clone();
+    Arrays.sort(sorted);
+    int count = 0;
+    for (int i = sorted.length - 1; i &gt;= 0; i--) {                    // sabse bada pehle
+        count += amount / sorted[i];
+        amount %= sorted[i];
+    }
+    return amount == 0 ? count : -1;
+}
+</code></pre>
+<h2 id="proof">B. Greedy sahi hai ya nahi: proof ka tareeka</h2>
+<ol><li><b>Greedy solution likho</b> (ek sort, ek loop).</li><li><b>Optimal solution</b> maan lo (koi bhi). Dikhaao ki greedy ka pehla choice optimal mein bhi ho sakta hai: exchange karo, aur optimal ki quality kam na ho.</li><li><b>Induction:</b> baaki problem par bhi same argument. Har step par greedy ka answer optimal ke barabar rehta hai.</li><li><b>Counterexample dhundho:</b> agar exchange nahi hota, to ek chhota test case (2-3 items) try karo. Brute force se compare karo.</li></ol>
+<div class="box ok"><b class="t">Interval scheduling ka exchange argument (short)</b>Maan lo optimal mein sabse jaldi khatam hone wala interval <code>X</code> nahi hai. Optimal ka pehla interval <code>Y</code> hai, jo <code>X</code> se zyada der tak chalta hai (end(Y) &ge; end(X)). <code>Y</code> ko <code>X</code> se badal do: X pehle khatam hota hai, to aage ke intervals X ke baad bhi fit honge. Count wahi rehta hai. Isliye greedy (end par sort) optimal hai.</div>
+<p>Ye proof aksar interview mein poochha jaata hai. Sirf "sort karke lo" bolna kaafi nahi, exchange argument ek line mein bolo.</p>
+<h2 id="p1">1. Non-overlapping Intervals (Activity Selection)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort by end, pick earliest finish</td><td>O(n log n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Intervals ki list. Kam se kam kitne intervals hatane padenge taaki baaki sab non-overlapping ho jaayein? (touching allowed: [1,2] aur [2,3] overlap nahi)</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[[1,2],[2,3],[3,4],[1,3]]</td><td>1</td><td>[1,3] hatao, baaki 3 fit</td></tr>
+<tr><td>[[1,2],[1,2],[1,2]]</td><td>2</td><td>ek hi rakho</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Jo interval sabse jaldi khatam hota hai, wo sabse zyada jagah bachata hai aur baaki ke liye sabse zyada options. Isliye end ke hisaab se sort karo, aur jo fit ho (start &ge; last end) use lo.</p>
+<h3>Java code</h3>
+<pre><code>static int eraseOverlapIntervals(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[1], b[1]));   // end ke hisaab se sort
+    int kept = 0, lastEnd = Integer.MIN_VALUE;
+    for (int[] iv : intervals) {
+        if (iv[0] &gt;= lastEnd) {                                       // ye interval fit hota hai
+            kept++;
+            lastEnd = iv[1];                                          // jaldi khatam hone wala choose
+        }
+    }
+    return intervals.length - kept;                                   // jo nahi liye wo remove
+}
+</code></pre>
+<h3>Dry run</h3>
+<figure><svg viewBox="0 0 310 210" width="100%" style="max-width:310px" role="img"><text x="10" y="22" font-size="14" style="fill:#e6e9ee">end ke hisaab se sort; hare = rakhe, lal = hataye ([1,3) lal)</text><text x="10" y="58" font-size="12.5" style="fill:#e6e9ee">[1,2)  #0</text><rect x="120.0" y="44" width="40" height="20" rx="5" fill="#1b3a22" stroke="#66bb6a"/><text x="10" y="88" font-size="12.5" style="fill:#e6e9ee">[2,3)  #1</text><rect x="160.0" y="74" width="40" height="20" rx="5" fill="#1b3a22" stroke="#66bb6a"/><text x="10" y="118" font-size="12.5" style="fill:#9aa5b1">[1,3)  #2</text><rect x="120.0" y="104" width="80" height="20" rx="5" fill="#401c1c" stroke="#ef5350"/><text x="10" y="148" font-size="12.5" style="fill:#e6e9ee">[3,4)  #3</text><rect x="200.0" y="134" width="40" height="20" rx="5" fill="#1b3a22" stroke="#66bb6a"/><text x="120.0" y="174" text-anchor="middle" font-size="10.5" style="fill:#9aa5b1">1</text><text x="160.0" y="174" text-anchor="middle" font-size="10.5" style="fill:#9aa5b1">2</text><text x="200.0" y="174" text-anchor="middle" font-size="10.5" style="fill:#9aa5b1">3</text><text x="240.0" y="174" text-anchor="middle" font-size="10.5" style="fill:#9aa5b1">4</text></svg><figcaption>Fig 1.1: Sorted (end ke hisaab se). [1,3) ka start 1 &lt; last end 3, to hata diya. Baaki 3 non-overlapping.</figcaption></figure>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Sort</td><td>n log n</td><td>O(n log n)</td></tr>
+<tr><td>Loop</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>sort in place</td><td>O(1) (sort ke alawa)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Start ke hisaab se sort mat karo</b>: [1,10], [2,3], [4,5] par start sort se [1,10] pehle aata, aur galat answer.</li><li>Touching intervals (end == start) allowed: check <code>start &gt;= lastEnd</code>.</li><li>Answer "hatane wale" ginti hai, rakhne wale nahi: <code>n - kept</code>.</li></ul>
+<table><tr><th>interval</th><th>decision</th><th>lastEnd</th></tr>
+<tr><td>[1, 2]</td><td>keep (start 1 >= last end -1000000000)</td><td></td></tr>
+<tr><td>[2, 3]</td><td>keep (start 2 >= last end 2)</td><td></td></tr>
+<tr><td>[1, 3]</td><td>skip (start 1 < last end 3)</td><td></td></tr>
+<tr><td>[3, 4]</td><td>keep (start 3 >= last end 3)</td><td></td></tr>
+</table>
+<h2 id="p2">2. Merge Intervals</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort by start, extend current group</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Overlapping intervals ko merge karo, sorted result do.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[[1,3],[2,6],[8,10],[15,18]]</td><td>[[1,6],[8,10],[15,18]]</td><td>[1,3] + [2,6] = [1,6]</td></tr>
+<tr><td>[[1,4],[4,5]]</td><td>[[1,5]]</td><td>touching merge (end == start)</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Start ke hisaab se sort karo. Har interval ko aakhri group se compare karo. Overlap ho to group ka end badhao, warna naya group.</p>
+<h3>Java code</h3>
+<pre><code>static int[][] mergeIntervals(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+    List&lt;int[]&gt; out = new ArrayList&lt;&gt;();
+    for (int[] iv : intervals) {
+        if (out.isEmpty() || out.get(out.size() - 1)[1] &lt; iv[0]) {
+            out.add(new int[]{iv[0], iv[1]});                         // naya group
+        } else {
+            int[] last = out.get(out.size() - 1);
+            last[1] = Math.max(last[1], iv[1]);                      // overlap: end badhao
+        }
+    }
+    return out.toArray(new int[0][]);
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Table: har interval ka decision aur result groups.</p><table><tr><th>interval</th><th>decision</th><th>groups abhi</th></tr>
+<tr><td>[1, 3]</td><td>naya group</td><td>[[1, 3]]</td></tr>
+<tr><td>[2, 6]</td><td>overlap: end = max</td><td>[[1, 6]]</td></tr>
+<tr><td>[8, 10]</td><td>naya group</td><td>[[1, 6], [8, 10]]</td></tr>
+<tr><td>[15, 18]</td><td>naya group</td><td>[[1, 6], [8, 10], [15, 18]]</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Sort</td><td>n log n</td><td>O(n log n)</td></tr>
+<tr><td>Scan</td><td>n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Max</b> lena: <code>last[1] = max(last[1], iv[1])</code> (ek bada interval chhota ke andar ho sakta hai).</li><li>Touching: <code>out.end &lt; start</code> to naya group; <code>&lt;=</code> merge karta.</li><li>Sort mutate karta hai input ko, copy lo agar zaroori.</li></ul>
+<h2 id="p3">3. Jump Game</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Track farthest reachable index</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array ka har element max kitne steps aage jaane ki permission deta hai. Start index 0 se last index tak pahunch sakte ho?</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[2,3,1,1,4]</td><td>true</td><td>0 -> 1 -> 4</td></tr>
+<tr><td>[3,2,1,0,4]</td><td>false</td><td>0 se max 3, index 3 par 0 hai, 4 tak nahi</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Har index tak pahunchna possible hai ya nahi, sirf "abhi tak ka farthest reach" yaad rakho. Agar current index reach se aage hai, to phir nahi pahunch sakte.</p>
+<h3>Java code</h3>
+<pre><code>static boolean canJump(int[] nums) {
+    int reach = 0;                                                    // sabse aage pahunch sakte hain
+    for (int i = 0; i &lt; nums.length; i++) {
+        if (i &gt; reach) return false;                                  // is index tak pahunch nahi
+        reach = Math.max(reach, i + nums[i]);
+    }
+    return true;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>nums[i]</th><th>i + nums[i]</th><th>reach (pehle)</th><th>pahunch sakte?</th></tr>
+<tr><td>0</td><td>2</td><td>2</td><td>0</td><td>haan</td></tr>
+<tr><td>1</td><td>3</td><td>4</td><td>2</td><td>haan</td></tr>
+<tr><td>2</td><td>1</td><td>3</td><td>4</td><td>haan</td></tr>
+<tr><td>3</td><td>1</td><td>4</td><td>4</td><td>haan</td></tr>
+<tr><td>4</td><td>4</td><td>8</td><td>4</td><td>haan</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Loop</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>ek variable</td><td>O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Loop ko reach check ke baad</b>: pehle <code>i &gt; reach</code> check, phir reach update.</li><li>0 par element: wahi index reach karta hai, aage nahi.</li><li>Reach ko <code>n-1</code> se bada hone par bhi ruk sakte ho (optional).</li></ul>
+<h2 id="p4">4. Jump Game II (minimum jumps)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>BFS levels, greedy window</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein index 0 se last index tak sabse kam jumps. Hamesha pahunch sakte ho (guarantee).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[2,3,1,1,4]</td><td>2</td><td>0 -> 1 -> 4 (1 se 3 tak jump, phir 4)</td></tr>
+<tr><td>[2,3,0,1,4]</td><td>2</td><td></td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Har "jump level" ek window hai: current level ke saare indices. Is window ke andar sabse aage (farthest) jo pahunch sakte ho, wahi agle level ka start. Jab i current window ke end tak pahunch jaye, ek jump lagao aur window ko farthest tak badhao. Ye BFS level-order ka greedy version hai.</p>
+<h3>Java code</h3>
+<pre><code>static int minJumps(int[] nums) {
+    int jumps = 0, curEnd = 0, farthest = 0;
+    for (int i = 0; i &lt; nums.length - 1; i++) {
+        farthest = Math.max(farthest, i + nums[i]);
+        if (i == curEnd) {                                            // current jump ki hadd tak pahunch gaye
+            jumps++;
+            curEnd = farthest;                                        // agle jump mein sabse aage wala point
+        }
+    }
+    return jumps;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>nums[i]</th><th>farthest</th><th>curEnd</th><th>jumps</th><th>event</th></tr>
+<tr><td>0</td><td>2</td><td>2</td><td>2</td><td>1</td><td>far = 2 | jump #1, curEnd = 2</td></tr>
+<tr><td>1</td><td>3</td><td>4</td><td>2</td><td>1</td><td>far = 4</td></tr>
+<tr><td>2</td><td>1</td><td>4</td><td>4</td><td>2</td><td>far = 4 | jump #2, curEnd = 4</td></tr>
+<tr><td>3</td><td>1</td><td>4</td><td>4</td><td>2</td><td>far = 4</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Loop</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(1)</td><td>O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Last index par loop mat chalao</b> (<code>i &lt; n-1</code>), warna extra jump.</li><li>Farthest update har index par, sirf curEnd par jump count badhta.</li><li>n = 1 par 0 jumps.</li></ul>
+<h2 id="p5">5. Gas Station</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Total check + reset start on failure</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Circular route par har station i par gas[i] milta hai, next tak jaane mein cost[i] lagta hai. Kis station se shuru karo ki poora circle ho jaye? Nahi to -1.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>gas=[1,2,3,4,5], cost=[3,4,5,1,2]</td><td>3</td><td>station 3 se shuru</td></tr>
+<tr><td>gas=[2,3,4], cost=[3,4,3]</td><td>-1</td><td>total gas &lt; total cost</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Agar total gas &ge; total cost, to answer hamesha hai. Aur agar start s fail hua (tank &lt; 0 kisi i par), to s se i tak koi bhi start bhi fail hoga. To next station se try karo, tank reset.</p>
+<h3>Java code</h3>
+<pre><code>static int canCompleteCircuit(int[] gas, int[] cost) {
+    int total = 0, tank = 0, start = 0;
+    for (int i = 0; i &lt; gas.length; i++) {
+        int diff = gas[i] - cost[i];
+        total += diff;
+        tank += diff;
+        if (tank &lt; 0) {                                               // yahan tak start fail: next index se try
+            start = i + 1;
+            tank = 0;
+        }
+    }
+    return total &gt;= 0 ? start : -1;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>gas</th><th>cost</th><th>gas - cost</th><th>tank (abhi)</th><th>event</th></tr>
+<tr><td>0</td><td>1</td><td>3</td><td>-2</td><td>0</td><td>tank += -2 -> -2 < 0: start = 1, tank reset</td></tr>
+<tr><td>1</td><td>2</td><td>4</td><td>-2</td><td>0</td><td>tank += -2 -> -2 < 0: start = 2, tank reset</td></tr>
+<tr><td>2</td><td>3</td><td>5</td><td>-2</td><td>0</td><td>tank += -2 -> -2 < 0: start = 3, tank reset</td></tr>
+<tr><td>3</td><td>4</td><td>1</td><td>3</td><td>3</td><td>tank += 3 -> 3</td></tr>
+<tr><td>4</td><td>5</td><td>2</td><td>3</td><td>6</td><td>tank += 3 -> 6</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Loop</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Space</td><td>O(1)</td><td>O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Total check</b> zaroori: total &lt; 0 to -1 (reset logic sirf existence ke liye).</li><li>Tank reset 0 par, start = i + 1.</li><li>Circular: last ke baad wraparound check ki zarurat nahi, total check kaafi hai.</li></ul>
+<h2 id="p6">6. Fractional Knapsack</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort by value/weight ratio, take fractions</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Items (value, weight) aur capacity. Items ke fractions le sakte ho. Max value.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>v=[60,100,120], w=[10,20,30], cap=50</td><td>240</td><td>ratio 6,5,4: 10+20 poore, 30 mein 2/3 (80)</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Har unit weight ki value (ratio) sabse zyada wala pehle. Jitna capacity bache, utna poora ya fraction le lo. Fractions ki wajah se ye sahi hai (0/1 knapsack mein nahi).</p>
+<h3>Java code</h3>
+<pre><code>static double fractionalKnapsack(int[] value, int[] weight, int capacity) {
+    Integer[] idx = new Integer[value.length];
+    for (int i = 0; i &lt; idx.length; i++) idx[i] = i;
+    Arrays.sort(idx, (a, b) -&gt; Double.compare((double) value[b] / weight[b], (double) value[a] / weight[a]));
+    double total = 0;
+    int cap = capacity;
+    for (int i : idx) {
+        if (cap == 0) break;
+        if (weight[i] &lt;= cap) {                                       // poora le lo
+            total += value[i];
+            cap -= weight[i];
+        } else {                                                      // fraction le lo
+            total += (double) value[i] * cap / weight[i];
+            cap = 0;
+        }
+    }
+    return total;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>item</th><th>value</th><th>weight</th><th>ratio</th><th>liya</th><th>total</th><th>capacity bacha</th></tr>
+<tr><td>0</td><td>60</td><td>10</td><td>6.0</td><td>poora (10)</td><td>60</td><td>40</td></tr>
+<tr><td>1</td><td>100</td><td>20</td><td>5.0</td><td>poora (20)</td><td>160</td><td>20</td></tr>
+<tr><td>2</td><td>120</td><td>30</td><td>4.0</td><td>fraction 20/30</td><td>240.0</td><td>0</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Sort</td><td>n log n</td><td>O(n log n)</td></tr>
+<tr><td>Loop</td><td>n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>0/1 knapsack par ye galat hai</b>: [v=60,w=10],[v=100,w=20],[v=120,w=30], cap=50 par greedy 240 deta, par 0/1 ka answer 220 (ya 220 se kam). Greedy sirf fractions allowed hone par sahi.</li><li>Ratio double mein: <code>value/weight</code> integer division se galat.</li><li>Test ko sirf upper bound se check kiya (fractional &ge; 0/1), exact value examples se.</li></ul>
+<h2 id="p7">7. Assign Cookies</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort both, two pointers, match smallest fitting</td><td>O(n log n + m log m)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Har bachche ki greed (zaroorat) aur har cookie ka size. Ek cookie ek hi bachche ko. Maximum kitne bachche khush honge (cookie &ge; greed)?</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>greed=[1,2,3], cookies=[1,1]</td><td>1</td><td>sirf ek bachche (greed 1) ko</td></tr>
+<tr><td>greed=[1,2], cookies=[1,2,3]</td><td>2</td><td></td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Dono sort karo. Sabse chhoti greed ko sabse chhoti cookie se, jo fit ho. Agar cookie chhoti hai to use chhod do (koi aur bachcha iske liye kaam ka nahi, wo chhota hai). Har cookie ek hi baar check.</p>
+<h3>Java code</h3>
+<pre><code>static int findContentChildren(int[] greed, int[] cookies) {
+    Arrays.sort(greed);
+    Arrays.sort(cookies);
+    int child = 0, cookie = 0;
+    while (child &lt; greed.length &amp;&amp; cookie &lt; cookies.length) {
+        if (cookies[cookie] &gt;= greed[child]) child++;                 // ye cookie ye bachche ke liye
+        cookie++;                                                     // cookie aage (use ho ya chhoti thi)
+    }
+    return child;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>greed (sorted)</th><th>cookie (sorted)</th><th>event</th></tr>
+<tr><td>1</td><td>1</td><td>match: child 1</td></tr>
+<tr><td>2</td><td>1</td><td>cookie 1 chhoti, skip cookie</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Sort</td><td>n log n + m log m</td><td>O(n log n + m log m)</td></tr>
+<tr><td>Two pointers</td><td>n + m</td><td>O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Chhoti cookie ko chhodna</b> galat nahi: wo kisi bade bachche ko bhi nahi milegi, par kya bade bachche ke liye bhi chhoti hai? Haan, wo bhi fit nahi.</li><li>Dono arrays sort karna zaroori.</li><li>Answer child pointer hai, cookie nahi.</li></ul>
+<h2 id="p8">8. Partition Labels</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Last occurrence + extend end</td><td>O(n)</td><td>O(1) (26 letters)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>String ko maximum parts mein todo, taaki har letter sirf ek part mein ho. Har part ki length list do.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"ababcbacadefegdehijhklij"</td><td>[9, 7, 8]</td><td>ababcbaca | defegde | hijhklij</td></tr>
+<tr><td>"eccbbbbdec"</td><td>[10]</td><td>ek hi part</td></tr>
+</table>
+<h3>Greedy choice (intuition)</h3>
+<p>Har letter ka aakhri index pata hai. Part shuru hua, to uska end = max(last index of letters abhi tak dekhe). Jab i == end, part khatam, ek cut lagao. Yahi greedy hai: part ko jitna chhota ho sake, utna todo.</p>
+<h3>Java code</h3>
+<pre><code>static List&lt;Integer&gt; partitionLabels(String s) {
+    int[] last = new int[26];
+    for (int i = 0; i &lt; s.length(); i++) last[s.charAt(i) - &#x27;a&#x27;] = i;  // har letter ka aakhri index
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    int start = 0, end = 0;
+    for (int i = 0; i &lt; s.length(); i++) {
+        end = Math.max(end, last[s.charAt(i) - &#x27;a&#x27;]);
+        if (i == end) {                                               // is point par koi letter khatam
+            res.add(end - start + 1);
+            start = i + 1;
+        }
+    }
+    return res;
+}
+</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>char</th><th>last[char]</th><th>end</th><th>part start</th><th>event</th></tr>
+<tr><td>0</td><td>a</td><td>8</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>1</td><td>b</td><td>5</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>2</td><td>a</td><td>8</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>3</td><td>b</td><td>5</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>4</td><td>c</td><td>7</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>5</td><td>b</td><td>5</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>6</td><td>a</td><td>8</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>7</td><td>c</td><td>7</td><td>8</td><td>0</td><td>-</td></tr>
+<tr><td>8</td><td>a</td><td>8</td><td>8</td><td>0</td><td>cut: part length 9</td></tr>
+<tr><td>9</td><td>d</td><td>14</td><td>14</td><td>9</td><td>-</td></tr>
+<tr><td>10</td><td>e</td><td>15</td><td>15</td><td>9</td><td>-</td></tr>
+<tr><td>11</td><td>f</td><td>11</td><td>15</td><td>9</td><td>-</td></tr>
+<tr><td>12</td><td>e</td><td>15</td><td>15</td><td>9</td><td>-</td></tr>
+<tr><td>13</td><td>g</td><td>13</td><td>15</td><td>9</td><td>-</td></tr>
+<tr><td>14</td><td>d</td><td>14</td><td>15</td><td>9</td><td>-</td></tr>
+<tr><td>15</td><td>e</td><td>15</td><td>15</td><td>9</td><td>cut: part length 7</td></tr>
+<tr><td>16</td><td>h</td><td>19</td><td>19</td><td>16</td><td>-</td></tr>
+<tr><td>17</td><td>i</td><td>22</td><td>22</td><td>16</td><td>-</td></tr>
+<tr><td>18</td><td>j</td><td>23</td><td>23</td><td>16</td><td>-</td></tr>
+<tr><td>19</td><td>h</td><td>19</td><td>23</td><td>16</td><td>-</td></tr>
+<tr><td>20</td><td>k</td><td>20</td><td>23</td><td>16</td><td>-</td></tr>
+<tr><td>21</td><td>l</td><td>21</td><td>23</td><td>16</td><td>-</td></tr>
+<tr><td>22</td><td>i</td><td>22</td><td>23</td><td>16</td><td>-</td></tr>
+<tr><td>23</td><td>j</td><td>23</td><td>23</td><td>16</td><td>cut: part length 8</td></tr>
+</table>
+<h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Last occ.</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Scan</td><td>n</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>end = max(end, last[c])</b>, sirf last[c] nahi (wo galat chhota cut dega).</li><li>Cut tab hi jab <code>i == end</code>.</li><li>Index 0-based, length = end - start + 1.</li></ul>
+<h2 id="wrap">C. Summary, decision table aur practice list</h2>
+<h3>Sab 8 problems: greedy choice kya hai</h3>
+<table><tr><th>#</th><th>Problem</th><th>Sort kis par</th><th>Greedy choice</th><th>Time</th></tr>
+<tr><td>1</td><td>Non-overlapping Intervals</td><td>end</td><td>sabse jaldi khatam wala</td><td>n log n</td></tr>
+<tr><td>2</td><td>Merge Intervals</td><td>start</td><td>group extend ya naya</td><td>n log n</td></tr>
+<tr><td>3</td><td>Jump Game</td><td>none</td><td>reach ko max karo</td><td>n</td></tr>
+<tr><td>4</td><td>Jump Game II</td><td>none</td><td>window ke andar farthest</td><td>n</td></tr>
+<tr><td>5</td><td>Gas Station</td><td>none</td><td>fail hone par start aage</td><td>n</td></tr>
+<tr><td>6</td><td>Fractional Knapsack</td><td>value/weight</td><td>sabse achha ratio pehle</td><td>n log n</td></tr>
+<tr><td>7</td><td>Assign Cookies</td><td>greed, cookie</td><td>sabse chhoti fit cookie</td><td>n log n</td></tr>
+<tr><td>8</td><td>Partition Labels</td><td>none (last occurrence)</td><td>end ko extend, jab i == end cut</td><td>n</td></tr>
+</table>
+<h3>Kab greedy try karein</h3>
+<table><tr><th>Sawal ka signal</th><th>Pehla socho</th><th>Problem</th></tr>
+<tr><td>"maximum number of non-overlapping"</td><td>End ke hisaab se sort</td><td>1</td></tr>
+<tr><td>"merge / overlap"</td><td>Start ke hisaab se sort</td><td>2</td></tr>
+<tr><td>"kya pahunch sakte ho"</td><td>Max reach track</td><td>3, 4</td></tr>
+<tr><td>"fractions allowed", "maximize value under capacity"</td><td>Ratio sort</td><td>6</td></tr>
+<tr><td>"match / assign, minimum wala fit"</td><td>Dono sort, two pointers</td><td>7</td></tr>
+<tr><td>"Coins, minimum count" (general)</td><td>Greedy mat maano, DP socho</td><td>counterexample A</td></tr>
+</table>
+<h3>Common galtiyan</h3>
+<ul><li>Bina proof ke greedy likh dena (counterexample dhundho pehle).</li><li>Wrong sort key (start vs end).</li><li>0/1 knapsack par fractional greedy lagana.</li><li>Touching intervals ka boundary (<code>&gt;=</code> vs <code>&gt;</code>).</li><li>Overflow aur double precision (ratio compare mein cross-multiply).</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Minimum Number of Arrows to Burst Balloons</td><td>Sort by end (problem 1 jaisa)</td><td>Overlap = same arrow</td></tr>
+<tr><td>Insert Interval</td><td>Merge logic</td><td>Problem 2 ka ek step</td></tr>
+<tr><td>Task Scheduler</td><td>Greedy + frequency</td><td>Most frequent task pehle</td></tr>
+<tr><td>Candy</td><td>Two passes</td><td>Left aur right constraints</td></tr>
+<tr><td>Lemonade Change</td><td>Greedy on notes</td><td>Bade note pehle diye</td></tr>
+<tr><td>Queue Reconstruction by Height</td><td>Sort + insert</td><td>Height desc, k asc</td></tr>
+<tr><td>Minimum Platforms</td><td>Sort start, end separately</td><td>Meeting Rooms II jaisa</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Har problem ke pehle khud brute force socho, phir greedy choice bolo.</li><li>Dry-run table ko haath se chalao, khaaskar intervals aur jump game.</li><li>Greedy ka exchange argument ek line mein bolne ki practice karo.</li><li>Coin change ka counterexample (1,3,4 amount 6) khud banao, ye yaad rahega.</li></ol></div>
+</div>
+</body>
+</html>

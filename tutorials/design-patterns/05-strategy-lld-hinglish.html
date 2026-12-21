@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Strategy Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Strategy hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Strategy pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: if-else se enum strategy tak (5 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: Shipping cost checkout</a>
+  <a href="#compare">8. Strategy vs State vs Factory vs Template, aur JDK mein Strategy</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Strategy hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Strategy ek <i>behavioral</i> pattern hai. Ek kaam ko karne ke kai tareeke (algorithms) hote hain. Har tareeke ko apni alag class mein rakho, sabko ek common interface ke peeche chhupao, aur jo class kaam karwati hai (<b>Context</b>) use runtime pe koi bhi tareeka pakda sako.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Google Maps mein route chunna. Manzil wahi hai, par "car", "bike", "walk" ya "public transport" ke alag algorithms hain. App ka baaki code (map dikhana, ETA dikhana) nahi badalta, sirf "route kaise nikalna hai" wala hissa badalta hai. Aap beech journey mein bhi mode switch kar sakte ho.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Ek method ke andar <b>lamba if-else / switch</b> hai jo "type" dekh ke alag-alag logic chalata hai.</li>
+  <li>Naya tareeka aaye to <b>usi class ko edit</b> karna padta hai (Open/Closed violation), aur har edit se purane tareeke tootne ka darr.</li>
+  <li>Sab algorithms ek hi class mein hone se class bahut badi aur test karne mein mushkil.</li>
+  <li>Hume chahiye: <b>har algorithm alag</b>, <b>runtime pe swap</b>, aur Context ko pata hi na ho ki andar kaun sa chal raha hai.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>Algorithm ka ek interface banao (<code>ShippingStrategy.cost(order)</code>), har variant ek class.</li>
+  <li>Context us interface ka reference rakhta hai aur kaam usi ko delegate kar deta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Ek hi kaam ke kai variants hain (sorting, pricing, discount, payment, compression, routing).</li>
+      <li>if-else/switch type ke upar badhta ja raha hai aur naye variants aate rehte hain.</li>
+      <li>Algorithm runtime pe badalna hai (user choice, config, A/B test).</li>
+      <li>Algorithm ki detail (data structures, helper state) Context se chhupani hai.</li>
+      <li>Har variant ko alag test karna hai.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Sirf 2 variants hain jo kabhi nahi badlenge: seedha <code>if</code> theek hai.</li>
+      <li>Variant ek-do line ka hai aur ek hi jagah use hota hai: lambda ya chhota method kaafi.</li>
+      <li>Object ka <b>behaviour uski state se badalta hai</b> (Idle, Playing, Paused): wahan <b>State</b> pattern.</li>
+      <li>Algorithm ka skeleton fixed hai aur sirf kuch steps badalte hain: wahan <b>Template Method</b>.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Strategy pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Shipping example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Kaun sa kaam multiple tareeko se hota hai? Variants kitne, aage kitne? Runtime pe badalna hai?</td><td>Order ka shipping cost: Standard, Express, Pickup. "Rs 1000 se upar free". Customer checkout pe choose karega.</td></tr>
+<tr><td>2. Variation point</td><td>Kya badalta hai (algorithm) aur kya same rehta hai (workflow)?</td><td>Cost nikalne ka tareeka badalta hai. Total = order amount + shipping, ye same.</td></tr>
+<tr><td>3. Entities</td><td>Strategy interface, concrete strategies, Context.</td><td><code>ShippingStrategy</code>, <code>StandardShipping</code>, <code>ExpressShipping</code>, <code>CheckoutService</code></td></tr>
+<tr><td>4. Class design</td><td>Strategy ka method signature kya ho (kya data chahiye)? Strategy kaise milegi (constructor/setter/registry)?</td><td><code>long cost(Order order)</code>. Constructor injection, registry se enum-wise lookup.</td></tr>
+<tr><td>5. Edge cases &amp; test</td><td>Null strategy, unknown type, strategies ko combine karna, har ek ka alag unit test.</td><td><code>requireNonNull</code>, <code>FreeAboveThreshold</code> wrapper, registry mein unsupported check.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  "Kya badalta hai, use alag karo" phase 2 mein bolo. Phir bolo: "Strategy ka input kya ho, ye sabse important decision hai", kyunki sab variants ko ek hi signature se kaam chalana padta hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Shipping example</th></tr>
+<tr><td><b>Strategy</b> (interface)</td><td>Algorithm ka contract.</td><td><code>ShippingStrategy</code></td></tr>
+<tr><td><b>ConcreteStrategy</b></td><td>Ek variant ka implementation.</td><td><code>StandardShipping</code>, <code>ExpressShipping</code>, <code>FreeAboveThreshold</code></td></tr>
+<tr><td><b>Context</b></td><td>Strategy ka reference rakhta hai, kaam delegate karta hai.</td><td><code>CheckoutService</code></td></tr>
+<tr><td><b>Client</b></td><td>Concrete strategy chunta hai aur Context ko deta hai.</td><td>Controller ya registry</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 380" width="100%" role="img" aria-label="Strategy class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  </defs>
+
+  <!-- Context -->
+  <rect x="20" y="30" width="270" height="130" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="155" y="56" text-anchor="middle" font-size="16" font-weight="bold">CheckoutService  (Context)</text>
+  <line x1="20" y1="66" x2="290" y2="66" stroke="#4fc3f7"/>
+  <text x="32" y="88" font-size="12.5">- strategy : ShippingStrategy</text>
+  <line x1="20" y1="100" x2="290" y2="100" stroke="#4fc3f7"/>
+  <text x="32" y="122" font-size="12.5">+ CheckoutService(strategy)</text>
+  <text x="32" y="142" font-size="12.5">+ total(order) : long</text>
+
+  <!-- Strategy interface -->
+  <rect x="440" y="30" width="340" height="90" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="610" y="56" text-anchor="middle" font-size="16" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; ShippingStrategy</text>
+  <line x1="440" y1="66" x2="780" y2="66" stroke="#4fc3f7"/>
+  <text x="452" y="94" font-size="12.5">+ cost(order : Order) : long</text>
+
+  <!-- has-a -->
+  <line x1="290" y1="75" x2="438" y2="75" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="364" y="67" text-anchor="middle" font-size="11">has-a (delegates)</text>
+
+  <!-- Concrete -->
+  <rect x="330" y="240" width="140" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="400" y="268" text-anchor="middle" font-size="14" font-weight="bold">StandardShipping</text>
+  <text x="400" y="290" text-anchor="middle" font-size="11">cost(order)</text>
+  <rect x="490" y="240" width="140" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="560" y="268" text-anchor="middle" font-size="14" font-weight="bold">ExpressShipping</text>
+  <text x="560" y="290" text-anchor="middle" font-size="11">cost(order)</text>
+  <rect x="650" y="240" width="140" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="720" y="262" text-anchor="middle" font-size="13" font-weight="bold">FreeAboveThreshold</text>
+  <text x="720" y="280" text-anchor="middle" font-size="11">cost(order)</text>
+  <text x="720" y="298" text-anchor="middle" font-size="11" style="fill:#ffca28">wraps another strategy</text>
+
+  <line x1="400" y1="240" x2="570" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="560" y1="240" x2="610" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="720" y1="240" x2="660" y2="122" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <!-- Client -->
+  <rect x="20" y="240" width="200" height="70" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="120" y="268" text-anchor="middle" font-size="14" font-weight="bold">Client / Registry</text>
+  <text x="120" y="290" text-anchor="middle" font-size="11">strategy chunke Context ko deta hai</text>
+  <line x1="120" y1="240" x2="150" y2="162" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+
+  <text x="400" y="350" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Context sirf interface jaanta hai. Naya variant = naya class, Context untouched.</text>
+</svg>
+<figcaption>Fig 1: Strategy ka class diagram. Context ke paas ek interface reference (composition), concrete strategies us interface ko implement karti hain.</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  <b>Context has-a Strategy (interface)</b>, aur Strategy ke kai implementations. Inheritance sirf strategies ke beech hai, Context kisi se inherit nahi karta. "Inheritance se nahi, composition se behaviour badlo" ye Strategy ka asli sandesh hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: if-else se enum strategy tak (5 steps)</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="Strategy evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="140" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="75" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="75" y="78" text-anchor="middle" font-size="12">if-else</text>
+  <rect x="165" y="30" width="145" height="70" rx="8" fill="#3d3412" stroke="#ffca28"/>
+  <text x="237" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="237" y="78" text-anchor="middle" font-size="12">Classic Strategy</text>
+  <rect x="330" y="30" width="150" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="405" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="405" y="78" text-anchor="middle" font-size="12">Compose + immutable</text>
+  <rect x="500" y="30" width="140" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="570" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="570" y="78" text-anchor="middle" font-size="12">Registry + lambda</text>
+  <rect x="660" y="30" width="135" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="727" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 5</text><text x="727" y="78" text-anchor="middle" font-size="12">Enum strategy</text>
+  <line x1="145" y1="65" x2="163" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="310" y1="65" x2="328" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="480" y1="65" x2="498" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="640" y1="65" x2="658" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 2: Evolution ke 5 steps</figcaption>
+</figure>
+
+<p>Sab steps mein ye input class use hogi (<code>amount</code> rupees mein):</p>
+<pre><code>record Order(long amount, double weightKg) { }</code></pre>
+
+<!-- Step 1 -->
+<h3>Step 1: if-else (bad code)</h3>
+<pre><code>class BadShippingCalculator {
+    long cost(String type, Order order) {
+        if (type.equals("STANDARD")) {
+            return 40 + (long) Math.ceil(order.weightKg()) * 10;
+        } else if (type.equals("EXPRESS")) {
+            return 100 + (long) Math.ceil(order.weightKg()) * 25;
+        } else {
+            throw new IllegalArgumentException("Unknown type: " + type);
+        }
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li>Naya variant (Pickup, SameDay) = isi method mein ek aur branch (OCP violation).</li>
+    <li>Type ek raw <code>String</code>, typo compile time pe nahi pakda jata.</li>
+    <li>Saare algorithms ek class mein, har change se sab ka regression risk.</li>
+    <li>Ek variant ko akele test karna mushkil.</li>
+    <li>Variants complex hone par method hazaar lines ka ho jata hai.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Classic Strategy (setter ke saath)</h3>
+<pre><code>interface ShippingStrategy {
+    long cost(Order order);
+}
+
+class StandardShipping implements ShippingStrategy {
+    public long cost(Order order) { return 40 + (long) Math.ceil(order.weightKg()) * 10; }
+}
+
+class ExpressShipping implements ShippingStrategy {
+    public long cost(Order order) { return 100 + (long) Math.ceil(order.weightKg()) * 25; }
+}
+
+class MutableCheckout {                                   // Context
+    private ShippingStrategy strategy;
+
+    MutableCheckout(ShippingStrategy strategy) { this.strategy = strategy; }
+    void setStrategy(ShippingStrategy strategy) { this.strategy = strategy; }   // runtime swap
+
+    long total(Order order) { return order.amount() + strategy.cost(order); }
+}
+
+// MutableCheckout c = new MutableCheckout(new StandardShipping());
+// c.total(order);                         // standard
+// c.setStrategy(new ExpressShipping());
+// c.total(order);                         // express</code></pre>
+<p><span class="pill p-ok">Plus</span>Har algorithm alag class, alag test. Context ko variants ka pata nahi. Runtime swap.<br>
+<span class="pill p-bad">Minus</span>Setter se Context mutable ho gaya: do threads ek hi Context share karein to ek ka <code>setStrategy</code> doosre ke beech mein asar kar sakta hai. Strategy <code>null</code> bhi ho sakti hai.</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Composition + immutable Context</h3>
+<p>Context ko immutable banao (constructor injection, final field). Runtime pe badalni ho to naya Context banao. Aur strategies ko <b>compose</b> karo: ek strategy doosri ko wrap kar sakti hai.</p>
+<pre><code>import java.util.Objects;
+
+class FreeAboveThreshold implements ShippingStrategy {
+    private final long threshold;
+    private final ShippingStrategy fallback;
+
+    FreeAboveThreshold(long threshold, ShippingStrategy fallback) {
+        this.threshold = threshold;
+        this.fallback = Objects.requireNonNull(fallback, "fallback");
+    }
+
+    public long cost(Order order) {
+        return order.amount() &gt;= threshold ? 0 : fallback.cost(order);
+    }
+}
+
+class CheckoutService {
+    private final ShippingStrategy strategy;
+
+    CheckoutService(ShippingStrategy strategy) {
+        this.strategy = Objects.requireNonNull(strategy, "strategy");
+    }
+
+    long total(Order order) { return order.amount() + strategy.cost(order); }
+}
+
+// new CheckoutService(new FreeAboveThreshold(1000, new StandardShipping()))</code></pre>
+
+<div class="box">
+  <b class="t">Yahan kya hua</b>
+  <ul>
+    <li><b>Immutable Context:</b> thread-safe (strategies stateless hon to), aur null ka check constructor mein ek jagah.</li>
+    <li><b><code>FreeAboveThreshold</code></b> khud ek strategy hai jo andar doosri strategy ko wrap karti hai. Is se "Rs 1000 se upar free, warna standard" jaise rules naye if-else ke bina bante hain.</li>
+    <li>Ye wrapping Decorator jaisi dikhti hai, par yahan aim "algorithm choose/compose karna" hai, naya behaviour upar se chipkana nahi.</li>
+  </ul>
+</div>
+
+<!-- Step 4 -->
+<h3>Step 4: Registry + lambda (strategy kaun chunega)</h3>
+<p>Client ko user ka choice (enum) strategy mein map karna hai. Wahi ek jagah switch/map rakho, Context mein nahi. Ye Factory idea hai, Strategy ke saath aksar saath chalta hai.</p>
+<pre><code>import java.util.*;
+
+enum ShippingType { STANDARD, EXPRESS, PICKUP }
+
+class ShippingStrategies {
+    private static final Map&lt;ShippingType, ShippingStrategy&gt; REGISTRY =
+            new EnumMap&lt;&gt;(ShippingType.class);
+
+    static {
+        REGISTRY.put(ShippingType.STANDARD, new StandardShipping());
+        REGISTRY.put(ShippingType.EXPRESS,  new ExpressShipping());
+        REGISTRY.put(ShippingType.PICKUP,   order -&gt; 0);       // lambda: ShippingStrategy ek functional interface hai
+    }
+
+    static ShippingStrategy forType(ShippingType type) {
+        ShippingStrategy strategy = REGISTRY.get(type);
+        if (strategy == null) {
+            throw new IllegalArgumentException("Unsupported: " + type);
+        }
+        return strategy;
+    }
+}
+
+// ShippingStrategy flat = order -&gt; 50;                    // ek-line variant ke liye class nahi chahiye
+// new CheckoutService(ShippingStrategies.forType(ShippingType.EXPRESS));</code></pre>
+<p><span class="pill p-ok">Plus</span>Chhote variants ke liye class ki zarurat nahi (lambda). Strategy choose karne ka logic ek jagah.<br>
+<span class="pill p-bad">Minus</span>Registry mein shared instance hai, to strategies <b>stateless</b> honi chahiye. State wali strategy ke liye har baar naya instance banao (<code>Supplier</code>).</p>
+
+<!-- Step 5 -->
+<h3>Step 5: Enum strategy (jab variants fixed aur stateless hon)</h3>
+<pre><code>enum EnumShipping implements ShippingStrategy {
+    STANDARD { public long cost(Order o) { return 40 + (long) Math.ceil(o.weightKg()) * 10; } },
+    EXPRESS  { public long cost(Order o) { return 100 + (long) Math.ceil(o.weightKg()) * 25; } },
+    PICKUP   { public long cost(Order o) { return 0; } }
+}
+
+// EnumShipping.EXPRESS.cost(order);
+// EnumShipping.valueOf("STANDARD");        // string se bhi mil jata hai, registry ki zarurat nahi</code></pre>
+<p><span class="pill p-ok">Plus</span>Bahut compact, singleton by default, type-safe, <code>values()</code> se saare variants. Registry khatam.<br>
+<span class="pill p-bad">Minus</span>Variants compile time pe fixed. Parameters wali strategies (<code>FreeAboveThreshold(1000, ...)</code>) ya runtime pe naye variants (plugin) nahi ban sakte. Bada logic ho to enum phool jata hai.</p>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo client ne <code>new CheckoutService(new FreeAboveThreshold(1000, new StandardShipping()))</code> banaya, aur <code>total(Order(500, 2.5))</code> call kiya.</p>
+
+<figure>
+<svg viewBox="0 0 800 340" width="100%" role="img" aria-label="Strategy sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+  </defs>
+  <rect x="10" y="10" width="100" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="60" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="200" y="10" width="150" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="275" y="32" text-anchor="middle" font-size="13">CheckoutService</text>
+  <rect x="440" y="10" width="170" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="525" y="32" text-anchor="middle" font-size="13">FreeAboveThreshold</text>
+  <rect x="660" y="10" width="130" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="725" y="32" text-anchor="middle" font-size="13">StandardShipping</text>
+  <line x1="60" y1="44" x2="60" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="275" y1="44" x2="275" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="525" y1="44" x2="525" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="725" y1="44" x2="725" y2="330" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="60" y1="80" x2="273" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="68" y="72" font-size="12">1. total(Order 500, 2.5kg)</text>
+
+  <line x1="275" y1="125" x2="523" y2="125" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="285" y="117" font-size="12">2. strategy.cost(order)</text>
+
+  <path d="M525,150 C585,150 585,180 527,180" fill="none" stroke="#9aa5b1" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="595" y="170" font-size="12" style="fill:#9aa5b1">3. 500 &gt;= 1000 ? nahi</text>
+
+  <line x1="525" y1="215" x2="723" y2="215" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="535" y="207" font-size="12" style="fill:#66bb6a">4. fallback.cost(order)</text>
+
+  <line x1="723" y1="250" x2="527" y2="250" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqg)"/>
+  <text x="540" y="268" font-size="12" style="fill:#66bb6a">5. 40 + 3*10 = 70</text>
+
+  <line x1="275" y1="300" x2="62" y2="300" stroke="#4fc3f7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sq)"/>
+  <text x="75" y="322" font-size="12">6. 500 + 70 = 570</text>
+</svg>
+<figcaption>Fig 3: Context sirf <code>strategy.cost()</code> bulata hai. Andar wrapping aur fallback ka pata uske liye invisible hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th></tr>
+<tr><td>1</td><td>Client</td><td><code>total(order)</code> call</td></tr>
+<tr><td>2</td><td>CheckoutService</td><td>Seedha <code>strategy.cost(order)</code>, koi if-else nahi</td></tr>
+<tr><td>3</td><td>FreeAboveThreshold</td><td>Amount 500 &lt; 1000, free nahi hai</td></tr>
+<tr><td>4-5</td><td>StandardShipping</td><td>2.5 kg ka ceil = 3, 40 + 3*10 = 70 return</td></tr>
+<tr><td>6</td><td>CheckoutService</td><td>Total = 500 + 70 = 570</td></tr>
+</table>
+<p>Agar order Rs 1200 ka hota, step 3 pe free ho jata aur step 4 chalta hi nahi. Total 1200.</p>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Shipping cost checkout</h2>
+
+<p><b>Requirement:</b> Checkout mein customer Standard, Express ya Pickup chune. "Rs 1000 se upar free (Standard par)" ka rule bhi chale. Naya shipping option aaye to purani class na chhedna pade. Strategy null na ho.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+
+public class ShippingDemo {
+
+    record Order(long amount, double weightKg) { }
+
+    // ---------- Strategy ----------
+    @FunctionalInterface
+    interface ShippingStrategy {
+        long cost(Order order);
+    }
+
+    static class StandardShipping implements ShippingStrategy {
+        public long cost(Order order) { return 40 + (long) Math.ceil(order.weightKg()) * 10; }
+    }
+
+    static class ExpressShipping implements ShippingStrategy {
+        public long cost(Order order) { return 100 + (long) Math.ceil(order.weightKg()) * 25; }
+    }
+
+    static class FreeAboveThreshold implements ShippingStrategy {
+        private final long threshold;
+        private final ShippingStrategy fallback;
+
+        FreeAboveThreshold(long threshold, ShippingStrategy fallback) {
+            this.threshold = threshold;
+            this.fallback = Objects.requireNonNull(fallback, "fallback");
+        }
+
+        public long cost(Order order) {
+            return order.amount() &gt;= threshold ? 0 : fallback.cost(order);
+        }
+    }
+
+    // ---------- Context ----------
+    static class CheckoutService {
+        private final ShippingStrategy strategy;
+
+        CheckoutService(ShippingStrategy strategy) {
+            this.strategy = Objects.requireNonNull(strategy, "strategy");
+        }
+
+        long total(Order order) { return order.amount() + strategy.cost(order); }
+    }
+
+    // ---------- Registry ----------
+    enum ShippingType { STANDARD, EXPRESS, PICKUP }
+
+    static class ShippingStrategies {
+        private static final Map&lt;ShippingType, ShippingStrategy&gt; REGISTRY = new EnumMap&lt;&gt;(ShippingType.class);
+
+        static {
+            REGISTRY.put(ShippingType.STANDARD, new StandardShipping());
+            REGISTRY.put(ShippingType.EXPRESS,  new ExpressShipping());
+            REGISTRY.put(ShippingType.PICKUP,   order -&gt; 0);
+        }
+
+        static ShippingStrategy forType(ShippingType type) {
+            ShippingStrategy strategy = REGISTRY.get(type);
+            if (strategy == null) throw new IllegalArgumentException("Unsupported: " + type);
+            return strategy;
+        }
+    }
+
+    public static void main(String[] args) {
+        Order small = new Order(500, 2.5);
+        Order big = new Order(1200, 2.5);
+
+        for (ShippingType type : ShippingType.values()) {
+            long total = new CheckoutService(ShippingStrategies.forType(type)).total(small);
+            System.out.println(type + " -&gt; " + total);
+        }
+
+        ShippingStrategy freeAbove = new FreeAboveThreshold(1000, new StandardShipping());
+        CheckoutService service = new CheckoutService(freeAbove);
+        System.out.println("free-above small = " + service.total(small));
+        System.out.println("free-above big   = " + service.total(big));
+
+        ShippingStrategy flat = order -&gt; 50;                       // lambda strategy
+        System.out.println("flat lambda = " + new CheckoutService(flat).total(small));
+
+        try {
+            new CheckoutService(null);
+        } catch (NullPointerException e) {
+            System.out.println("null rejected: " + e.getMessage());
+        }
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>STANDARD -&gt; 570
+EXPRESS -&gt; 675
+PICKUP -&gt; 500
+free-above small = 570
+free-above big   = 1200
+flat lambda = 550
+null rejected: strategy</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b>Context ko koi if-else nahi.</b> Naya shipping type = naya class (ya lambda) + registry mein ek <code>put</code>. <code>CheckoutService</code> ek line nahi badli.</li>
+  <li><b>Strategy ka input <code>Order</code> record hai</b>, alag-alag primitives nahi. Kal ko strategy ko <code>zone</code> chahiye to <code>Order</code> mein field jodo, har strategy ka signature nahi tootega.</li>
+  <li><b><code>@FunctionalInterface</code></b> ki wajah se Pickup aur flat rate jaisi chhoti strategies lambda mein likhi gayi.</li>
+  <li><b>Strategies stateless</b> hain, to registry mein ek hi instance sab threads share kar sakte hain.</li>
+</ul>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Har strategy ko Context ke bina akele test karo
+ShippingStrategy standard = new StandardShipping();
+// standard.cost(new Order(500, 2.5)) == 70
+// standard.cost(new Order(500, 0.2)) == 50      // ceil(0.2) = 1 kg
+
+// Context ko fake strategy ke saath test karo
+CheckoutService service = new CheckoutService(order -&gt; 10);
+// service.total(new Order(100, 1)) == 110</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Strategy vs State vs Factory vs Template, aur JDK mein Strategy</h2>
+
+<table>
+<tr><th></th><th>Strategy</th><th>State</th><th>Template Method</th><th>Factory Method</th></tr>
+<tr><td>Kya badalta hai</td><td>Poora algorithm</td><td>Object ka behaviour uski current state se</td><td>Algorithm ke kuch steps</td><td>Kaun sa object bane</td></tr>
+<tr><td>Kaun badalta hai</td><td>Client (bahar se choose)</td><td>Object khud (state transition)</td><td>Subclass (compile time)</td><td>Subclass</td></tr>
+<tr><td>Mechanism</td><td>Composition (interface field)</td><td>Composition (state object)</td><td>Inheritance</td><td>Inheritance</td></tr>
+<tr><td>Runtime swap</td><td>Haan</td><td>Haan, aur auto</td><td>Nahi</td><td>Nahi</td></tr>
+<tr><td>Strategies ek dusre ko jaanti hain?</td><td>Nahi, independent</td><td>Haan, states ek dusre ko trigger karte hain</td><td>-</td><td>-</td></tr>
+<tr><td>Example</td><td>Shipping cost</td><td>Order: Placed, Shipped, Delivered</td><td>Report: load, format, export</td><td>EmailSender banata hai EmailNotification</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">Strategy aur State ka fark (aksar poocha jata hai)</b>
+  Structure dono ka lagbhag same hai (Context + interface + implementations). Fark <b>intent</b> mein hai. Strategy mein client bahar se algorithm chunta hai aur strategies ek dusre se anjaan hoti hain. State mein object ki state badalte hi behaviour apne aap badalta hai, aur states aksar agli state set karti hain.
+</div>
+
+<h3>JDK mein jaante hue Strategies</h3>
+<ul>
+  <li><code>Comparator</code>: sorting ka tareeka. <code>list.sort(Comparator.comparing(String::length))</code> mein sorting algorithm same hai, compare karne ka strategy alag.</li>
+  <li><code>Collections.sort(list, comparator)</code>, <code>TreeMap(comparator)</code>.</li>
+  <li><code>java.util.concurrent.RejectedExecutionHandler</code>: thread pool bhar jaye to kya karna hai (Abort, CallerRuns, Discard).</li>
+  <li><code>Function</code>, <code>Predicate</code>, <code>Supplier</code>: Java 8 ke functional interfaces ek tarah se one-method strategies hain. <code>stream.filter(predicate)</code> mein filter ka strategy bahar se aata hai.</li>
+  <li>Spring: <code>PasswordEncoder</code> (bcrypt, argon2), <code>ResourceLoader</code>, aur kai "xyzStrategy" interfaces.</li>
+</ul>
+
+<pre><code>List&lt;String&gt; names = new ArrayList&lt;&gt;(List.of("Charlie", "al", "Bob"));
+
+names.sort(Comparator.comparing(String::length));
+// [al, Bob, Charlie]
+
+names.sort(Comparator.comparing((String s) -&gt; s.toLowerCase()).reversed());
+// [Charlie, Bob, al]</code></pre>
+<div class="box warn">
+  <b class="t">Java gotcha</b>
+  <code>Comparator.comparing(String::toLowerCase).reversed()</code> compile nahi hota: <code>toLowerCase</code> overloaded hai aur <code>.reversed()</code> chain karne par compiler type infer nahi kar pata. Explicit lambda type <code>(String s) -&gt; ...</code> de do.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Chhote kaam ke liye class explosion:</b> 2 variants, ek line ka logic, to lambda ya seedha <code>if</code> kaafi hai. Har cheez ko class mat banao.</li>
+  <li><b>Alag-alag signatures:</b> kisi strategy ko <code>zone</code> chahiye, kisi ko <code>weight</code>, to interface mein kya daloge? Aam solution: ek context/input object (<code>Order</code>) pass karo, parameters ka dher nahi.</li>
+  <li><b>Client ko strategies ka pata hona:</b> client ko concrete classes aur unke differences jaanne padte hain (kaun si strategy kab). Isliye choose karne ka logic registry/factory mein rakho.</li>
+  <li><b>Switch ko registry ke bina Context mein chhod dena:</b> Context ke andar fir <code>switch(type)</code> likhna Strategy ka matlab hi khatam kar deta hai.</li>
+  <li><b>Stateful strategy ko shared instance banana:</b> registry ek hi instance sab ko deti hai. Strategy ke andar mutable fields hon to threads mein gadbad. Stateless rakho ya har baar naya instance do.</li>
+  <li><b>Null strategy:</b> constructor mein <code>requireNonNull</code>. Ya "kuch mat karo" ke liye Null Object strategy (<code>order -&gt; 0</code>).</li>
+  <li><b>Setter se mutable Context:</b> concurrent use mein race. Immutable Context + naya Context banana behtar.</li>
+  <li><b>Strategy ke andar Context ko wapas chhedna:</b> strategy ko Context ka reference de ke uski state badalne dena tight coupling hai. Input do, result lo.</li>
+  <li><b>Strategy ko State samajhna:</b> agar variant "current state" se decide hota hai (Order shipped ho gaya to cancel nahi ho sakta), to wo State pattern hai.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "ICE"</b>
+  <b>I</b>nterface banao algorithm ka, <b>C</b>oncrete classes (ya lambdas) har variant ke liye, Context mein <b>E</b>nject karo (constructor se).
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Ek method mein <code>if (type == A) ... else if (type == B) ...</code> jo har baar naya type aane pe lamba hota jaye, ya <code>switch</code> jo ek hi kaam ke alag tareeke kare, to Strategy ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle if-else dikhta hai: naya variant aaye to method edit karna padta hai."</li>
+  <li>"Variation point pehchanta hoon: algorithm. Use interface ke peeche rakhta hoon."</li>
+  <li>"Context ko composition se strategy deta hoon, constructor injection, immutable."</li>
+  <li>"Strategy choose karne ka logic ek registry/factory mein, taaki Context saaf rahe."</li>
+  <li>"Chhote variants ke liye lambda, parameters wali strategies ke liye class, aur strategies ko wrap karke compose kar sakta hoon."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: Strategy aur State mein kya fark hai?</summary>
+<p>Dono ka structure similar hai. Strategy mein client bahar se algorithm chunta hai aur strategies ek dusre ko nahi jaanti. State mein object ki state badalne par behaviour apne aap badalta hai aur states aksar agli state set karti hain.</p></details>
+<details><summary>Q: Strategy aur Factory mein fark?</summary>
+<p>Factory object banata hai ("kaun sa object"). Strategy behaviour badalta hai ("kaise kaam hoga"). Dono saath chalte hain: factory/registry sahi strategy ka instance deti hai.</p></details>
+<details><summary>Q: Strategy ko inheritance se kyun nahi karte (subclass per variant)?</summary>
+<p>Inheritance compile time pe fix ho jati hai aur variants ke combinations se class hierarchy phool jati hai (ExpressWithDiscountShipping...). Composition mein runtime pe swap hota hai aur strategies ko wrap karke combine kar sakte hain.</p></details>
+<details><summary>Q: Java 8 ke baad Strategy kaise badli?</summary>
+<p>Single-method strategies ko class ki jagah lambda ya method reference se likh sakte ho (<code>Comparator</code>, <code>Predicate</code>). Class tab banao jab strategy ke paas parameters ya state ho, ya uska naam aur test alag chahiye.</p></details>
+<details><summary>Q: Strategy ke andar state ho to?</summary>
+<p>Shared instance mat do. Registry mein <code>Supplier&lt;ShippingStrategy&gt;</code> rakho aur har request pe naya instance lo, ya state ko method argument (<code>Order</code>) se pass karo.</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya variant bina Context edit kiye), Dependency Inversion (Context interface pe depend karta hai), Single Responsibility (har algorithm ek class), Liskov (har strategy interface ki jagah chal sakti hai).</p></details>
+<details><summary>Q: Strategy ka koi downside?</summary>
+<p>Classes ki sankhya badhti hai, client ko variants ka pata hona chahiye (ya registry ka), aur chhote kaam mein indirection over-engineering lagti hai.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>2 variants, kabhi nahi badlenge?</td><td>Haan</td><td>Seedha <code>if</code></td></tr>
+<tr><td>Ek-line logic, kai jagah alag?</td><td>Haan</td><td>Lambda / functional interface</td></tr>
+<tr><td>Variants ke parameters ya state, aur alag test chahiye?</td><td>Haan</td><td>Class-based Strategy</td></tr>
+<tr><td>Variants fixed, stateless, compile time pe pata?</td><td>Haan</td><td>Enum strategy</td></tr>
+<tr><td>Behaviour object ki state se khud badalta hai?</td><td>Haan</td><td>State pattern</td></tr>
+<tr><td>Algorithm ka skeleton fixed, kuch steps vary?</td><td>Haan</td><td>Template Method</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Payment:</b> <code>PaymentStrategy</code> (UPI, Card, Wallet) banao. Checkout mein strategy inject karo. Wallet mein balance kam ho to fail ho, aur is failure ka test likho.</li>
+  <li><b>Discount engine:</b> Flat, Percentage, Buy-One-Get-One strategies. Phir ek <code>CompositeDiscount</code> banao jo kai strategies ko saath apply kare. Order of application kya matter karta hai?</li>
+  <li><b>Parking fee:</b> hourly, daily-cap, weekend-special strategies. Strategy ko vehicle type aur duration chahiye: input object design karo.</li>
+  <li><b>Sorting:</b> ek <code>Sorter</code> Context jo Bubble, Merge, Quick strategies ko swap kare. Chhote array pe Bubble, bade pe Merge automatically choose karne wali ek "selector" strategy likho.</li>
+  <li><b>Refactor:</b> koi purana <code>switch(type)</code> wala code lo, Strategy + registry mein badlo, aur dekho naya type add karne mein kitni purani classes touch hui.</li>
+  <li><b>Enum vs class:</b> same shipping example ko enum strategy aur class strategy dono se likho. Parameters wali strategy (<code>FreeAboveThreshold</code>) enum mein kyun mushkil hai, likho.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Decorator ya State le sakte ho. Strategy ke saath compare karte hue padhoge to dono ka fark aur pakka ho jayega.
+</div>
+
+</div>
+</body>
+</html>

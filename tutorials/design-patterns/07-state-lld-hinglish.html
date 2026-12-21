@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>State Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. State hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: State pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#evolution">5. Evolution: enum + switch se table-driven FSM tak (4 steps)</a>
+  <a href="#flow">6. Runtime flow ka dry-run</a>
+  <a href="#example">7. Real example: Order lifecycle (poora code)</a>
+  <a href="#compare">8. State vs Strategy vs baaki, aur real-world mein State</a>
+  <a href="#pitfalls">9. Galtiyan aur nuksaan</a>
+  <a href="#hacks">10. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">11. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. State hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> State ek <i>behavioral</i> pattern hai. Object ka <b>behaviour uski current state pe depend</b> karta hai, aur state badalte hi behaviour apne aap badal jata hai. Har state ko apni alag class (ya enum constant) mein rakho, aur Context object sirf "current state" ka reference rakh ke kaam us state ko delegate kare.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Mobile ka power button. Wahi ek button hai, par phone ki state ke hisaab se kaam alag: screen off ho to screen on karta hai, on ho to lock karta hai, aur long press pe restart/power-off menu. Button ke andar if-else nahi, "phone abhi kis state mein hai" ye decide karta hai ki kya hoga.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Ek object ki <b>lifecycle</b> hai (Order: NEW, PAID, SHIPPED, DELIVERED, CANCELLED) aur har action ki <b>permission state pe depend</b> karti hai (shipped order cancel nahi hota).</li>
+  <li>Har method (<code>pay</code>, <code>ship</code>, <code>cancel</code>) mein <code>switch(status)</code> likhna pad jata hai. States badhein to har method mein ek naya case.</li>
+  <li>Transition rules (kaun si state se kahan jaa sakte hain) poore code mein <b>bikhre</b> hote hain, ek jagah dekh nahi sakte.</li>
+  <li>Hume chahiye: <b>state-wise behaviour ek jagah</b>, naya state add karna aasan, aur galat transition ko compile/runtime pe saaf reject karna.</li>
+</ul>
+
+<h3>Do-line summary</h3>
+<ol>
+  <li>State interface mein wo saari actions hain jo Context support karta hai. Har concrete state unhe apne hisaab se implement karti hai.</li>
+  <li>Context action ko current state ko forward karta hai, aur state (ya Context) agli state set kar deta hai.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Object ka behaviour uski state se badalta hai aur states kaafi hain (4+).</li>
+      <li>Har method mein same <code>if (state == X) ... else if (state == Y)</code> repeat ho raha hai.</li>
+      <li>Transition rules complex hain (kaun se action pe kahan jaana hai) aur badalte rehte hain.</li>
+      <li>State-specific behaviour (refund sirf PAID cancel pe) clearly alag karna hai.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Sirf 2 states (on/off) aur behaviour simple: ek <code>boolean</code> kaafi hai.</li>
+      <li>State sirf ek label hai aur koi behaviour nahi badalta: enum field + validation kaafi.</li>
+      <li>Variants client bahar se choose karta hai, state se nahi: wahan <b>Strategy</b>.</li>
+      <li>Poora workflow bahut bada hai (parallel states, timers, persistence): wahan state machine library ya workflow engine.</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: State pe kaise sochna hai</h2>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Order example mein output</th></tr>
+<tr><td>1. Requirements</td><td>Object ki lifecycle likho: states, actions, aur kaun si action kis state mein allowed hai.</td><td>States: NEW, PAID, SHIPPED, DELIVERED, CANCELLED. Actions: pay, ship, deliver, cancel.</td></tr>
+<tr><td>2. State diagram</td><td>Pehle kagaz pe state transition diagram banao. Code uske baad.</td><td>Fig 2 (neeche). NEW se PAID ya CANCELLED, PAID se SHIPPED ya CANCELLED, SHIPPED se DELIVERED. Terminal: DELIVERED, CANCELLED.</td></tr>
+<tr><td>3. Entities</td><td>Context, State interface, concrete states.</td><td><code>Order</code>, <code>OrderState</code>, <code>NewState</code>, <code>PaidState</code>...</td></tr>
+<tr><td>4. Class design</td><td>Kaun transition karega: state ya Context? State ke paas data hai ya stateless? Default behaviour kya hai?</td><td>State transition karti hai (<code>order.moveTo(...)</code>). States stateless, shared. Default = illegal transition exception.</td></tr>
+<tr><td>5. Edge cases &amp; concurrency</td><td>Illegal transition, terminal states, do threads ek saath action chalayein, history/audit.</td><td><code>synchronized</code> actions, <code>IllegalStateException</code>, history list.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Sabse pehle state diagram banao aur bolo. Interviewer ko dikhta hai ki aap code se pehle behaviour model karte ho. Phir bolo: "Terminal states aur illegal transitions ka kya hoga?" Ye wo sawal hai jo zyada log chhod dete hain.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th><th>Order example</th></tr>
+<tr><td><b>Context</b></td><td>Current state ka reference rakhta hai, actions ko state ko delegate karta hai.</td><td><code>Order</code></td></tr>
+<tr><td><b>State</b> (interface)</td><td>Context ki saari actions ka contract.</td><td><code>OrderState</code> (pay, ship, deliver, cancel)</td></tr>
+<tr><td><b>ConcreteState</b></td><td>Ek state ka behaviour aur uske transitions.</td><td><code>NewState</code>, <code>PaidState</code>, <code>ShippedState</code>, <code>DeliveredState</code>, <code>CancelledState</code></td></tr>
+<tr><td><b>Transition</b></td><td>State ka agli state mein jaana (<code>moveTo</code>).</td><td><code>order.moveTo(States.PAID)</code></td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 800 400" width="100%" role="img" aria-label="State class diagram">
+  <defs>
+    <marker id="tri" markerWidth="12" markerHeight="10" refX="11" refY="5" orient="auto"><path d="M0,0 L12,5 L0,10 z" fill="#171d25" stroke="#4fc3f7"/></marker>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  </defs>
+
+  <!-- Context -->
+  <rect x="20" y="20" width="280" height="150" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="160" y="46" text-anchor="middle" font-size="16" font-weight="bold">Order  (Context)</text>
+  <line x1="20" y1="56" x2="300" y2="56" stroke="#4fc3f7"/>
+  <text x="32" y="78" font-size="12.5">- state : OrderState</text>
+  <text x="32" y="96" font-size="12.5">- history : List&lt;String&gt;</text>
+  <line x1="20" y1="108" x2="300" y2="108" stroke="#4fc3f7"/>
+  <text x="32" y="128" font-size="12.5">+ pay() / ship() / deliver() / cancel()</text>
+  <text x="32" y="146" font-size="12.5" style="fill:#ffca28">- moveTo(next : OrderState)</text>
+  <text x="32" y="162" font-size="11" style="fill:#9aa5b1">  har action: state.xyz(this)</text>
+
+  <!-- State interface -->
+  <rect x="430" y="20" width="350" height="125" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="605" y="46" text-anchor="middle" font-size="16" font-weight="bold" font-style="italic">&lt;&lt;interface&gt;&gt; OrderState</text>
+  <line x1="430" y1="56" x2="780" y2="56" stroke="#4fc3f7"/>
+  <text x="442" y="78" font-size="12.5">+ name() : String</text>
+  <text x="442" y="98" font-size="12.5">+ pay(order) : void    (default: illegal)</text>
+  <text x="442" y="116" font-size="12.5">+ ship(order) / deliver(order) / cancel(order)</text>
+  <text x="442" y="134" font-size="11" style="fill:#9aa5b1">  default methods illegal transition phenkte hain</text>
+
+  <line x1="300" y1="80" x2="428" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="364" y="72" text-anchor="middle" font-size="11">has-a (current)</text>
+
+  <!-- Concrete states -->
+  <rect x="20" y="250" width="130" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="85" y="276" text-anchor="middle" font-size="13" font-weight="bold">NewState</text>
+  <text x="85" y="296" text-anchor="middle" font-size="11">pay, cancel</text>
+  <rect x="165" y="250" width="130" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="230" y="276" text-anchor="middle" font-size="13" font-weight="bold">PaidState</text>
+  <text x="230" y="296" text-anchor="middle" font-size="11">ship, cancel (+refund)</text>
+  <rect x="310" y="250" width="140" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="380" y="276" text-anchor="middle" font-size="13" font-weight="bold">ShippedState</text>
+  <text x="380" y="296" text-anchor="middle" font-size="11">deliver (+notify)</text>
+  <rect x="465" y="250" width="150" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="540" y="276" text-anchor="middle" font-size="13" font-weight="bold">DeliveredState</text>
+  <text x="540" y="296" text-anchor="middle" font-size="11">terminal</text>
+  <rect x="630" y="250" width="150" height="60" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="705" y="276" text-anchor="middle" font-size="13" font-weight="bold">CancelledState</text>
+  <text x="705" y="296" text-anchor="middle" font-size="11">terminal</text>
+
+  <line x1="85" y1="250" x2="520" y2="147" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="230" y1="250" x2="560" y2="147" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="380" y1="250" x2="600" y2="147" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="540" y1="250" x2="650" y2="147" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+  <line x1="705" y1="250" x2="700" y2="147" stroke="#4fc3f7" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#tri)"/>
+
+  <text x="400" y="350" text-anchor="middle" font-size="12" style="fill:#ffca28">States aksar Context ko wapas chhoote hain (order.moveTo) taaki agli state set ho sake.</text>
+  <text x="400" y="372" text-anchor="middle" font-size="12" style="fill:#9aa5b1">Structure Strategy jaisa hai. Fark intent mein: yahan state khud transition trigger karti hai.</text>
+</svg>
+<figcaption>Fig 1: State ka class diagram. Context ek State interface ko hold karta hai aur har concrete state ek lifecycle stage hai.</figcaption>
+</figure>
+
+<h3>State transition diagram (pehle ye banao)</h3>
+
+<figure>
+<svg viewBox="0 0 800 310" width="100%" role="img" aria-label="Order state transitions">
+  <defs><marker id="st" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  <marker id="stx" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker></defs>
+
+  <circle cx="25" cy="110" r="8" fill="#e6e9ee"/>
+  <line x1="33" y1="110" x2="78" y2="110" stroke="#4fc3f7" stroke-width="2" marker-end="url(#st)"/>
+
+  <rect x="80" y="80" width="110" height="60" rx="30" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="135" y="116" text-anchor="middle" font-size="15" font-weight="bold">NEW</text>
+  <rect x="270" y="80" width="110" height="60" rx="30" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="325" y="116" text-anchor="middle" font-size="15" font-weight="bold">PAID</text>
+  <rect x="460" y="80" width="120" height="60" rx="30" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="520" y="116" text-anchor="middle" font-size="15" font-weight="bold">SHIPPED</text>
+  <rect x="650" y="75" width="130" height="70" rx="35" fill="#1b3a22" stroke="#66bb6a" stroke-width="3"/>
+  <rect x="656" y="81" width="118" height="58" rx="29" fill="none" stroke="#66bb6a"/>
+  <text x="715" y="116" text-anchor="middle" font-size="14" font-weight="bold">DELIVERED</text>
+  <rect x="250" y="220" width="150" height="70" rx="35" fill="#401c1c" stroke="#ef5350" stroke-width="3"/>
+  <rect x="256" y="226" width="138" height="58" rx="29" fill="none" stroke="#ef5350"/>
+  <text x="325" y="261" text-anchor="middle" font-size="14" font-weight="bold">CANCELLED</text>
+
+  <line x1="190" y1="110" x2="268" y2="110" stroke="#4fc3f7" stroke-width="2" marker-end="url(#st)"/>
+  <text x="229" y="102" text-anchor="middle" font-size="12">pay</text>
+  <line x1="380" y1="110" x2="458" y2="110" stroke="#4fc3f7" stroke-width="2" marker-end="url(#st)"/>
+  <text x="419" y="102" text-anchor="middle" font-size="12">ship</text>
+  <line x1="580" y1="110" x2="648" y2="110" stroke="#4fc3f7" stroke-width="2" marker-end="url(#st)"/>
+  <text x="614" y="102" text-anchor="middle" font-size="11">deliver</text>
+  <line x1="150" y1="140" x2="265" y2="235" stroke="#ef5350" stroke-width="2" marker-end="url(#stx)"/>
+  <text x="180" y="205" font-size="12" style="fill:#ef5350">cancel</text>
+  <line x1="325" y1="140" x2="325" y2="218" stroke="#ef5350" stroke-width="2" marker-end="url(#stx)"/>
+  <text x="335" y="185" font-size="12" style="fill:#ef5350">cancel (+refund)</text>
+
+  <text x="530" y="250" font-size="12" style="fill:#9aa5b1">Double border = terminal state</text>
+  <text x="530" y="270" font-size="12" style="fill:#9aa5b1">Jo arrow nahi hai, wo transition allowed nahi hai</text>
+  <text x="530" y="290" font-size="12" style="fill:#9aa5b1">(jaise SHIPPED se cancel)</text>
+</svg>
+<figcaption>Fig 2: Order lifecycle ka state transition diagram. Har arrow ek legal transition hai.</figcaption>
+</figure>
+
+<div class="box ok">
+  <b class="t">Diagram yaad rakhne ka tareeka</b>
+  Class diagram mein <b>Context has-a State</b>. Behaviour ka asli naksha Fig 2 hai. Code us naksha ka seedha translation hona chahiye: har arrow = ek method jo agli state set karta hai.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="evolution">5. Evolution: enum + switch se table-driven FSM tak (4 steps)</h2>
+
+<figure>
+<svg viewBox="0 0 800 130" width="100%" role="img" aria-label="State evolution">
+  <defs><marker id="ev" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="5" y="30" width="180" height="70" rx="8" fill="#401c1c" stroke="#ef5350"/>
+  <text x="95" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 1</text><text x="95" y="78" text-anchor="middle" font-size="12">enum + switch har jagah</text>
+  <rect x="215" y="30" width="180" height="70" rx="8" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="305" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 2</text><text x="305" y="78" text-anchor="middle" font-size="12">Classic State classes</text>
+  <rect x="425" y="30" width="180" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="515" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 3</text><text x="515" y="78" text-anchor="middle" font-size="12">Enum states (next state)</text>
+  <rect x="635" y="30" width="160" height="70" rx="8" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="715" y="58" text-anchor="middle" font-size="13" font-weight="bold">Step 4</text><text x="715" y="78" text-anchor="middle" font-size="12">Table-driven FSM</text>
+  <line x1="185" y1="65" x2="213" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="395" y1="65" x2="423" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+  <line x1="605" y1="65" x2="633" y2="65" stroke="#4fc3f7" stroke-width="2" marker-end="url(#ev)"/>
+</svg>
+<figcaption>Fig 3: Evolution ke 4 steps. Step 2 hi asli GoF pattern hai, Step 3 aur 4 uske practical Java variants.</figcaption>
+</figure>
+
+<!-- Step 1 -->
+<h3>Step 1: enum + switch har method mein (bad code)</h3>
+<pre><code>enum Status { NEW, PAID, SHIPPED, DELIVERED, CANCELLED }
+
+class BadOrder {
+    private Status status = Status.NEW;
+
+    void pay() {
+        switch (status) {
+            case NEW: status = Status.PAID; break;
+            default: throw new IllegalStateException("Cannot pay in " + status);
+        }
+    }
+
+    void ship() {
+        switch (status) {
+            case PAID: status = Status.SHIPPED; break;
+            default: throw new IllegalStateException("Cannot ship in " + status);
+        }
+    }
+
+    void cancel() {
+        if (status == Status.NEW || status == Status.PAID) status = Status.CANCELLED;
+        else throw new IllegalStateException("Cannot cancel in " + status);
+    }
+
+    // deliver() bhi isi tarah ...
+}</code></pre>
+<div class="box bad">
+  <b class="t">Kya galat hai</b>
+  <ul>
+    <li><b>Har method mein state-check:</b> 5 states aur 4 actions = 20 combinations ka logic bikhra hua.</li>
+    <li><b>Naya state</b> (RETURNED) add karo to har method edit karna padega (OCP violation). Ek jagah bhoole to silently galat behaviour.</li>
+    <li><b>Transition graph kisi ek jagah nahi dikhta.</b> Poora naksha samajhne ke liye saare methods padhne padte hain.</li>
+    <li>State-specific kaam (refund, notification) bhi isi switch mein ghus jaata hai, class bhaari ho jati hai.</li>
+  </ul>
+</div>
+
+<!-- Step 2 -->
+<h3>Step 2: Classic State (har state ek class)</h3>
+<p>Interface mein default methods rakhe jo "illegal transition" phenkte hain. Isse har concrete state sirf wahi methods override karti hai jo uske liye legal hain. Fig 2 mein jo arrow nahi hai, wo method override hi nahi hota.</p>
+<pre><code>interface OrderState {
+    String name();
+
+    default void pay(Order order)     { throw illegal("pay"); }
+    default void ship(Order order)    { throw illegal("ship"); }
+    default void deliver(Order order) { throw illegal("deliver"); }
+    default void cancel(Order order)  { throw illegal("cancel"); }
+
+    private IllegalStateException illegal(String action) {
+        return new IllegalStateException("Cannot " + action + " in " + name());
+    }
+}
+
+class NewState implements OrderState {
+    public String name() { return "NEW"; }
+    public void pay(Order order)    { order.moveTo(States.PAID); }
+    public void cancel(Order order) { order.moveTo(States.CANCELLED); }
+}
+
+class PaidState implements OrderState {
+    public String name() { return "PAID"; }
+    public void ship(Order order)   { order.moveTo(States.SHIPPED); }
+    public void cancel(Order order) {
+        System.out.println("[refund] amount returned");      // state-specific behaviour
+        order.moveTo(States.CANCELLED);
+    }
+}
+// ShippedState: sirf deliver(). DeliveredState, CancelledState: kuch override nahi (terminal).
+
+class Order {                                                // Context
+    private OrderState state = States.NEW;
+
+    void pay()     { state.pay(this); }
+    void ship()    { state.ship(this); }
+    void deliver() { state.deliver(this); }
+    void cancel()  { state.cancel(this); }
+
+    void moveTo(OrderState next) { state = next; }
+}</code></pre>
+
+<div class="box">
+  <b class="t">Design ke 4 faisle jo yaad rakhne hain</b>
+  <ol>
+    <li><b>Default methods = illegal:</b> naya action add karo to by default sab states mein reject, jab tak kisi state mein explicitly allow na karo. Safe default.</li>
+    <li><b>State transition khud karti hai</b> (<code>order.moveTo</code>). Alternative: state sirf "next state" return kare (Step 3). Dono chalte hain, ek choose karke consistent raho.</li>
+    <li><b>States stateless</b> hain (koi per-order data nahi), isliye ek hi instance sab orders share kar sakte hain (<code>States.PAID</code>).</li>
+    <li><b>Context ka <code>moveTo</code> private ya package-private</b> rakho, public nahi. Bahar wale seedha state set na kar sakein.</li>
+  </ol>
+</div>
+
+<p><span class="pill p-ok">Plus</span>State-wise behaviour ek class mein. Naya state = nayi class. Illegal transitions by default reject. Koi switch nahi.<br>
+<span class="pill p-bad">Minus</span>Kai chhoti classes. Poora transition graph ek jagah dikhta nahi (states mein bikhra). States aur Context ek dusre ko jaante hain (coupling).</p>
+
+<!-- Step 3 -->
+<h3>Step 3: Enum states (next state return karo)</h3>
+<p>Jab states stateless hain aur behaviour chhota hai, enum sabse compact hai. Har constant sirf apni legal actions override karta hai aur agli state <b>return</b> karta hai. Context bas result store karta hai.</p>
+<pre><code>enum OrderStatus {
+    NEW {
+        OrderStatus pay()    { return PAID; }
+        OrderStatus cancel() { return CANCELLED; }
+    },
+    PAID {
+        OrderStatus ship()   { return SHIPPED; }
+        OrderStatus cancel() { return CANCELLED; }
+    },
+    SHIPPED {
+        OrderStatus deliver() { return DELIVERED; }
+    },
+    DELIVERED, CANCELLED;
+
+    OrderStatus pay()     { throw illegal("pay"); }
+    OrderStatus ship()    { throw illegal("ship"); }
+    OrderStatus deliver() { throw illegal("deliver"); }
+    OrderStatus cancel()  { throw illegal("cancel"); }
+
+    private IllegalStateException illegal(String action) {
+        return new IllegalStateException("Cannot " + action + " in " + this);
+    }
+}
+
+class EnumOrder {
+    private OrderStatus status = OrderStatus.NEW;
+
+    synchronized void pay()     { status = status.pay(); }
+    synchronized void ship()    { status = status.ship(); }
+    synchronized void deliver() { status = status.deliver(); }
+    synchronized void cancel()  { status = status.cancel(); }
+    synchronized OrderStatus status() { return status; }
+}</code></pre>
+<p><span class="pill p-ok">Plus</span>Bahut compact. States ka poora set ek hi file mein, graph aasani se dikhta hai. Enum database mein <code>name()</code> se persist karna aasan. Singleton by default.<br>
+<span class="pill p-bad">Minus</span>States ke paas per-instance data nahi ho sakta. Behaviour bada ho to enum phool jata hai. Dependencies inject karna mushkil.</p>
+
+<!-- Step 4 -->
+<h3>Step 4: Table-driven FSM (jab sirf transitions matter karte hain)</h3>
+<p>Agar states mein koi khaas behaviour nahi aur sirf "kis state se kis event pe kahan" ka rule hai, to ek table (map) kaafi hai. Poora graph ek jagah.</p>
+<pre><code>import java.util.*;
+
+enum Event { PAY, SHIP, DELIVER, CANCEL }
+
+class OrderFsm {
+    private static final Map&lt;OrderStatus, Map&lt;Event, OrderStatus&gt;&gt; TABLE =
+            new EnumMap&lt;&gt;(OrderStatus.class);
+
+    static {
+        allow(OrderStatus.NEW,     Event.PAY,     OrderStatus.PAID);
+        allow(OrderStatus.NEW,     Event.CANCEL,  OrderStatus.CANCELLED);
+        allow(OrderStatus.PAID,    Event.SHIP,    OrderStatus.SHIPPED);
+        allow(OrderStatus.PAID,    Event.CANCEL,  OrderStatus.CANCELLED);
+        allow(OrderStatus.SHIPPED, Event.DELIVER, OrderStatus.DELIVERED);
+    }
+
+    private static void allow(OrderStatus from, Event event, OrderStatus to) {
+        TABLE.computeIfAbsent(from, key -&gt; new EnumMap&lt;&gt;(Event.class)).put(event, to);
+    }
+
+    static OrderStatus next(OrderStatus from, Event event) {
+        OrderStatus to = TABLE.getOrDefault(from, Map.of()).get(event);
+        if (to == null) {
+            throw new IllegalStateException("Cannot " + event + " in " + from);
+        }
+        return to;
+    }
+}
+
+// OrderFsm.next(OrderStatus.NEW, Event.PAY)      -&gt; PAID
+// OrderFsm.next(OrderStatus.NEW, Event.DELIVER)  -&gt; IllegalStateException</code></pre>
+<p><span class="pill p-ok">Plus</span>Poora graph data ki tarah ek jagah, test karna aasan (har row ek test), config se bhi load ho sakta hai.<br>
+<span class="pill p-bad">Minus</span>State-specific behaviour (refund, notify) ke liye alag jagah chahiye (listener / hook). Behaviour zyada ho to ye State pattern se kamzor padta hai.</p>
+
+<table>
+<tr><th>Approach</th><th>Kab</th></tr>
+<tr><td>Step 2: State classes</td><td>Har state ka behaviour alag aur bada, dependencies chahiye, ya state-specific data hai.</td></tr>
+<tr><td>Step 3: Enum states</td><td>States stateless, behaviour chhota, aur persist (DB mein name) karna hai.</td></tr>
+<tr><td>Step 4: Table FSM</td><td>Sirf legal transitions ka rule chahiye, behaviour baad mein listener se.</td></tr>
+<tr><td>Library (Spring Statemachine)</td><td>Parallel states, timers, guards, persistence, bahut bada workflow.</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="flow">6. Runtime flow ka dry-run</h2>
+
+<p>Maan lo order abhi <b>NEW</b> hai. Client ne pehle <code>pay()</code> call kiya (legal), aur phir order SHIPPED hone ke baad <code>cancel()</code> call kiya (illegal).</p>
+
+<figure>
+<svg viewBox="0 0 800 420" width="100%" role="img" aria-label="State sequence">
+  <defs>
+    <marker id="sq" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+    <marker id="sqg" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#66bb6a"/></marker>
+    <marker id="sqr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#ef5350"/></marker>
+  </defs>
+  <rect x="20" y="10" width="110" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="75" y="32" text-anchor="middle" font-size="13">Client</text>
+  <rect x="270" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/><text x="340" y="32" text-anchor="middle" font-size="13">Order (Context)</text>
+  <rect x="580" y="10" width="190" height="34" rx="5" fill="#1d2631" stroke="#9aa5b1"/><text x="675" y="32" text-anchor="middle" font-size="13">current State object</text>
+  <line x1="75" y1="44" x2="75" y2="410" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="340" y1="44" x2="340" y2="410" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="675" y1="44" x2="675" y2="410" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <text x="20" y="70" font-size="12" style="fill:#66bb6a">Case A: legal (state = NEW)</text>
+  <line x1="75" y1="90" x2="338" y2="90" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="85" y="82" font-size="12">1. pay()</text>
+  <line x1="340" y1="125" x2="673" y2="125" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="350" y="117" font-size="12">2. state.pay(this)  (NewState)</text>
+  <line x1="673" y1="160" x2="342" y2="160" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="400" y="152" font-size="12" style="fill:#66bb6a">3. order.moveTo(PAID)</text>
+  <path d="M340,175 C395,175 395,205 342,205" fill="none" stroke="#66bb6a" stroke-width="2" marker-end="url(#sqg)"/>
+  <text x="405" y="198" font-size="12" style="fill:#66bb6a">4. state = PAID, history += PAID</text>
+
+  <line x1="30" y1="232" x2="770" y2="232" stroke="#2c3743"/>
+  <text x="20" y="256" font-size="12" style="fill:#ef5350">Case B: illegal (state = SHIPPED)</text>
+  <line x1="75" y1="276" x2="338" y2="276" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="85" y="268" font-size="12">5. cancel()</text>
+  <line x1="340" y1="311" x2="673" y2="311" stroke="#4fc3f7" stroke-width="2" marker-end="url(#sq)"/>
+  <text x="350" y="303" font-size="12">6. state.cancel(this)  (ShippedState)</text>
+  <path d="M675,336 C735,336 735,360 677,360" fill="none" stroke="#ef5350" stroke-width="2" marker-end="url(#sqr)"/>
+  <text x="560" y="352" font-size="11" style="fill:#ef5350">7. default: illegal("cancel")</text>
+  <line x1="673" y1="385" x2="77" y2="385" stroke="#ef5350" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#sqr)"/>
+  <text x="200" y="402" font-size="12" style="fill:#ef5350">8. IllegalStateException("Cannot cancel in SHIPPED"), state badli nahi</text>
+</svg>
+<figcaption>Fig 4: Legal action pe state agli state set karti hai. Illegal pe default method exception phenkta hai aur state wahi rehti hai.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Kaun</th><th>Kya hota hai</th></tr>
+<tr><td>1-2</td><td>Order</td><td>Koi <code>if</code> nahi, seedha current state ko forward</td></tr>
+<tr><td>3-4</td><td>NewState / Order</td><td>NewState <code>pay</code> override karti hai, <code>moveTo(PAID)</code> chalta hai, state aur history update</td></tr>
+<tr><td>5-6</td><td>Order, ShippedState</td><td><code>cancel</code> forward hota hai</td></tr>
+<tr><td>7-8</td><td>ShippedState</td><td><code>cancel</code> override nahi hai, to interface ka default chalta hai: exception. Order ki state SHIPPED hi rahti hai.</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="example">7. Real example: Order lifecycle (poora code)</h2>
+
+<p><b>Requirement:</b> Order ka lifecycle Fig 2 jaisa ho. PAID order cancel ho to refund ho, NEW cancel ho to koi charge nahi hai, SHIPPED order cancel nahi ho. Delivered hone par customer ko notify. Ek order ki poori history rakho, aur do threads ek saath action chalayein to state corrupt na ho.</p>
+
+<p>Ye ek hi file mein chalne layak program hai.</p>
+
+<pre><code>import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class OrderDemo {
+
+    // ---------- State ----------
+    interface OrderState {
+        String name();
+
+        default void pay(Order order)     { throw illegal("pay"); }
+        default void ship(Order order)    { throw illegal("ship"); }
+        default void deliver(Order order) { throw illegal("deliver"); }
+        default void cancel(Order order)  { throw illegal("cancel"); }
+
+        private IllegalStateException illegal(String action) {
+            return new IllegalStateException("Cannot " + action + " in " + name());
+        }
+    }
+
+    static class NewState implements OrderState {
+        public String name() { return "NEW"; }
+        public void pay(Order order) { order.moveTo(States.PAID); }
+        public void cancel(Order order) {
+            System.out.println("[cancel] no charge to reverse");
+            order.moveTo(States.CANCELLED);
+        }
+    }
+
+    static class PaidState implements OrderState {
+        public String name() { return "PAID"; }
+        public void ship(Order order) { order.moveTo(States.SHIPPED); }
+        public void cancel(Order order) {
+            System.out.println("[refund] amount returned");
+            order.moveTo(States.CANCELLED);
+        }
+    }
+
+    static class ShippedState implements OrderState {
+        public String name() { return "SHIPPED"; }
+        public void deliver(Order order) {
+            System.out.println("[notify] customer told: delivered");
+            order.moveTo(States.DELIVERED);
+        }
+    }
+
+    static class DeliveredState implements OrderState {
+        public String name() { return "DELIVERED"; }
+    }
+
+    static class CancelledState implements OrderState {
+        public String name() { return "CANCELLED"; }
+    }
+
+    // Stateless states ek hi baar bante hain aur sab orders share karte hain
+    static final class States {
+        static final OrderState NEW = new NewState();
+        static final OrderState PAID = new PaidState();
+        static final OrderState SHIPPED = new ShippedState();
+        static final OrderState DELIVERED = new DeliveredState();
+        static final OrderState CANCELLED = new CancelledState();
+        private States() { }
+    }
+
+    // ---------- Context ----------
+    static class Order {
+        private OrderState state = States.NEW;
+        private final List&lt;String&gt; history = new ArrayList&lt;&gt;(List.of("NEW"));
+
+        synchronized void pay()     { state.pay(this); }
+        synchronized void ship()    { state.ship(this); }
+        synchronized void deliver() { state.deliver(this); }
+        synchronized void cancel()  { state.cancel(this); }
+
+        private void moveTo(OrderState next) {
+            state = next;
+            history.add(next.name());
+        }
+
+        synchronized String status() { return state.name(); }
+        synchronized List&lt;String&gt; history() { return List.copyOf(history); }
+    }
+
+    static void expectFail(String label, Runnable action) {
+        try {
+            action.run();
+            System.out.println(label + " -&gt; NOT REJECTED");
+        } catch (IllegalStateException e) {
+            System.out.println(label + " -&gt; " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.out.println("--- order 1: happy path ---");
+        Order o1 = new Order();
+        o1.pay();
+        o1.ship();
+        expectFail("cancel after ship", o1::cancel);
+        o1.deliver();
+        expectFail("pay after deliver", o1::pay);
+        System.out.println(o1.history());
+
+        System.out.println("--- order 2: cancel before pay ---");
+        Order o2 = new Order();
+        o2.cancel();
+        System.out.println(o2.history());
+
+        System.out.println("--- order 3: cancel after pay ---");
+        Order o3 = new Order();
+        o3.pay();
+        o3.cancel();
+        System.out.println(o3.history());
+
+        System.out.println("--- race: 50 threads call pay() ---");
+        Order shared = new Order();
+        ExecutorService pool = Executors.newFixedThreadPool(50);
+        CountDownLatch startGun = new CountDownLatch(1);
+        AtomicInteger successes = new AtomicInteger();
+        List&lt;Future&lt;?&gt;&gt; futures = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; 50; i++) {
+            futures.add(pool.submit(() -&gt; {
+                startGun.await();
+                try {
+                    shared.pay();
+                    successes.incrementAndGet();
+                } catch (IllegalStateException ignored) {
+                    // baaki threads ko "Cannot pay in PAID" milega
+                }
+                return null;
+            }));
+        }
+        startGun.countDown();
+        for (Future&lt;?&gt; future : futures) future.get();
+        pool.shutdown();
+        System.out.println("successful pays = " + successes.get() + ", status = " + shared.status());
+    }
+}</code></pre>
+
+<div class="box ok">
+  <b class="t">Expected output</b>
+<pre><code>--- order 1: happy path ---
+cancel after ship -&gt; Cannot cancel in SHIPPED
+[notify] customer told: delivered
+pay after deliver -&gt; Cannot pay in DELIVERED
+[NEW, PAID, SHIPPED, DELIVERED]
+--- order 2: cancel before pay ---
+[cancel] no charge to reverse
+[NEW, CANCELLED]
+--- order 3: cancel after pay ---
+[refund] amount returned
+[NEW, PAID, CANCELLED]
+--- race: 50 threads call pay() ---
+successful pays = 1, status = PAID</code></pre>
+</div>
+
+<h3>Is code mein dhyaan dene wali baatein</h3>
+<ul>
+  <li><b>Order mein koi <code>if</code> / <code>switch</code> nahi.</b> Ye ek line ki delegation hai: <code>state.pay(this)</code>.</li>
+  <li><b>State-specific behaviour</b> sahi jagah pe hai: refund sirf <code>PaidState.cancel</code> mein, notify sirf <code>ShippedState.deliver</code> mein.</li>
+  <li><b><code>synchronized</code> Context pe hai, states pe nahi.</b> Check-then-act (state padho, phir badlo) ek hi lock ke andar hota hai, isliye 50 threads mein se sirf ek <code>pay</code> succeed hota hai.</li>
+  <li><b><code>history()</code> copy return karta hai</b> (<code>List.copyOf</code>), taaki bahar se history badli na ja sake.</li>
+  <li><b>Terminal states</b> (Delivered, Cancelled) mein koi method override nahi, to har action reject hota hai. Isko alag check ki zarurat nahi.</li>
+</ul>
+
+<h3>Testing ka fayda</h3>
+<pre><code>// Har transition ek chhota test: given state, when action, then next state ya exception
+Order order = new Order();
+order.pay();
+// order.status() == "PAID"
+
+// Illegal transition ka test
+// assertThrows(IllegalStateException.class, () -&gt; new Order().ship());   // NEW mein ship nahi
+
+// Poora legal graph test karne ke liye Step 4 ka table loop karo:
+// har (state, event) pair ke liye expected next state ya exception check karo.</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. State vs Strategy vs baaki, aur real-world mein State</h2>
+
+<table>
+<tr><th></th><th>State</th><th>Strategy</th><th>Command</th><th>Table-driven FSM</th></tr>
+<tr><td>Kya badalta hai</td><td>Object ka behaviour uski state se</td><td>Algorithm, client ke choose karne se</td><td>Ek request ko object bana ke bhejna</td><td>Sirf legal transitions ka data</td></tr>
+<tr><td>Kaun badalta hai</td><td>Object khud (transition rules ke hisaab se)</td><td>Client (bahar se)</td><td>Client / invoker</td><td>Engine (table dekh ke)</td></tr>
+<tr><td>Variants ek dusre ko jaante hain?</td><td>Haan, states agli state set karti hain</td><td>Nahi, independent</td><td>Nahi</td><td>Table mein sab ek jagah</td></tr>
+<tr><td>Lifecycle?</td><td>Haan (NEW se DELIVERED)</td><td>Nahi, koi order nahi</td><td>Nahi</td><td>Haan</td></tr>
+<tr><td>Example</td><td>Order, Vending machine, Media player</td><td>Shipping cost, Sorting</td><td>Undo/redo, job queue</td><td>Workflow rules, protocol</td></tr>
+</table>
+
+<div class="box">
+  <b class="t">State vs Strategy: ek line</b>
+  Strategy mein <b>client</b> bolta hai "is tareeke se kaam karo" aur strategies ek dusre se anjaan hoti hain. State mein <b>object khud</b> apni state ke hisaab se alag behave karta hai, aur states aksar agli state set karti hain. Structure same, intent alag.
+</div>
+
+<h3>State vs sirf enum field</h3>
+<table>
+<tr><th></th><th>Enum field + validate</th><th>State pattern</th></tr>
+<tr><td>Behaviour state se badalta hai?</td><td>Nahi, sirf label</td><td>Haan</td></tr>
+<tr><td>Kitni states / actions</td><td>Kam</td><td>Zyada, aur badhti hui</td></tr>
+<tr><td>Complexity</td><td>Kam</td><td>Zyada (classes ya enum bodies)</td></tr>
+<tr><td>Kab</td><td>Status sirf DB / UI mein dikhana hai</td><td>Status se logic chalta hai</td></tr>
+</table>
+
+<h3>Real-world mein State kahan dikhta hai</h3>
+<ul>
+  <li><b>Networking:</b> TCP connection ki states (LISTEN, ESTABLISHED, CLOSE_WAIT...) ek classic state machine hai.</li>
+  <li><b>Java:</b> <code>Thread.State</code> (NEW, RUNNABLE, BLOCKED, WAITING, TERMINATED...) thread ki lifecycle ko enum se dikhata hai. Ye sirf state ka label hai, GoF pattern ka poora implementation nahi.</li>
+  <li><b>Business workflows:</b> Order, Payment (INITIATED, AUTHORISED, CAPTURED, REFUNDED), Ticket (OPEN, IN_PROGRESS, RESOLVED), Document (DRAFT, REVIEW, PUBLISHED).</li>
+  <li><b>Libraries:</b> Spring Statemachine jaise frameworks bade workflows ke liye (guards, actions, persistence).</li>
+  <li><b>UI aur games:</b> media player (Stopped, Playing, Paused), game character (Idle, Running, Jumping).</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="pitfalls">9. Galtiyan aur nuksaan</h2>
+
+<ul>
+  <li><b>Transition graph bikhra hona:</b> rules alag-alag state classes mein hain, to poora naksha dekhna mushkil. Fig 2 jaisa diagram docs mein rakho, aur test mein har transition cover karo. Zarurat ho to Step 4 jaisa table.</li>
+  <li><b>State explosion:</b> states aur actions ka product bahut bada ho jaye to classes ka dher. Common behaviour interface ke default / base class mein rakho.</li>
+  <li><b>Stateful states ko share karna:</b> agar state ke paas per-order data hai (tracking number), to shared instance mat do. Data Context mein rakho ya har order ke liye naya state object banao.</li>
+  <li><b>Context mein public <code>setState</code>:</b> koi bhi bahar se galat state laga dega. <code>moveTo</code> private ya package-private rakho.</li>
+  <li><b>Thread-safety bhoolna:</b> check-then-act ek atomic block mein hona chahiye. Yahan Context pe <code>synchronized</code>. Distributed system mein DB level pe optimistic lock / version column chahiye.</li>
+  <li><b>Persistence:</b> DB mein enum name store karo (<code>"PAID"</code>) aur load pe state object map karo. Class name store karna refactor mein toot jata hai.</li>
+  <li><b>Illegal transition ko chup-chaap ignore karna:</b> exception phenko ya explicit result return karo. Silent no-op se bug chhup jaate hain.</li>
+  <li><b>Terminal state ko bhoolna:</b> DELIVERED aur CANCELLED se aage kuch nahi hona chahiye. Test karo ki har action reject hota hai.</li>
+  <li><b>Side effects ka order:</b> refund pehle, state change baad mein, ya ulta? Agar refund fail ho gaya to state change nahi hona chahiye. Transaction ya compensating action socho.</li>
+  <li><b>State aur Strategy mix karna:</b> agar "kaise karna hai" client choose karta hai, to wo Strategy hai, State nahi.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="hacks">10. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Mnemonic: "DDT"</b>
+  <b>D</b>iagram pehle (states + arrows), <b>D</b>elegate karo current state ko (koi switch nahi), <b>T</b>ransition state se (<code>moveTo</code>).
+</div>
+
+<div class="box ok">
+  <b class="t">Smell test</b>
+  Teen ya zyada methods mein same <code>switch(status)</code> ya <code>if (status == ...)</code> dikhe, aur naya status aaye to har jagah edit karna pade, to State ka time aa gaya.
+</div>
+
+<h3>Interview mein kaise bolein</h3>
+<ol>
+  <li>"Pehle states aur transitions ka diagram banata hoon, phir terminal states aur illegal transitions decide karta hoon."</li>
+  <li>"Naive version mein har method mein switch hai: naya state = har method edit."</li>
+  <li>"State pattern mein har state ek class, Context current state ko delegate karta hai."</li>
+  <li>"Default methods illegal phenkte hain, har state sirf apni legal actions override karti hai."</li>
+  <li>"States stateless hain to shared, aur Context pe synchronized taaki check-then-act atomic ho."</li>
+  <li>"Chhote kaam ke liye enum states ya table-driven FSM, bade workflow ke liye library."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: State aur Strategy mein kya fark hai?</summary>
+<p>Structure similar hai (Context + interface + implementations). Strategy mein client bahar se algorithm chunta hai aur strategies ek dusre ko nahi jaantin. State mein object ki state badalne par behaviour khud badalta hai, aur states aksar agli state set karti hain.</p></details>
+<details><summary>Q: Transition ka logic state mein rakhein ya Context mein?</summary>
+<p>State mein rakho to har state apna agla step jaanti hai (behaviour ek jagah, par graph bikhra). Context ya table mein rakho to graph ek jagah dikhta hai par state-specific behaviour alag jagah chahiye. Ek consistent choice rakho aur diagram se verify karo.</p></details>
+<details><summary>Q: State objects share karein ya har baar naya banayein?</summary>
+<p>Stateless hon to share (singleton), memory aur creation bachti hai. Agar state ke paas per-instance data hai to naya object banao ya data Context mein rakho.</p></details>
+<details><summary>Q: Thread-safety kaise handle karte hain?</summary>
+<p>Context pe actions ko synchronize karo taaki "state padho, phir badlo" atomic ho. Multiple servers hon to DB mein conditional update ya version column (optimistic locking) se.</p></details>
+<details><summary>Q: Illegal transition pe exception ya false return?</summary>
+<p>Programming error ho (galat flow) to exception. Normal business case ho (user ne dobara click kiya) to result object ya boolean, aur caller ko decide karne do. Requirements mein clarify karo.</p></details>
+<details><summary>Q: Isme kaunse SOLID principles dikhte hain?</summary>
+<p>Open/Closed (naya state bina purane methods edit kiye), Single Responsibility (har state ka behaviour ek class), Liskov (har state interface ki jagah chal sakti hai).</p></details>
+<details><summary>Q: State pattern ka downside?</summary>
+<p>Classes ki sankhya badhti hai, poora transition graph ek jagah nahi dikhta, aur states aur Context ke beech coupling rehta hai. Chhote kaam ke liye overkill.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>2 states, simple behaviour?</td><td>Haan</td><td><code>boolean</code> / <code>if</code></td></tr>
+<tr><td>Status sirf label hai, behaviour nahi badalta?</td><td>Haan</td><td>Enum field + validation</td></tr>
+<tr><td>States stateless, behaviour chhota?</td><td>Haan</td><td>Enum states (next state return)</td></tr>
+<tr><td>Har state ka bada, alag behaviour ya dependencies?</td><td>Haan</td><td>Classic State classes</td></tr>
+<tr><td>Sirf legal transitions ka rule, behaviour alag?</td><td>Haan</td><td>Table-driven FSM</td></tr>
+<tr><td>Parallel states, timers, persistence?</td><td>Haan</td><td>Statemachine library / workflow engine</td></tr>
+<tr><td>Client algorithm choose karta hai?</td><td>Haan</td><td>Strategy</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">11. Practice questions</h2>
+
+<ol>
+  <li><b>Vending machine:</b> states: Idle, HasMoney, Dispensing, OutOfStock. Actions: insertCoin, selectItem, dispense, refund. Pehle state diagram, phir classic State classes.</li>
+  <li><b>Traffic light:</b> Red, Green, Yellow ka cycle enum states se banao (har state agli state aur duration return kare).</li>
+  <li><b>Document workflow:</b> Draft, InReview, Approved, Published. Rule: sirf Approved publish ho. Reviewer reject kare to wapas Draft. Table-driven FSM se likho aur har transition ka test do.</li>
+  <li><b>Media player:</b> Stopped, Playing, Paused. <code>play()</code> aur <code>pause()</code> toggle ka behaviour state ke hisaab se alag. Context mein <code>currentTrack</code> rakho aur dekho wo states mein kyun nahi rakha.</li>
+  <li><b>Order mein returns:</b> upar ke code mein DELIVERED se RETURN_REQUESTED aur REFUNDED states jodo. Kitni purani classes ko touch karna pada? Compare karo agar Step 1 (switch) hota to kitni methods edit hoti.</li>
+  <li><b>Concurrency:</b> Order ke state transitions ko DB ke saath conditional update (<code>WHERE status = 'NEW'</code>) se likho aur do concurrent requests simulate karo.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Agla pattern Command (undo/redo ke saath), Adapter ya Proxy le sakte ho. Same 5-phase approach lagao: Requirements, Entities, Variation point, Class design, Edge cases + Test.
+</div>
+
+</div>
+</body>
+</html>

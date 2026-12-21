@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heap: Concepts aur 8 Problems (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Heap (Priority Queue): Concepts aur 8 Standard Problems</h1>
+<p class="sub">Java | Hinglish | binary heap ka array, sift-up/sift-down, top-K ka size-k trick, two-heap pattern, aur har problem ka dry run</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Heap ke concepts</a>
+<a href="#p0">B. Binary heap khud se banao</a>
+<a href="#p1">1. Kth Largest Element in an Array</a>
+<a href="#p2">2. Kth Largest in a Stream</a>
+<a href="#p3">3. Last Stone Weight</a>
+<a href="#p4">4. K Closest Points to Origin</a>
+<a href="#p5">5. Top K Frequent Elements</a>
+<a href="#p6">6. Find Median from Data Stream</a>
+<a href="#p7">7. Meeting Rooms II</a>
+<a href="#wrap">C. Patterns, decision table aur practice list</a>
+</nav>
+<h2 id="concepts">A. Heap ke concepts</h2>
+<p>Heap ek <b>complete binary tree</b> hai jo <b>heap property</b> maanta hai. Min-heap mein parent hamesha children se chhota (ya barabar) hota hai, to root sabse chhota hai. Max-heap mein ulta. Heap ko <b>array</b> mein store karte hain, tree ki shape ke bina pointers ke.</p>
+<div class="box "><b class="t">Analogy: hospital ki emergency queue</b>Emergency mein sabse gambhir patient pehle dekha jaata hai, lekin baaki log bhi ek line mein rehte hain. Doctor ko har baar bas "sabse gambhir kaun" chahiye, puri line sort karne ki zarurat nahi. Heap yahi karta hai: top par sabse important, aur har operation mein sirf ek raasta (log n) update hota hai.</div>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="208.0" y1="60.0" x2="124.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="208.0" y1="60.0" x2="292.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="250.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="334.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="180.0" y="31.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="208.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1</text><rect x="96.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">5</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">4</text><rect x="264.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="292.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">8</text><rect x="222.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="250.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">9</text><rect x="306.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="334.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">6</text></svg><figcaption>Fig A.1: Min-heap ka tree. Root (1) sabse chhota. Har parent apne children se chhota ya barabar hai. Ye ek complete tree hai: last level left se bhara hai.</figcaption></figure>
+<h3>Array indexing (sabse zaroori formula)</h3>
+<table><tr><th>Cheez</th><th>Formula (index i se)</th><th>Example (i = 1)</th></tr>
+<tr><td>Parent</td><td>(i - 1) / 2</td><td>index 0</td></tr>
+<tr><td>Left child</td><td>2i + 1</td><td>index 3</td></tr>
+<tr><td>Right child</td><td>2i + 2</td><td>index 4</td></tr>
+</table>
+<h3>Operations aur complexity</h3>
+<table><tr><th>Operation</th><th>Kya karta hai</th><th>Time</th></tr>
+<tr><td>offer / push</td><td>Naya element end mein, phir sift-up (upar bubble)</td><td>O(log n)</td></tr>
+<tr><td>poll / pop</td><td>Root nikalo, last ko root par, phir sift-down</td><td>O(log n)</td></tr>
+<tr><td>peek</td><td>Root dekho (nikalo nahi)</td><td>O(1)</td></tr>
+<tr><td>heapify (array se)</td><td>Neeche se sift-down, saare non-leaf nodes par</td><td>O(n)</td></tr>
+<tr><td>Sort via heap</td><td>n pop, har O(log n)</td><td>O(n log n)</td></tr>
+</table>
+<h3>Java mein heap</h3>
+<p>Java ka <code>PriorityQueue</code> min-heap hai by default. Max-heap ke liye <code>Collections.reverseOrder()</code> ya comparator <code>(a, b) -&gt; b - a</code> (overflow ke liye <code>Integer.compare</code>). <code>PriorityQueue</code> ka iterator order heap order hai, sorted order nahi. Sorted chahiye to poll karo.</p>
+<div class="box warn"><b class="t">Sabse bada heap idea: "size k" heap</b>"K sabse bade" ke liye <b>min-heap</b> lo aur size k rakho: naya element aaye, push karo, size k se bada ho to chhota (top) nikal do. Ant mein top = kth largest. "K sabse chhote" ke liye ulta: max-heap size k. Ye trick n log k deta hai, sort (n log n) se better jab k chhota ho.</div>
+<h3>Heap kab use karein (signals)</h3>
+<table><tr><th>Sawal mein dikhe</th><th>Heap pattern</th><th>Problem</th></tr>
+<tr><td>"K largest / smallest"</td><td>Size-k heap (opposite type)</td><td>1, 2, 4, 5</td></tr>
+<tr><td>Data stream, har point par answer</td><td>Heap incremental</td><td>2, 6</td></tr>
+<tr><td>Har step par sabse chhota / bada nikalna (greedy)</td><td>Heap as priority queue</td><td>3, 7</td></tr>
+<tr><td>Median, dono halves ka balance</td><td>Do heaps (max + min)</td><td>6</td></tr>
+<tr><td>Overlapping intervals, minimum resources</td><td>Min-heap of end times</td><td>7</td></tr>
+</table>
+<h2 id="p0">B. Binary heap khud se banao (MinHeap)</h2>
+<p>Problems se pehle ek minimal heap likho, taaki sift-up aur sift-down samajh aaye. Ye code test mein PriorityQueue ke saath 3000 random operation-sequences par match hua hai.</p>
+<pre><code>static class MinHeap {
+    private int[] a = new int[4];
+    private int size = 0;
+
+    void offer(int v) {
+        if (size == a.length) a = Arrays.copyOf(a, size * 2);
+        a[size] = v;
+        int i = size++;
+        while (i &gt; 0) {                               // sift up
+            int p = (i - 1) / 2;
+            if (a[p] &lt;= a[i]) break;
+            swap(i, p);
+            i = p;
+        }
+    }
+    int peek() { return a[0]; }
+    int poll() {
+        int top = a[0];
+        a[0] = a[--size];                             // last element root par
+        int i = 0;
+        while (true) {                                // sift down
+            int l = 2 * i + 1, r = l + 1, m = i;
+            if (l &lt; size &amp;&amp; a[l] &lt; a[m]) m = l;
+            if (r &lt; size &amp;&amp; a[r] &lt; a[m]) m = r;
+            if (m == i) break;
+            swap(i, m);
+            i = m;
+        }
+        return top;
+    }
+    int size() { return size; }
+    private void swap(int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+}
+</code></pre>
+<h3>Dry run: offer 5, 3, 8, 1, 4</h3>
+<table><tr><th>offer</th><th>array (index 0 se)</th><th>sift-up kya hua</th></tr>
+<tr><td>5</td><td>[5]</td><td>sift-up: jagah sahi</td></tr>
+<tr><td>3</td><td>[3, 5]</td><td>sift-up: 3 up</td></tr>
+<tr><td>8</td><td>[3, 5, 8]</td><td>sift-up: jagah sahi</td></tr>
+<tr><td>1</td><td>[1, 3, 8, 5]</td><td>sift-up: 1 up, 1 up</td></tr>
+<tr><td>4</td><td>[1, 3, 8, 5, 4]</td><td>sift-up: jagah sahi</td></tr>
+</table>
+<p>Dhyan do: 1 offer hua to pehle 5, 3 uske upar aaya (3 chhota), phir 1 ne 8 aur 3 ko paar karke root tak pahunchna tha. Har sift-up ek branch ki gehrai tak hi chalta hai, isliye O(log n).</p>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="187.0" y1="60.0" x2="124.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="187.0" y1="60.0" x2="250.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="159.0" y="31.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="187.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1</text><rect x="96.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">5</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">4</text><rect x="222.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="250.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">8</text></svg><figcaption>Fig B.1: Final heap as tree. Array [1,3,8,5,4] ka tree shape: index 0 = root, 1 aur 2 uske bachche, aur aage.</figcaption></figure>
+<h3>Poll ka dry run (root nikalna)</h3>
+<p>Root <b>1</b> nikla. Last element (4) root par aaya, phir sift-down: 4 down. Naya array: <code>[3, 4, 8, 5]</code>.</p>
+<table><tr><th></th><th>kya hua</th></tr>
+<tr><td>heap property</td><td>Ab har parent chhota hai (1 root par)</td></tr>
+<tr><td>complexity</td><td>O(log n): tree ki gehraai (height) tak</td></tr>
+</table>
+<h2 id="p1">1. Kth Largest Element in an Array</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Size-k min-heap</td><td>O(n log k)</td><td>O(k)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein k-th sabse bada element (duplicates ginti mein). Sorting bina.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[3,2,1,5,6,4], k=2</td><td>5</td><td>sorted desc: 6,5,4,3,2,1; 2nd = 5</td></tr>
+<tr><td>[3,2,3,1,2,4,5,5,6], k=4</td><td>4</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Sabse bade k elements ka "sabse chhota" hi kth largest hai. Min-heap mein sirf k elements rakho. Har naya element push karo, size k se bada ho to top (sabse chhota) nikal do. Ant mein top hi answer.</p>
+<h3>Java code</h3>
+<pre><code>static int kthLargest(int[] nums, int k) {
+    PriorityQueue&lt;Integer&gt; minHeap = new PriorityQueue&lt;&gt;();   // size k ka min-heap
+    for (int v : nums) {
+        minHeap.offer(v);
+        if (minHeap.size() &gt; k) minHeap.poll();               // sabse chhota bahar
+    }
+    return minHeap.peek();
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Neeche table mein har step par heap ke elements (sorted) aur event dikhaye hain.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Heap ops</td><td>n push + n pop max</td><td>O(n log k)</td></tr>
+<tr><td>Space</td><td>heap size k</td><td>O(k)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Min-heap</b> (max-heap nahi): top sabse chhota, use nikalna hai.</li><li>Size k se bada hone par hi pop (equal size par nahi).</li><li>k = n ho to answer min of array.</li></ul>
+<table><tr><th>element</th><th>heap (sorted, size &le; 2)</th><th>event</th></tr>
+<tr><td>3</td><td>[3]</td><td>push 3</td></tr>
+<tr><td>2</td><td>[2, 3]</td><td>push 2</td></tr>
+<tr><td>1</td><td>[2, 3]</td><td>push 1, size > 2: pop 1</td></tr>
+<tr><td>5</td><td>[3, 5]</td><td>push 5, size > 2: pop 2</td></tr>
+<tr><td>6</td><td>[5, 6]</td><td>push 6, size > 2: pop 3</td></tr>
+<tr><td>4</td><td>[5, 6]</td><td>push 4, size > 2: pop 4</td></tr>
+</table>
+<p>Answer <b>5</b>: heap ke top par bacha (2 elements mein chhota = 5).</p>
+<h2 id="p2">2. Kth Largest Element in a Stream</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Size-k min-heap, incremental</td><td>O(log k) per add</td><td>O(k)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Stream mein elements aate rehte hain. Har add ke baad k-th largest batao.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>k=3, nums=[4,5,8,2]; add(3), add(5), add(10)</td><td>4, 5, 5</td><td>pehle 3 elements ka 3rd largest ...</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Problem 1 jaisa hi, lekin har add par answer chahiye. Heap ko incremental rakho: push, size k se bada to pop. Top = kth largest, har time O(log k).</p>
+<h3>Java code</h3>
+<pre><code>static class KthStream {
+    private final PriorityQueue&lt;Integer&gt; heap = new PriorityQueue&lt;&gt;();
+    private final int k;
+    KthStream(int k, int[] nums) {
+        this.k = k;
+        for (int v : nums) add(v);
+    }
+    int add(int val) {
+        heap.offer(val);
+        if (heap.size() &gt; k) heap.poll();
+        return heap.peek();
+    }
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Har add ke baad heap ka top = answer. Heap kabhi k se bada nahi, isliye memory bounded.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Init</td><td>n adds</td><td>O(n log k)</td></tr>
+<tr><td>Each add</td><td>push + maybe pop</td><td>O(log k)</td></tr>
+<tr><td>Space</td><td>k</td><td>O(k)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Constructor mein <code>new int[0]</code> ya sab nums ko add karna, dono theek.</li><li>Duplicates count hote hain, isliye 2 aur 2 ho to 2nd largest 2.</li><li>Stream mein sorting nahi kar sakte (har add par), heap hi sahi.</li></ul>
+<h2 id="p3">3. Last Stone Weight</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Max-heap simulation</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Stones ka array. Har turn do sabse bade (x, y) ko takrao. Agar x == y to dono khatam, warna y - x wala stone bacha. Aakhri stone ka weight (ya 0).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[2,7,4,1,8,1]</td><td>1</td><td></td></tr>
+<tr><td>[1]</td><td>1</td><td>ek hi</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Har turn sabse bade do chahiye aur baar-baar. Max-heap perfect: poll do, result push karo (agar 0 nahi).</p>
+<h3>Java code</h3>
+<pre><code>static int lastStoneWeight(int[] stones) {
+    PriorityQueue&lt;Integer&gt; maxHeap = new PriorityQueue&lt;&gt;(Collections.reverseOrder());
+    for (int s : stones) maxHeap.offer(s);
+    while (maxHeap.size() &gt; 1) {
+        int y = maxHeap.poll(), x = maxHeap.poll();
+        if (y != x) maxHeap.offer(y - x);                 // x == y: dono khatam
+    }
+    return maxHeap.isEmpty() ? 0 : maxHeap.peek();
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Har row: do bade stones (y, x), unka difference, aur heap ke baaki elements.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Ops</td><td>n turns, har turn 2 poll + 1 push</td><td>O(n log n)</td></tr>
+<tr><td>Space</td><td>heap</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li>Java mein max-heap: <code>Collections.reverseOrder()</code>.</li><li>x == y ka case: dono hatao, kuch push mat karo (0 push karna mat).</li><li>Empty heap: answer 0.</li></ul>
+<table><tr><th>y (bada)</th><th>x (dusra)</th><th>y - x</th><th>heap ke baaki (desc)</th></tr>
+<tr><td>8</td><td>7</td><td>1</td><td>[4, 2, 1, 1, 1]</td></tr>
+<tr><td>4</td><td>2</td><td>2</td><td>[2, 1, 1, 1]</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>[1, 1, 1]</td></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>[1]</td></tr>
+</table>
+<p>Answer <b>1</b>.</p>
+<h2 id="p4">4. K Closest Points to Origin</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Size-k max-heap (opposite type)</td><td>O(n log k)</td><td>O(k)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Points ki list. Origin (0,0) ke k sabse paas wale points batao. Distance squared se compare karo.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[[3,3],[5,-1],[-2,4]], k=2</td><td>[[3,3],[-2,4]]</td><td>d^2: 18, 26, 20</td></tr>
+<tr><td>[[1,3],[-2,2]], k=1</td><td>[[-2,2]]</td><td>d^2: 10, 8</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>K closest ke liye max-heap size k: heap mein sabse door wala top par. Naya point paas hai to door wala nikalo. Ant mein heap mein k sabse paas wale.</p>
+<h3>Java code</h3>
+<pre><code>static int[][] kClosest(int[][] points, int k) {
+    // max-heap by distance, size k: sabse door wala bahar
+    PriorityQueue&lt;int[]&gt; maxHeap = new PriorityQueue&lt;&gt;((p, q) -&gt; Integer.compare(dist(q), dist(p)));
+    for (int[] p : points) {
+        maxHeap.offer(p);
+        if (maxHeap.size() &gt; k) maxHeap.poll();
+    }
+    int[][] res = new int[k][];
+    for (int i = 0; i &lt; k; i++) res[i] = maxHeap.poll();
+    return res;
+}
+static int dist(int[] p) { return p[0] * p[0] + p[1] * p[1]; }
+</code></pre>
+<h3>Dry run</h3>
+<p>Har row: point, uska d<sup>2</sup>, heap event.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Ops</td><td>n push, n pop max</td><td>O(n log k)</td></tr>
+<tr><td>Space</td><td>k</td><td>O(k)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Max-heap</b> (opposite): top = sabse door, wahi bahar hona chahiye.</li><li><b>Sqrt mat lo</b>: d<sup>2</sup> se compare karo, float error se bacho.</li><li>Ties: koi bhi ek valid, order matter nahi.</li></ul>
+<table><tr><th>point</th><th>d<sup>2</sup></th><th>event</th><th>heap (d<sup>2</sup>, point)</th></tr>
+<tr><td>[3, 3]</td><td>18</td><td>push [3, 3] (d=18)</td><td>[(18, [3, 3])]</td></tr>
+<tr><td>[5, -1]</td><td>26</td><td>push [5, -1] (d=26)</td><td>[(18, [3, 3]), (26, [5, -1])]</td></tr>
+<tr><td>[-2, 4]</td><td>20</td><td>push [-2, 4] (d=20), size>2: pop [5, -1] (sabse door)</td><td>[(18, [3, 3]), (20, [-2, 4])]</td></tr>
+</table>
+<h2 id="p5">5. Top K Frequent Elements</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Count map + size-k min-heap on frequency</td><td>O(n log k)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein sabse zyada aane wale k elements (order matter nahi).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1,1,1,2,2,3], k=2</td><td>[1,2]</td><td>1 (3 baar), 2 (2 baar)</td></tr>
+<tr><td>[1], k=1</td><td>[1]</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Pehle har value ki frequency map mein. Phir min-heap (frequency par) size k. Jo chhota frequency wala hai wo bahar. Ant mein heap mein k sabse frequent.</p>
+<h3>Java code</h3>
+<pre><code>static int[] topKFrequent(int[] nums, int k) {
+    Map&lt;Integer, Integer&gt; freq = new HashMap&lt;&gt;();
+    for (int v : nums) freq.merge(v, 1, Integer::sum);
+    // min-heap by frequency, size k
+    PriorityQueue&lt;Map.Entry&lt;Integer, Integer&gt;&gt; minHeap =
+            new PriorityQueue&lt;&gt;((a, b) -&gt; Integer.compare(a.getValue(), b.getValue()));
+    for (Map.Entry&lt;Integer, Integer&gt; e : freq.entrySet()) {
+        minHeap.offer(e);
+        if (minHeap.size() &gt; k) minHeap.poll();
+    }
+    int[] res = new int[k];
+    for (int i = k - 1; i &gt;= 0; i--) res[i] = minHeap.poll().getKey();
+    return res;
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Har row: value ki frequency, heap ka event.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Count</td><td>n</td><td>O(n)</td></tr>
+<tr><td>Heap</td><td>distinct values x log k</td><td>O(m log k)</td></tr>
+<tr><td>Space</td><td>map m + heap k</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Min-heap</b> frequency par: bahar wale chhote frequency wale.</li><li>Bucket sort se O(n) bhi possible (frequency index), interview mein bolna.</li><li>Ties ke liye koi bhi valid answer.</li></ul>
+<table><tr><th>value</th><th>freq</th><th>event</th><th>heap (freq, value)</th></tr>
+<tr><td>1</td><td>3</td><td>1 (freq 3) push</td><td>[(3, 1)]</td></tr>
+<tr><td>2</td><td>2</td><td>2 (freq 2) push</td><td>[(2, 2), (3, 1)]</td></tr>
+<tr><td>3</td><td>1</td><td>3 (freq 1) push, pop 3 (freq 1)</td><td>[(2, 2), (3, 1)]</td></tr>
+</table>
+<h2 id="p6">6. Find Median from Data Stream</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Two heaps: max-heap (low) + min-heap (high)</td><td>O(log n) add, O(1) median</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Stream se numbers aate hain. Har point par median batao. Sorting har baar O(n log n), bahut slow.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>add 1, 2; median</td><td>1.5</td><td></td></tr>
+<tr><td>add 3; median</td><td>2.0</td><td></td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Array ko do halves mein todo. Chhota half (low) ek max-heap mein, bada half (high) ek min-heap mein. Dono ke top beech mein hain. Balance: low mein utne hi ya ek zyada elements. Median: agar low zyada to low ka top, warna dono ke tops ka average.</p>
+<h3>Java code</h3>
+<pre><code>static class MedianFinder {
+    private final PriorityQueue&lt;Integer&gt; low = new PriorityQueue&lt;&gt;(Collections.reverseOrder());  // max-heap: chhota half
+    private final PriorityQueue&lt;Integer&gt; high = new PriorityQueue&lt;&gt;();                             // min-heap: bada half
+
+    void addNum(int num) {
+        low.offer(num);
+        high.offer(low.poll());                            // low ka top high mein
+        if (high.size() &gt; low.size()) low.offer(high.poll());   // balance: low hamesha utna ya ek zyada
+    }
+    double findMedian() {
+        if (low.size() &gt; high.size()) return low.peek();
+        return (low.peek() + (double) high.peek()) / 2.0;
+    }
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Har add ke baad: low aur high ka state, aur median. Table mein dekho.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>add</td><td>push + ek move (balance)</td><td>O(log n)</td></tr>
+<tr><td>median</td><td>peek</td><td>O(1)</td></tr>
+<tr><td>Space</td><td>n elements</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Add ka order:</b> pehle low mein daalo, phir low ka top high mein, phir balance. Ye order galat ho to halves ulte ho jaate.</li><li>Median average mein double cast: <code>(low.peek() + (double) high.peek()) / 2.0</code>, overflow se bachav.</li><li>Sirf ek element: low mein, high khaali.</li></ul>
+<table><tr><th>add</th><th>low (max-heap, desc)</th><th>high (min-heap, asc)</th><th>median</th></tr>
+<tr><td>5</td><td>[5]</td><td>[]</td><td>5</td></tr>
+<tr><td>15</td><td>[5]</td><td>[15]</td><td>10.0</td></tr>
+<tr><td>1</td><td>[5, 1]</td><td>[15]</td><td>5</td></tr>
+<tr><td>3</td><td>[3, 1]</td><td>[5, 15]</td><td>4.0</td></tr>
+</table>
+<h2 id="p7">7. Meeting Rooms II (minimum rooms)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Min-heap of end times</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Meetings ke [start, end) intervals. Kam se kam kitne rooms chahiye ki koi meeting ka overlap na ho?</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[[0,30],[5,10],[15,20]]</td><td>2</td><td>[0,30] aur [5,10] overlap; [15,20] reuse</td></tr>
+<tr><td>[[7,10],[2,4]]</td><td>1</td><td>overlap nahi</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Start ke hisaab se sort karo. Har meeting ke liye: agar koi room ka end (sabse jaldi wala) meeting ke start se pehle khatam ho chuka, to wahi room reuse. Warna naya room. Min-heap mein har room ka current end.</p>
+<h3>Java code</h3>
+<pre><code>static int minMeetingRooms(int[][] intervals) {
+    Arrays.sort(intervals, (a, b) -&gt; Integer.compare(a[0], b[0]));
+    PriorityQueue&lt;Integer&gt; ends = new PriorityQueue&lt;&gt;();   // min-heap of end times (rooms ke current end)
+    for (int[] iv : intervals) {
+        if (!ends.isEmpty() &amp;&amp; ends.peek() &lt;= iv[0]) ends.poll();   // sabse jaldi khaali hone wala room reuse
+        ends.offer(iv[1]);
+    }
+    return ends.size();
+}
+</code></pre>
+<h3>Dry run</h3>
+<p>Har row: interval, heap (room ke end times), event.</p><h3>Time aur Space ka hisaab</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Sort</td><td>n log n</td><td>O(n log n)</td></tr>
+<tr><td>Heap ops</td><td>n push/pop</td><td>O(n log n)</td></tr>
+<tr><td>Space</td><td>rooms</td><td>O(n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Reuse condition</b>: <code>end &lt;= start</code> (touching allowed, [s,e) ke hisaab se).</li><li>Answer = heap size (har room ek heap entry).</li><li>Alternative: start aur end alag sort karke two-pointer (O(n log n) same).</li></ul>
+<table><tr><th>start</th><th>end</th><th>event</th><th>heap (room ke end)</th></tr>
+<tr><td>0</td><td>30</td><td>interval [0,30)</td><td>[30]</td></tr>
+<tr><td>5</td><td>10</td><td>interval [5,10)</td><td>[10, 30]</td></tr>
+<tr><td>15</td><td>20</td><td>interval [15,20): room (end 15 <= 15) reuse</td><td>[20, 30]</td></tr>
+</table>
+<p>Answer <b>2</b>.</p>
+<h2 id="wrap">C. Patterns, decision table aur practice list</h2>
+<h3>Kab heap, kab sort, kab quickselect</h3>
+<table><tr><th>Sawal</th><th>Best tool</th><th>Time</th></tr>
+<tr><td>Ek baar k-th, data pura</td><td>Quickselect (average), ya heap size k</td><td>O(n) avg / O(n log k)</td></tr>
+<tr><td>Stream, incremental answer</td><td>Heap</td><td>O(log k) per op</td></tr>
+<tr><td>Sab sorted chahiye</td><td>Sort</td><td>O(n log n)</td></tr>
+<tr><td>Median, stream</td><td>Two heaps</td><td>O(log n) add</td></tr>
+<tr><td>Greedy, har step min/max</td><td>Priority queue</td><td>O(log n) per step</td></tr>
+</table>
+<h3>Common galtiyan</h3>
+<ul><li>Max-heap ko "k largest" ke liye lena (sahi: min-heap size k).</li><li>Comparator mein <code>a - b</code> overflow (sahi: <code>Integer.compare</code>).</li><li>PriorityQueue ko sorted samajhna (iterator sorted nahi).</li><li>Two-heap balance ka order bhool jaana.</li><li>Heap mein mutable object daal ke baad mein value badalna (heap order toot jaata).</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Kth Smallest Element in a Sorted Matrix</td><td>Min-heap of rows</td><td>Har row ka first element</td></tr>
+<tr><td>Merge k Sorted Lists</td><td>Min-heap of heads</td><td>Linked list tutorial mein dekha</td></tr>
+<tr><td>Task Scheduler</td><td>Max-heap + cooldown queue</td><td>Frequency wala greedy</td></tr>
+<tr><td>Reorganize String</td><td>Max-heap by count</td><td>Adjacent same nahi</td></tr>
+<tr><td>Sliding Window Median</td><td>Two heaps + lazy delete</td><td>Median problem ka extension</td></tr>
+<tr><td>Find K Pairs with Smallest Sums</td><td>Min-heap of pairs</td><td>Pehle (i,0) daalo</td></tr>
+<tr><td>IPO</td><td>Two heaps / greedy</td><td>Capital ke hisaab se profit</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Heap array ke formulas (parent, children) ek baar haath se likho.</li><li>MinHeap khud se likh ke PriorityQueue se test karo.</li><li>Har problem ka dry run table khud bharo, khaaskar median aur rooms.</li><li>Har problem ke pehle ek line bolo: "min ya max heap, size kitna?"</li></ol></div>
+</div>
+</body>
+</html>

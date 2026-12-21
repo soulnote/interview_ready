@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math and Geometry: Matrix, Simulation, Cycle, Binary Exponentiation, Digits, Hashing (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Math aur Geometry: Matrix, Simulation, Digits aur Hashing</h1>
+<p class="sub">Java | Hinglish | in-place matrix, boundary simulation, cycle detection, binary exponentiation, digit arithmetic, aur point counting. Har code random tests se verified hai.</p>
+<nav><b>Index</b>
+<a href="#basics">A. Pattern pehchano</a>
+<a href="#s1">1. Rotate Image (48)</a>
+<a href="#s2">2. Spiral Matrix II (59)</a>
+<a href="#s3">3. Set Matrix Zeroes (73)</a>
+<a href="#s4">4. Happy Number (202)</a>
+<a href="#s5">5. Plus One (66)</a>
+<a href="#s6">6. Pow(x, n) (50)</a>
+<a href="#s7">7. Multiply Strings (43)</a>
+<a href="#s8">8. Detect Squares (2013)</a>
+<a href="#complex">B. Complexity ek nazar mein</a>
+<a href="#wrap">C. Summary aur practice list</a>
+</nav>
+<h2 id="basics">A. Pattern pehchano</h2>
+<table><tr><th>Signal (statement mein)</th><th>Technique</th><th>Section</th></tr>
+<tr><td>"matrix ko rotate / in-place"</td><td>Transpose + reverse (ya layer by layer)</td><td>1</td></tr>
+<tr><td>"1 se n^2 spiral order mein"</td><td>Boundaries (top, bottom, left, right) simulate karo</td><td>2</td></tr>
+<tr><td>"agar koi cell 0 ho to poori row/column"</td><td>Markers: pehli row/column ko flag ki tarah use karo</td><td>3</td></tr>
+<tr><td>"process repeat hota rahe, kabhi loop mein"</td><td>Cycle detection (HashSet ya Floyd)</td><td>4</td></tr>
+<tr><td>"number ko digits ki array mein, +1"</td><td>Carry propagation, right se left</td><td>5</td></tr>
+<tr><td>"x^n, n bahut bada"</td><td>Binary exponentiation, O(log n)</td><td>6</td></tr>
+<tr><td>"bade numbers string mein multiply"</td><td>School method, digit positions</td><td>7</td></tr>
+<tr><td>"points add, count squares"</td><td>Hashing + counting (coordinate map)</td><td>8</td></tr>
+</table>
+<p>Math aur geometry problems mein aksar formula se zyada <b>index math</b> ya <b>simulation</b> ka kaam hota hai. Har section mein pehle idea, phir Java (LeetCode format), phir dry run dekho.</p>
+<h2 id="s1">1. Rotate Image (90 degree clockwise, in-place)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Transpose + reverse each row</td><td>O(n<sup>2</sup>)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n x n</code> matrix ko 90 degree clockwise rotate karo, naya matrix banaye bina.</p>
+<figure><svg viewBox="0 0 154 174" width="100%" style="max-width:154px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Original (3 x 3)</text><rect x="20" y="36" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="37" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="58" y="36" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="75" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">2</text><rect x="96" y="36" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="113" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">3</text><rect x="20" y="74" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="37" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">4</text><rect x="58" y="74" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="75" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">5</text><rect x="96" y="74" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="113" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">6</text><rect x="20" y="112" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="37" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">7</text><rect x="58" y="112" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="75" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">8</text><rect x="96" y="112" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="113" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">9</text></svg><figcaption>Fig 1.1: original matrix. Pehli row (1,2,3) rotate ke baad last column banegi.</figcaption></figure>
+<h3>Idea aur steps</h3>
+<ol><li>Transpose: <code>image[i][j]</code> ko <code>image[j][i]</code> se swap karo (<code>j</code> ko <code>i</code> se shuru karo, taaki har pair ek baar swap ho).</li><li>Har row ko reverse karo. Transpose + reverse = clockwise rotation.</li><li>Mapping check: clockwise mein <code>res[i][j] = orig[n-1-j][i]</code>. Ye yaad rakhne ka formula hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class RotSol {
+    public void rotate(int[][] image) {
+        int n = image.length;
+        for (int i = 0; i &lt; n; i++) {
+            for (int j = i; j &lt; n; j++) {
+                int temp = image[i][j];
+                image[i][j] = image[j][i];
+                image[j][i] = temp;
+            }
+        }
+        for (int i = 0; i &lt; n; i++) {
+            int left = 0;
+            int right = n - 1;
+            while (left &lt; right) {
+                int temp = image[i][left];
+                image[i][left] = image[i][right];
+                image[i][right] = temp;
+                left++;
+                right--;
+            }
+        }
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>matrix</th></tr>
+<tr><td>original</td><td>[[1,2,3],[4,5,6],[7,8,9]]</td></tr>
+<tr><td>transpose</td><td>[[1,4,7],[2,5,8],[3,6,9]]</td></tr>
+<tr><td>har row reverse</td><td>[[7,4,1],[8,5,2],[9,6,3]]</td></tr>
+</table>
+<p>Result <code>[[7,4,1],[8,5,2],[9,6,3]]</code>. Pehli row (1,2,3) ab last column ban gayi: 1 ab (0,2) par.</p>
+<p>Oracle: formula <code>res[i][j] = orig[n-1-j][i]</code> (direct index mapping, transpose nahi). 1000 random matrices par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Transpose mein <code>j</code> ko 0 se shuru karoge to har pair do baar swap hoga, aur matrix wapas original ban jaayega.</div>
+<h2 id="s2">2. Spiral Matrix II</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Boundary simulation (4 directions)</td><td>O(n<sup>2</sup>)</td><td>O(1) extra (output chhodkar)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>n x n</code> matrix ko 1 se n<sup>2</sup> tak spiral order mein fill karo.</p>
+<figure><svg viewBox="0 0 154 174" width="100%" style="max-width:154px" role="img"><text x="14" y="22" font-size="14" style="fill:#e6e9ee">Spiral 3 x 3</text><rect x="20" y="36" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="37" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">1</text><rect x="58" y="36" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="75" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">2</text><rect x="96" y="36" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="113" y="58" font-size="13" text-anchor="middle" style="fill:#e6e9ee">3</text><rect x="20" y="74" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="37" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">8</text><rect x="58" y="74" width="34" height="34" rx="4" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.5"/><text x="75" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">9</text><rect x="96" y="74" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="113" y="96" font-size="13" text-anchor="middle" style="fill:#e6e9ee">4</text><rect x="20" y="112" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="37" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">7</text><rect x="58" y="112" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="75" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">6</text><rect x="96" y="112" width="34" height="34" rx="4" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.5"/><text x="113" y="134" font-size="13" text-anchor="middle" style="fill:#e6e9ee">5</text></svg><figcaption>Fig 2.1: green cells outer ring hai (1 se 8 tak). Center 9 aakhri round mein.</figcaption></figure>
+<h3>Idea aur steps</h3>
+<ol><li>Four boundaries rakho: <code>rowStart, rowEnd, colStart, colEnd</code>.</li><li>Ek round mein: right (top row), down (right col), left (bottom row), up (left col). Har side ke baad boundary andar khiskao.</li><li>Left aur up se pehle check karo ki wo row/column abhi bachi hai (<code>rowStart &lt;= rowEnd</code>, <code>colStart &lt;= colEnd</code>). Odd size mein single row/col bachti hai, usko double fill nahi karna.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class SpiralSol {
+    public int[][] generateMatrix(int n) {
+        int[][] matrix = new int[n][n];
+        int rowStart = 0;
+        int rowEnd = n - 1;
+        int colStart = 0;
+        int colEnd = n - 1;
+        int num = 1;
+        while (rowStart &lt;= rowEnd &amp;&amp; colStart &lt;= colEnd) {
+            for (int j = colStart; j &lt;= colEnd; j++) {
+                matrix[rowStart][j] = num++;
+            }
+            rowStart++;
+            for (int i = rowStart; i &lt;= rowEnd; i++) {
+                matrix[i][colEnd] = num++;
+            }
+            colEnd--;
+            if (rowStart &lt;= rowEnd) {
+                for (int j = colEnd; j &gt;= colStart; j--) {
+                    matrix[rowEnd][j] = num++;
+                }
+                rowEnd--;
+            }
+            if (colStart &lt;= colEnd) {
+                for (int i = rowEnd; i &gt;= rowStart; i--) {
+                    matrix[i][colStart] = num++;
+                }
+                colStart++;
+            }
+        }
+        return matrix;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>round</th><th>right</th><th>down</th><th>left</th><th>up</th><th>boundaries</th></tr>
+<tr><td>1</td><td>row 0: 1,2,3</td><td>col 2 (rows 1-2): 4,5</td><td>row 2 (cols 1-0): 6,7</td><td>col 0 (row 1): 8</td><td>rowStart=1, rowEnd=1, colStart=1, colEnd=1</td></tr>
+<tr><td>2</td><td>row 1 (col 1): 9</td><td>-</td><td>-</td><td>-</td><td>khatam</td></tr>
+</table>
+<p>Matrix <code>[[1,2,3],[8,9,4],[7,6,5]]</code>. Ek hi bache hue cell (center) par round 2 mein sirf right chalega.</p>
+<p>Oracle: ek walker jo direction tab badalta hai jab agla cell out of bounds ya filled ho. Alag logic, 1000 random n (1 se 7) par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Left aur up ke <code>if</code> check bhool gaye to n odd hone par ek row/column do baar bharti hai, aur matrix galat ho jaata hai.</div>
+<h2 id="s3">3. Set Matrix Zeroes (in-place, O(1) extra)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Markers: pehli row aur column ko flag ki tarah</td><td>O(m n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Agar koi cell 0 hai, to uski poori row aur column 0 kar do. In-place karna hai.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Pehle dekho ki original first row aur first column mein koi 0 tha ya nahi (<code>isFirstRowZero</code>, <code>isFirstColZero</code>). Ye flags baad mein kaam aayenge.</li><li>Cells <code>(1,1)</code> se shuru karke: agar <code>matrix[i][j] == 0</code>, to <code>matrix[i][0]</code> aur <code>matrix[0][j]</code> ko 0 karo. Ye row/column ka marker hai.</li><li>Dusre pass mein markers dekh kar cells (1,1) se aage ke 0 karo.</li><li>Aakhir mein first row/column ko flags ke hisaab se 0 karo.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class ZeroSol {
+    public void setZeroes(int[][] matrix) {
+        int m = matrix.length;
+        int n = matrix[0].length;
+        boolean isFirstRowZero = false;
+        boolean isFirstColZero = false;
+        for (int j = 0; j &lt; n; j++) {
+            if (matrix[0][j] == 0) {
+                isFirstRowZero = true;
+                break;
+            }
+        }
+        for (int i = 0; i &lt; m; i++) {
+            if (matrix[i][0] == 0) {
+                isFirstColZero = true;
+                break;
+            }
+        }
+        for (int i = 1; i &lt; m; i++) {
+            for (int j = 1; j &lt; n; j++) {
+                if (matrix[i][j] == 0) {
+                    matrix[i][0] = 0;
+                    matrix[0][j] = 0;
+                }
+            }
+        }
+        for (int i = 1; i &lt; m; i++) {
+            for (int j = 1; j &lt; n; j++) {
+                if (matrix[i][0] == 0 || matrix[0][j] == 0) {
+                    matrix[i][j] = 0;
+                }
+            }
+        }
+        if (isFirstRowZero) {
+            for (int j = 0; j &lt; n; j++) {
+                matrix[0][j] = 0;
+            }
+        }
+        if (isFirstColZero) {
+            for (int i = 0; i &lt; m; i++) {
+                matrix[i][0] = 0;
+            }
+        }
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>matrix</th><th>kya hua</th></tr>
+<tr><td>start</td><td>[[1,1,1],[1,0,1],[1,1,1]]</td><td>cell (1,1) = 0</td></tr>
+<tr><td>marker</td><td>[[1,0,1],[0,0,1],[1,1,1]]</td><td>matrix[1][0]=0 (row 1), matrix[0][1]=0 (col 1)</td></tr>
+<tr><td>zero out</td><td>[[1,0,1],[0,0,0],[1,0,1]]</td><td>(1,2), (2,1) bhi 0 hue markers se; (2,2) nahi (dono markers 1)</td></tr>
+<tr><td>flags</td><td>same</td><td>original row 0 aur col 0 mein 0 nahi tha, to kuch nahi</td></tr>
+</table>
+<p>Answer <code>[[1,0,1],[0,0,0],[1,0,1]]</code>.</p>
+<p>Oracle: 0 wali rows aur columns ka set alag banao, phir naya matrix bharo. 1000 random matrices par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Flags ke bina pehli row ya column ko 0 karoge to marker hi galat ho jaayega. Original 0 ka pata rakhna zaroori hai.</div>
+<h2 id="s4">4. Happy Number (cycle detection)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sum of squares of digits, cycle ya 1</td><td>O(log n) per step, steps chhote (cycle)</td><td>O(log n) set</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek number ke digits ke squares ka sum, repeat karo. Agar 1 aaye to happy, warna cycle mein phasa.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Digits ke squares ka sum nikaalo (<code>getNext</code>).</li><li>Har naya number HashSet mein daalo. Agar 1 mil jaaye, to happy. Agar pehle se set mein hai, to cycle, not happy.</li><li>Chhote numbers ke liye ye sirf kuch steps lega. Har unhappy number aakhir mein 4 wale cycle mein jaata hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class HappySol {
+    private int getNext(int n) {
+        int sum = 0;
+        while (n &gt; 0) {
+            int digit = n % 10;
+            sum += digit * digit;
+            n /= 10;
+        }
+        return sum;
+    }
+
+    public boolean isHappy(int n) {
+        Set&lt;Integer&gt; visitedNumbers = new HashSet&lt;&gt;();
+        while (n != 1 &amp;&amp; !visitedNumbers.contains(n)) {
+            visitedNumbers.add(n);
+            n = getNext(n);
+        }
+        return n == 1;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>step</th><th>number</th><th>sum of squares</th><th>set</th></tr>
+<tr><td>1</td><td>19</td><td>1 + 81 = 82</td><td>{19}</td></tr>
+<tr><td>2</td><td>82</td><td>64 + 4 = 68</td><td>{19, 82}</td></tr>
+<tr><td>3</td><td>68</td><td>36 + 64 = 100</td><td>{19, 82, 68}</td></tr>
+<tr><td>4</td><td>100</td><td>1</td><td>answer: 1 mila, happy</td></tr>
+</table>
+<p>Example 2: <code>2 -&gt; 4 -&gt; 16 -&gt; 37 -&gt; 58 -&gt; 89 -&gt; 145 -&gt; 42 -&gt; 20 -&gt; 4</code>. 4 dobara aaya, cycle, answer false.</p>
+<p>Oracle: 1000 steps tak simulate karo aur dekho 1 aaya ya nahi. Random 1 se 2000 tak sab match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Floyd (slow / fast pointer) se bhi same kaam hota hai aur extra space O(1) hai. Interview mein dono bolo.</div>
+<h2 id="s5">5. Plus One</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Carry from the right</td><td>O(n)</td><td>O(1) extra (worst case new array)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Digits ki array ko number mana (most significant pehle). Usme 1 jodo, result digits array mein.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Right se left: agar digit 9 se chhota hai, +1 karo aur return. Carry nahi hai.</li><li>Agar digit 9 hai, to 0 karo aur left jaao (carry).</li><li>Loop khatam ho jaaye (saare digits 9 the), to naya array <code>[1, 0, 0, ...]</code> banao, jiska length ek zyada ho.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class PlusSol {
+    public int[] plusOne(int[] digits) {
+        int n = digits.length;
+        for (int i = n - 1; i &gt;= 0; i--) {
+            if (digits[i] &lt; 9) {
+                digits[i]++;
+                return digits;
+            } else {
+                digits[i] = 0;
+            }
+        }
+        int[] newDigits = new int[n + 1];
+        newDigits[0] = 1;
+        return newDigits;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>digit</th><th>action</th><th>array</th></tr>
+<tr><td>2</td><td>9</td><td>0 karo, carry</td><td>[9,9,0]</td></tr>
+<tr><td>1</td><td>9</td><td>0 karo, carry</td><td>[9,0,0]</td></tr>
+<tr><td>0</td><td>9</td><td>0 karo, carry</td><td>[0,0,0]</td></tr>
+<tr><td>khatam</td><td>-</td><td>naya array [1,0,0,0]</td><td>[1,0,0,0]</td></tr>
+</table>
+<p>Oracle: BigInteger se number banao, +1, digits mein wapas, compare. 1000 random arrays par match.</p>
+<h2 id="s6">6. Pow(x, n) (binary exponentiation)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Exponent ke bits par chalo</td><td>O(log n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>x^n</code> calculate karo. n negative ho sakta hai, aur <code>Integer.MIN_VALUE</code> bhi.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Negative n: <code>x = 1/x</code>, <code>n = -n</code>. Isliye <code>nn</code> ko <code>long</code> mein rakha, kyunki <code>-Integer.MIN_VALUE</code> int mein fit nahi hota.</li><li>Har step: agar <code>nn</code> odd hai to <code>ans *= x</code>. Phir <code>x = x*x</code>, <code>nn /= 2</code>.</li><li>Ye <code>x^n = (x^2)^(n/2)</code> (even) aur <code>x * (x^2)^((n-1)/2)</code> (odd) ka iterative version hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class PowSol {
+    public double myPow(double x, int n) {
+        long nn = n;
+        double ans = 1.0;
+        if (nn &lt; 0) {
+            x = 1 / x;
+            nn = -nn;
+        }
+        while (nn &gt; 0) {
+            if (nn % 2 == 1) {
+                ans = ans * x;
+            }
+            x = x * x;
+            nn /= 2;
+        }
+        return ans;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>nn</th><th>nn odd?</th><th>ans</th><th>x (square)</th></tr>
+<tr><td>10</td><td>no</td><td>1</td><td>4</td></tr>
+<tr><td>5</td><td>yes</td><td>1 * 4 = 4</td><td>16</td></tr>
+<tr><td>2</td><td>no</td><td>4</td><td>256</td></tr>
+<tr><td>1</td><td>yes</td><td>4 * 256 = 1024</td><td>65536</td></tr>
+<tr><td>0</td><td>khatam</td><td>1024</td><td>-</td></tr>
+</table>
+<p><code>2^10 = 1024</code>. Sirf 4 iterations (log<sub>2</sub> 10).</p>
+<p>Oracle: <code>Math.pow</code> (relative error 1e-9 tak). Random x aur n (-20 se 20) par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>x = 0 aur n negative ho to answer Infinity hota hai (1/0). Constraints ke hisaab se ye case handle karna pad sakta hai.</div>
+<h2 id="s7">7. Multiply Strings (no BigInteger)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>School multiplication with position array</td><td>O(m n)</td><td>O(m + n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do numbers strings mein diye hain. Unka product bhi string mein. BigInteger nahi.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Result mein m + n digits se zyada nahi ho sakte. <code>pos</code> array size <code>m + n</code>.</li><li><code>num1[i]</code> aur <code>num2[j]</code> ka product <code>pos[i+j]</code> (carry) aur <code>pos[i+j+1]</code> (unit digit) par jaata hai.</li><li>Har step <code>sum = product + pos[i+j+1]</code>. <code>pos[i+j+1] = sum % 10</code>, <code>pos[i+j] += sum / 10</code>.</li><li>Leading zeros skip karke string banao.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class MulSol {
+    public String multiply(String num1, String num2) {
+        if (num1.equals(&quot;0&quot;) || num2.equals(&quot;0&quot;)) {
+            return &quot;0&quot;;
+        }
+        int m = num1.length();
+        int n = num2.length();
+        int[] pos = new int[m + n];
+        for (int i = m - 1; i &gt;= 0; i--) {
+            for (int j = n - 1; j &gt;= 0; j--) {
+                int digit1 = num1.charAt(i) - &#x27;0&#x27;;
+                int digit2 = num2.charAt(j) - &#x27;0&#x27;;
+                int mul = digit1 * digit2;
+                int p1 = i + j;
+                int p2 = i + j + 1;
+                int sum = mul + pos[p2];
+                pos[p2] = sum % 10;
+                pos[p1] += sum / 10;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int digit : pos) {
+            if (sb.length() == 0 &amp;&amp; digit == 0) {
+                continue;
+            }
+            sb.append(digit);
+        }
+        return sb.toString();
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i (num1)</th><th>j (num2)</th><th>product</th><th>p1, p2</th><th>sum</th><th>pos</th></tr>
+<tr><td>1 (digit 2)</td><td>0 (digit 3)</td><td>6</td><td>1, 2</td><td>6 + 0 = 6</td><td>[0,0,6]</td></tr>
+<tr><td>0 (digit 1)</td><td>0 (digit 3)</td><td>3</td><td>0, 1</td><td>3 + 0 = 3</td><td>[0,3,6]</td></tr>
+</table>
+<p><code>pos = [0,3,6]</code>, leading zero skip karke <code>"36"</code>. <code>12 x 3 = 36</code>.</p>
+<p>Oracle: BigInteger multiply. Random numbers (lengths 1 se 12, kabhi "0") par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b><code>pos[p1] += sum / 10</code> ek se zyada digit ho sakta hai temporarily. Ye theek hai, kyunki wo next iteration mein <code>pos[p2]</code> ban kar % 10 hota hai.</div>
+<h2 id="s8">8. Detect Squares</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Point frequency map + loop over stored points</td><td>add O(1), count O(n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Points add karte raho. Query point ke liye: us point ko ek corner maan kar, axis-aligned square ke kitne ways bante hain?</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>pointsCount</code>: <code>x -&gt; (y -&gt; frequency)</code>. Har point ki count rakho, duplicates bhi.</li><li>Query <code>(x1, y1)</code>. Stored points par loop: agar <code>(x2, y2)</code> diagonal ho (<code>x1 != x2</code>, <code>y1 != y2</code>, <code>|dx| == |dy|</code>), to baaki do corners <code>(x1, y2)</code> aur <code>(x2, y1)</code> chahiye.</li><li>Un dono ki frequency multiply karke count mein jodo. Duplicate diagonal point har occurrence par ek baar contribute karta hai, isliye total sahi hai.</li></ol>
+<h3>Java code (LeetCode format)</h3>
+<pre><code>class DetectSquares {
+    private Map&lt;Integer, Map&lt;Integer, Integer&gt;&gt; pointsCount;
+    private List&lt;int[]&gt; addedPoints;
+
+    public DetectSquares() {
+        pointsCount = new HashMap&lt;&gt;();
+        addedPoints = new ArrayList&lt;&gt;();
+    }
+
+    public void add(int[] point) {
+        int x = point[0];
+        int y = point[1];
+        pointsCount.computeIfAbsent(x, k -&gt; new HashMap&lt;&gt;()).put(y, pointsCount.get(x).getOrDefault(y, 0) + 1);
+        addedPoints.add(point);
+    }
+
+    public int count(int[] queryPoint) {
+        int x1 = queryPoint[0];
+        int y1 = queryPoint[1];
+        int count = 0;
+        for (int[] p2 : addedPoints) {
+            int x2 = p2[0];
+            int y2 = p2[1];
+            if (x1 == x2 || y1 == y2 || Math.abs(x1 - x2) != Math.abs(y1 - y2)) {
+                continue;
+            }
+            int countP3 = pointsCount.getOrDefault(x1, new HashMap&lt;&gt;()).getOrDefault(y2, 0);
+            int countP4 = pointsCount.getOrDefault(x2, new HashMap&lt;&gt;()).getOrDefault(y1, 0);
+            count += countP3 * countP4;
+        }
+        return count;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>operation</th><th>stored</th><th>query</th><th>count</th></tr>
+<tr><td>add (3,10), (11,2), (3,2)</td><td>3 points</td><td>(11,10)</td><td>diagonal (3,2): (x1,y2) = (11,2) cnt 1, (x2,y1) = (3,10) cnt 1 -> 1</td></tr>
+<tr><td>query (14,8)</td><td>3 points</td><td>(14,8)</td><td>0 (koi diagonal nahi)</td></tr>
+<tr><td>add (11,2) dobara</td><td>4 points</td><td>(11,10)</td><td>diagonal (3,2): (11,2) cnt 2 x (3,10) cnt 1 = 2</td></tr>
+</table>
+<p>Sequence: <code>count(11,10) = 1</code>, <code>count(14,8) = 0</code>, duplicate <code>(11,2)</code> add karne ke baad <code>count(11,10) = 2</code>. Statement ke example se match.</p>
+<p>Oracle: stored list par teen loops (diagonal, (x1,y2), (x2,y1)) saare occurrences ke saath. Random add/count sequences par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Query point ko khud se pair mat karo. Ye skip hota hai kyunki <code>x1 == x2</code> aur <code>y1 == y2</code> dono same hain.</div>
+<h2 id="complex">B. Complexity ek nazar mein</h2>
+<table><tr><th>Problem</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>Rotate Image (48)</td><td>O(n<sup>2</sup>)</td><td>O(1)</td><td>Ek transpose, ek row reverse pass</td></tr>
+<tr><td>Spiral Matrix II (59)</td><td>O(n<sup>2</sup>)</td><td>O(1) extra</td><td>Har cell ek baar fill</td></tr>
+<tr><td>Set Matrix Zeroes (73)</td><td>O(m n)</td><td>O(1)</td><td>Teen pass, markers</td></tr>
+<tr><td>Happy Number (202)</td><td>O(log n) per step</td><td>O(log n)</td><td>Set mein steps; steps chhote</td></tr>
+<tr><td>Plus One (66)</td><td>O(n)</td><td>O(1) extra</td><td>Worst case naya array</td></tr>
+<tr><td>Pow(x, n) (50)</td><td>O(log n)</td><td>O(1)</td><td>Exponent ke bits</td></tr>
+<tr><td>Multiply Strings (43)</td><td>O(m n)</td><td>O(m + n)</td><td>Har digit pair ek baar</td></tr>
+<tr><td>Detect Squares (2013)</td><td>add O(1), count O(n)</td><td>O(n)</td><td>Stored points par loop</td></tr>
+</table>
+<div class="box ok"><b class="t">Interview mein kya bolna hai</b><ul><li>In-place ka matlab extra space O(1) (output matrix ko chhod kar).</li><li>Pow mein n ke bits = log n iterations, isliye <code>n/2</code> tak nahi jaate.</li><li>Detect Squares mein agar points bahut hain to map se optimize karo: distinct diagonal points par loop, aur count ki jagah frequency.</li></ul></div>
+<h2 id="wrap">C. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Technique</th><th>Time</th></tr>
+<tr><td>Rotate Image</td><td>transpose + reverse</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>Spiral Matrix II</td><td>boundary simulation</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>Set Matrix Zeroes</td><td>markers in first row/col</td><td>O(m n)</td></tr>
+<tr><td>Happy Number</td><td>cycle detection</td><td>O(log n)</td></tr>
+<tr><td>Plus One</td><td>carry</td><td>O(n)</td></tr>
+<tr><td>Pow(x, n)</td><td>binary exponentiation</td><td>O(log n)</td></tr>
+<tr><td>Multiply Strings</td><td>school method</td><td>O(m n)</td></tr>
+<tr><td>Detect Squares</td><td>frequency map</td><td>O(n) per query</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye)</h3>
+<table><tr><th>Sawal</th><th>Technique</th><th>Hint</th></tr>
+<tr><td>Game of Life</td><td>in-place state encoding</td><td>Bits: old state bit 0, new state bit 1</td></tr>
+<tr><td>Valid Sudoku</td><td>hash sets per row/col/box</td><td>Box index = (r/3)*3 + c/3</td></tr>
+<tr><td>Sqrt(x)</td><td>binary search on answer</td><td>lo, hi, mid</td></tr>
+<tr><td>Pascal's Triangle II</td><td>row in place, right to left</td><td>Ulta loop</td></tr>
+<tr><td>Max Points on a Line</td><td>slope hashing with gcd</td><td>Slope ko reduced fraction se rakho</td></tr>
+<tr><td>Valid Square</td><td>distances sort</td><td>Chaar distances: 4 equal + 2 equal diagonal</td></tr>
+</table>
+<div class="box ok"><b class="t">Is file ko kaise padhein</b><ol><li>Rotate aur Spiral ka dry run haath se karo, index likho.</li><li>Set Matrix Zeroes mein flags kyun chahiye, ye ek example se samjho (flag hata kar dekho kya galat hota hai).</li><li>Pow ka table dekho: bits har step par exponent ko half karte hain.</li></ol></div>
+</div>
+</body>
+</html>

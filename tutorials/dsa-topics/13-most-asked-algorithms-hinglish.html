@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Most Asked Algorithms: Two Pointers, Prefix Sum, Kadane, KMP and more (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Most Asked Algorithms: interview ke frequent patterns</h1>
+<p class="sub">Java | Hinglish | two pointers, prefix sum, Kadane, intervals, quickselect, sorting, bits, KMP, sieve, fast power, GCD. Har code random tests se verified hai.</p>
+<nav><b>Index</b>
+<a href="#pattern">A. Sawal dekh kar pattern pehchano</a>
+<a href="#s1">1. Two Pointers (Two Sum sorted, 3Sum)</a>
+<a href="#s2">2. Prefix Sum + HashMap (Subarray Sum Equals K)</a>
+<a href="#s3">3. Kadane (Maximum Subarray)</a>
+<a href="#s4">4. Merge Intervals</a>
+<a href="#s5">5. Quickselect (Kth Largest)</a>
+<a href="#s6">6. Sorting: Merge, Quick, Sort Colors</a>
+<a href="#s7">7. Bit Manipulation (Single Number, Counting Bits)</a>
+<a href="#s8">8. KMP (String Matching)</a>
+<a href="#s9">9. Sieve of Eratosthenes</a>
+<a href="#s10">10. Fast Power (Binary Exponentiation)</a>
+<a href="#s11">11. GCD aur LCM</a>
+<a href="#complex">B. Complexity ek nazar mein</a>
+<a href="#wrap">C. Summary aur practice list</a>
+</nav>
+<h2 id="pattern">A. Sawal dekh kar pattern pehchano</h2>
+<p>Interview mein zyadatar sawal in 11 patterns mein aate hain. Problem statement mein ye signals dekho:</p>
+<table><tr><th>Signal (statement mein)</th><th>Technique</th><th>Section</th></tr>
+<tr><td>"sorted array", pair / triplet ka sum</td><td>Two pointers</td><td>1</td></tr>
+<tr><td>"subarray ka sum equal k", count of subarrays</td><td>Prefix sum + HashMap</td><td>2</td></tr>
+<tr><td>"contiguous subarray ka max / min sum"</td><td>Kadane</td><td>3</td></tr>
+<tr><td>"overlapping intervals", merge, schedule</td><td>Sort + linear merge</td><td>4</td></tr>
+<tr><td>"kth largest / smallest", median-jaisa</td><td>Quickselect (ya heap)</td><td>5</td></tr>
+<tr><td>"sort karo" par O(n log n) guarantee, ya 0/1/2 sirf</td><td>Merge / quick / 3-pointer</td><td>6</td></tr>
+<tr><td>"akela element", "har element do baar", bit ka count</td><td>XOR, bit tricks</td><td>7</td></tr>
+<tr><td>"pattern text mein kahan hai", O(n+m) chahiye</td><td>KMP</td><td>8</td></tr>
+<tr><td>"n tak primes", "divisors", many queries</td><td>Sieve</td><td>9</td></tr>
+<tr><td>"x ^ n mod m", n bahut bada</td><td>Binary exponentiation</td><td>10</td></tr>
+<tr><td>"do numbers ka GCD / LCM"</td><td>Euclid</td><td>11</td></tr>
+</table>
+<h2 id="s1">1. Two Pointers (Two Sum sorted, 3Sum)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Do pointers, sorted array par ek pass</td><td>O(n) (sorted), 3Sum O(n<sup>2</sup>)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Sorted array mein do index dhoondho jinka sum target ho. Aur 3Sum: unique triplets jinka sum 0 ho.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Array sorted hai. <code>l = 0</code>, <code>r = n-1</code>.</li><li>Sum <code>a[l] + a[r]</code> target se chhota ho to <code>l++</code> (sum badhega), bada ho to <code>r--</code> (sum ghatega).</li><li>Barabar ho to answer. Ye sahi hai kyunki sorted hone se har step par ek pointer ka move safe hai.</li><li>3Sum: pehle sort, phir har <code>i</code> par two-sum sorted (l = i+1, r = end). Duplicate skip karne ke liye same value wale index chhodo.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class TwoPointers {
+    // sorted array, pair jiska sum target ho; indices (0-based), nahi to khaali
+    static int[] twoSumSorted(int[] a, int target) {
+        int l = 0, r = a.length - 1;
+        while (l &lt; r) {
+            int s = a[l] + a[r];
+            if (s == target) return new int[]{l, r};
+            if (s &lt; target) l++;
+            else r--;
+        }
+        return new int[0];
+    }
+
+    // unique triplets jinka sum 0 ho
+    static List&lt;List&lt;Integer&gt;&gt; threeSum(int[] nums) {
+        int[] a = nums.clone();
+        Arrays.sort(a);
+        List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+        for (int i = 0; i &lt; a.length - 2; i++) {
+            if (i &gt; 0 &amp;&amp; a[i] == a[i - 1]) continue;   // same first element skip
+            int l = i + 1, r = a.length - 1;
+            while (l &lt; r) {
+                int s = a[i] + a[l] + a[r];
+                if (s &lt; 0) l++;
+                else if (s &gt; 0) r--;
+                else {
+                    res.add(List.of(a[i], a[l], a[r]));
+                    while (l &lt; r &amp;&amp; a[l] == a[l + 1]) l++;
+                    while (l &lt; r &amp;&amp; a[r] == a[r - 1]) r--;
+                    l++;
+                    r--;
+                }
+            }
+        }
+        return res;
+    }
+
+    // Oracle: teen loops, set se dedupe
+    static Set&lt;String&gt; threeSumBrute(int[] nums) {
+        Set&lt;String&gt; set = new TreeSet&lt;&gt;();
+        for (int i = 0; i &lt; nums.length; i++)
+            for (int j = i + 1; j &lt; nums.length; j++)
+                for (int k = j + 1; k &lt; nums.length; k++)
+                    if (nums[i] + nums[j] + nums[k] == 0) {
+                        int[] t = {nums[i], nums[j], nums[k]};
+                        Arrays.sort(t);
+                        set.add(Arrays.toString(t));
+                    }
+        return set;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>l</th><th>r</th><th>a[l] + a[r]</th><th>target = 11 ke saath</th><th>action</th></tr>
+<tr><td>0</td><td>4</td><td>1 + 9 = 10</td><td>10 < 11</td><td>l++</td></tr>
+<tr><td>1</td><td>4</td><td>3 + 9 = 12</td><td>12 > 11</td><td>r--</td></tr>
+<tr><td>1</td><td>3</td><td>3 + 6 = 9</td><td>9 < 11</td><td>l++</td></tr>
+<tr><td>2</td><td>3</td><td>4 + 6 = 10</td><td>10 < 11</td><td>l++</td></tr>
+<tr><td>3</td><td>3</td><td>l == r</td><td>stop</td><td>answer nahi (koi pair nahi)</td></tr>
+</table>
+<p>Array <code>[1, 3, 4, 6, 9]</code>. Target 10 ke liye pehla step hi match hota (1 + 9), answer <code>[0, 4]</code>.</p>
+<p>Oracle: teen loops (O(n<sup>3</sup>)), aur result ko TreeSet mein daal kar compare karte hain. 1000 random arrays par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>3Sum mein dedupe do jagah chahiye: pehle element par (<code>a[i] == a[i-1]</code>) aur har match ke baad l aur r par. Ek jagah bhoolne se duplicate triplets aate hain.</div>
+<h2 id="s2">2. Prefix Sum + HashMap (Subarray Sum Equals K)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Prefix sum, complement lookup</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein kitne subarrays ka sum exactly <code>k</code> hai? Negative numbers bhi ho sakte hain.</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>prefix[j] - prefix[i] = k</code> ka matlab subarray <code>i..j-1</code> ka sum k hai.</li><li>Har position par <code>prefix</code> nikaalo, aur dekho ki <code>prefix - k</code> pehle kitni baar aaya (HashMap mein count).</li><li>HashMap mein <code>{0: 1}</code> pehle se rakho, taaki prefix khud k ho to subarray count ho.</li><li>Ye sliding window se alag hai, kyunki negative numbers se window monotonic nahi rehti.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class PrefixSum {
+    // prefix[i] = nums[0..i-1] ka sum. prefix[j] - prefix[i] == k: subarray i..j-1
+    static int countK(int[] nums, int k) {
+        Map&lt;Integer, Integer&gt; seen = new HashMap&lt;&gt;();
+        seen.put(0, 1);            // khaali prefix
+        int prefix = 0, count = 0;
+        for (int x : nums) {
+            prefix += x;
+            count += seen.getOrDefault(prefix - k, 0);
+            seen.merge(prefix, 1, Integer::sum);
+        }
+        return count;
+    }
+
+    static int countKBrute(int[] nums, int k) {
+        int count = 0;
+        for (int i = 0; i &lt; nums.length; i++) {
+            int s = 0;
+            for (int j = i; j &lt; nums.length; j++) {
+                s += nums[j];
+                if (s == k) count++;
+            }
+        }
+        return count;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>nums[i]</th><th>prefix</th><th>need = prefix - 2</th><th>seen[need]</th><th>count</th><th>seen update</th></tr>
+<tr><td>start</td><td>0</td><td>-</td><td>-</td><td>0</td><td>{0:1}</td></tr>
+<tr><td>1</td><td>1</td><td>-1</td><td>0</td><td>0</td><td>{0:1, 1:1}</td></tr>
+<tr><td>1</td><td>2</td><td>0</td><td>1</td><td>1</td><td>{0:1, 1:1, 2:1}</td></tr>
+<tr><td>1</td><td>3</td><td>1</td><td>1</td><td>2</td><td>{0:1, 1:1, 2:1, 3:1}</td></tr>
+</table>
+<p>Array <code>[1, 1, 1]</code>, k = 2. Answer 2 (subarrays <code>[1,1]</code> do jagah).</p>
+<p>Oracle: O(n<sup>2</sup>) brute, har start se prefix sum banate hue. Random arrays (negative bhi) par match.</p>
+<h2 id="s3">3. Kadane (Maximum Subarray Sum)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Ending-here state</td><td>O(n)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek contiguous subarray ka max sum. Array mein negative numbers bhi hain.</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>cur</code> = wo best sum jo index <code>i</code> par khatam hota hai.</li><li>Choice: naya element akela shuru karo (<code>nums[i]</code>), ya pichhle <code>cur</code> ke saath jodo (<code>cur + nums[i]</code>). Jo bada, wo.</li><li><code>best</code> = har <code>cur</code> ka max.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Kadane {
+    // har index par: is index par khatam hone wala best sum = max(x, best + x)
+    static int maxSubarray(int[] nums) {
+        int best = nums[0], cur = nums[0];
+        for (int i = 1; i &lt; nums.length; i++) {
+            cur = Math.max(nums[i], cur + nums[i]);
+            best = Math.max(best, cur);
+        }
+        return best;
+    }
+
+    static int brute(int[] nums) {
+        int best = Integer.MIN_VALUE;
+        for (int i = 0; i &lt; nums.length; i++) {
+            int s = 0;
+            for (int j = i; j &lt; nums.length; j++) {
+                s += nums[j];
+                best = Math.max(best, s);
+            }
+        }
+        return best;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>nums[i]</th><th>cur = max(x, cur + x)</th><th>best</th></tr>
+<tr><td>0</td><td>-2</td><td>-2</td><td>-2</td></tr>
+<tr><td>1</td><td>1</td><td>max(1, -1) = 1</td><td>1</td></tr>
+<tr><td>2</td><td>-3</td><td>max(-3, -2) = -2</td><td>1</td></tr>
+<tr><td>3</td><td>4</td><td>max(4, 2) = 4</td><td>4</td></tr>
+<tr><td>4</td><td>-1</td><td>max(-1, 3) = 3</td><td>4</td></tr>
+<tr><td>5</td><td>2</td><td>max(2, 5) = 5</td><td>5</td></tr>
+<tr><td>6</td><td>1</td><td>max(1, 6) = 6</td><td>6</td></tr>
+<tr><td>7</td><td>-5</td><td>max(-5, 1) = 1</td><td>6</td></tr>
+<tr><td>8</td><td>4</td><td>max(4, 5) = 5</td><td>6</td></tr>
+</table>
+<p>Answer 6 (subarray <code>[4, -1, 2, 1]</code>).</p>
+<p>Ye DP hai: <code>cur</code> ek hi state hai, aur har step par 2 choices. Section 2 ke prefix sum se bhi ho sakta hai, lekin Kadane O(1) space ka hai.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Sab numbers negative hon to answer sabse bada single element hai. <code>best</code> ko 0 se shuru karoge to galat 0 aayega. Isliye <code>best = nums[0]</code>.</div>
+<h2 id="s4">4. Merge Intervals</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Sort + linear merge</td><td>O(n log n)</td><td>O(n) (output)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Intervals ki list. Jo overlap karte hain unhe merge karo, aur merged list return karo.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Intervals ko start ke hisaab se sort karo.</li><li>Naya interval: agar pichhle merged ke end se start bada hai, to naya group. Warna pichhle ka end <code>max</code> karo.</li><li>Overlap ka check: <code>last[1] &lt; cur[0]</code> to koi overlap nahi.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class MergeIntervals {
+    static int[][] merge(int[][] intervals) {
+        int[][] a = intervals.clone();
+        Arrays.sort(a, Comparator.comparingInt(x -&gt; x[0]));
+        List&lt;int[]&gt; out = new ArrayList&lt;&gt;();
+        for (int[] cur : a) {
+            if (out.isEmpty() || out.get(out.size() - 1)[1] &lt; cur[0]) {
+                out.add(new int[]{cur[0], cur[1]});
+            } else {
+                int[] last = out.get(out.size() - 1);
+                last[1] = Math.max(last[1], cur[1]);
+            }
+        }
+        return out.toArray(new int[0][]);
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>cur</th><th>merged list (pehle)</th><th>action</th></tr>
+<tr><td>[1,3]</td><td>[]</td><td>add [1,3]</td></tr>
+<tr><td>[2,6]</td><td>[[1,3]]</td><td>2 &lt;= 3, overlap: end = max(3,6) = 6</td></tr>
+<tr><td>[8,10]</td><td>[[1,6]]</td><td>8 &gt; 6, naya group</td></tr>
+<tr><td>[15,18]</td><td>[[1,6],[8,10]]</td><td>naya group</td></tr>
+</table>
+<p>Answer <code>[[1,6],[8,10],[15,18]]</code>.</p>
+<p>Oracle: coverage check. Har integer point jo kisi input interval mein hai, wo merged mein bhi hona chahiye, aur merged intervals non-overlapping, sorted hon.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Touching intervals <code>[1,4]</code> aur <code>[4,5]</code> ka merge hona chahiye (LeetCode ka rule). Isliye overlap check <code>&lt;</code> hai, <code>&lt;=</code> nahi.</div>
+<h2 id="s5">5. Quickselect (Kth Largest)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Partition, sirf ek taraf recurse</td><td>avg O(n), worst O(n<sup>2</sup>)</td><td>O(1) extra (clone chhod kar)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array mein k-th largest element. Puri sort ki zarurat nahi.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Ek pivot chuno (random, taaki worst case kam ho).</li><li>Lomuto partition: pivot se chhote elements ko left mein. Pivot ka final index <code>store</code> hai.</li><li>Agar <code>store</code> wahi index hai jo sorted order mein k-th largest ka hona chahiye (<code>n - k</code>), to answer.</li><li>Warna sirf us taraf recurse karo jahan target hai. Ek hi side, isliye average O(n) (n + n/2 + n/4 ...).</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class QuickSelect {
+    // k-th largest (1-based); average O(n), worst O(n^2) (random pivot se kam)
+    static int kthLargest(int[] nums, int k, Random rnd) {
+        int[] a = nums.clone();
+        int target = a.length - k;   // sorted order mein is index par wo element hoga
+        int lo = 0, hi = a.length - 1;
+        while (true) {
+            int p = lo + rnd.nextInt(hi - lo + 1);
+            swap(a, p, hi);
+            int store = lo;
+            for (int i = lo; i &lt; hi; i++) {
+                if (a[i] &lt; a[hi]) swap(a, i, store++);
+            }
+            swap(a, store, hi);
+            if (store == target) return a[store];
+            if (store &lt; target) lo = store + 1;
+            else hi = store - 1;
+        }
+    }
+
+    static void swap(int[] a, int i, int j) {
+        int t = a[i];
+        a[i] = a[j];
+        a[j] = t;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<p>Example: <code>[3, 2, 1, 5, 6, 4]</code>, k = 2. Sorted index <code>n - k = 4</code> par 5 aata hai, to answer 5. Pivot randomly chuna jaata hai, isliye har run ka partition alag ho sakta hai, par answer same.</p>
+<p>Oracle: sort karke <code>sorted[n-k]</code>. Random arrays par test.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Index <code>n - k</code> hai (0-based sorted), <code>k - 1</code> nahi. Largest ka matlab sorted ka end hai.</div>
+<h2 id="s6">6. Sorting: Merge, Quick, aur Sort Colors</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Divide and conquer sorts, 3-pointer</td><td>merge O(n log n), quick avg O(n log n)</td><td>merge O(n), quick O(log n) stack</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Array sort karo. Merge sort aur quick sort dono likhne aate hon, aur Sort Colors (sirf 0, 1, 2) ka O(n) ek pass tareeka.</p>
+<h3>Idea aur steps</h3>
+<ul><li><b>Merge sort</b>: mid par todo, dono halves sort, phir do sorted arrays ko merge (two pointers). Stable, worst case O(n log n).</li><li><b>Quick sort</b>: pivot ke around partition (Hoare), phir dono taraf recursion. Average O(n log n), worst O(n<sup>2</sup>) (sorted input + bad pivot).</li><li><b>Sort Colors (Dutch national flag)</b>: teen pointers <code>lo</code>, <code>mid</code>, <code>hi</code>. 0 ko left, 2 ko right swap, 1 ko chhod kar aage.</li></ul>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Sorting {
+    static void mergeSort(int[] a, int lo, int hi, int[] tmp) {
+        if (hi - lo &lt; 1) return;
+        int mid = (lo + hi) &gt;&gt;&gt; 1;
+        mergeSort(a, lo, mid, tmp);
+        mergeSort(a, mid + 1, hi, tmp);
+        int i = lo, j = mid + 1, k = lo;
+        while (i &lt;= mid &amp;&amp; j &lt;= hi) tmp[k++] = a[i] &lt;= a[j] ? a[i++] : a[j++];
+        while (i &lt;= mid) tmp[k++] = a[i++];
+        while (j &lt;= hi) tmp[k++] = a[j++];
+        System.arraycopy(tmp, lo, a, lo, hi - lo + 1);
+    }
+
+    static void quickSort(int[] a, int lo, int hi) {
+        if (lo &gt;= hi) return;
+        int pivot = a[(lo + hi) &gt;&gt;&gt; 1];
+        int i = lo, j = hi;
+        while (i &lt;= j) {
+            while (a[i] &lt; pivot) i++;
+            while (a[j] &gt; pivot) j--;
+            if (i &lt;= j) {
+                int t = a[i];
+                a[i] = a[j];
+                a[j] = t;
+                i++;
+                j--;
+            }
+        }
+        quickSort(a, lo, j);
+        quickSort(a, i, hi);
+    }
+
+    // 0, 1, 2 sirf: teen pointers, ek pass O(n)
+    static void sortColors(int[] a) {
+        int lo = 0, mid = 0, hi = a.length - 1;
+        while (mid &lt;= hi) {
+            if (a[mid] == 0) {
+                QuickSelect.swap(a, lo++, mid++);
+            } else if (a[mid] == 2) {
+                QuickSelect.swap(a, mid, hi--);
+            } else {
+                mid++;
+            }
+        }
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>lo</th><th>mid</th><th>hi</th><th>a (is step se pehle)</th><th>action</th></tr>
+<tr><td>0</td><td>0</td><td>5</td><td>[2,0,2,1,1,0]</td><td>a[mid]=2: swap(mid,hi), hi--</td></tr>
+<tr><td>0</td><td>0</td><td>4</td><td>[0,0,2,1,1,2]</td><td>a[mid]=0: swap(lo,mid), lo++, mid++</td></tr>
+<tr><td>1</td><td>1</td><td>4</td><td>[0,0,2,1,1,2]</td><td>a[mid]=0: swap(lo,mid), lo++, mid++</td></tr>
+<tr><td>2</td><td>2</td><td>4</td><td>[0,0,2,1,1,2]</td><td>a[mid]=2: swap(mid,hi), hi--</td></tr>
+<tr><td>2</td><td>2</td><td>3</td><td>[0,0,1,1,2,2]</td><td>a[mid]=1: mid++</td></tr>
+<tr><td>2</td><td>3</td><td>3</td><td>[0,0,1,1,2,2]</td><td>a[mid]=1: mid++, ab mid &gt; hi, stop</td></tr>
+</table>
+<p>Sort Colors ka ek hi pass hai. Ek hi element par ek hi kaam, isliye O(n) time aur O(1) space.</p>
+<p>Oracle: <code>Arrays.sort</code>. Random arrays par merge sort, quick sort, aur colors sab match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>Quick sort mein sorted ya all-equal input par simple pivot se O(n<sup>2</sup>) ho sakta hai. Interview mein random pivot ya median-of-three bolo. Java ka <code>Arrays.sort</code> primitives ke liye dual-pivot quicksort hai.</div>
+<h2 id="s7">7. Bit Manipulation (Single Number, Counting Bits)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>XOR cancel, bit count dp</td><td>O(n) (XOR), O(n) (countBits)</td><td>O(1), countBits mein O(n) output</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek element ke alawa sab do-do baar. Woh akela element batao. Aur 0 se n tak har number ke set bits ki count.</p>
+<h3>Idea aur steps</h3>
+<ol><li>XOR ke rules: <code>x ^ x = 0</code>, <code>x ^ 0 = x</code>, aur XOR commutative. Sab elements XOR karo, pairs cancel ho jaate hain, akela bachta hai.</li><li>Counting bits: <code>bits[i] = bits[i &gt;&gt; 1] + (i &amp; 1)</code>. <code>i &gt;&gt; 1</code> wo number hai jo i ke last bit ko hata deta hai, aur <code>i &amp; 1</code> last bit hai.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Bits {
+    // XOR: x ^ x = 0, x ^ 0 = x. Pair cancel, jo akela bacha wahi answer
+    static int singleNumber(int[] nums) {
+        int x = 0;
+        for (int v : nums) x ^= v;
+        return x;
+    }
+
+    // i tak har number ke set bits ki count, dp[i] = dp[i &gt;&gt; 1] + (i &amp; 1)
+    static int[] countBits(int n) {
+        int[] dp = new int[n + 1];
+        for (int i = 1; i &lt;= n; i++) dp[i] = dp[i &gt;&gt; 1] + (i &amp; 1);
+        return dp;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>i</th><th>binary</th><th>i >> 1</th><th>i & 1</th><th>bits[i]</th></tr>
+<tr><td>0</td><td>000</td><td>-</td><td>-</td><td>0</td></tr>
+<tr><td>1</td><td>001</td><td>0</td><td>1</td><td>bits[0] + 1 = 1</td></tr>
+<tr><td>2</td><td>010</td><td>1</td><td>0</td><td>bits[1] + 0 = 1</td></tr>
+<tr><td>3</td><td>011</td><td>1</td><td>1</td><td>bits[1] + 1 = 2</td></tr>
+<tr><td>4</td><td>100</td><td>2</td><td>0</td><td>bits[2] + 0 = 1</td></tr>
+<tr><td>5</td><td>101</td><td>2</td><td>1</td><td>bits[2] + 1 = 2</td></tr>
+</table>
+<p>Single Number <code>[4, 1, 2, 1, 2]</code>: <code>4^1^2^1^2 = 4</code>. Pairs (1,1) aur (2,2) cancel.</p>
+<p>Oracle: <code>Integer.bitCount</code> ke saath har i ko compare. Single number ka test: pairs + ek lone number, random shuffle.</p>
+<h2 id="s8">8. KMP (String Matching)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Failure function (LPS), text pointer kabhi peeche nahi</td><td>O(n + m)</td><td>O(m)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Text mein pattern ka pehla index batao. Naive O(n·m) hai, KMP O(n + m) mein karta hai.</p>
+<h3>Idea aur steps</h3>
+<ol><li><b>LPS array</b>: <code>lps[i]</code> = pattern <code>0..i</code> ka sabse lamba prefix jo suffix bhi hai (proper, khud nahi).</li><li>Mismatch hone par pattern ko us prefix tak wapas le jao (<code>j = lps[j-1]</code>), text pointer ko nahi.</li><li>Text pe ek hi forward pass, isliye O(n). LPS banana O(m).</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class KMP {
+    // lps[i] = pattern[0..i] ka longest proper prefix jo suffix bhi hai
+    static int[] lps(String p) {
+        int[] lps = new int[p.length()];
+        int len = 0;
+        for (int i = 1; i &lt; p.length(); ) {
+            if (p.charAt(i) == p.charAt(len)) {
+                lps[i++] = ++len;
+            } else if (len &gt; 0) {
+                len = lps[len - 1];   // pichhle prefix par wapas, text ko dobara nahi dekhte
+            } else {
+                lps[i++] = 0;
+            }
+        }
+        return lps;
+    }
+
+    // pehla match ka index, na ho to -1. Text pe pointer kabhi peeche nahi jaata.
+    static int indexOf(String text, String pat) {
+        if (pat.isEmpty()) return 0;
+        int[] lps = lps(pat);
+        int j = 0;
+        for (int i = 0; i &lt; text.length(); i++) {
+            while (j &gt; 0 &amp;&amp; text.charAt(i) != pat.charAt(j)) j = lps[j - 1];
+            if (text.charAt(i) == pat.charAt(j)) j++;
+            if (j == pat.length()) return i - pat.length() + 1;
+        }
+        return -1;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>pattern index</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr>
+<tr><td>char</td><td>a</td><td>b</td><td>a</td><td>b</td><td>c</td><td>a</td><td>b</td></tr>
+<tr><td>lps</td><td>0</td><td>0</td><td>1</td><td>2</td><td>0</td><td>1</td><td>2</td></tr>
+</table>
+<p>Pattern <code>ababcab</code> ka LPS. Index 3 par "abab" ka prefix "ab" suffix "ab" bhi hai, isliye lps = 2. Index 4 par <code>c</code> se prefix match nahi, to 0.</p>
+<p>Oracle: <code>String.indexOf</code>. Random small text/pattern (alphabet ab) par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b>LPS mein "proper" prefix: khud pattern nahi. Warna <code>lps[i] = i+1</code> ho jaata, aur KMP galat chalta.</div>
+<h2 id="s9">9. Sieve of Eratosthenes</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Crossing out multiples</td><td>O(n log log n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>1 se n tak sab primes. Trial division har number par O(sqrt n) lagaata hai, sieve sab ek saath karta hai.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Sab numbers ko prime maan lo (boolean array, composite flag).</li><li>Har prime <code>p</code> ke liye <code>p*p</code> se <code>p</code> ke gap par multiples ko composite mark karo.</li><li>Kyun <code>p*p</code> se? Chhote multiples (<code>2p, 3p, ...</code>) pehle hi chhote prime se cross ho chuke hain.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Sieve {
+    // n tak sab primes; har composite ko unka smallest factor se cross-off
+    static List&lt;Integer&gt; primesUpTo(int n) {
+        List&lt;Integer&gt; out = new ArrayList&lt;&gt;();
+        if (n &lt; 2) return out;
+        boolean[] composite = new boolean[n + 1];
+        for (long p = 2; p &lt;= n; p++) {
+            if (composite[(int) p]) continue;
+            out.add((int) p);
+            for (long m = p * p; m &lt;= n; m += p) composite[(int) m] = true;
+        }
+        return out;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>p (prime)</th><th>cross-off (p*p se)</th><th>composite ban gaye</th></tr>
+<tr><td>2</td><td>4, 6, 8, 10, ...</td><td>4, 6, 8, 10, 12, ...</td></tr>
+<tr><td>3</td><td>9, 12, 15, ...</td><td>9, 12, 15, 18, ...</td></tr>
+<tr><td>5</td><td>25, 30</td><td>25, 30</td></tr>
+<tr><td>6 (composite, skip)</td><td>-</td><td>-</td></tr>
+<tr><td>7 (7*7 = 49 > 30, ruko)</td><td>stop</td><td>primes: 2,3,5,7,11,13,17,19,23,29</td></tr>
+</table>
+<p>Oracle: har x ko trial division (d*d &lt;= x) se check. n &lt; 60 ke random tests par match.</p>
+<h2 id="s10">10. Fast Power (Binary Exponentiation)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Exponent ke bits par chalo</td><td>O(log exp)</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>base^exp mod m</code> jab exp 10<sup>9</sup> ya usse bada ho. Seedha loop nahi chalega.</p>
+<h3>Idea aur steps</h3>
+<ol><li>Exponent ko binary mein dekho. Har bit ke liye base ka power 2 ka power hai.</li><li>Har step: agar lowest bit 1 hai to <code>result *= base</code>. Phir <code>base = base * base</code>, aur exp ko 1 bit right shift.</li><li>Har step par mod lagao, taaki overflow na ho. Long mein <code>m</code> ~10<sup>9</sup> tak safe hai.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class FastPow {
+    // exponent ke bits par chalo: bit 1 to result *= base, har step base = base^2
+    static long powMod(long base, long exp, long mod) {
+        long result = 1 % mod;
+        base %= mod;
+        while (exp &gt; 0) {
+            if ((exp &amp; 1) == 1) result = result * base % mod;
+            base = base * base % mod;
+            exp &gt;&gt;= 1;
+        }
+        return result;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>exp</th><th>bit</th><th>result</th><th>base (mod 1000)</th></tr>
+<tr><td>10</td><td>0</td><td>1</td><td>2^2 = 4</td></tr>
+<tr><td>5</td><td>1</td><td>1 * 4 = 4</td><td>4^2 = 16</td></tr>
+<tr><td>2</td><td>0</td><td>4</td><td>16^2 = 256</td></tr>
+<tr><td>1</td><td>1</td><td>4 * 256 = 1024 mod 1000 = 24</td><td>256^2 mod 1000 = 536</td></tr>
+<tr><td>0</td><td>stop</td><td>24</td><td>answer 24</td></tr>
+</table>
+<p><code>2^10 mod 1000 = 24</code>. Exp 10 ke 4 bits, isliye sirf 4 steps.</p>
+<p>Oracle: <code>BigInteger.modPow</code>. Random base, exp, mod par match.</p>
+<div class="box warn"><b class="t">Dhyan do</b><code>result * base</code> ka overflow: mod 10<sup>9</sup> par product 10<sup>18</sup> tak jaata hai, long mein fit hai. Lekin mod 10<sup>12</sup> jaisa bada ho to product 10<sup>24</sup> tak jaata hai. Tab BigInteger ya split-multiplication (mulmod) lo.</div>
+<h2 id="s11">11. GCD aur LCM (Euclid)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>gcd(a, b) = gcd(b, a mod b)</td><td>O(log min(a, b))</td><td>O(1)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do numbers ka sabse bada common divisor, aur LCM. LCM = a / gcd * b (pehle divide karo, overflow se bachne ke liye).</p>
+<h3>Idea aur steps</h3>
+<ol><li><code>gcd(a, b) = gcd(b, a % b)</code>, base: <code>b == 0</code> par <code>a</code>.</li><li>LCM: <code>a / gcd(a, b) * b</code>. Pehle divide karo, warna <code>a * b</code> overflow kar sakta hai.</li></ol>
+<h3>Java code: algorithm aur oracle</h3>
+<pre><code>static class Gcd {
+    // Euclid: gcd(a, b) = gcd(b, a % b); b 0 ho to a
+    static long gcd(long a, long b) {
+        while (b != 0) {
+            long t = a % b;
+            a = b;
+            b = t;
+        }
+        return a;
+    }
+
+    static long lcm(long a, long b) {
+        return a / gcd(a, b) * b;
+    }
+}</code></pre>
+<h3>Dry run</h3>
+<table><tr><th>(a, b)</th><th>a % b</th><th>next (a, b)</th></tr>
+<tr><td>(48, 18)</td><td>12</td><td>(18, 12)</td></tr>
+<tr><td>(18, 12)</td><td>6</td><td>(12, 6)</td></tr>
+<tr><td>(12, 6)</td><td>0</td><td>(6, 0)</td></tr>
+<tr><td>(6, 0)</td><td>-</td><td>gcd = 6</td></tr>
+</table>
+<p><code>gcd(48, 18) = 6</code>, LCM = <code>48 / 6 * 18 = 144</code>.</p>
+<p>Oracle: <code>BigInteger.gcd</code>. Test: <code>gcd * lcm == a * b</code> bhi check karta hai.</p>
+<h2 id="complex">B. Complexity ek nazar mein</h2>
+<table><tr><th>Technique</th><th>Time</th><th>Space</th><th>Kab tod sakta hai (worst)</th></tr>
+<tr><td>Two pointers (sorted)</td><td>O(n) (sort O(n log n))</td><td>O(1)</td><td>Sorted nahi to galat</td></tr>
+<tr><td>3Sum</td><td>O(n<sup>2</sup>)</td><td>O(1) extra</td><td>Sort ke baad</td></tr>
+<tr><td>Prefix sum + HashMap</td><td>O(n)</td><td>O(n)</td><td>HashMap collisions bahut kam</td></tr>
+<tr><td>Kadane</td><td>O(n)</td><td>O(1)</td><td>Nahi</td></tr>
+<tr><td>Merge intervals</td><td>O(n log n)</td><td>O(n)</td><td>Sort ka cost</td></tr>
+<tr><td>Quickselect</td><td>avg O(n)</td><td>O(1)</td><td>O(n<sup>2</sup>) bad pivot (random se kam)</td></tr>
+<tr><td>Merge sort</td><td>O(n log n)</td><td>O(n)</td><td>Nahi</td></tr>
+<tr><td>Quick sort</td><td>avg O(n log n)</td><td>O(log n)</td><td>O(n<sup>2</sup>) bad pivot</td></tr>
+<tr><td>Sort Colors (3 pointers)</td><td>O(n)</td><td>O(1)</td><td>Nahi</td></tr>
+<tr><td>XOR single number</td><td>O(n)</td><td>O(1)</td><td>Nahi</td></tr>
+<tr><td>KMP</td><td>O(n + m)</td><td>O(m)</td><td>Nahi</td></tr>
+<tr><td>Sieve</td><td>O(n log log n)</td><td>O(n)</td><td>Nahi</td></tr>
+<tr><td>Fast power</td><td>O(log exp)</td><td>O(1)</td><td>Nahi</td></tr>
+<tr><td>Euclid GCD</td><td>O(log min(a,b))</td><td>O(1)</td><td>Nahi</td></tr>
+</table>
+<div class="box ok"><b class="t">Interview mein kya bolna hai</b><ul><li>Pehle brute force ki complexity bolo, phir optimisation ka reason (sorted, prefix, monotonic, bits).</li><li>Quickselect aur quick sort ke liye "average" aur "worst" dono bolo.</li><li>KMP aur Sieve ka "kyun fast hai" 1 line mein samjhao: text pointer peeche nahi, aur composite ek hi baar cross hota hai.</li></ul></div>
+<h2 id="wrap">C. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Technique</th><th>Time</th></tr>
+<tr><td>Two Sum II (sorted)</td><td>Two pointers</td><td>O(n)</td></tr>
+<tr><td>3Sum</td><td>Sort + two pointers</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>Subarray Sum Equals K</td><td>Prefix + HashMap</td><td>O(n)</td></tr>
+<tr><td>Maximum Subarray</td><td>Kadane</td><td>O(n)</td></tr>
+<tr><td>Merge Intervals</td><td>Sort + merge</td><td>O(n log n)</td></tr>
+<tr><td>Kth Largest Element</td><td>Quickselect</td><td>avg O(n)</td></tr>
+<tr><td>Sort Colors</td><td>3 pointers</td><td>O(n)</td></tr>
+<tr><td>Single Number</td><td>XOR</td><td>O(n)</td></tr>
+<tr><td>Counting Bits</td><td>dp + shift</td><td>O(n)</td></tr>
+<tr><td>Find Index of Pattern</td><td>KMP</td><td>O(n + m)</td></tr>
+<tr><td>Count Primes</td><td>Sieve</td><td>O(n log log n)</td></tr>
+<tr><td>Pow(x, n)</td><td>Fast power</td><td>O(log n)</td></tr>
+<tr><td>Greatest Common Divisor</td><td>Euclid</td><td>O(log n)</td></tr>
+</table>
+<h3>Practice list (is file mein nahi aaye, same technique)</h3>
+<table><tr><th>Sawal</th><th>Technique</th><th>Hint</th></tr>
+<tr><td>Container With Most Water</td><td>Two pointers</td><td>Chhoti height wali side ko move karo</td></tr>
+<tr><td>Longest Consecutive Sequence</td><td>HashSet</td><td>Sirf sequence ka start se count</td></tr>
+<tr><td>Maximum Product Subarray</td><td>Kadane variant (min aur max)</td><td>Negative flip karta hai</td></tr>
+<tr><td>Majority Element</td><td>Boyer-Moore voting</td><td>Count 0 ho to candidate badlo</td></tr>
+<tr><td>Repeat and Missing Number</td><td>XOR ya sum</td><td>Do equations</td></tr>
+<tr><td>Power of Two</td><td>Bit trick n & (n-1)</td><td>Ek hi set bit</td></tr>
+<tr><td>Repeated String Match</td><td>KMP / rolling hash</td><td>Pattern ka text ke saath</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Har section ka pattern (Section A table) pehle dekho, phir code se pehle khud sochna.</li><li>Dry run tables haath se bharo, khaas karke Sort Colors aur KMP ka LPS.</li><li>Oracle ko dekho: brute force se optimal ka match kaise check hota hai, ye interview mein bhi kaam aata hai.</li></ol></div>
+</div>
+</body>
+</html>

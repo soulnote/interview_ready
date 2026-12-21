@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singleton Pattern - LLD (Hinglish, Java)</title>
+<style>
+  :root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 8px 0 4px; }
+  h2 { margin-top: 48px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+  h3 { margin-top: 28px; color: #b3e5fc; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+  nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+  pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+  code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+  .box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+  .box b.t { display:block; margin-bottom: 4px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .95rem; }
+  th, td { border: 1px solid #2c3743; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #1d2631; color: var(--acc); }
+  figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+  .pill { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; }
+  .p-ok { background:#1b3a22; color:var(--ok); } .p-bad { background:#401c1c; color:var(--bad); } .p-warn { background:#3d3412; color:var(--warn); }
+  details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  summary { cursor: pointer; color: var(--acc); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Singleton Design Pattern</h1>
+<p class="sub">Low Level Design | Java | Hinglish deep-dive (apne words mein likha original notes)</p>
+
+<nav>
+  <b>Index</b>
+  <a href="#what">1. Singleton hai kya aur kyun chahiye</a>
+  <a href="#when">2. Kab use karein, kab nahi</a>
+  <a href="#phases">3. LLD ke phases: Singleton pe kaise sochna hai</a>
+  <a href="#entities">4. Entities, classes aur class diagram</a>
+  <a href="#impl">5. Java implementations (6 tareeke)</a>
+  <a href="#race">6. Race condition ka dry-run</a>
+  <a href="#break">7. Singleton ko todne ke tareeke aur fixes</a>
+  <a href="#compare">8. Comparison table</a>
+  <a href="#example">9. Real example: Logger + AppConfig</a>
+  <a href="#problems">10. Singleton ke nuksaan aur alternatives</a>
+  <a href="#hacks">11. Hacks, mnemonics, interview tips</a>
+  <a href="#practice">12. Practice questions</a>
+</nav>
+
+<!-- ========================================================= -->
+<h2 id="what">1. Singleton hai kya aur kyun chahiye</h2>
+
+<p><b>Definition:</b> Singleton ek <i>creational</i> pattern hai jo guarantee deta hai ki ek class ka <b>sirf ek hi object</b> poore application (JVM) mein banega, aur us object tak pahunchne ka <b>ek global access point</b> milega.</p>
+
+<div class="box">
+  <b class="t">Analogy</b>
+  Ek company ka CEO. Company mein ek hi CEO hota hai. Koi bhi employee "CEO kaun hai?" puchhe to ek hi insaan ka naam milega. Koi naya CEO <code>new</code> karke nahi bana sakta.
+</div>
+
+<h3>Problem kya hai jo ye solve karta hai</h3>
+<ul>
+  <li>Kuch cheezein ke multiple objects banana <b>galat</b> hota hai: Logger (file handle ek hi), Config (ek source of truth), Connection Pool (limited resources), Cache, Thread Pool.</li>
+  <li>Agar har class apna <code>new Logger()</code> banaye to memory waste, file pe write conflicts, aur inconsistent state milti hai.</li>
+  <li>Hume chahiye: <b>ek instance</b>, <b>controlled creation</b>, <b>easy access</b>.</li>
+</ul>
+
+<h3>Do rules jo yaad rakhne hain</h3>
+<ol>
+  <li><b>Constructor private</b> hona chahiye, taaki bahar se koi <code>new</code> na kar sake.</li>
+  <li>Class khud apna <b>static instance</b> rakhe aur ek <b>static method</b> (<code>getInstance()</code>) se de.</li>
+</ol>
+
+<!-- ========================================================= -->
+<h2 id="when">2. Kab use karein, kab nahi</h2>
+
+<table>
+<tr><th>Use karo jab</th><th>Mat karo jab</th></tr>
+<tr>
+  <td>
+    <ul>
+      <li>Shared resource ko ek hi gate se access karwana ho (Logger, File writer).</li>
+      <li>Expensive object banana hai jo reuse ho sake (Connection pool, Thread pool).</li>
+      <li>Read-mostly global config (AppConfig, Feature flags).</li>
+      <li>Registry / Cache jo poore app mein share hota hai.</li>
+    </ul>
+  </td>
+  <td>
+    <ul>
+      <li>Sirf "global variable chahiye" isliye. Ye design smell hai.</li>
+      <li>Object mein per-user / per-request state hai.</li>
+      <li>Unit testing important hai aur dependency mock karni hai (Singleton mock karna mushkil).</li>
+      <li>Multiple instances kabhi future mein chahiye ho sakte hain (e.g. multi-tenant).</li>
+    </ul>
+  </td>
+</tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="phases">3. LLD ke phases: Singleton pe kaise sochna hai</h2>
+
+<p>Kisi bhi LLD problem pe ye 5 phase follow karo. Neeche Singleton ke liye har phase bhara hua hai.</p>
+
+<table>
+<tr><th>Phase</th><th>Kya karna hai</th><th>Singleton mein output</th></tr>
+<tr><td>1. Requirements</td><td>Clarifying questions puchho: kya chahiye, scale, concurrency?</td><td>Sirf ek instance. Multi-threaded environment. Lazy chahiye ya eager? Serialization hoga? Reflection se safe?</td></tr>
+<tr><td>2. Entities</td><td>Nouns nikalo, wahi classes banenge.</td><td>Singleton class, Client(s) jo use karte hain.</td></tr>
+<tr><td>3. Class design</td><td>Fields, methods, relationships, access modifiers.</td><td>private static instance, private constructor, public static getInstance().</td></tr>
+<tr><td>4. Concurrency &amp; edge cases</td><td>Threads, reflection, serialization, clone, classloader.</td><td>Double-checked locking, Holder, Enum, readResolve.</td></tr>
+<tr><td>5. Code + test</td><td>Clean Java likho, chhote tests se verify karo.</td><td>Multi-thread test jo check kare ki saare threads ko same object mile.</td></tr>
+</table>
+
+<div class="box warn">
+  <b class="t">Interview hack</b>
+  Requirements phase mein hi bol do: "Thread-safe chahiye? Lazy ya eager?" Isse interviewer ko dikhta hai ki aap seedha code mein nahi kood rahe.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="entities">4. Entities, classes aur class diagram</h2>
+
+<table>
+<tr><th>Entity</th><th>Role</th></tr>
+<tr><td><code>Singleton</code></td><td>Apna ek hi instance rakhta hai, constructor private, <code>getInstance()</code> deta hai.</td></tr>
+<tr><td><code>Client</code></td><td>Koi bhi class jo <code>Singleton.getInstance()</code> call karke use karti hai. Ye kabhi <code>new</code> nahi karti.</td></tr>
+</table>
+
+<figure>
+<svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Singleton class diagram">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker>
+  </defs>
+  <!-- Singleton box -->
+  <rect x="380" y="30" width="340" height="190" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="550" y="58" text-anchor="middle" font-size="18" font-weight="bold">Singleton</text>
+  <line x1="380" y1="70" x2="720" y2="70" stroke="#4fc3f7"/>
+  <text x="392" y="96" font-size="13.5">- static volatile instance : Singleton</text>
+  <line x1="380" y1="112" x2="720" y2="112" stroke="#4fc3f7"/>
+  <text x="392" y="138" font-size="13.5">- Singleton()</text>
+  <text x="392" y="162" font-size="13.5">+ static getInstance() : Singleton</text>
+  <text x="392" y="186" font-size="13.5">+ businessMethod() : void</text>
+  <!-- self loop -->
+  <path d="M720,100 C770,100 770,170 722,170" fill="none" stroke="#66bb6a" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="640" y="248" font-size="12" fill="#66bb6a" style="fill:#66bb6a">class khud apna instance banati hai (self-association)</text>
+  <!-- Clients -->
+  <rect x="20" y="30" width="150" height="50" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="95" y="60" text-anchor="middle" font-size="15">ClientA</text>
+  <rect x="20" y="120" width="150" height="50" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="95" y="150" text-anchor="middle" font-size="15">ClientB</text>
+  <rect x="20" y="210" width="150" height="50" rx="6" fill="#1d2631" stroke="#9aa5b1"/>
+  <text x="95" y="240" text-anchor="middle" font-size="15">ClientC</text>
+  <line x1="170" y1="55" x2="378" y2="150" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="170" y1="145" x2="378" y2="160" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="170" y1="235" x2="378" y2="175" stroke="#4fc3f7" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="200" y="300" font-size="13" style="fill:#9aa5b1">Sab clients getInstance() ke through same object pe pahunchte hain. new allowed nahi.</text>
+</svg>
+<figcaption>Fig 1: Singleton class diagram (UML style)</figcaption>
+</figure>
+
+<h3>UML notation quick-recap</h3>
+<ul>
+  <li><code>-</code> private, <code>+</code> public, <u>underline / static</u> = class-level member.</li>
+  <li>Singleton ka diagram yaad rakhne ka tareeka: <b>1 field + 1 private ctor + 1 static getter</b>.</li>
+</ul>
+
+<!-- ========================================================= -->
+<h2 id="impl">5. Java implementations (6 tareeke)</h2>
+
+<p>Har approach ko is order mein padho. Har ek pichhle ki kisi kamzori ko fix karta hai. Ye "evolution" interview mein bolne ke liye bhi achha flow hai.</p>
+
+<!-- 5.1 -->
+<h3>5.1 Eager Initialization</h3>
+<p>Class load hote hi object ban jata hai. JVM class loading khud thread-safe hoti hai, isliye alag se locking nahi chahiye.</p>
+<pre><code>public class EagerSingleton {
+    private static final EagerSingleton INSTANCE = new EagerSingleton();
+
+    private EagerSingleton() { }
+
+    public static EagerSingleton getInstance() {
+        return INSTANCE;
+    }
+}</code></pre>
+<p><span class="pill p-ok">Plus</span>Simple, thread-safe, no locking.<br>
+<span class="pill p-bad">Minus</span>Object use ho ya na ho, bann jata hai. Constructor heavy ho ya exception phenke to class load hi fail ho sakta hai.</p>
+
+<!-- 5.2 -->
+<h3>5.2 Lazy Initialization (thread-safe NAHI)</h3>
+<p>Pehli baar maango tab banao. Single thread mein theek, multi-thread mein <b>galat</b>.</p>
+<pre><code>public class LazyUnsafeSingleton {
+    private static LazyUnsafeSingleton instance;
+
+    private LazyUnsafeSingleton() { }
+
+    public static LazyUnsafeSingleton getInstance() {
+        if (instance == null) {                 // check
+            instance = new LazyUnsafeSingleton(); // act
+        }
+        return instance;
+    }
+}</code></pre>
+<div class="box bad">
+  <b class="t">Bug</b>
+  "check-then-act" atomic nahi hai. Do threads ek saath <code>null</code> dekh sakte hain aur dono apna object bana lenge. Section 6 mein dry-run hai.
+</div>
+
+<!-- 5.3 -->
+<h3>5.3 Synchronized method</h3>
+<pre><code>public class SyncSingleton {
+    private static SyncSingleton instance;
+
+    private SyncSingleton() { }
+
+    public static synchronized SyncSingleton getInstance() {
+        if (instance == null) {
+            instance = new SyncSingleton();
+        }
+        return instance;
+    }
+}</code></pre>
+<p><span class="pill p-ok">Plus</span>Correct aur simple.<br>
+<span class="pill p-bad">Minus</span>Har call pe lock lagta hai, jabki lock sirf pehli baar zaroori tha. High-traffic mein bottleneck.</p>
+
+<!-- 5.4 -->
+<h3>5.4 Double-Checked Locking (DCL)</h3>
+<p>Idea: pehle bina lock ke check karo. Sirf agar null ho to lock lo aur <b>dobara</b> check karo.</p>
+
+<figure>
+<svg viewBox="0 0 760 250" width="100%" role="img" aria-label="DCL flow">
+  <defs><marker id="a2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="10" y="90" width="130" height="60" rx="6" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="75" y="115" text-anchor="middle" font-size="13">getInstance()</text>
+  <text x="75" y="135" text-anchor="middle" font-size="13">call</text>
+
+  <polygon points="230,120 290,85 350,120 290,155" fill="#1d2631" stroke="#ffca28"/>
+  <text x="290" y="117" text-anchor="middle" font-size="12">instance</text>
+  <text x="290" y="132" text-anchor="middle" font-size="12">null?  (1st)</text>
+
+  <rect x="420" y="90" width="110" height="60" rx="6" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="475" y="125" text-anchor="middle" font-size="13">lock lo</text>
+
+  <polygon points="590,120 640,90 690,120 640,150" fill="#1d2631" stroke="#ffca28"/>
+  <text x="640" y="117" text-anchor="middle" font-size="12">null?</text>
+  <text x="640" y="132" text-anchor="middle" font-size="12">(2nd)</text>
+
+  <rect x="570" y="190" width="140" height="44" rx="6" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="640" y="217" text-anchor="middle" font-size="13">new object banao</text>
+
+  <rect x="230" y="190" width="150" height="44" rx="6" fill="#1b3a22" stroke="#66bb6a"/>
+  <text x="305" y="217" text-anchor="middle" font-size="13">existing return karo</text>
+
+  <line x1="140" y1="120" x2="228" y2="120" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a2)"/>
+  <line x1="350" y1="120" x2="418" y2="120" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="385" y="112" text-anchor="middle" font-size="11" style="fill:#ffca28">yes</text>
+  <line x1="530" y1="120" x2="588" y2="120" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a2)"/>
+  <line x1="640" y1="150" x2="640" y2="188" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="652" y="172" font-size="11" style="fill:#ffca28">yes</text>
+  <line x1="290" y1="155" x2="290" y2="188" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a2)"/>
+  <text x="300" y="175" font-size="11" style="fill:#ffca28">no (fast path)</text>
+  <path d="M640,90 C640,40 330,40 310,190" fill="none" stroke="#9aa5b1" stroke-dasharray="4 4" marker-end="url(#a2)"/>
+  <text x="480" y="52" font-size="11" style="fill:#9aa5b1">no (kisi aur thread ne bana diya)</text>
+</svg>
+<figcaption>Fig 2: Double-checked locking ka flow</figcaption>
+</figure>
+
+<pre><code>public class DclSingleton {
+    private static volatile DclSingleton instance;
+
+    private DclSingleton() { }
+
+    public static DclSingleton getInstance() {
+        if (instance == null) {                    // 1st check, no lock
+            synchronized (DclSingleton.class) {
+                if (instance == null) {            // 2nd check, with lock
+                    instance = new DclSingleton();
+                }
+            }
+        }
+        return instance;
+    }
+}</code></pre>
+
+<div class="box warn">
+  <b class="t">volatile kyun zaroori hai?</b>
+  <code>instance = new DclSingleton()</code> ke andar teen steps hote hain: (1) memory allocate, (2) constructor chalao, (3) reference assign karo. JVM/CPU steps (2) aur (3) ko reorder kar sakte hain. Bina <code>volatile</code> ke ek dusra thread aadha-bana object (reference non-null, par fields initialize nahi) dekh sakta hai. <code>volatile</code> reorder rokta hai aur happens-before guarantee deta hai (Java 5+ memory model).
+</div>
+
+<p><span class="pill p-ok">Plus</span>Lazy + fast (lock sirf shuru mein).<br>
+<span class="pill p-bad">Minus</span>Likhna tricky, <code>volatile</code> bhoolna common galti hai.</p>
+
+<!-- 5.5 -->
+<h3>5.5 Bill Pugh / Initialization-on-demand Holder</h3>
+<p>Static nested class tabhi load hoti hai jab pehli baar use ho. Class loading JVM ki taraf se thread-safe hai, to na <code>synchronized</code> na <code>volatile</code>.</p>
+<pre><code>public class HolderSingleton {
+    private HolderSingleton() { }
+
+    private static class Holder {
+        private static final HolderSingleton INSTANCE = new HolderSingleton();
+    }
+
+    public static HolderSingleton getInstance() {
+        return Holder.INSTANCE;
+    }
+}</code></pre>
+<p><span class="pill p-ok">Plus</span>Lazy, thread-safe, clean, no locking cost. Practical code mein ye sabse achha classic option hai.<br>
+<span class="pill p-bad">Minus</span>Reflection aur serialization se todna possible hai (section 7).</p>
+
+<!-- 5.6 -->
+<h3>5.6 Enum Singleton (Effective Java ki recommendation)</h3>
+<pre><code>public enum EnumSingleton {
+    INSTANCE;
+
+    private int counter;
+
+    public int next() {
+        return ++counter;
+    }
+}
+
+// use:
+// EnumSingleton.INSTANCE.next();</code></pre>
+<p><span class="pill p-ok">Plus</span>Thread-safe, serialization-safe, reflection-safe (JVM enum ka <code>newInstance</code> block karta hai). Sabse short code.<br>
+<span class="pill p-bad">Minus</span>Kisi aur class ko <code>extends</code> nahi kar sakta (interface implement kar sakta hai). Lazy nahi hota (class load pe constants ban jate hain). Thoda unusual dikhta hai.</p>
+
+<!-- ========================================================= -->
+<h2 id="race">6. Race condition ka dry-run (Lazy unsafe version)</h2>
+
+<figure>
+<svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Race condition sequence">
+  <defs><marker id="a3" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="80" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="150" y="33" text-anchor="middle" font-size="14">Thread A</text>
+  <rect x="330" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#4fc3f7"/>
+  <text x="400" y="33" text-anchor="middle" font-size="14">Thread B</text>
+  <rect x="570" y="10" width="140" height="34" rx="5" fill="#1d2631" stroke="#ffca28"/>
+  <text x="640" y="33" text-anchor="middle" font-size="14">static instance</text>
+  <line x1="150" y1="44" x2="150" y2="320" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="400" y1="44" x2="400" y2="320" stroke="#4a5866" stroke-dasharray="5 5"/>
+  <line x1="640" y1="44" x2="640" y2="320" stroke="#4a5866" stroke-dasharray="5 5"/>
+
+  <line x1="150" y1="80" x2="638" y2="80" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="300" y="72" font-size="12">1. A: instance == null ? (haan, null hai)</text>
+
+  <line x1="400" y1="130" x2="638" y2="130" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="410" y="122" font-size="12">2. B: instance == null ? (abhi bhi null)</text>
+
+  <line x1="150" y1="185" x2="638" y2="185" stroke="#66bb6a" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="300" y="177" font-size="12" style="fill:#66bb6a">3. A: instance = new Singleton()  (Object #1)</text>
+
+  <line x1="400" y1="240" x2="638" y2="240" stroke="#ef5350" stroke-width="2" marker-end="url(#a3)"/>
+  <text x="410" y="232" font-size="12" style="fill:#ef5350">4. B: instance = new Singleton()  (Object #2)</text>
+
+  <text x="380" y="295" text-anchor="middle" font-size="14" style="fill:#ef5350">Result: do alag objects. Singleton ka rule toot gaya.</text>
+</svg>
+<figcaption>Fig 3: Check-then-act race. Context switch step 1 aur 3 ke beech aa gaya.</figcaption>
+</figure>
+
+<table>
+<tr><th>Step</th><th>Thread A</th><th>Thread B</th><th>instance</th></tr>
+<tr><td>1</td><td>null check pass</td><td>(wait)</td><td>null</td></tr>
+<tr><td>2</td><td>(preempted)</td><td>null check pass</td><td>null</td></tr>
+<tr><td>3</td><td>new -&gt; Obj#1</td><td>(wait)</td><td>Obj#1</td></tr>
+<tr><td>4</td><td>return Obj#1</td><td>new -&gt; Obj#2</td><td>Obj#2</td></tr>
+<tr><td>5</td><td colspan="2">A aur B ke paas alag objects hain</td><td>Obj#2</td></tr>
+</table>
+
+<h3>Is ko test kaise karein</h3>
+<pre><code>import java.util.Set;
+import java.util.concurrent.*;
+
+public class SingletonRaceTest {
+    public static void main(String[] args) throws Exception {
+        int threads = 200;
+        ExecutorService pool = Executors.newFixedThreadPool(threads);
+        CountDownLatch startGun = new CountDownLatch(1);
+        Set&lt;Object&gt; seen = ConcurrentHashMap.newKeySet();
+
+        for (int i = 0; i &lt; threads; i++) {
+            pool.submit(() -&gt; {
+                startGun.await();                    // sab ek saath chhutein
+                seen.add(DclSingleton.getInstance());
+                return null;
+            });
+        }
+        startGun.countDown();
+        pool.shutdown();
+        pool.awaitTermination(5, TimeUnit.SECONDS);
+
+        System.out.println("Distinct instances = " + seen.size()); // 1 hona chahiye
+    }
+}</code></pre>
+
+<!-- ========================================================= -->
+<h2 id="break">7. Singleton ko todne ke tareeke aur fixes</h2>
+
+<h3>7.1 Reflection</h3>
+<pre><code>Constructor&lt;DclSingleton&gt; c = DclSingleton.class.getDeclaredConstructor();
+c.setAccessible(true);
+DclSingleton second = c.newInstance();   // private ctor bhi call ho gaya
+System.out.println(second == DclSingleton.getInstance()); // false</code></pre>
+<p><b>Fix:</b> constructor ke andar guard lagao.</p>
+<pre><code>private GuardedSingleton() {
+    if (instance != null) {
+        throw new IllegalStateException("Already created");
+    }
+}</code></pre>
+<p>Ya phir <b>Enum</b> use karo, wahan JVM khud block karta hai.</p>
+
+<h3>7.2 Serialization</h3>
+<p>Object ko serialize karke deserialize karo to JVM naya object bana deta hai.</p>
+<pre><code>import java.io.*;
+
+public class SerialSingleton implements Serializable {
+    private static final long serialVersionUID = 1L;
+    private static final SerialSingleton INSTANCE = new SerialSingleton();
+
+    private SerialSingleton() { }
+
+    public static SerialSingleton getInstance() { return INSTANCE; }
+
+    // deserialization ke baad JVM is method ko call karke asli instance return karwata hai
+    private Object readResolve() {
+        return INSTANCE;
+    }
+}</code></pre>
+
+<h3>7.3 Cloning</h3>
+<p>Singleton class <code>Cloneable</code> implement hi na kare. Agar parent class se <code>clone()</code> aa raha ho to override karke <code>CloneNotSupportedException</code> phenko.</p>
+
+<h3>7.4 Multiple ClassLoaders</h3>
+<p>Alag classloaders mein same class ke alag copies load ho sakte hain (app servers, plugin systems), to "ek JVM mein ek instance" ki jagah "ek classloader mein ek instance" milta hai. Ye rare hai par interview mein bonus point deta hai.</p>
+
+<table>
+<tr><th>Attack</th><th>Eager / Holder</th><th>DCL</th><th>Enum</th></tr>
+<tr><td>Reflection</td><td>Todta hai (guard se fix)</td><td>Todta hai (guard se fix)</td><td>Safe</td></tr>
+<tr><td>Serialization</td><td>readResolve chahiye</td><td>readResolve chahiye</td><td>Safe</td></tr>
+<tr><td>Clone</td><td>Cloneable mat karo</td><td>Cloneable mat karo</td><td>Safe</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="compare">8. Comparison table</h2>
+
+<table>
+<tr><th>Approach</th><th>Lazy?</th><th>Thread-safe?</th><th>Speed (get)</th><th>Reflection safe</th><th>Serialization safe</th><th>Kab use karein</th></tr>
+<tr><td>Eager</td><td>No</td><td>Yes</td><td>Fast</td><td>No</td><td>No (readResolve)</td><td>Object chhota/sasta ho</td></tr>
+<tr><td>Lazy unsafe</td><td>Yes</td><td>No</td><td>Fast</td><td>No</td><td>No</td><td>Kabhi nahi (sirf single-thread demo)</td></tr>
+<tr><td>Synchronized method</td><td>Yes</td><td>Yes</td><td>Slow</td><td>No</td><td>No</td><td>Low traffic, simplicity chahiye</td></tr>
+<tr><td>DCL + volatile</td><td>Yes</td><td>Yes</td><td>Fast</td><td>No</td><td>No</td><td>Interview, lazy + fast</td></tr>
+<tr><td>Holder (Bill Pugh)</td><td>Yes</td><td>Yes</td><td>Fast</td><td>No</td><td>No</td><td>Production default</td></tr>
+<tr><td>Enum</td><td>No*</td><td>Yes</td><td>Fast</td><td>Yes</td><td>Yes</td><td>Sabse safe, inheritance nahi chahiye</td></tr>
+</table>
+<p>* Enum ka instance class load pe bann jata hai, par class tabhi load hoti hai jab pehli baar reference ho, to practically thoda lazy hi hai.</p>
+
+<!-- ========================================================= -->
+<h2 id="example">9. Real example: Logger + AppConfig</h2>
+
+<p><b>Requirement:</b> App mein ek hi Logger ho jo thread-safe tareeke se messages console pe likhe aur ek hi AppConfig ho jisme settings ek baar load hon.</p>
+
+<figure>
+<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="Logger example diagram">
+  <defs><marker id="a4" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+  <rect x="20" y="20" width="150" height="46" rx="6" fill="#1d2631" stroke="#9aa5b1"/><text x="95" y="49" text-anchor="middle" font-size="14">OrderService</text>
+  <rect x="20" y="92" width="150" height="46" rx="6" fill="#1d2631" stroke="#9aa5b1"/><text x="95" y="121" text-anchor="middle" font-size="14">PaymentService</text>
+  <rect x="20" y="164" width="150" height="46" rx="6" fill="#1d2631" stroke="#9aa5b1"/><text x="95" y="193" text-anchor="middle" font-size="14">InventoryService</text>
+
+  <rect x="300" y="30" width="200" height="70" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="400" y="55" text-anchor="middle" font-size="15" font-weight="bold">Logger (Singleton)</text>
+  <text x="400" y="78" text-anchor="middle" font-size="12">Holder idiom</text>
+
+  <rect x="300" y="130" width="200" height="70" rx="6" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/>
+  <text x="400" y="155" text-anchor="middle" font-size="15" font-weight="bold">AppConfig (Singleton)</text>
+  <text x="400" y="178" text-anchor="middle" font-size="12">Enum idiom</text>
+
+  <rect x="590" y="75" width="150" height="60" rx="6" fill="#1d2631" stroke="#ffca28"/>
+  <text x="665" y="102" text-anchor="middle" font-size="14">Console / File</text>
+  <text x="665" y="122" text-anchor="middle" font-size="12">(shared resource)</text>
+
+  <line x1="170" y1="43" x2="298" y2="55" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="170" y1="115" x2="298" y2="75" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="170" y1="187" x2="298" y2="85" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="500" y1="65" x2="588" y2="95" stroke="#4fc3f7" stroke-width="2" marker-end="url(#a4)"/>
+  <line x1="170" y1="130" x2="298" y2="165" stroke="#66bb6a" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+</svg>
+<figcaption>Fig 4: Teen services ek hi Logger aur ek hi AppConfig share karte hain</figcaption>
+</figure>
+
+<pre><code>// ---------- Logger: Holder idiom ----------
+import java.time.LocalTime;
+
+public class Logger {
+    private Logger() { }
+
+    private static class Holder {
+        private static final Logger INSTANCE = new Logger();
+    }
+
+    public static Logger getInstance() {
+        return Holder.INSTANCE;
+    }
+
+    public synchronized void log(String level, String msg) {
+        System.out.println(LocalTime.now() + " [" + level + "] " + msg);
+    }
+
+    public void info(String msg)  { log("INFO", msg); }
+    public void error(String msg) { log("ERROR", msg); }
+}
+
+// ---------- AppConfig: Enum idiom ----------
+import java.util.Map;
+
+public enum AppConfig {
+    INSTANCE;
+
+    private final Map&lt;String, String&gt; settings = Map.of(
+        "app.name", "LLD-Demo",
+        "max.retries", "3"
+    );
+
+    public String get(String key) {
+        return settings.get(key);
+    }
+}
+
+// ---------- Clients ----------
+public class OrderService {
+    private final Logger log = Logger.getInstance();
+
+    public void placeOrder(String id) {
+        log.info("Order placed: " + id
+                 + " (retries=" + AppConfig.INSTANCE.get("max.retries") + ")");
+    }
+}
+
+public class PaymentService {
+    private final Logger log = Logger.getInstance();
+
+    public void pay(String id) {
+        log.info("Payment done: " + id);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new OrderService().placeOrder("O-101");
+        new PaymentService().pay("O-101");
+        System.out.println(Logger.getInstance() == Logger.getInstance()); // true
+    }
+}</code></pre>
+
+<div class="box">
+  <b class="t">Design decision</b>
+  <code>Logger</code> ke liye Holder isliye chuna ki lazy chahiye aur mutable state (output) hai. <code>AppConfig</code> ke liye Enum isliye ki immutable settings hain aur reflection/serialization ki chinta nahi karni.
+</div>
+
+<!-- ========================================================= -->
+<h2 id="problems">10. Singleton ke nuksaan aur alternatives</h2>
+
+<ul>
+  <li><b>Hidden dependency:</b> class ke constructor se nahi dikhta ki wo Logger pe depend karti hai. Code padhna aur samajhna mushkil.</li>
+  <li><b>Testing:</b> global state tests ke beech leak hoti hai. Mock/fake lagana mushkil.</li>
+  <li><b>Single Responsibility ka violation:</b> class apna kaam bhi karti hai aur apni lifecycle bhi sambhalti hai.</li>
+  <li><b>Tight coupling:</b> concrete class pe direct dependency.</li>
+</ul>
+
+<h3>Better alternative: Dependency Injection</h3>
+<p>Object ko ek hi baar banao (framework ya <code>main</code> mein) aur constructor se pass karo. Ek instance milega par class Singleton nahi hogi, sirf "singleton scope" mein hogi.</p>
+<pre><code>public interface Log { void info(String msg); }
+
+public class ConsoleLog implements Log {
+    public void info(String msg) { System.out.println(msg); }
+}
+
+public class OrderService {
+    private final Log log;               // dependency saaf dikhti hai
+
+    public OrderService(Log log) {       // constructor injection
+        this.log = log;
+    }
+
+    public void placeOrder(String id) { log.info("Order placed: " + id); }
+}
+
+// main mein:
+// Log log = new ConsoleLog();           // ek hi baar banaya
+// new OrderService(log).placeOrder("O-1");
+// Test mein: new OrderService(msg -&gt; {}) jaisa fake pass kar do.</code></pre>
+<p>Spring mein <code>@Component</code> ka default scope hi singleton hota hai, aur wahan class mein private constructor ya static getter nahi hota.</p>
+
+<!-- ========================================================= -->
+<h2 id="hacks">11. Hacks, mnemonics, interview tips</h2>
+
+<div class="box ok">
+  <b class="t">Yaad rakhne ka mnemonic: "P-S-G"</b>
+  <b>P</b>rivate constructor, <b>S</b>tatic instance, <b>G</b>etInstance(). Teen cheezein, Singleton complete.
+</div>
+
+<div class="box ok">
+  <b class="t">DCL mnemonic: "Check, Lock, Check, volatile"</b>
+  Pehle check, phir lock, phir dobara check. Aur field pe <code>volatile</code>.
+</div>
+
+<h3>Interview mein kaise bolein (evolution story)</h3>
+<ol>
+  <li>"Pehle eager se shuru karunga, simple aur thread-safe."</li>
+  <li>"Lazy chahiye to check-then-act race aati hai."</li>
+  <li>"Synchronized method fix karta hai par har call pe lock ka cost hai."</li>
+  <li>"DCL cost hatata hai par volatile zaroori hai reorder se bachne ke liye."</li>
+  <li>"Practical mein Holder idiom, aur agar serialization/reflection ki chinta ho to Enum."</li>
+  <li>"Aur testability ke liye mostly DI prefer karta hoon."</li>
+</ol>
+
+<h3>Common follow-up sawal</h3>
+<details><summary>Q: DCL mein volatile hataya to kya hoga?</summary>
+<p>Partially constructed object dikhne ka risk. Ek thread reference non-null dekhega par fields default (0/null) honge, kyunki assign constructor se pehle reorder ho sakta hai.</p></details>
+<details><summary>Q: Holder idiom thread-safe kyun hai bina lock ke?</summary>
+<p>JVM class initialization ke dauran ek lock rakhta hai (JLS 12.4.2). <code>Holder</code> class ka static initializer sirf ek thread chalata hai, baaki wait karte hain. Initialization ke baad safe publication milta hai.</p></details>
+<details><summary>Q: Enum singleton reflection se kyun nahi tootta?</summary>
+<p><code>Constructor.newInstance()</code> enum type pe <code>IllegalArgumentException("Cannot reflectively create enum objects")</code> phenkta hai.</p></details>
+<details><summary>Q: Singleton ko mock kaise karein?</summary>
+<p>Seedha mushkil hai. Behtar hai ki use interface ke peeche rakho aur DI se inject karo. Tab test mein fake pass kar sakte ho.</p></details>
+<details><summary>Q: Singleton aur static class mein kya fark hai?</summary>
+<p>Singleton ek object hai: interface implement kar sakta hai, polymorphism, lazy init aur state ke saath lifecycle control milta hai. Static class sirf static methods ka bundle hai.</p></details>
+
+<h3>Quick decision tree</h3>
+<table>
+<tr><th>Sawal</th><th>Jawab</th><th>Choose</th></tr>
+<tr><td>Serialization / reflection ki chinta hai?</td><td>Haan</td><td>Enum</td></tr>
+<tr><td>Lazy chahiye aur class normal rakhni hai?</td><td>Haan</td><td>Holder</td></tr>
+<tr><td>Constructor ko parameter/lazy-config chahiye (Holder se nahi hoga)?</td><td>Haan</td><td>DCL + volatile</td></tr>
+<tr><td>Object sasta hai, simplicity chahiye?</td><td>Haan</td><td>Eager</td></tr>
+</table>
+
+<!-- ========================================================= -->
+<h2 id="practice">12. Practice questions</h2>
+
+<ol>
+  <li>Ek <code>ConnectionPool</code> Singleton likho jisme max 5 connections hon, <code>acquire()</code> aur <code>release()</code> thread-safe ho.</li>
+  <li><code>IdGenerator</code> Singleton likho jo <code>AtomicLong</code> use kare. 100 threads se test karo ki koi duplicate ID na aaye.</li>
+  <li>DCL version se <code>volatile</code> hata ke kya hota hai, ye ek loop mein baar-baar chala ke dekhne ki koshish karo (race kam hi dikhti hai, ye bhi samajhna zaroori hai ki "kabhi fail nahi hua" matlab "safe hai" nahi).</li>
+  <li>Reflection se Holder singleton todo, phir guard lagake fix karo.</li>
+  <li>Singleton ko serialize/deserialize karo, <code>readResolve</code> hata ke aur laga ke <code>==</code> compare karo.</li>
+  <li>Ek Singleton ko DI-based design mein convert karo aur uska unit test (fake ke saath) likho.</li>
+</ol>
+
+<div class="box ok">
+  <b class="t">Next step</b>
+  Singleton ke baad logical agle patterns: Factory Method, Builder, Observer. Same 5-phase approach (Requirements, Entities, Class design, Concurrency/Edge cases, Code+Test) har pattern pe lagao.
+</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trie: Prefix Tree (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Trie (Prefix Tree): Concepts aur 3 Problems</h1>
+<p class="sub">Java | Hinglish | prefix ka tree, children array, search vs startsWith, wildcard DFS, aur Word Search II ka pruning bug</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Trie ke concepts</a>
+<a href="#p1">1. Implement Trie (Prefix Tree)</a>
+<a href="#p2">2. Design Add and Search Words (wildcard)</a>
+<a href="#p3">3. Word Search II</a>
+<a href="#recog">4. Pattern kaise pehchane</a>
+<a href="#qa">5. Q&amp;A (interview questions)</a>
+<a href="#wrap">6. Summary aur practice list</a>
+</nav>
+<h2 id="concepts">A. Trie ke concepts</h2>
+<p>Trie ek tree hai jisme har edge ek character hai, aur root se kisi node tak ka raasta ek prefix hai. Do words jinka prefix same hai, wo raaste mein shared hote hain. Isliye <b>prefix queries</b> (startsWith, autocomplete) bahut tez hain.</p>
+<div class="box "><b class="t">Analogy: dictionary ke andar ke index tabs</b>Dictionary mein "app" se shuru hone wale words ek hi section mein milte hain. Tum pehle "a", phir "p", phir "p" par jaate ho, aur wahan sab options dikh jaate hain. Trie wahi section-by-section index hai.</div>
+<figure><svg viewBox="0 0 420 540" width="100%" style="max-width:420px" role="img"><line x1="124.0" y1="60.0" x2="82.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="216.0" x2="82.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="294.0" x2="82.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="372.0" x2="82.0" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="60.0" x2="166.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="216.0" x2="166.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="95.0" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">root</text><rect x="54.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">p</text><rect x="54.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">p</text><rect x="54.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">l</text><rect x="54.0" y="421.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">e</text><rect x="138.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">b</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="138.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">t</text></svg><figcaption>Fig A.1: Words apple, app, bat. Hare/green node = word ka aakhri character (isEndOfWord). "app" aur "apple" same raaste par, "app" ke aakhri p par flag hai.</figcaption></figure>
+<h3>Node ka structure</h3>
+<pre><code>class TrieNode {
+    TrieNode[] children = new TrieNode[26];   // &#x27;a&#x27; ... &#x27;z&#x27;
+    boolean isEndOfWord = false;              // yahan se koi word khatam hota hai?
+}</code></pre>
+<table><tr><th>Operation</th><th>Kya karta hai</th><th>Time</th><th>Space</th></tr>
+<tr><td>insert(word)</td><td>Har char ka child, na ho to banao, aakhri par flag</td><td>O(L)</td><td>O(L) naye nodes</td></tr>
+<tr><td>search(word)</td><td>Path follow, aakhri par flag check</td><td>O(L)</td><td>O(1)</td></tr>
+<tr><td>startsWith(prefix)</td><td>Path follow, flag ki zarurat nahi</td><td>O(L)</td><td>O(1)</td></tr>
+</table>
+<h3>Trie ke fayde aur nuksaan</h3>
+<table><tr><th>Fayda</th><th>Nuksaan</th></tr>
+<tr><td>Prefix queries bahut tez (O(L), n words se independent)</td><td>26 pointers per node, zyada memory (sparse hone par waste)</td></tr>
+<tr><td>Shared prefixes ek hi baar store</td><td>Cache-unfriendly (pointers jump karte hain)</td></tr>
+<tr><td>Lexicographic order free (DFS)</td><td>Alphabet bada ho (Unicode) to children array bada: HashMap use karo</td></tr>
+</table>
+<div class="box warn"><b class="t">Children array vs HashMap</b>Lowercase English ke liye <code>TrieNode[26]</code> sabse tez hai. Unicode ya bade alphabet par <code>HashMap&lt;Character, TrieNode&gt;</code>. Interview mein dono bolna accha lagta hai.</div>
+<h2 id="p1">1. Implement Trie (Prefix Tree)</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Tree of characters, flag at word end</td><td>O(L) per op</td><td>O(total chars x 26)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>insert</code>, <code>search</code> (exact word), aur <code>startsWith</code> (prefix) support karo.</p>
+<table><tr><th>Operation</th><th>Input</th><th>Output</th></tr>
+<tr><td>insert</td><td>"apple"</td><td>null</td></tr>
+<tr><td>search</td><td>"apple"</td><td>true</td></tr>
+<tr><td>search</td><td>"app"</td><td>false (app insert nahi hua)</td></tr>
+<tr><td>startsWith</td><td>"app"</td><td>true (apple ka prefix)</td></tr>
+<tr><td>insert</td><td>"app"</td><td>null</td></tr>
+<tr><td>search</td><td>"app"</td><td>true</td></tr>
+</table>
+<h3>Intuition: search aur startsWith mein ek hi fark</h3>
+<p>Dono mein path same follow hota hai. <code>search</code> ke end par <b>flag</b> check karta hai (exact word), <code>startsWith</code> sirf path exist check karta hai. Ye ek line ka fark hai.</p>
+<h3>Java code</h3>
+<pre><code>static class Trie {
+    class TrieNode {
+        TrieNode[] children = new TrieNode[26];
+        boolean isEndOfWord = false;
+    }
+    private TrieNode root;
+    public Trie() { root = new TrieNode(); }
+
+    public void insert(String word) {
+        TrieNode node = root;
+        for (char c : word.toCharArray()) {
+            int index = c - &#x27;a&#x27;;
+            if (node.children[index] == null) node.children[index] = new TrieNode();
+            node = node.children[index];
+        }
+        node.isEndOfWord = true;
+    }
+
+    public boolean search(String word) {
+        TrieNode node = root;
+        for (char c : word.toCharArray()) {
+            int index = c - &#x27;a&#x27;;
+            if (node.children[index] == null) return false;
+            node = node.children[index];
+        }
+        return node.isEndOfWord;
+    }
+
+    public boolean startsWith(String prefix) {
+        TrieNode node = root;
+        for (char c : prefix.toCharArray()) {
+            int index = c - &#x27;a&#x27;;
+            if (node.children[index] == null) return false;
+            node = node.children[index];
+        }
+        return true;
+    }
+}</code></pre>
+<h3>Dry run: apple, search(app), startsWith(app)</h3>
+<figure><svg viewBox="0 0 420 540" width="100%" style="max-width:420px" role="img"><line x1="82.0" y1="60.0" x2="82.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="216.0" x2="82.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="294.0" x2="82.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="372.0" x2="82.0" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><rect x="53.0" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">root</text><rect x="54.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">p</text><rect x="54.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">p</text><rect x="54.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">l</text><rect x="54.0" y="421.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">e</text></svg><figcaption>Fig 1.1: "apple" insert ke baad path root-a-p-p-l-e. "app" par flag nahi hai (search false), par path hai (startsWith true). Insert "app" ke baad wahi p flag true ho jaata hai.</figcaption></figure>
+<table><tr><th>step</th><th>node</th><th>flag</th><th>search("app")</th><th>startsWith("app")</th></tr>
+<tr><td>after insert apple</td><td>p (2nd)</td><td>false</td><td>false</td><td>true</td></tr>
+<tr><td>after insert app</td><td>p (2nd)</td><td>true</td><td>true</td><td>true</td></tr>
+</table>
+<h3>Time aur Space</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Insert / search / startsWith</td><td>O(L) (L = word length)</td><td>n words se independent</td></tr>
+<tr><td>Space</td><td>nodes = total characters, har node 26 slots</td><td>O(total x 26)</td></tr>
+</table>
+<h3>Edge cases</h3>
+<ul><li><b>Prefix == word</b>: startsWith true, search depends on flag.</li><li><b>Word prefix of another</b>: flag ka hona zaroori ("app" aur "apple" dono).</li><li>Galti: <code>startsWith</code> mein flag check karna (wo wrong answer dega).</li><li>Input sirf lowercase maane gaye hain, <code>c - 'a'</code> index.</li></ul>
+<h2 id="p2">2. Design Add and Search Words Data Structure</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Trie + DFS on wildcard</td><td>O(L) add; search worst 26^L (dots)</td><td>O(total chars)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p><code>addWord</code> aur <code>search</code>. Search pattern mein <code>.</code> kisi bhi letter se match karta hai.</p>
+<table><tr><th>Operation</th><th>Input</th><th>Output</th></tr>
+<tr><td>addWord</td><td>"bad", "dad", "mad"</td><td>null</td></tr>
+<tr><td>search</td><td>"pad"</td><td>false</td></tr>
+<tr><td>search</td><td>"bad"</td><td>true</td></tr>
+<tr><td>search</td><td>".ad"</td><td>true (bad, dad, mad)</td></tr>
+<tr><td>search</td><td>"b.."</td><td>true (bad)</td></tr>
+</table>
+<h3>Intuition</h3>
+<p>Normal character ke liye ek hi child. <code>.</code> ke liye <b>sabhi</b> children par DFS. Recursion depth = pattern ki length. Koi bhi branch true de to poora search true.</p>
+<h3>Java code</h3>
+<pre><code>static class DictNode {
+    DictNode[] children = new DictNode[26];
+    boolean word = false;
+}
+static class WordDictionary {
+    private DictNode root = new DictNode();
+    public void addWord(String word) {
+        DictNode cur = root;
+        for (char c : word.toCharArray()) {
+            if (cur.children[c - &#x27;a&#x27;] == null) cur.children[c - &#x27;a&#x27;] = new DictNode();
+            cur = cur.children[c - &#x27;a&#x27;];
+        }
+        cur.word = true;
+    }
+    public boolean search(String word) { return dfs(word, 0, root); }
+    private boolean dfs(String word, int index, DictNode node) {
+        if (index == word.length()) return node.word;
+        char c = word.charAt(index);
+        if (c == &#x27;.&#x27;) {
+            for (DictNode child : node.children) {
+                if (child != null &amp;&amp; dfs(word, index + 1, child)) return true;
+            }
+            return false;
+        }
+        if (node.children[c - &#x27;a&#x27;] == null) return false;
+        return dfs(word, index + 1, node.children[c - &#x27;a&#x27;]);
+    }
+}</code></pre>
+<h3>Dry run: search(".ad") on bad, dad, mad</h3>
+<figure><svg viewBox="0 0 420 384" width="100%" style="max-width:420px" role="img"><line x1="208.0" y1="60.0" x2="82.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="216.0" x2="82.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="208.0" y1="60.0" x2="166.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="216.0" x2="166.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="208.0" y1="60.0" x2="250.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="250.0" y1="138.0" x2="250.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="250.0" y1="216.0" x2="250.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="208.0" y1="60.0" x2="334.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="179.0" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="208.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">root</text><rect x="54.0" y="109.0" width="56" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="82.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">b</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d</text><rect x="138.0" y="109.0" width="56" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="166.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="138.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d</text><rect x="222.0" y="109.0" width="56" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="250.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">m</text><rect x="222.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="250.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="222.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="250.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">d</text><rect x="306.0" y="109.0" width="56" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="334.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">p</text></svg><figcaption>Fig 2.1: Pattern ".ad". Pehla "." root ke saare children par. Har child par "a", phir "d". Teeno ke baad word flag true. "p" par "a" nahi, to ye branch dead.</figcaption></figure>
+<table><tr><th>level</th><th>pattern char</th><th>node</th><th>result</th></tr>
+<tr><td>0</td><td>.</td><td>root: children b, d, m</td><td>teeno branches try</td></tr>
+<tr><td>1</td><td>a</td><td>b/d/m ke child a</td><td>match</td></tr>
+<tr><td>2</td><td>d</td><td>a ke child d</td><td>d flag true -> true</td></tr>
+</table>
+<h3>Time aur Space</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>addWord</td><td>O(L)</td><td>O(L)</td></tr>
+<tr><td>search (no dots)</td><td>O(L)</td><td>O(L) recursion</td></tr>
+<tr><td>search (L dots)</td><td>26^L worst (har dot par 26 children)</td><td>exponential in dots</td></tr>
+</table>
+<h3>Edge cases</h3>
+<ul><li><b>Sirf dots</b> (...): har length-3 word check.</li><li><b>Pattern length word se alag</b>: index == word.length par flag, par length mismatch automatic false.</li><li>Child null check zaroori har branch par.</li></ul>
+<h2 id="p3">3. Word Search II</h2>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Trie of all words + DFS on board with pruning</td><td>O(m n 4^L) worst, pruning se bahut kam</td><td>O(total chars) trie</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>m x n board aur words ki list. Board mein banne wale saare words batao. Ek cell ek word mein ek baar. Adjacent (up, down, left, right).</p>
+<table><tr><th>board</th><th>words</th><th>Output</th></tr>
+<tr><td>oath/pea/eat/rain sample board</td><td>"oath","pea","eat","rain"</td><td>["oath","eat"]</td></tr>
+</table>
+<h3>Intuition: har word alag DFS nahi, trie ek saath</h3>
+<p>Har word ko board par alag search karna mehnga hai. Sab words ka ek trie banao. Board par DFS karte waqt trie se saath chalo: agar board ke path ka prefix trie mein nahi hai, to us branch ko turant kaat do (pruning). Ye Word Search (problem 18 recursion mein) ka multi-word version hai.</p>
+<figure><svg viewBox="0 0 420 462" width="100%" style="max-width:420px" role="img"><line x1="124.0" y1="60.0" x2="82.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="216.0" x2="82.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="82.0" y1="294.0" x2="82.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="60.0" x2="166.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="166.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="95.0" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">root</text><rect x="54.0" y="109.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">c</text><rect x="54.0" y="265.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="82.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">a</text><rect x="54.0" y="343.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">b</text><rect x="138.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="166.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">c</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">b</text></svg><figcaption>Fig 3.1: Words "a", "acab", "cb" ka trie. Hare nodes word ke aakhri. Board par DFS isi tree ke saath chalta hai.</figcaption></figure>
+<h3>Aapka original code (jo aapne diya)</h3>
+<p>Aapka code kaafi achha hai: trie, visited mark <code>*</code>, aur <code>refs</code> ke saath pruning. Lekin ek bug hai, jo test mein mila.</p>
+<pre><code>static class WordSearchOriginal {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    public List&lt;String&gt; findWords(char[][] board, String[] words) {
+        SearchNode root = new SearchNode();
+        for (int i = 0; i &lt; words.length; i++) root.addWord(words[i], i);
+        for (int r = 0; r &lt; board.length; r++)
+            for (int c = 0; c &lt; board[0].length; c++)
+                dfs(board, root, r, c, words);
+        return res;
+    }
+    private void dfs(char[][] board, SearchNode node, int r, int c, String[] words) {
+        if (r &lt; 0 || c &lt; 0 || r &gt;= board.length || c &gt;= board[0].length
+                || board[r][c] == &#x27;*&#x27; || node.children[board[r][c] - &#x27;a&#x27;] == null) return;
+        char temp = board[r][c];
+        board[r][c] = &#x27;*&#x27;;
+        SearchNode prev = node;
+        node = node.children[temp - &#x27;a&#x27;];
+        if (node.idx != -1) {
+            res.add(words[node.idx]);
+            node.idx = -1;
+        }
+        node.refs--;
+        if (node.refs == 0) {
+            prev.children[temp - &#x27;a&#x27;] = null;
+            board[r][c] = temp;
+            return;
+        }
+        dfs(board, node, r + 1, c, words);
+        dfs(board, node, r - 1, c, words);
+        dfs(board, node, r, c + 1, words);
+        dfs(board, node, r, c - 1, words);
+        board[r][c] = temp;
+    }
+}</code></pre>
+<h3>Bug kahan hai</h3>
+<p><code>node.refs--</code> har baar hota hai jab board cell visit ho, chahe wahan koi word complete na ho. <code>refs</code> ka matlab hona chahiye "kitne <b>abhi bache</b> words is node se guzarte hain". Visit ke saath decrement karne se, ek bhi word complete hone se pehle node prune ho sakta hai.</p>
+<p>Test board: <code>b c a / b c a / a b a</code>, words <code>a, acab, cb</code>. "cb" banta hai (c(0,1) -&gt; b(0,0)). Aapka code sirf <code>[a]</code> deta hai.</p>
+<h4>Dry run (original code ka actual trace)</h4>
+<table><tr><th>cell (r,c) char</th><th>refs pehle</th><th>refs baad</th><th>result</th></tr>
+<tr><td>(0,1) "c"</td><td>1</td><td>0</td><td>PRUNE (refs 0)</td></tr>
+<tr><td>(0,2) "a"</td><td>2</td><td>1</td><td>found</td></tr>
+<tr><td>(0,1) "c"</td><td>1</td><td>0</td><td>PRUNE (refs 0)</td></tr>
+<tr><td>(1,2) "a"</td><td>1</td><td>0</td><td>PRUNE (refs 0)</td></tr>
+</table>
+<p>Dekho: <code>c</code> node (root ka child, jo sirf "cb" ke liye hai) ka refs 1 se 0 hua jab cell (0,1) visit hua, word complete nahi hua tha. Isliye prune. "cb" miss.</p>
+<h4>Random test ka result</h4>
+<p>Maine 3000 random boards par original code ko brute force se compare kiya: <b>1496 galat</b>. Sample board par sahi tha, isliye bug aasani se chhupa rehta hai.</p>
+<h3>Fix: refs ki jagah "node khaali hai?" check</h3>
+<p>Pruning tab karo jab <b>node par koi word khatam nahi bacha</b> (<code>idx == -1</code>) aur <b>koi child nahi bacha</b> (sab <code>null</code>). Ye check DFS ke baad hota hai, taaki neeche ki recursion ne jo children hataye, wo bhi count hon. Refs ki zarurat nahi.</p>
+<pre><code>static class SearchNode {
+    SearchNode[] children = new SearchNode[26];
+    int idx = -1;      // is node par jo word khatam, uska index words[] mein
+    int refs = 0;      // kitne words is node se guzarte hain (pruning ke liye)
+    void addWord(String word, int i) {
+        SearchNode cur = this;
+        cur.refs++;
+        for (char c : word.toCharArray()) {
+            int index = c - &#x27;a&#x27;;
+            if (cur.children[index] == null) cur.children[index] = new SearchNode();
+            cur = cur.children[index];
+            cur.refs++;
+        }
+        cur.idx = i;
+    }
+}</code></pre>
+<pre><code>static class WordSearch {
+    List&lt;String&gt; res = new ArrayList&lt;&gt;();
+    public List&lt;String&gt; findWords(char[][] board, String[] words) {
+        SearchNode root = new SearchNode();
+        for (int i = 0; i &lt; words.length; i++) root.addWord(words[i], i);
+        for (int r = 0; r &lt; board.length; r++)
+            for (int c = 0; c &lt; board[0].length; c++)
+                dfs(board, root, r, c, words);
+        return res;
+    }
+    private void dfs(char[][] board, SearchNode node, int r, int c, String[] words) {
+        if (r &lt; 0 || c &lt; 0 || r &gt;= board.length || c &gt;= board[0].length
+                || board[r][c] == &#x27;*&#x27; || node.children[board[r][c] - &#x27;a&#x27;] == null) return;
+        char temp = board[r][c];
+        board[r][c] = &#x27;*&#x27;;
+        SearchNode prev = node;
+        node = node.children[temp - &#x27;a&#x27;];
+        if (node.idx != -1) {
+            res.add(words[node.idx]);
+            node.idx = -1;
+        }
+        dfs(board, node, r + 1, c, words);
+        dfs(board, node, r - 1, c, words);
+        dfs(board, node, r, c + 1, words);
+        dfs(board, node, r, c - 1, words);
+        board[r][c] = temp;
+        // pruning: is node par koi word nahi bacha aur koi child nahi bacha to parent se hata do
+        if (node.idx == -1 &amp;&amp; isLeaf(node)) prev.children[temp - &#x27;a&#x27;] = null;
+    }
+    private boolean isLeaf(SearchNode n) {
+        for (SearchNode ch : n.children) if (ch != null) return false;
+        return true;
+    }
+}</code></pre>
+<div class="box ok"><b class="t">Kya badla</b><ul><li><b>refs hata diya</b>: ab koi galat decrement nahi.</li><li><b>Pruning post-order mein</b>: neeche ke sab paths explore hone ke baad check, isliye bina wajah branch nahi kaata.</li><li>Board restore ab pruning se pehle hota hai, aur prune ke baad <code>return</code> ki zarurat nahi.</li></ul></div>
+<h3>Time aur Space</h3>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Trie build</td><td>sum of word lengths</td><td>O(total)</td></tr>
+<tr><td>DFS</td><td>har cell x 4 directions, trie se limited</td><td>O(m n 4^L) worst, pruned</td></tr>
+<tr><td>Space</td><td>trie + recursion depth (max word length)</td><td>O(total + L)</td></tr>
+</table>
+<h3>Edge cases</h3>
+<ul><li><b>Duplicate words</b>: idx = -1 karne se ek hi baar add (test kiya).</li><li><b>Word board par do baar</b>: visited mark se rokta hai.</li><li><b>Board par koi word nahi</b>: khaali list.</li><li>Galti: board restore na karna, to agle DFS galat.</li></ul>
+<h2 id="recog">4. Pattern kaise pehchane</h2>
+<p>Problem statement mein kuch shabd dekho. Ye signals aksar bata dete hain ki trie chahiye ya nahi.</p>
+<table><tr><th>Problem mein ye dikhe</th><th>Pattern</th><th>Example</th></tr>
+<tr><td>"prefix", "starts with", "autocomplete"</td><td>Trie (prefix walk)</td><td>Implement Trie</td></tr>
+<tr><td>Bahut strings, aur har query ek string ka prefix/exact</td><td>Trie</td><td>Replace Words</td></tr>
+<tr><td>Pattern mein wildcard (<code>.</code>, <code>?</code>)</td><td>Trie + DFS on children</td><td>Add and Search Words</td></tr>
+<tr><td>Grid/board par bahut words dhundne hain</td><td>Trie + grid DFS + pruning</td><td>Word Search II</td></tr>
+<tr><td>"Lexicographic order" ya "sorted suggestions"</td><td>Trie + DFS (children 0 se 25)</td><td>Search Suggestions System</td></tr>
+<tr><td>"Kitne words is prefix se shuru hote hain"</td><td>Trie node par counter</td><td>Map Sum Pairs</td></tr>
+<tr><td>"Shortest/longest prefix jo word ban jaaye"</td><td>Trie walk, flag par ruko</td><td>Replace Words</td></tr>
+<tr><td>"Word ko do ya zyada chhote words mein todo"</td><td>Trie + DP</td><td>Word Break / Concatenated Words</td></tr>
+</table>
+<h3>Decision checklist</h3>
+<ol><li>Sirf exact match chahiye aur strings ek hi baar check hoti hain? <b>HashSet</b> kaafi hai, trie ki zarurat nahi.</li><li>Prefix, wildcard, ya sorted order chahiye? <b>Trie</b>.</li><li>Grid par bahut words? <b>Trie + DFS</b>, aur DFS ke saath trie ko saath chalao.</li><li>Har node par count ya sum chahiye? Node mein extra field rakho (<code>passCount</code>, <code>sum</code>).</li></ol>
+<div class="box warn"><b class="t">Trap: trie ka overkill</b>Agar input chhota hai ya sirf exact lookup hai, trie 26 pointers per node ki memory lagati hai. Pehle HashSet socho, phir trie.</div>
+<h2 id="qa">5. Q&amp;A (interview questions)</h2>
+<h4>Q1. HashSet ke bajaye trie kab use karein?</h4>
+<p>Jab prefix ya wildcard query chahiye. HashSet sirf "ye word hai ya nahi" bata sakta hai. "app" se shuru hone wale saare words batana HashSet mein O(n) scan hai, trie mein O(L + output).</p>
+<h4>Q2. startsWith aur search mein code ka sirf kya fark hai?</h4>
+<p>Path walk same hai. <code>search</code> aakhri node par <code>isEndOfWord</code> check karta hai, <code>startsWith</code> sirf ye check karta hai ki node mila ya nahi. Ek return line ka fark hai.</p>
+<h4>Q3. Trie ki memory itni badi kyun hai?</h4>
+<p>Har node mein <code>TrieNode[26]</code> array hota hai, chahe 1 child ho ya 26. Sparse trie mein zyadatar slots khaali rehte hain. Upay: <code>HashMap&lt;Character, TrieNode&gt;</code> children, ya radix (compressed) trie, jisme ek-child chains ek edge ban jaati hain.</p>
+<h4>Q4. Wildcard search ka worst case kya hai?</h4>
+<p>Har <code>.</code> par sabhi children try hote hain. Agar pattern sirf dots hai, to ek length-L pattern par tree ke saare length-L paths dekhe jaa sakte hain. Practical mein trie pruning aur words ki limited sankhya se ye kam rehta hai.</p>
+<h4>Q5. Word Search II mein har word ko alag DFS kyun nahi?</h4>
+<p>Har DFS O(m n 4^L) ho sakta hai. k words ke liye k guna. Trie ke saath ek hi board DFS sab words ke prefixes ek saath check karta hai, aur jis branch mein koi word possible nahi, use kaat deta hai.</p>
+<h4>Q6. Pruning post-order mein kyun karte hain?</h4>
+<p>Node khaali tabhi hota hai jab uske neeche ki recursion apne children hata chuki ho. Agar check DFS se pehle karoge, to children abhi bhi maujood honge aur node kabhi prune nahi hoga. Post-order mein neeche ka kaam khatam hone ke baad hi decision hota hai.</p>
+<h4>Q7. Delete kaise karein?</h4>
+<p>Sirf word ka <code>isEndOfWord</code> false karo, to wo search mein nahi milega. Node hatane ke liye har node par <code>passCount</code> (kitne words is node se guzarte hain) rakho. Delete mein count 0 hone par child pointer null karo, aur upar tak wahi chalo. Bina counter ke tum jaante nahi ki prefix kisi aur word ka hissa hai ya nahi.</p>
+<h4>Q8. Char ko index kaise banate hain?</h4>
+<p><code>c - 'a'</code>, jo 0 se 25 deta hai. Ye sirf lowercase English ke liye hai. Uppercase ya digits ho to alphabet size badlo ya HashMap lo.</p>
+<h4>Q9. Words ko sorted order mein kaise nikalein?</h4>
+<p>Trie par DFS children 0 se 25 order mein chalao, aur har flagged node par word emit karo. Array ka index hi order hai, isliye alag sort ki zarurat nahi.</p>
+<h4>Q10. Word Search II mein duplicate words ka kya?</h4>
+<p>Trie node par word ka index (ya word string) store karo, aur mil jaane ke baad use -1 ya null karo. Isse ek word do baar result mein nahi aata, chahe board par wo do jagah bane.</p>
+<h2 id="wrap">6. Summary aur practice list</h2>
+<table><tr><th>Problem</th><th>Trie ka role</th><th>Key</th></tr>
+<tr><td>Implement Trie</td><td>Prefix tree</td><td>search flag vs startsWith</td></tr>
+<tr><td>Add and Search Words</td><td>Trie + wildcard DFS</td><td>dot par sab children</td></tr>
+<tr><td>Word Search II</td><td>Trie + board DFS + pruning</td><td>prune: node khaali, refs nahi</td></tr>
+</table>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Longest Word in Dictionary</td><td>Trie + DFS</td><td>Har prefix ka word hona chahiye</td></tr>
+<tr><td>Replace Words</td><td>Trie prefix lookup</td><td>Shortest root dhundho</td></tr>
+<tr><td>Map Sum Pairs</td><td>Trie with values</td><td>Har node par sum</td></tr>
+<tr><td>Search Suggestions System</td><td>Trie + DFS</td><td>Top 3 lexicographic</td></tr>
+<tr><td>Concatenated Words</td><td>Trie + DP</td><td>Word ke andar do words</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Trie ka structure (node, children, flag) pehle haath se banao.</li><li>Problem 2 ka wildcard DFS khud likho.</li><li>Problem 3 mein original code ka bug khud dhundho: refs kab decrement hota hai?</li></ol></div>
+</div>
+</body>
+</html>

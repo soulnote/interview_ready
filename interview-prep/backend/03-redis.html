@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis - SDE2 Backend Interview Guide</title>
+<style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--text:#d8dee9;--muted:#8b97a7;--accent:#4fc3f7;--accent2:#ffb74d;--good:#81c784;--bad:#e57373;--border:#2a3441;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:290px;min-width:290px;overflow:auto;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px}
+nav h2{font-size:14px;color:var(--accent);margin:0 0 12px;letter-spacing:.5px;text-transform:uppercase;border:0;padding:0}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{flex:1;max-width:1000px;padding:36px 48px 120px;margin:0 auto;min-width:0}
+h1{font-size:34px;margin:0 0 6px;color:#fff}
+.sub{color:var(--muted);margin-bottom:30px}
+h2{font-size:26px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--border);color:var(--accent)}
+h3{font-size:19px;margin:30px 0 8px;color:var(--accent2)}
+h4{font-size:16px;margin:20px 0 6px;color:#fff}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#f8c555}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfe3ff}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+tr:nth-child(even) td{background:#131920}
+.box{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.box b.t{display:block;margin-bottom:4px}
+.analogy{border-color:var(--accent2)}
+.analogy b.t{color:var(--accent2)}
+.tip{border-color:var(--good)}
+.tip b.t{color:var(--good)}
+.warn{border-color:var(--bad)}
+.warn b.t{color:var(--bad)}
+.interview{border-color:#ba68c8}
+.interview b.t{color:#ba68c8}
+.mnemonic{border-color:#f06292}
+.mnemonic b.t{color:#f06292}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:#fff}
+details[open] summary{margin-bottom:8px;color:var(--accent)}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+svg text{fill:#d8dee9;font:12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+svg text.h{fill:#fff;font-weight:700;font-size:13.5px}
+svg text.m{fill:#8b97a7;font-size:11.5px}
+svg text.c{fill:#f8c555;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);color:var(--accent);margin-right:6px}
+.cap{color:var(--muted);font-size:13.5px;margin-top:-4px}
+@media(max-width:900px){nav{display:none}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h2>Contents</h2>
+<a href="#s1">1. Redis kya hai &amp; itna fast kyun</a>
+<a href="#s2">2. Data structures &amp; encodings</a>
+<a href="#s3">3. Expiry &amp; eviction</a>
+<a href="#s4">4. Memory optimization</a>
+<a href="#s5">5. Persistence: RDB &amp; AOF</a>
+<a href="#s6">6. Replication</a>
+<a href="#s7">7. Sentinel vs Cluster</a>
+<a href="#s8">8. Transactions, Lua, Functions</a>
+<a href="#s9">9. Pub/Sub, Streams, Lists</a>
+<a href="#s10">10. Caching patterns</a>
+<a href="#s11">11. Cache problems &amp; fixes</a>
+<a href="#s12">12. Distributed lock</a>
+<a href="#s13">13. Rate limiting</a>
+<a href="#s14">14. Use-case recipes</a>
+<a href="#s15">15. Client side</a>
+<a href="#s16">16. Security</a>
+<a href="#s17">17. Monitoring &amp; troubleshooting</a>
+<a href="#s18">18. Redis vs Memcached</a>
+<a href="#s19">19. Redis as primary DB</a>
+<a href="#s20">20. Common pitfalls</a>
+<a href="#s21">21. Cheat sheet</a>
+<a href="#s22">22. Most asked Q&amp;A</a>
+<a href="#s23">23. Scenario / system design</a>
+<a href="#s24">24. When to use / NOT</a>
+</nav>
+<main>
+<h1>Redis</h1>
+<div class="sub">SDE2 Backend Interview Guide - Hinglish. Internals, trade-offs aur interview Q&amp;A, sab ek jagah.</div>
+
+<div class="box tip"><b class="t">Version note (ek baar yahin)</b>Redis 6 me ACLs, TLS, RESP3 aur threaded I/O aaya. Redis 7 me Functions, sharded Pub/Sub, multi-part AOF aur ziplist ki jagah listpack aaya. Redis 7.4 (2024) me license BSD se RSALv2/SSPL ho gaya aur community ne Linux Foundation ke under Valkey fork banaya; Redis 8 me AGPLv3 option bhi jud gaya. Interview me concepts same rehte hain, bas version dekh ke feature claim karo.</div>
+
+<!-- ============================================================ -->
+<h2 id="s1">1. Redis kya hai &amp; itna fast kyun</h2>
+
+<p>Redis ka matlab <b>Re</b>mote <b>Di</b>ctionary <b>S</b>erver. Simple bhasha me: ek in-memory data structure server. Yeh sirf key-value store nahi hai, kyunki value ke andar String, List, Hash, Set, Sorted Set, Stream, Bitmap, HyperLogLog, Geo jaise structures hote hain aur un par server-side atomic operations chalte hain. Isi wajah se "cache" ke saath-saath leaderboard, rate limiter, queue, lock sab Redis par ban jaata hai.</p>
+
+<div class="box analogy"><b class="t">Analogy</b>Socho ek bahut tez counter-clerk hai jiske saamne ek hi desk hai, aur uske haath me sab kuch yaad hai (RAM). Customers ki line lagi hai, clerk ek time par ek hi customer ka kaam karta hai, par har kaam itna chhota aur tez hai ki line kabhi lambi nahi hoti. Agar koi customer bolega "poori almari ki list nikaal do" (<code>KEYS *</code>), to sabki line ruk jaayegi. Redis ka poora design isi clerk ke aas-paas ghoomta hai.</div>
+
+<h3>Redis fast kyun hai: 5 asli wajah</h3>
+<ol>
+<li><b>In-memory:</b> RAM access roughly 100 ns ke order me, SSD random read ~100 microseconds, spinning disk milliseconds me. Data RAM me hai, to disk wait hi nahi hai.</li>
+<li><b>Single-threaded command execution:</b> saare commands ek hi main thread par ek ek karke chalte hain. Locks, mutex, context switch, cache-line bouncing kuch nahi. Har command naturally atomic hai.</li>
+<li><b>I/O multiplexing (epoll / kqueue):</b> ek thread hazaron sockets ko dekh sakta hai. Kernel batata hai "in sockets par data ready hai", Redis sirf unhi ko process karta hai. Thread-per-connection ka overhead nahi.</li>
+<li><b>Efficient data structures:</b> SDS strings, listpack, intset, skiplist, hashtable with incremental rehashing. Chhote objects ke liye compact encodings, bade ke liye O(1) / O(log N) structures.</li>
+<li><b>Simple protocol (RESP):</b> text-based, parse karna sasta. Pipelining se round trips bhi bachte hain.</li>
+</ol>
+
+<h3>Event loop ka andar ka kaam</h3>
+<p>Redis ka core ek event loop hai (<code>ae.c</code> library). Har iteration me: epoll se ready sockets mile, har ready socket se bytes read hue, RESP parse hua, command execute hua, reply us client ke output buffer me rakha gaya, aur loop ke end me (<code>beforeSleep</code>) saare pending replies socket par write kar diye gaye. Beech me time events chalte hain: <code>serverCron</code>, jo <code>hz</code> (default 10) baar per second chalta hai aur active expiry, client timeouts, rehashing, stats update jaise kaam karta hai.</p>
+
+<svg width="940" height="330" viewBox="0 0 940 330" role="img" aria-label="Redis event loop">
+<defs><marker id="ar1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="24">Clients (hazaron connections)</text>
+<rect x="20" y="40" width="110" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="40" y="62">client A</text>
+<rect x="20" y="86" width="110" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="40" y="108">client B</text>
+<rect x="20" y="132" width="110" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="40" y="154">client C</text>
+<rect x="20" y="178" width="110" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="40" y="200">client ...N</text>
+<line x1="130" y1="57" x2="205" y2="120" stroke="#4fc3f7" marker-end="url(#ar1)"/>
+<line x1="130" y1="103" x2="205" y2="128" stroke="#4fc3f7" marker-end="url(#ar1)"/>
+<line x1="130" y1="149" x2="205" y2="140" stroke="#4fc3f7" marker-end="url(#ar1)"/>
+<line x1="130" y1="195" x2="205" y2="150" stroke="#4fc3f7" marker-end="url(#ar1)"/>
+<rect x="210" y="95" width="130" height="80" rx="8" fill="#1e2631" stroke="#ffb74d"/>
+<text class="h" x="232" y="125">epoll / kqueue</text><text class="m" x="226" y="145">I/O multiplexing</text><text class="m" x="226" y="162">"kaun ready hai?"</text>
+<line x1="340" y1="135" x2="385" y2="135" stroke="#4fc3f7" marker-end="url(#ar1)"/>
+<rect x="390" y="30" width="360" height="250" rx="10" fill="#131920" stroke="#4fc3f7" stroke-width="2"/>
+<text class="h" x="410" y="55">MAIN THREAD (event loop)</text>
+<rect x="410" y="68" width="150" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="422" y="90">1. read + parse RESP</text>
+<rect x="580" y="68" width="150" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="592" y="90">2. execute command</text>
+<rect x="410" y="118" width="150" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="422" y="140">3. reply -&gt; out buffer</text>
+<rect x="580" y="118" width="150" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="592" y="140">4. beforeSleep: write</text>
+<rect x="410" y="170" width="320" height="34" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="422" y="192">time events: serverCron (hz=10)</text>
+<text class="m" x="410" y="228">Ek time par ek command. Isliye har command atomic.</text>
+<text class="m" x="410" y="246">Ek slow command = baaki sab clients ki wait.</text>
+<text class="m" x="410" y="264">(KEYS *, big DEL, slow Lua, HGETALL huge hash)</text>
+<rect x="780" y="40" width="145" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text class="h" x="792" y="62">I/O threads (6+)</text><text class="m" x="792" y="80">socket read/write only</text><text class="m" x="792" y="94">execute phir bhi main</text>
+<rect x="780" y="115" width="145" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text class="h" x="792" y="137">BG threads</text><text class="m" x="792" y="155">lazyfree (UNLINK)</text><text class="m" x="792" y="169">AOF fsync, close fd</text>
+<rect x="780" y="190" width="145" height="60" rx="8" fill="#1e2631" stroke="#e57373"/><text class="h" x="792" y="212">Forked child</text><text class="m" x="792" y="230">BGSAVE / AOF rewrite</text><text class="m" x="792" y="244">alag process, COW</text>
+<line x1="750" y1="70" x2="780" y2="70" stroke="#4fc3f7"/>
+<line x1="750" y1="145" x2="780" y2="145" stroke="#4fc3f7"/>
+<line x1="750" y1="220" x2="780" y2="220" stroke="#4fc3f7"/>
+<text class="m" x="20" y="310">Fig 1: Redis event loop. Command execution single thread; I/O, lazyfree aur persistence ka kaam alag threads/process me.</text>
+</svg>
+
+<h3>Single thread theek kyun hai?</h3>
+<p>Redis ke liye bottleneck usually CPU nahi, <b>memory ya network</b> hota hai. Ek core par bhi Redis lagbhag 1 lakh+ ops/sec deta hai (pipelining ke saath 10 lakh ke aas-paas). Multi-threading lagaoge to har data structure par locks aayenge, complexity badhegi, aur chhote O(1) commands ke liye lock overhead khud command se bada ho jaayega. CPU scale karna ho to <b>multiple instances / Cluster</b> use karo, thread nahi.</p>
+
+<p><b>"Redis single-threaded hai" poora sach nahi:</b></p>
+<ul>
+<li>Command execution single thread hai. Yahi sach hai.</li>
+<li><b>Redis 4+:</b> <code>UNLINK</code>, <code>FLUSHALL ASYNC</code>, lazy-free options memory free karne ka kaam background thread par bhejte hain.</li>
+<li><b>Redis 6+:</b> threaded I/O. <code>io-threads 4</code> (default 1, matlab off) set karne par socket read/write aur parsing ka kaam threads karte hain, <code>io-threads-do-reads yes</code> ke saath reads bhi. Command execution phir bhi main thread par hi. Isse network-heavy workload me throughput lagbhag double tak jaa sakta hai.</li>
+<li>RDB/AOF rewrite <b>fork</b> kiye hue child process me hota hai, AOF fsync background thread me.</li>
+</ul>
+
+<h3>Redis ko kya block karta hai</h3>
+<table>
+<tr><th>Cheez</th><th>Kyun problem</th><th>Fix</th></tr>
+<tr><td><code>KEYS pattern</code></td><td>O(N) poora keyspace scan, ek shot me</td><td><code>SCAN</code> with COUNT</td></tr>
+<tr><td>Big value par <code>HGETALL</code>, <code>SMEMBERS</code>, <code>LRANGE 0 -1</code></td><td>O(N) + bada reply buffer</td><td><code>HSCAN</code>/<code>SSCAN</code>, chhote chunks, value todo</td></tr>
+<tr><td><code>DEL</code> big key</td><td>Memory free karna synchronous, O(N)</td><td><code>UNLINK</code></td></tr>
+<tr><td>Slow Lua script / bada <code>MULTI</code></td><td>Poora script atomic hai, beech me koi nahi aa sakta</td><td>Script chhota rakho, loops avoid</td></tr>
+<tr><td><code>FLUSHALL</code> sync, <code>SORT</code> big list, <code>SUNION</code> huge sets</td><td>O(N) ya worse</td><td><code>FLUSHALL ASYNC</code>, precompute</td></tr>
+<tr><td>fork() latency (BGSAVE)</td><td>Page tables copy hoti hain, bade heap par ms se seconds tak</td><td>Memory chhoti rakho, THP off, schedule dhyaan se</td></tr>
+<tr><td>AOF fsync slow disk</td><td>Main thread write par ruk sakta hai</td><td>Fast disk, <code>everysec</code></td></tr>
+</table>
+
+<div class="box warn"><b class="t">Common galti</b>"Redis single-threaded hai to ek kaam kitna bhi bada ho koi farak nahi" soch lena. Ulta: single thread ki wajah se ek 200 ms ka command poore instance par 200 ms ka latency spike hai. Redis me <b>har command chhota hona chahiye</b>.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b><b>"MESIE"</b>: Memory, Event loop (epoll), Single thread, Item structures (efficient), Easy protocol (RESP).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>Redis single-threaded hai to 10 core machine me baaki 9 core ka kya? Jawab: ek instance ek core use karta hai (plus I/O threads). 10 core ke liye ek machine par kai instances ya Cluster chalao. Cluster me har shard ek alag process hai.</div>
+
+<details><summary>Q. Redis 6 ke I/O threads ne kya badla aur kya nahi?</summary><p>Socket se bytes padhna, RESP parse karna aur reply socket par likhna ab multiple threads kar sakte hain. Lekin command execute karna abhi bhi sirf main thread karta hai, isliye atomicity aur "no locks" wala model same hai. Fayda tab dikhta hai jab bahut saare clients aur chhote commands ho aur network syscall time CPU ka bada hissa kha raha ho.</p></details>
+<details><summary>Q. Redis ke event loop me ek client ki slow network connection baaki ko rokti hai?</summary><p>Nahi. Sockets non-blocking hain. Agar reply poora socket me nahi jaa paaya to Redis use client ke output buffer me rakh deta hai aur agli iteration me aage likhta hai. Lekin buffer bahut bada ho jaaye to memory khaata hai, isliye <code>client-output-buffer-limit</code> hota hai jo bahut dheere clients ko disconnect kar deta hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s2">2. Data structures &amp; internal encodings</h2>
+
+<p>Redis me har key ek <code>redisObject</code> ko point karta hai jisme <b>type</b> (jo tum dekhte ho: string, list, hash...) aur <b>encoding</b> (andar actual representation) alag alag hote hain. <code>TYPE key</code> type batata hai, <code>OBJECT ENCODING key</code> encoding. Redis size dekh ke khud encoding badalta hai: chhota ho to compact (listpack/intset), bada ho to proper structure (hashtable/skiplist). Compact = kam memory + cache-friendly, par operations O(N) ho sakte hain, isliye threshold hota hai.</p>
+
+<div class="box analogy"><b class="t">Analogy</b>Chhota saaman ho to ek hi bag me thoos do (listpack: ek contiguous block, jaldi dhoondh lo kyunki sab paas paas hai). Saaman bahut ho gaya to almari me alag-alag khaane banao (hashtable/skiplist) taaki dhoondhna fast ho, chahe jagah zyada lage. Redis yeh switch apne aap karta hai.</div>
+
+<h3>2.1 String (SDS)</h3>
+<p>Redis String C ka <code>char*</code> nahi, <b>SDS (Simple Dynamic String)</b> hai: header me <code>len</code> aur <code>alloc</code> hote hain. Faayde: <code>STRLEN</code> O(1); binary-safe (null byte allowed, isliye image/protobuf bhi store ho sakta hai); buffer overflow nahi (append se pehle space check); append ke liye pre-allocation (1 MB tak double, uske baad +1 MB) taaki baar-baar realloc na ho. Max size 512 MB.</p>
+<table>
+<tr><th>Encoding</th><th>Kab</th><th>Detail</th></tr>
+<tr><td><code>int</code></td><td>Value 64-bit signed integer ban sakti hai</td><td>Pointer field me hi number store; alag allocation nahi. Chhote integers (0-9999) ke liye shared objects bhi hote hain (maxmemory-policy me LRU/LFU na ho to).</td></tr>
+<tr><td><code>embstr</code></td><td>Chhota string, <b>44 bytes tak</b></td><td>redisObject aur SDS ek hi contiguous allocation (64 byte jemalloc class). Ek malloc, ek free, cache-friendly. Read-only: <code>APPEND</code>/<code>SETRANGE</code> karoge to <code>raw</code> ban jaata hai.</td></tr>
+<tr><td><code>raw</code></td><td>44 bytes se bada, ya modified</td><td>redisObject aur SDS alag allocations.</td></tr>
+</table>
+<p><b>Key commands:</b> <code>GET/SET</code> O(1), <code>INCR/INCRBY</code> O(1) atomic, <code>MGET/MSET</code> O(N) keys, <code>APPEND</code> O(1) amortized, <code>GETRANGE</code> O(N) returned length, <code>SETNX</code>, <code>SET key v NX EX 30</code>. <b>Use:</b> cache objects (JSON), counters, locks, tokens, flags.</p>
+
+<h3>2.2 List</h3>
+<p>Ordered, duplicates allowed, dono ends se push/pop. Internally <b>quicklist</b>: ek doubly linked list, jiske har node me ek <b>listpack</b> (Redis 7 se pehle <code>ziplist</code>) hota hai. Isse linked list ka O(1) end-operations aur listpack ki compactness dono mil jaate hain. Node size <code>list-max-listpack-size</code> (default -2 = 8 KB per node) se control hota hai. Middle nodes ko compress bhi kar sakte hain (<code>list-compress-depth</code>). Redis 7.2+ me bahut chhoti list sirf ek plain <code>listpack</code> ke roop me bhi dikhti hai.</p>
+<p><b>Big-O:</b> <code>LPUSH/RPUSH/LPOP/RPOP</code> O(1), <code>LLEN</code> O(1), <code>LINDEX</code> O(N), <code>LRANGE</code> O(S+N), <code>LINSERT/LREM</code> O(N), <code>LTRIM</code> O(N) removed elements. <code>BLPOP/BRPOP</code> blocking pop (queue worker). <code>LMOVE/BLMOVE</code> (6.2+) ek list se doosri me atomically move, reliable queue ke liye. <b>Use:</b> simple queue, recent-activity feed (<code>LPUSH</code> + <code>LTRIM 0 99</code>), stack.</p>
+
+<h3>2.3 Hash</h3>
+<p>Field-value map ek key ke andar, object store karne ke liye best (user:1 -&gt; name, email, age). Encoding: <b>listpack</b> jab entries <code>hash-max-listpack-entries</code> (128) aur har value <code>hash-max-listpack-value</code> (64 bytes) ke andar ho; warna <b>hashtable</b>. Hashtable me Redis ka <code>dict</code> hai jisme do tables hote hain aur <b>incremental rehashing</b> hoti hai: resize ke time ek saath sab copy karne ki jagah har operation (aur cron) thoda thoda bucket migrate karta hai, taaki latency spike na aaye.</p>
+<p><b>Big-O:</b> <code>HGET/HSET/HDEL/HINCRBY</code> O(1), <code>HMGET</code> O(fields), <code>HGETALL/HKEYS/HVALS</code> O(N), <code>HSCAN</code> incremental. (Redis 7.4+ me per-field TTL, <code>HEXPIRE</code>, aaya hai; purane versions me TTL sirf poori key par.) <b>Use:</b> objects, session data, partial update (poora JSON read-modify-write nahi karna padta).</p>
+
+<h3>2.4 Set</h3>
+<p>Unordered unique members. Encodings: <b>intset</b> (sab members integers aur <code>set-max-intset-entries</code> 512 tak; sorted int array, binary search), <b>listpack</b> (7.2+, chhote non-integer sets), <b>hashtable</b> (baaki). <b>Big-O:</b> <code>SADD/SREM/SISMEMBER</code> O(1), <code>SCARD</code> O(1), <code>SMEMBERS</code> O(N), <code>SPOP</code> O(1), <code>SRANDMEMBER</code>, <code>SINTER</code> O(N*M) worst case (smallest set ke hisaab se), <code>SUNION/SDIFF</code> O(total). <b>Use:</b> tags, unique visitors (exact, chhote scale), mutual friends (<code>SINTER</code>), lottery (<code>SPOP</code>), deduplication.</p>
+
+<h3>2.5 Sorted Set (ZSET)</h3>
+<p>Unique members, har ek ke saath ek float <b>score</b>; score ke order me sorted (tie par member lexicographic). Encoding: <b>listpack</b> (chhote, <code>zset-max-listpack-entries</code> 128, value 64 byte) ya <b>skiplist + hashtable</b>. Do structures kyun? <b>Skiplist</b> order/range/rank queries ke liye; <b>hashtable</b> member-&gt;score lookup (<code>ZSCORE</code>) O(1) ke liye. Dono same elements ko share karte hain, to extra memory bas pointers ki.</p>
+
+<h4>Skiplist kya hai</h4>
+<p>Sorted linked list me search O(N) hoti hai. Skiplist ek multi-level "express lane" banata hai. Har node random level paata hai (level 1 hamesha, level k+1 ki probability 1/4; max 32 ke aas-paas). Upar ke levels me kam nodes, to search upar se start karke aage badho, jab aage wala bada ho jaaye to ek level neeche utro. Expected O(log N). Redis ka skiplist me <b>span</b> (ek link kitne nodes cross karta hai) bhi store hota hai, jisse <code>ZRANK</code> O(log N) me nikal aata hai, aur level-0 par backward pointer hota hai (<code>ZREVRANGE</code> ke liye).</p>
+
+<svg width="940" height="300" viewBox="0 0 940 300" role="img" aria-label="Skiplist">
+<defs><marker id="ar2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">Skiplist (score order me): search 70 dhoondhna</text>
+<text class="m" x="30" y="62">L3</text><text class="m" x="30" y="102">L2</text><text class="m" x="30" y="142">L1</text><text class="m" x="30" y="182">L0</text>
+<rect x="60" y="40" width="60" height="150" rx="6" fill="#1e2631" stroke="#ffb74d"/><text class="h" x="68" y="118">HEAD</text>
+<rect x="220" y="150" width="70" height="40" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="240" y="175">10</text>
+<rect x="340" y="110" width="70" height="80" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="362" y="175">25</text>
+<rect x="460" y="70" width="70" height="120" rx="6" fill="#1e2631" stroke="#4fc3f7" stroke-width="2"/><text x="482" y="175">40</text>
+<rect x="580" y="150" width="70" height="40" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="602" y="175">55</text>
+<rect x="700" y="40" width="70" height="150" rx="6" fill="#1e2631" stroke="#4fc3f7" stroke-width="2"/><text x="722" y="175">70</text>
+<rect x="820" y="150" width="70" height="40" rx="6" fill="#1e2631" stroke="#2a3441"/><text x="842" y="175">90</text>
+<line x1="120" y1="170" x2="220" y2="170" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="290" y1="170" x2="340" y2="170" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="120" y1="60" x2="700" y2="60" stroke="#81c784" stroke-width="2" marker-end="url(#ar2)"/>
+<line x1="120" y1="100" x2="460" y2="100" stroke="#81c784" stroke-width="2" marker-end="url(#ar2)"/>
+<line x1="530" y1="100" x2="700" y2="100" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="120" y1="140" x2="340" y2="140" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="410" y1="140" x2="460" y2="140" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="530" y1="160" x2="580" y2="160" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="650" y1="160" x2="700" y2="160" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<line x1="770" y1="160" x2="820" y2="160" stroke="#4fc3f7" marker-end="url(#ar2)"/>
+<text class="m" x="130" y="54">L3: seedha 70 par (1 hop)</text>
+<text class="m" x="20" y="226">Hash table (parallel): "alice"-&gt;70, "bob"-&gt;40 ... isliye ZSCORE = O(1), ZRANK/ZRANGE = O(log N) skiplist se.</text>
+<text class="m" x="20" y="250">Har node ka level random: P(level+1) = 1/4. Balance maintain karne ki rotation nahi, isliye insert/delete simple.</text>
+<text class="m" x="20" y="285">Fig 2: Skiplist. Upar ke levels express lane, neeche L0 pura sorted list.</text>
+</svg>
+
+<p><b>Skiplist hi kyun, balanced tree (red-black) kyun nahi?</b> Range queries (<code>ZRANGE</code>) skiplist me bas level-0 par aage chalna hai, tree me in-order traversal complex. Implementation simple (rotations nahi), insert/delete me kam code, aur tuning memory/speed ke liye <code>p</code> badal sakte hain. Performance practically tree ke barabar.</p>
+<p><b>Big-O:</b> <code>ZADD/ZREM/ZINCRBY</code> O(log N), <code>ZSCORE</code> O(1), <code>ZRANK/ZREVRANK</code> O(log N), <code>ZRANGE/ZREVRANGE</code> O(log N + M), <code>ZRANGEBYSCORE</code> O(log N + M), <code>ZCOUNT</code> O(log N), <code>ZREMRANGEBYSCORE</code> O(log N + M), <code>ZPOPMIN</code> O(log N * M). Redis 6.2+ me <code>ZRANGE key min max BYSCORE|BYLEX REV LIMIT</code> ek unified command hai. <b>Use:</b> leaderboard, delayed queue, sliding-window rate limiter, time-ordered index, priority queue.</p>
+
+<h3>2.6 Bitmap</h3>
+<p>Alag type nahi; String par bit operations. <code>SETBIT key offset 1</code>, <code>GETBIT</code> O(1), <code>BITCOUNT</code> O(N) bytes, <code>BITOP AND|OR|XOR|NOT</code> O(N), <code>BITPOS</code>, <code>BITFIELD</code> (counters packed in bits). Max offset 2^32-1 (512 MB). Offset bada diya to string utna lamba allocate hota hai, isliye dense ids par use karo (user id 1 crore tak -&gt; ~1.2 MB). <b>Use:</b> daily active users, feature flags, attendance, bloom-filter jaisa custom structure.</p>
+
+<h3>2.7 HyperLogLog</h3>
+<p>Approximate <b>unique count</b> (cardinality). Fixed max <b>12 KB</b>, chahe 10 crore unique elements ho, standard error lagbhag <b>0.81%</b>. Internally 16384 registers, har ek 6 bit; element ko hash karke register choose hota hai aur leading zeros ka max store hota hai. Chhote size par "sparse" encoding use hoti hai. Yeh bhi String ke roop me store hota hai. <code>PFADD</code> O(1), <code>PFCOUNT</code> O(1) (single key), <code>PFMERGE</code> union. Limitation: member wapas nahi mil sakta, delete nahi hota, sirf count.</p>
+
+<h3>2.8 Geo</h3>
+<p>Geo ek <b>Sorted Set</b> hai jisme score = 52-bit <b>geohash</b> of (lon, lat). Nearby points ke geohash numerically paas hote hain, isliye range query se radius search ho jaati hai. <code>GEOADD</code> O(log N), <code>GEOSEARCH key FROMLONLAT lon lat BYRADIUS 5 km ASC COUNT 10</code> (6.2+, purana <code>GEORADIUS</code> deprecated), <code>GEODIST</code>, <code>GEOPOS</code>. Distance earth ko perfect sphere maan ke nikalta hai, isliye ~0.5% tak error ho sakta hai. Latitude roughly +-85.05 tak limited. Member delete ke liye <code>ZREM</code> kaam karta hai.</p>
+
+<h3>2.9 Streams</h3>
+<p>Append-only log (Kafka-lite). Har entry ka ID <code>ms-seq</code> (e.g. <code>1700000000000-0</code>), aur field-value pairs. Internally radix tree of listpacks. <code>XADD</code> O(1), <code>XRANGE</code> O(N) returned. <b>Consumer groups:</b> <code>XGROUP CREATE</code>, <code>XREADGROUP GROUP g c COUNT 10 BLOCK 5000 STREAMS s &gt;</code>. Group har message ek hi consumer ko deta hai, aur delivered-par-unacked messages <b>PEL (Pending Entries List)</b> me rehte hain jab tak <code>XACK</code> na ho. Crash hone par <code>XPENDING</code>, <code>XCLAIM</code>/<code>XAUTOCLAIM</code> (6.2+) se dusre consumer ko de sakte hain. Size control: <code>XTRIM MAXLEN ~ 100000</code> (<code>~</code> approximate, fast). Detail section 9 me.</p>
+
+<h3>2.10 Bloom filter</h3>
+<p>Core Redis me classic Bloom filter nahi tha; <b>RedisBloom module</b> deta hai: <code>BF.ADD</code>, <code>BF.EXISTS</code>, <code>BF.RESERVE key error_rate capacity</code>. Redis ke naye releases (8.x) me yeh modules Redis ke saath bundle hone lage hain, apne version me check karo. Bloom filter "pakka nahi hai" ya "shayad hai" batata hai: false positive ho sakta hai, false negative nahi. Module nahi hai to bitmap par apne k hash functions se bana sakte ho. Cache penetration section me kaam aayega.</p>
+
+<h3>Encoding quick table</h3>
+<table>
+<tr><th>Type</th><th>Compact encoding</th><th>Bada hone par</th><th>Tunable config</th></tr>
+<tr><td>String</td><td>int / embstr (&lt;=44B)</td><td>raw</td><td>-</td></tr>
+<tr><td>List</td><td>listpack (7.2+, chhota)</td><td>quicklist (listpacks ki linked list)</td><td><code>list-max-listpack-size</code></td></tr>
+<tr><td>Hash</td><td>listpack</td><td>hashtable</td><td><code>hash-max-listpack-entries/value</code></td></tr>
+<tr><td>Set</td><td>intset / listpack (7.2+)</td><td>hashtable</td><td><code>set-max-intset-entries</code>, <code>set-max-listpack-entries</code></td></tr>
+<tr><td>ZSet</td><td>listpack</td><td>skiplist + hashtable</td><td><code>zset-max-listpack-entries/value</code></td></tr>
+</table>
+<p>Purane configs me naam <code>*-ziplist-*</code> the; Redis 7 me listpack naam hain aur purane naam alias ke roop me chalte hain.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Har cheez ko JSON string bana ke <code>SET</code> karna aur chhota sa field badalne ke liye poora value read-modify-write karna (race bhi, bandwidth bhi). Object ho to Hash use karo. Ya ulta: 10 lakh fields wala ek giant Hash/ZSET bana dena jo ek hi shard par bhaari big key ban jaaye.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>"<b>S-L-H-S-Z-B-H-G-S</b>": String, List, Hash, Set, ZSet, Bitmap, HLL, Geo, Stream. Ordering/ranking chahiye = ZSet. Unique = Set (exact) ya HLL (approx). Haan/Na per user = Bitmap.</div>
+
+<details><summary>Q. ZSET me do structures (skiplist + hashtable) kyun?</summary><p>Skiplist score ke order, range aur rank queries O(log N) me deta hai par member se score nikalna usme O(log N) padta. Hashtable member-&gt;score O(1) deta hai (<code>ZSCORE</code>, aur <code>ZADD</code> me existing member check). Dono ek hi member/score memory share karte hain, to overhead sirf pointers ka hai.</p></details>
+<details><summary>Q. Hash vs String JSON: kab kaun?</summary><p>Agar fields ko alag alag read/update karna hai (counter increment, ek field badalna) to Hash. Agar hamesha poora object ek saath padhna-likhna hai, nested structure hai, aur partial update nahi chahiye to String JSON theek hai aur simple hai. Hash me nested objects nahi hote, aur chhote hash listpack ki wajah se memory me bhi sasta padte hain.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s3">3. Key expiry &amp; eviction</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Expiry ek dukaan ke dahi/doodh ki expiry date jaisa hai: har packet par date likhi hai (TTL). Eviction alag baat hai: godown bhar gaya hai (maxmemory) aur ab manager ko decide karna hai ki kaun sa saaman bahar phenkna hai, chahe expiry date abhi door ho.</div>
+
+<h3>3.1 Expiry: TTL kaise kaam karta hai</h3>
+<p>Expiry time har key ke saath ek alag internal dict (<code>expires</code>) me absolute unix ms timestamp ke roop me store hota hai. Redis expired keys ko do tareeke se hatata hai:</p>
+<ul>
+<li><b>Lazy expiration:</b> jab bhi koi command key ko access karta hai, Redis pehle check karta hai "expire ho chuki?" Haan to delete karke "key nahi hai" jaisa behave karta hai. Zero extra CPU jab tak access na ho.</li>
+<li><b>Active expiration:</b> sirf lazy se un keys ki memory kabhi free nahi hogi jinhe koi dobara access hi nahi karta. To <code>serverCron</code> (<code>hz</code> times/sec, default 10) har database me TTL wali keys me se random 20 sample karta hai, expired delete karta hai, aur agar 25% se zyada expired nikle to dobara sample karta hai, ek CPU time-budget ke andar. Isliye Redis kabhi bhi saari expired keys ek saath scan nahi karta, aur kuch expired keys thodi der RAM me baithi reh sakti hain.</li>
+</ul>
+<p><b>Replica me:</b> replica apne aap expire karke delete nahi karta; primary expire karke replicas ko <code>DEL</code> bhejta hai. Replica par reads logically expired key ko "nahi hai" dikhate hain. Isse primary-replica data consistent rehta hai.</p>
+
+<pre><code>SET session:42 "data" EX 1800        # 30 min, seconds
+SET lock:x tok NX PX 30000           # PX = milliseconds, NX = sirf agar exist na kare
+EXPIRE k 60                          # seconds
+PEXPIRE k 1500                       # milliseconds
+EXPIRE k 60 NX                       # 7.0+: sirf agar TTL pehle se na ho (GT / LT / XX bhi)
+TTL k        # remaining sec; -1 = key hai par TTL nahi; -2 = key hai hi nahi
+PERSIST k    # TTL hata do
+</code></pre>
+
+<p><b>Dhyan do:</b> <code>SET</code> existing key ko overwrite kare to TTL hat jaata hai (jab tak <code>KEEPTTL</code> na do). <code>INCR</code>, <code>LPUSH</code>, <code>HSET</code> jaise modify commands TTL nahi hatate. <code>RENAME</code> TTL ko naye naam par carry karta hai. <code>SET k v EX 10</code> atomic hai, jabki <code>SET</code> phir <code>EXPIRE</code> do alag commands hain; beech me crash hua to key bina TTL ke reh jaati hai.</p>
+
+<h3>3.2 Eviction: maxmemory aur policies</h3>
+<p>Agar <code>maxmemory</code> set hai aur use poora ho gaya, to Redis next write command par <code>maxmemory-policy</code> ke hisaab se keys evict karta hai. <code>maxmemory</code> ke bina 64-bit par limit nahi, OS ki RAM tak, aur phir OOM killer ya swap. Production me <b>maxmemory hamesha set karo</b> (RAM ka ~60-75%, kyunki fork/COW aur output buffers ko jagah chahiye).</p>
+<table>
+<tr><th>Policy</th><th>Kya karta hai</th><th>Kab</th></tr>
+<tr><td><code>noeviction</code> (default)</td><td>Naye writes par error (<code>OOM command not allowed</code>), reads chalte rehte hain</td><td>Redis primary data store ho, data silently udna nahi chahiye</td></tr>
+<tr><td><code>allkeys-lru</code></td><td>Sab keys me se least recently used hatao</td><td>Pure cache, general default recommendation</td></tr>
+<tr><td><code>allkeys-lfu</code></td><td>Sab me se least frequently used</td><td>Skewed/hot-set traffic, scan se cache pollution bachana ho</td></tr>
+<tr><td><code>allkeys-random</code></td><td>Random</td><td>Access uniform ho</td></tr>
+<tr><td><code>volatile-lru / volatile-lfu</code></td><td>Sirf TTL wali keys me se</td><td>Ek instance me cache keys (TTL) + persistent keys (no TTL) mix</td></tr>
+<tr><td><code>volatile-random</code></td><td>TTL wali keys me random</td><td>-</td></tr>
+<tr><td><code>volatile-ttl</code></td><td>Jiski expiry sabse nazdeek ho</td><td>TTL ko hi priority hint maanna ho</td></tr>
+</table>
+<p>Agar volatile-* policy hai par kisi key par TTL hi nahi, to evict karne ko kuch milta nahi aur behaviour noeviction jaisa ho jaata hai.</p>
+
+<h3>3.3 Approximated LRU aur LFU</h3>
+<p>Exact LRU me har access par linked list reorder karni padti aur har key ke saath 2 extra pointers lagte. Redis <b>approximate LRU</b> karta hai: har object me ~24-bit "last access clock" (1 second resolution). Evict karte waqt <code>maxmemory-samples</code> (default 5) random keys uthata hai, ek chhote <b>eviction pool</b> (16 candidates) me best candidates rakhta hai, aur sabse purani evict karta hai. Samples badhao (10) to exact LRU ke kareeb, par CPU badhta hai.</p>
+<p><b>LFU</b> (4.0+): wahi 24 bits do hisson me: 16 bit last decrement time (minutes) aur 8 bit <b>logarithmic counter</b> (Morris counter jaisa). Counter har access par probabilistically badhta hai (<code>lfu-log-factor</code>, default 10) aur time ke saath ghat'ta hai (<code>lfu-decay-time</code>, default 1 min). Yeh LRU se behtar hai jab ek baar ka bada scan (ek baar padhi hui lakhon keys) hot data ko nikaal phenk deta hai. Naye keys counter 5 se start karte hain taaki turant evict na ho jaayein.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Cache ke liye Redis lagaya par <code>maxmemory-policy</code> default <code>noeviction</code> chhod diya. Memory bharte hi saare <code>SET</code> fail ho jaate hain aur app errors dene lagta hai. Cache hai to <code>allkeys-lru/lfu</code>; sath me <b>sab cache keys par TTL</b> bhi.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Expire hui key aur evict hui key me fark?" Expiry user-defined time par logically key ka khatam hona hai (lazy + active). Eviction memory pressure par Redis ka khud faisla hai, chahe TTL baaki ho. Dono metrics alag hain: <code>expired_keys</code> aur <code>evicted_keys</code>.</div>
+
+<details><summary>Q. Active expiry me Redis saari expired keys ek saath kyun nahi hata deta?</summary><p>Wahi blocking wali problem: millions keys ek shot me scan/delete karna main thread ko rok dega. Isliye sampling aur CPU budget (har cycle ka ~25% tak) use hota hai. Trade-off: kuch expired keys thodi der memory me rahengi, par latency stable rahegi. Agar ek saath bahut saari keys same second me expire hon (same TTL), to expire storm hota hai: isliye TTL me jitter lagao.</p></details>
+<details><summary>Q. maxmemory-samples badhane ka kya asar?</summary><p>Eviction decision LRU/LFU ke exact answer ke kareeb aata hai (better hit ratio) par har eviction par zyada keys check hoti hain, to CPU aur eviction latency badhti hai. 5 default theek hai, 10 bahut close to true LRU deta hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s4">4. Memory optimization</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Memory ek flat ka kiraya hai jo RAM me chukana hai. Har key ke saath ek chhota "registration office" overhead lagta hai (dict entry, redisObject, SDS header, expire entry). Lakhon chhoti keys banaoge to kiraya data se zyada overhead par jaayega.</div>
+
+<h3>Techniques</h3>
+<ul>
+<li><b>Compact encodings use karo:</b> Hash/ZSet/Set chhote rakho taaki listpack/intset me rahein. Per-key overhead listpack me ~chhota hota hai. Config thresholds (<code>hash-max-listpack-entries</code> etc.) tune kar sakte ho, par bahut bada karoge to listpack ke O(N) operations CPU khaayenge.</li>
+<li><b>Hash bucketing:</b> 10 crore <code>user:{id}</code> string keys ke bajaye <code>HSET bucket:{id/100} {id%100} value</code>. Har bucket me ~100 fields, listpack me. Instagram ki engineering blog me yahi technique media-id mapping ki memory ghatane ke liye describe hui thi. Trade-off: per-field TTL nahi (7.4 se pehle), bucket size dhyaan se choose karo.</li>
+<li><b>Key naming:</b> readable par chhota: <code>u:1001:s</code> vs <code>user:1001:session_data_v2_final</code>. Har key ka naam RAM me hota hai. Par over-compress mat karo, debug mushkil ho jaata hai. Version prefix (<code>v2:</code>) migration me kaam aata hai.</li>
+<li><b>Value compact:</b> JSON me field names repeat hote hain; MessagePack/protobuf ya compression (gzip/LZ4/snappy) bade values par. Compress CPU app side par lagega.</li>
+<li><b>Integers ko int ki tarah:</b> <code>SET k 12345</code> int encoding, bahut sasta. Ids ko string "user_12345" bana ke store mat karo jahan number chalega.</li>
+<li><b>Sab par TTL:</b> unbounded growth sabse bada memory leak hota hai.</li>
+<li><b>Sahi structure:</b> unique count ke liye HLL ya Bitmap, Set me crore users nahi.</li>
+<li><b>Activedefrag:</b> <code>activedefrag yes</code> fragmentation kam karta hai (jemalloc ke saath), kuch CPU ke badle.</li>
+</ul>
+
+<h3>Big keys aur hot keys</h3>
+<p><b>Big key:</b> ek key jiska value bahut bada hai (e.g. 10 lakh elements wala hash, 100 MB string). Dikkatein: <code>DEL</code>/expire par bahut der main thread ruk jaata hai, network par bada reply, replication/RDB me spike, cluster me ek shard ka memory imbalance. Pehchaan: <code>redis-cli --bigkeys</code> (SCAN based), <code>--memkeys</code>, <code>MEMORY USAGE key</code>. Fix: key todo (user:1:orders:{page}), <code>UNLINK</code> use karo delete me, aur read ke liye <code>HSCAN/SSCAN</code> ya chunking.</p>
+<p><b>Hot key:</b> ek key par bahut zyada traffic (viral product, celebrity profile). Single thread aur cluster me ek hi shard par ho to wahi shard bottleneck. Fixes: local in-process cache (Caffeine) with short TTL, key ko N replicas me copy karna (<code>product:1:{0..N}</code> aur random pick), read-from-replica, counters ke liye sharded counters. Redis 6 ka client-side caching (<code>CLIENT TRACKING</code>) bhi option hai. <code>redis-cli --hotkeys</code> LFU policy hone par kaam karta hai.</p>
+
+<h3>Fragmentation aur INFO</h3>
+<pre><code>INFO memory
+used_memory:            # Redis ne allocator se maanga hua (logical)
+used_memory_rss:        # OS ke hisaab se process ki physical memory
+mem_fragmentation_ratio # rss / used_memory
+MEMORY USAGE key [SAMPLES n]   # ek key + overhead bytes
+MEMORY STATS / MEMORY DOCTOR
+</code></pre>
+<p>Ratio ~1.0-1.5 normal. <b>&gt;1.5</b> matlab fragmentation (bahut deletes/overwrites ke baad); activedefrag ya restart/failover se theek hota hai. <b>&lt;1</b> matlab OS ne Redis ki memory swap kar di, jo latency ke liye khatarnak hai. Fork ke time COW ki wajah se memory 2x tak spike kar sakti hai write-heavy workload me, isliye RAM ka headroom rakho.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Bina sochay 1 crore chhoti keys par per-key TTL, aur "memory kam kyun nahi ho rahi" par confuse. Overhead ka hisaab: ek chhoti string key ka real size data se 50-100 bytes zyada ho sakta hai. <code>MEMORY USAGE</code> se napo, andaza mat lagao.</div>
+
+<details><summary>Q. Hash bucketing kaise memory bachata hai?</summary><p>Alag alag keys me har ek ka top-level dict entry, redisObject aur key SDS ka overhead lagta hai. Bucketing me ek key ke andar kai chhote fields listpack me aate hain, jahan overhead sirf byte-level hota hai. Isliye per-item overhead kaafi kam. Limit: bucket ko listpack thresholds ke andar rakhna zaroori, warna hashtable ban jaayega aur fayda khatam.</p></details>
+<details><summary>Q. mem_fragmentation_ratio 3.5 hai. Kya karoge?</summary><p>Pehle dekho ki <code>used_memory</code> chhota to nahi (dataset chhota par rss bada = fragmentation ya delete ke baad memory OS ko wapas nahi gayi). Options: <code>activedefrag yes</code> enable karo, ya replica ko promote karke purane node ko restart (failover with fresh process). Ratio &lt;1 ho to swap check karo.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s5">5. Persistence: RDB &amp; AOF</h2>
+
+<p>Redis in-memory hai, par restart ke baad data chahiye to disk par likhna padta hai. Do mechanisms hain, aur dono saath bhi chal sakte hain.</p>
+
+<div class="box analogy"><b class="t">Analogy</b><b>RDB</b> = har kuch der me poore godown ki ek photo kheench lena. Restore tez, par photo ke baad ka stock gaya. <b>AOF</b> = har transaction ka bahi-khata (ledger) likhte jaana. Zyada precise, par file badi aur replay dheema.</div>
+
+<h3>5.1 RDB snapshots</h3>
+<p>RDB poore dataset ka compact binary point-in-time snapshot hai (<code>dump.rdb</code>). Config: <code>save 3600 1 300 100 60 10000</code> (Redis 7 defaults: 1 change/1hr, 100 changes/5min, 10000 changes/1min). <code>BGSAVE</code> manually bhi. <code>SAVE</code> synchronous hai, production me mat chalao.</p>
+<p><b>Kaise: fork + copy-on-write (COW).</b> Redis <code>fork()</code> karta hai. Child process parent ki memory ka consistent snapshot dekhta hai (OS page tables clone hoti hain, actual pages share) aur RDB file likhta hai, parent clients ko serve karta rehta hai. Jab parent koi page modify karta hai to OS us page ki copy banata hai (COW), isliye child ko purana data dikhta rehta hai. File pehle temp me likhi jaati hai, phir atomic <code>rename</code>.</p>
+
+<svg width="940" height="300" viewBox="0 0 940 300" role="img" aria-label="RDB fork copy on write">
+<defs><marker id="ar3" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">1) fork() ke turant baad: pages shared</text>
+<rect x="20" y="36" width="170" height="44" rx="6" fill="#1e2631" stroke="#4fc3f7"/><text x="40" y="63">Parent (Redis main)</text>
+<rect x="20" y="170" width="170" height="44" rx="6" fill="#1e2631" stroke="#81c784"/><text x="40" y="197">Child (RDB writer)</text>
+<rect x="300" y="60" width="90" height="34" fill="#243040" stroke="#4fc3f7"/><text x="320" y="82">Page A</text>
+<rect x="300" y="110" width="90" height="34" fill="#243040" stroke="#4fc3f7"/><text x="320" y="132">Page B</text>
+<rect x="300" y="160" width="90" height="34" fill="#243040" stroke="#4fc3f7"/><text x="320" y="182">Page C</text>
+<line x1="190" y1="58" x2="300" y2="77" stroke="#4fc3f7" marker-end="url(#ar3)"/>
+<line x1="190" y1="192" x2="300" y2="180" stroke="#81c784" marker-end="url(#ar3)"/>
+<text class="m" x="400" y="132">Dono ek hi physical pages dekhte hain (sirf page table copy)</text>
+<text class="h" x="20" y="250">2) Parent page B par write karta hai</text>
+<text class="m" x="20" y="270">OS B ki nayi copy banata hai (B'). Parent B' dekhta hai, child purana B (snapshot consistent).</text>
+<rect x="560" y="205" width="90" height="34" fill="#3a2a2a" stroke="#e57373"/><text x="578" y="227">Page B' (new)</text>
+<rect x="680" y="205" width="90" height="34" fill="#243040" stroke="#81c784"/><text x="696" y="227">Page B (old)</text>
+<text class="m" x="560" y="258">Write zyada = zyada pages copy = memory spike (worst case ~2x)</text>
+<text class="m" x="20" y="292">Fig 3: RDB via fork + copy-on-write. Parent block nahi hota, par fork() khud ek chhota pause deta hai.</text>
+</svg>
+
+<table>
+<tr><th>RDB: fayde</th><th>RDB: nuksaan</th></tr>
+<tr><td>Compact single file, backup/DR ke liye mast</td><td>Last snapshot ke baad ka data crash me gaya (minutes)</td></tr>
+<tr><td>Restart par fast load (AOF replay se tez)</td><td>fork() bade dataset par latency spike (page tables copy)</td></tr>
+<tr><td>Parent par performance impact kam (child likhta hai)</td><td>Write-heavy me COW se memory spike</td></tr>
+</table>
+
+<h3>5.2 AOF (Append Only File)</h3>
+<p>Har write command RESP format me log hota hai; restart par replay. <code>appendonly yes</code> (default no). Redis 7 me <b>multi-part AOF</b>: <code>appendonlydir/</code> me ek base file (RDB ya AOF format), incremental files, aur manifest.</p>
+<p><b>appendfsync:</b> write() OS buffer me jaata hai, fsync() disk par pakka karta hai.</p>
+<table>
+<tr><th>Setting</th><th>Behaviour</th><th>Crash me kitna jaa sakta hai</th></tr>
+<tr><td><code>always</code></td><td>Reply se pehle fsync (event loop iteration me group commit)</td><td>Practically koi acknowledged write nahi; throughput bahut kam</td></tr>
+<tr><td><code>everysec</code> (default)</td><td>Background thread har second fsync</td><td>~1 second ka data (kabhi fsync slow ho to 2s tak)</td></tr>
+<tr><td><code>no</code></td><td>OS decide kare (Linux ~30s)</td><td>Zyada, OS flush interval tak</td></tr>
+</table>
+<p><b>AOF rewrite:</b> file badhti jaati hai (INCR 1 lakh baar likha to log me 1 lakh lines, par final state bas ek number). <code>BGREWRITEAOF</code> (ya auto: <code>auto-aof-rewrite-percentage 100</code> aur <code>auto-aof-rewrite-min-size 64mb</code>) current memory state se minimal commands ka naya base banata hai (fork wala child), nayi writes incr file me jaati rehti hain. <b>Hybrid (RDB preamble):</b> <code>aof-use-rdb-preamble yes</code> (default 5.0+) me base part RDB format me hota hai, to load fast aur baad ke incremental commands AOF format me, best of both.</p>
+
+<h3>5.3 Kya choose karein, aur "kya asal me lost ho sakta hai"</h3>
+<ul>
+<li><b>Sirf cache:</b> persistence off ya sirf RDB. Restart par cold cache.</li>
+<li><b>Data important:</b> AOF <code>everysec</code> + RDB (backup). Redis docs bhi dono saath recommend karte hain agar PostgreSQL jaisi durability chahiye.</li>
+<li>AOF + RDB dono ON ho to restart par AOF use hota hai (zyada complete).</li>
+<li><b>Replication async</b> hai, to primary crash + failover me jo writes replica tak nahi pahunche wo lost, chahe AOF <code>always</code> ho. <code>WAIT numreplicas timeout</code> aur 7.2+ <code>WAITAOF</code> acknowledge strengthen karte hain par ye bhi full consensus nahi hai.</li>
+<li>Disk ka bhi koi guarantee nahi agar aap fsync ke bina power-fail.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>Redis ko source of truth bana ke deploy karna, persistence default (RDB, 1 hour/1 change jaisi) par chhod dena, aur phir crash me kal ka data ud jaana. Ya, ulta, cache ke liye AOF <code>always</code> laga dena aur throughput gira dena. Persistence ko workload ke hisaab se choose karo.</div>
+
+<div class="box tip"><b class="t">Tip</b>Fork latency check: <code>INFO stats</code> me <code>latest_fork_usec</code>. Linux par <code>vm.overcommit_memory=1</code> set karo (warna fork fail ho sakta hai memory kam dikhne par) aur <b>Transparent Huge Pages off</b> (<code>never</code>) kyunki THP ke saath COW 4 KB ki jagah 2 MB pages copy karta hai, latency aur memory dono kharab.</div>
+
+<details><summary>Q. fork ke time parent block hota hai kya?</summary><p>Fork khud ek chhota pause hai kyunki parent ki page tables copy hoti hain (heap jitna bada, utna zyada: kuch ms se kuch sau ms, kuch virtualized environments me seconds). Uske baad parent normal chalta hai aur COW ke zariye pages tab copy hote hain jab modify ho. To block "chhota par non-zero" hai, aur memory overhead write rate par depend karta hai.</p></details>
+<details><summary>Q. AOF rewrite pehle se bani file ko parse karta hai?</summary><p>Nahi. Rewrite current in-memory dataset ko dekh ke naye commands generate karta hai (jaise 1 lakh INCR ki jagah ek <code>SET k final</code>). Isliye rewrite ke time bhi child ko memory snapshot chahiye, to fork aur COW wahi lagte hain.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s6">6. Replication</h2>
+
+<p>Replication ka matlab ek primary ka data ek ya zyada replicas par copy hona. Isse <b>read scaling</b> aur <b>high availability</b> (failover) milti hai. Redis replication by default <b>asynchronous</b> hai: primary write apply karke client ko OK bol deta hai, replicas ko baad me bhejta hai. Isliye failover me thoda data lost ho sakta hai, aur replica se read karna <b>stale</b> ho sakta hai (replica lag).</p>
+
+<div class="box analogy"><b class="t">Analogy</b>Primary ek teacher hai jo board par likhta hai, replicas students ki copies hain. Teacher sabke likhne ka wait nahi karta, aage badh jaata hai. Student thoda peeche reh sakta hai (lag). Agar student class chhod de aur wapas aaye, to teacher puchta hai "tu kahan tak likh paaya tha?", aur sirf baaki ka likha hua bhejta hai (partial resync), warna poori copy phirse (full resync).</div>
+
+<h3>Mechanics: replid, offset, backlog, PSYNC</h3>
+<ul>
+<li>Har primary ka ek <b>replication ID (replid)</b> hota hai (dataset history ki pehchaan) aur ek <b>replication offset</b>: ab tak primary ne kitne bytes ki write-stream generate ki. Replicas bhi apna processed offset rakhte hain.</li>
+<li>Primary ek <b>replication backlog</b> (circular in-memory buffer, <code>repl-backlog-size</code>, default 1 MB) me recent write-stream rakhta hai.</li>
+<li>Replica jaise connect hota hai <code>PSYNC &lt;replid&gt; &lt;offset+1&gt;</code> bhejta hai.
+  <ul>
+  <li>Agar replid same hai aur maanga hua offset backlog me abhi bhi hai: <b>partial resync</b>, sirf missing bytes bhejo.</li>
+  <li>Warna: <b>full resync</b>: primary <code>BGSAVE</code> karta hai (ya diskless: RDB seedha socket par stream, <code>repl-diskless-sync</code>, 7.0 se default yes), saath saath naye writes buffer karta hai, replica RDB load karta hai, phir buffered writes apply hote hain, phir continuous stream.</li>
+  </ul></li>
+<li><b>PSYNC2 (4.0+):</b> failover ke baad naya primary purana replid <code>replid2</code> me yaad rakhta hai, taaki baaki replicas naye primary se bhi partial resync kar saken (poora full sync nahi).</li>
+<li>Replicas ke neeche replicas (chaining) bhi ho sakte hain, primary par load kam karne ke liye.</li>
+</ul>
+
+<svg width="940" height="280" viewBox="0 0 940 280" role="img" aria-label="Replication flow">
+<defs><marker id="ar4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<rect x="30" y="40" width="170" height="70" rx="8" fill="#1e2631" stroke="#4fc3f7" stroke-width="2"/><text class="h" x="60" y="68">PRIMARY</text><text class="m" x="46" y="88">replid=A1, offset=5000</text>
+<rect x="470" y="20" width="170" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text class="h" x="500" y="46">REPLICA 1</text><text class="m" x="484" y="66">offset=4990 (lag 10B)</text>
+<rect x="470" y="125" width="170" height="60" rx="8" fill="#1e2631" stroke="#81c784"/><text class="h" x="500" y="151">REPLICA 2</text><text class="m" x="484" y="171">naya / bahut peeche</text>
+<line x1="200" y1="60" x2="470" y2="50" stroke="#4fc3f7" marker-end="url(#ar4)"/><text class="m" x="235" y="40">async command stream (partial)</text>
+<line x1="470" y1="140" x2="200" y2="95" stroke="#ffb74d" marker-end="url(#ar4)"/><text class="m" x="215" y="84">PSYNC A1 offset</text>
+<line x1="200" y1="106" x2="470" y2="165" stroke="#e57373" marker-end="url(#ar4)"/><text class="m" x="215" y="182">offset miss: FULLRESYNC + RDB (laal line)</text>
+<rect x="670" y="30" width="250" height="130" rx="8" fill="#131920" stroke="#2a3441"/>
+<text class="h" x="682" y="52">Backlog (repl-backlog-size)</text>
+<text class="m" x="682" y="74">[ ...recent write bytes... ]</text>
+<text class="m" x="682" y="94">offset andar -&gt; partial resync</text>
+<text class="m" x="682" y="114">offset bahar -&gt; BGSAVE/diskless</text>
+<text class="m" x="682" y="134">RDB, naye writes buffer, stream</text>
+<text class="m" x="30" y="215">Replica lag = primary offset - replica offset. INFO replication me master_repl_offset aur slave offsets dikhte hain.</text>
+<text class="m" x="30" y="240">Replica default read-only (replica-read-only yes): writes reject.</text>
+<text class="m" x="30" y="268">Fig 4: Replication - async stream, PSYNC se partial, backlog miss par full resync.</text>
+</svg>
+
+<h3>Operational cheez</h3>
+<ul>
+<li><code>replicaof host port</code> (config ya command) se replica banta hai; purana naam <code>slaveof</code>.</li>
+<li><b>Replica reads = eventual consistency.</b> Write ke turant baad replica se read karoge to purana data mil sakta hai (read-your-writes violate). Solution: critical reads primary par, ya session ko primary par pin karna.</li>
+<li><code>replica-serve-stale-data yes</code> (default): primary se link toot ne par bhi replica purana data serve karta hai; <code>no</code> karoge to error dega.</li>
+<li><code>min-replicas-to-write 1</code> aur <code>min-replicas-max-lag 10</code>: primary tab tak writes accept karega jab kam se kam itne replicas itne seconds ke lag me ho. Split-brain me data loss ki window chhoti karta hai, par consistency guarantee nahi.</li>
+<li><b>Backlog size</b> badhao agar replicas ke disconnect hone par baar baar full resync ho raha hai. Full resync mahanga hai: fork + RDB + network.</li>
+<li><code>WAIT n timeout</code>: write ke baad n replicas ke ack tak ruko. Yeh synchronous replication nahi banata, par durability probability badhata hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>"Replica hai to data safe hai." Async hai: primary ke crash par aakhri kuch writes replica tak nahi pahunche hote, aur failover ke baad wo gaye. Doosri galti: primary par persistence band + auto-restart. Primary restart hoke khali dataset ke saath aayega aur replicas bhi us khali data se sync karke apna data mita denge. Primary ko persistence ke bina auto-restart mat karo.</div>
+
+<details><summary>Q. Replica ko kab full resync karna padta hai?</summary><p>Pehli baar connect hone par, ya jab replica ka offset primary ke backlog se bahar nikal gaya (zyada der disconnect ya backlog chhota), ya replid match nahi karta aur naye primary par replid2 se bhi continuity nahi milti. Full resync me primary RDB banata hai, isliye load pe asar padta hai.</p></details>
+<details><summary>Q. Replica par stale read kaise handle karoge?</summary><p>Product requirement dekho. Agar thodi staleness chalti hai (feed, counts) to replica read theek hai. Read-your-writes chahiye to us user ke liye primary se padho (ya write ke baad kuch seconds ke liye sticky). Lag monitor karo aur threshold se zyada lag par replica ko pool se nikaal do.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s7">7. Sentinel vs Cluster</h2>
+
+<p>Replication khud failover nahi karti. Primary mar gaya to koi insaan ko replica promote karna padega. Is automation ke liye do solutions hain: <b>Sentinel</b> (HA, ek hi dataset) aur <b>Cluster</b> (HA + sharding, dataset kai nodes me baat'ta hai).</p>
+
+<h3>7.1 Redis Sentinel</h3>
+<p>Sentinel alag processes hain (kam se kam <b>3</b>, alag machines/AZ par) jo Redis nodes ko monitor karte hain.</p>
+<ul>
+<li><b>SDOWN (subjectively down):</b> ek Sentinel ko <code>down-after-milliseconds</code> tak primary se PING ka valid reply nahi mila.</li>
+<li><b>ODOWN (objectively down):</b> kam se kam <b>quorum</b> Sentinels SDOWN par agree karte hain. Quorum sirf failure detect karne ke liye hai.</li>
+<li><b>Failover authorization:</b> failover chalane ke liye ek Sentinel ko <b>leader</b> chuna jaata hai (Raft jaisa election) jisme <b>majority of all Sentinels</b> ka vote chahiye. Isliye 2 Sentinel kaam nahi karte; 3 ya 5 chahiye, odd number.</li>
+<li>Leader best replica chunta hai (replica-priority, zyada replication offset, chhota runid), use primary promote karta hai, baaki replicas ko nayi primary ka replica banata hai, aur purani primary ko jab wapas aaye to replica banata hai. Config epoch badhta hai, taaki puraane config ko latest se replace kiya jaaye.</li>
+<li><b>Clients</b> Sentinel se puchte hain (<code>SENTINEL get-master-addr-by-name mymaster</code>) ki current primary kaun hai, aur <code>+switch-master</code> event se pata chalta hai. Isliye Sentinel-aware client library chahiye.</li>
+</ul>
+<pre><code>sentinel monitor mymaster 10.0.0.1 6379 2     # quorum = 2
+sentinel down-after-milliseconds mymaster 5000
+sentinel failover-timeout mymaster 60000
+</code></pre>
+<p><b>Split brain:</b> network partition me purani primary ek hisse me (kuch clients ke saath) alive hai, baaki hisse me Sentinels ne naya primary promote kar diya. Dono jagah writes ho sakte hain. Partition heal hone par purani primary replica ban jaati hai aur apna divergent data <b>discard</b> kar deti hai (lost writes). Mitigation: <code>min-replicas-to-write 1</code> + <code>min-replicas-max-lag 10</code>, taaki akeli ho gayi primary writes lena band kar de. Fully prevent nahi, sirf window chhoti.</p>
+<p>Sentinel ki limit: <b>sharding nahi</b>, ek primary ki RAM aur write throughput ki seema. Writes sirf ek node par jaate hain.</p>
+
+<h3>7.2 Redis Cluster</h3>
+<p>Cluster keyspace ko <b>16384 hash slots</b> me baat'ta hai. Key ka slot: <code>CRC16(key) mod 16384</code>. Har primary kuch slots ka owner hai, aur uske replicas hote hain. Nodes ek dusre se <b>gossip protocol</b> (cluster bus, data port + 10000) par baat karte hain: failure detection, config propagation, aur replica election (primaries ke majority vote se).</p>
+
+<svg width="940" height="320" viewBox="0 0 940 320" role="img" aria-label="Cluster hash slots">
+<defs><marker id="ar5" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<rect x="20" y="20" width="200" height="60" rx="8" fill="#1e2631" stroke="#ffb74d"/><text class="h" x="36" y="46">key = "user:42"</text><text class="c" x="36" y="66">CRC16 % 16384 = 5798</text>
+<polyline points="220,50 605,50 605,108" fill="none" stroke="#4fc3f7" marker-end="url(#ar5)"/>
+<text class="m" x="226" y="42">slot 5798</text>
+<rect x="300" y="110" width="190" height="90" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text class="h" x="316" y="134">Node A (primary)</text><text class="m" x="316" y="154">slots 0 - 5460</text><text class="m" x="316" y="174">replica: A'</text>
+<rect x="510" y="110" width="190" height="90" rx="8" fill="#1e2631" stroke="#4fc3f7" stroke-width="3"/><text class="h" x="526" y="134">Node B (primary)</text><text class="m" x="526" y="154">slots 5461 - 10922</text><text class="m" x="526" y="174">replica: B'  &lt;- 5798 yahan</text>
+<rect x="720" y="110" width="190" height="90" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text class="h" x="736" y="134">Node C (primary)</text><text class="m" x="736" y="154">slots 10923 - 16383</text><text class="m" x="736" y="174">replica: C'</text>
+<line x1="490" y1="155" x2="510" y2="155" stroke="#81c784"/><line x1="700" y1="155" x2="720" y2="155" stroke="#81c784"/>
+<text class="m" x="300" y="222">&lt;- gossip (cluster bus, port+10000): failure detect, config epoch -&gt;</text>
+<rect x="20" y="245" width="400" height="55" rx="8" fill="#131920" stroke="#2a3441"/>
+<text class="c" x="34" y="268">client -&gt; A: GET user:42</text><text class="c" x="34" y="288">A -&gt; client: -MOVED 5798 10.0.0.2:6379</text>
+<text class="m" x="450" y="268">Client slot map update kare, agli baar seedha B se baat.</text>
+<text class="m" x="450" y="288">Fig 5: 16384 slots, CRC16, MOVED redirection.</text>
+</svg>
+
+<h4>MOVED vs ASK</h4>
+<ul>
+<li><b>MOVED:</b> slot permanently doosre node par hai. Cluster-aware client apna slot-&gt;node map update karta hai aur aage seedha sahi node ko bhejta hai.</li>
+<li><b>ASK:</b> slot abhi <b>migrate ho raha hai</b> (resharding). Key shayad naye node par pahunch chuki hai. Client ek baar ke liye <code>ASKING</code> bhejke wahi command naye node par chalata hai, map update nahi karta. Migration complete hone par MOVED aata hai.</li>
+</ul>
+<h4>Resharding</h4>
+<p>Slots ek node se doosre me online migrate hote hain (<code>redis-cli --cluster reshard</code>, <code>rebalance</code>; andar <code>MIGRATE</code>). Ek slot ki keys migrate hoti hain jabki cluster serve karta rehta hai (isi me ASK kaam aata hai). Isse node add/remove bina downtime ho jaata hai.</p>
+<h4>Multi-key limits aur hash tags</h4>
+<p>Multi-key commands (<code>MGET</code>, <code>SUNION</code>, transactions, Lua) tabhi chalte hain jab saari keys <b>same slot</b> me hon, warna <code>CROSSSLOT</code> error. Solution: <b>hash tag</b>: key ke <code>{...}</code> ke andar ka hissa hi hash hota hai: <code>{user:42}:profile</code> aur <code>{user:42}:cart</code> same slot par. Dhyan: zyada tags ek hi slot par daloge to <b>hot shard</b> ban jaayega. Cluster me sirf database 0 hota hai (<code>SELECT</code> nahi).</p>
+<h4>Availability aur consistency</h4>
+<ul>
+<li>Replication async hai, to failover me recent writes lost ho sakte hain. Cluster "strong consistency" guarantee nahi karta.</li>
+<li>Primary ke fail hone par uska replica majority of primaries ke vote se promote hota hai (<code>cluster-node-timeout</code> ke baad).</li>
+<li><code>cluster-require-full-coverage yes</code> (default): agar koi slot cover nahi, poora cluster writes band kar deta hai. Availability chahiye to <code>no</code>, par tab partial data milega.</li>
+<li>Minimum <b>3 primaries</b> (majority vote ke liye), production me har ek ke saath kam se kam 1 replica.</li>
+<li>Replica se read: client <code>READONLY</code> bhejta hai (stale reads ke saath).</li>
+<li><b>Cluster-aware client</b> zaroori: slot map cache karna, MOVED/ASK handle karna, topology refresh (Lettuce me adaptive refresh, Jedis me <code>JedisCluster</code>).</li>
+<li>Redis 7: <b>sharded Pub/Sub</b> (<code>SPUBLISH</code>/<code>SSUBSCRIBE</code>) message sirf us slot ke shard me jaata hai. Classic <code>PUBLISH</code> poore cluster me broadcast hota hai.</li>
+</ul>
+<p><b>16384 hi kyun?</b> Gossip heartbeat me slot bitmap jaata hai: 16384 slots = 2 KB, 65536 = 8 KB. Itna bada message har ping me costly. Aur designers ne ~1000 nodes se zyada ke cluster ko recommend hi nahi kiya, to 16384 slots kaafi hain.</p>
+
+<table>
+<tr><th>Point</th><th>Sentinel</th><th>Cluster</th></tr>
+<tr><td>Kya solve karta hai</td><td>HA / auto failover</td><td>HA + horizontal scaling (sharding)</td></tr>
+<tr><td>Dataset</td><td>Ek primary ki RAM tak</td><td>Shards ke total tak</td></tr>
+<tr><td>Write scaling</td><td>Nahi (ek primary)</td><td>Haan (kai primaries)</td></tr>
+<tr><td>Multi-key / Lua / transactions</td><td>Koi limit nahi</td><td>Same slot chahiye</td></tr>
+<tr><td>Client</td><td>Sentinel-aware</td><td>Cluster-aware (slot map)</td></tr>
+<tr><td>Complexity</td><td>Kam</td><td>Zyada (resharding, hot shard, ops)</td></tr>
+<tr><td>Kab</td><td>Data ek node me aa jaaye, HA chahiye</td><td>Data/throughput ek node se bada</td></tr>
+</table>
+
+<div class="box warn"><b class="t">Common galti</b>Cluster me <code>MGET</code> ya Lua me alag slots ki keys use karna aur <code>CROSSSLOT</code> par chaukna. Ya hash tag me poore tenant ka data daal dena aur ek shard ko hot bana dena. Aur: Sentinel ke 2 hi instances lagana, jisme majority ban hi nahi paati.</div>
+
+<details><summary>Q. Sentinel me quorum aur majority me kya fark hai?</summary><p>Quorum = kitne Sentinels ko "primary down hai" par agree karna hai taaki ODOWN declare ho. Failover chalane ke liye alag se Sentinels ka majority authorize karna padta hai. Quorum 2 ho aur total 5 Sentinels hon to detection 2 se ho jaayega par failover ke liye 3 ka majority chahiye.</p></details>
+<details><summary>Q. MOVED aur ASK client ke liye alag kyun?</summary><p>MOVED stable ownership change hai, isliye client apna cache update karta hai. ASK transient hai (slot beech me migrate ho raha hai, kuch keys purane par, kuch naye par), isliye client map update nahi karta aur sirf us ek request ko naye node par <code>ASKING</code> ke saath bhejta hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s8">8. Transactions, Lua, Functions, Pipelining</h2>
+
+<div class="box analogy"><b class="t">Analogy</b><b>Pipelining</b> = ek hi trip me 10 parcels bhej dena (round trip bachana), par beech me doosre log bhi apne parcels beech me daal sakte hain. <b>MULTI/EXEC</b> = parcels ko ek sealed dabbe me bhejna jo bina beech me khule execute hoga, par agar ek parcel galat nikla to baaki phir bhi khulenge (no rollback). <b>Lua</b> = dabbe ke andar ek chhota robot jo dekh ke faisla bhi kar sakta hai ("agar X hai to Y karo").</div>
+
+<h3>8.1 MULTI / EXEC / DISCARD / WATCH</h3>
+<pre><code>MULTI
+DECRBY stock:1 1
+LPUSH orders:pending 1001
+EXEC
+</code></pre>
+<p><code>MULTI</code> ke baad commands queue hote hain (<code>QUEUED</code>), <code>EXEC</code> par ek saath, <b>bina interleave hue</b> chalte hain (isolation). <code>DISCARD</code> queue phenk deta hai.</p>
+<ul>
+<li><b>Rollback nahi hota.</b> Do tarah ke errors: (1) queue karte waqt syntax/command error: <code>EXEC</code> poora abort. (2) Runtime error (galat type par command, e.g. <code>INCR</code> on list): baaki commands chalte rehte hain, bas wahi fail hota hai. Redis ka reasoning: runtime errors programming mistakes hain jo production se pehle pakde jaane chahiye; rollback support internals ko complex aur slow banata. Redis atomicity = "sab ek saath bina beech me kisi aur ke", na ki "all-or-nothing".</li>
+<li><b>WATCH (optimistic locking / CAS):</b> <code>WATCH key</code>, phir value padho, <code>MULTI</code> ... <code>EXEC</code>. Agar watched key kisi aur client se EXEC se pehle modify hui, to EXEC <code>nil</code> return karta hai (kuch execute nahi hua), app retry kare. Conflict kam ho tab best.</li>
+<li>MULTI ke andar tum beech ka result dekh ke branching nahi kar sakte (sab queue ho chuka hota hai). Is wajah se logic wale kaam ke liye WATCH retry loop ya Lua chahiye.</li>
+</ul>
+
+<h3>8.2 Lua scripting</h3>
+<p><code>EVAL script numkeys key... arg...</code>. Poora script server par atomic chalta hai (event loop block rehta hai), isliye read-compute-write ek step me ho jaata hai. <code>EVALSHA</code> se sirf SHA bhejte hain (script pehle <code>SCRIPT LOAD</code>). Keys <code>KEYS[]</code> me aur arguments <code>ARGV[]</code> me do, kyunki cluster ko keys pehle se pata honi chahiye (aur script ki saari keys same slot me ho).</p>
+<pre><code>-- safe unlock: sirf apna lock hatao
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('DEL', KEYS[1])
+else
+  return 0
+end
+</code></pre>
+<p><b>Limits:</b> script chalte waqt koi aur command nahi chalti. Agar script <code>busy-reply-threshold</code> (purana <code>lua-time-limit</code>, default 5 sec) se zyada chale to dusre clients ko <code>BUSY</code> error milta hai; <code>SCRIPT KILL</code> sirf tab kaam karta hai jab script ne abhi tak koi write nahi kiya; write ho chuka ho to <code>SHUTDOWN NOSAVE</code> hi bachta hai. Isliye scripts chhote aur bounded loops wale rakho. Scripts cache hain: restart/failover par <code>NOSCRIPT</code> aa sakta hai, client ko <code>EVAL</code> par fallback karna chahiye.</p>
+
+<h3>8.3 Redis 7 Functions</h3>
+<p>Functions Lua scripts ka "proper" version hai: library ki tarah <code>FUNCTION LOAD</code> hoti hai, <code>FCALL name numkeys ...</code> se call hoti hai. Farak: Functions <b>database ka part hain</b>, RDB/AOF me persist aur replicas par replicate hote hain. Scripts sirf server ka cache hain jo client bhejta hai. To deployment me Functions ko code ki tarah version karke load karte hain, aur har app instance ko script bhejne ki zaroorat nahi.</p>
+
+<h3>8.4 Pipelining vs Transaction vs Lua</h3>
+<table>
+<tr><th></th><th>Pipelining</th><th>MULTI/EXEC</th><th>Lua / Function</th></tr>
+<tr><td>Maqsad</td><td>Round trips kam (throughput)</td><td>Commands ek block me, interleave nahi</td><td>Atomic logic (read, decide, write)</td></tr>
+<tr><td>Atomic?</td><td>Nahi, beech me doosre clients ke commands aa sakte hain</td><td>Haan (isolation), par no rollback</td><td>Haan, poora script</td></tr>
+<tr><td>Beech ka result use kar sakte?</td><td>Nahi (sab pehle bheje jaate hain)</td><td>Nahi</td><td>Haan</td></tr>
+<tr><td>Cost</td><td>Server reply buffer memory</td><td>Queue memory</td><td>Script chale tab tak sab block</td></tr>
+<tr><td>Kab</td><td>Bulk load, bahut independent reads/writes</td><td>Chhota fixed multi-command unit, WATCH ke saath CAS</td><td>Rate limiter, safe unlock, compare-and-set</td></tr>
+</table>
+<p>Pipelining aur MULTI saath bhi use hote hain (MULTI/EXEC ko ek pipeline me bhejo). Pipeline me batch size limit rakho (hazaron), warna server memory me bade replies buffer hote hain.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Sochna ki MULTI/EXEC rollback karta hai, ya pipeline atomic hai. Dono galat. Doosri: Lua script me bahut bada loop (hazaron keys) chalana, jisse poora Redis latency spike deta hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Stock decrement without oversell kaise karoge?" Option 1: Lua me <code>if tonumber(redis.call('GET',k)) &gt;= n then DECRBY ... </code>. Option 2: <code>WATCH</code> + <code>MULTI</code>. Option 3: <code>DECR</code> karo, result &lt; 0 ho to <code>INCR</code> se wapas (simple, par brief negative dikhta hai). Lua sabse clean hai.</div>
+
+<details><summary>Q. Redis transaction ko ACID me kahan rakhoge?</summary><p>Isolation aur (apne tareeke ka) atomic execution milta hai kyunki single thread. Rollback nahi, to classic "A" nahi. Durability persistence config par. Consistency app level. Isliye bolo "isolated, non-rollback batch" aur WATCH se optimistic concurrency.</p></details>
+<details><summary>Q. Lua script aur Functions me main fark kya hai?</summary><p>Scripts server ke cache me temporary hote hain, client ko load/fallback handle karna padta hai. Functions server-side persistent, replicated, named aur library structure wale hain (Redis 7+).</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s9">9. Pub/Sub, Streams, Lists as queue</h2>
+
+<p>Redis me message passing ke teen tareeke hain aur teeno ki <b>reliability guarantees alag</b> hain. Interview me sabse zyada yahi compare karwaya jaata hai.</p>
+
+<div class="box analogy"><b class="t">Analogy</b><b>Pub/Sub</b> = live radio. Station bol raha hai, jo sun raha hai usi ko milta hai, record nahi hota. <b>List</b> = ek dukaan ke bahar ek hi line, jo pehle aaya usko saaman mila, par agar customer saaman le ke bhaag gaya aur gir gaya to saaman gaya. <b>Stream</b> = CCTV recording jaise log jisme har banda apne "last dekha hua" ka bookmark rakhta hai, aur koi baad me aa ke bhi purana dekh sakta hai.</div>
+
+<h3>9.1 Pub/Sub</h3>
+<p><code>SUBSCRIBE ch</code>, <code>PUBLISH ch msg</code>, <code>PSUBSCRIBE pattern*</code>. Fire-and-forget, <b>at-most-once</b>: message sirf unhi ko jaata hai jo us waqt connected subscribers hain; koi persistence, ack, replay nahi. Subscriber disconnect hua to messages gaye. Dheere subscriber ka output buffer badhta hai aur <code>client-output-buffer-limit pubsub</code> par Redis use kaat deta hai. Use: real-time notifications, cache invalidation broadcast (jahan miss tolerable ho), chat presence. Cluster me classic PUBLISH sab nodes par broadcast hota hai (Redis 7 me sharded Pub/Sub se bacha ja sakta hai).</p>
+
+<h3>9.2 List as queue</h3>
+<p><code>LPUSH q job</code> + <code>BRPOP q 0</code> simple work queue hai: ek job ek hi worker ko. Problem: <code>BRPOP</code> job nikal leta hai; worker crash hua to job gaya. <b>Reliable pattern:</b> <code>BLMOVE q processing RIGHT LEFT 0</code> (6.2+, purana <code>BRPOPLPUSH</code>): job atomically processing list me aa jaata hai; kaam hone par <code>LREM processing 1 job</code>. Ek reaper process processing list me purane jobs wapas queue me daalta hai. Yeh sab tumhe khud banana padta hai: visibility timeout, retries, dead-letter, consumer groups nahi hain.</p>
+
+<h3>9.3 Streams</h3>
+<pre><code>XADD orders * orderId 1001 amount 499
+XGROUP CREATE orders billing $ MKSTREAM
+XREADGROUP GROUP billing worker-1 COUNT 10 BLOCK 5000 STREAMS orders &gt;
+XACK orders billing 1700000000000-0
+XPENDING orders billing            # kaunse unacked, kis consumer ke paas
+XAUTOCLAIM orders billing worker-2 60000 0   # 60s se atke hue messages claim
+</code></pre>
+<p>Stream durable log hai (persistence ke saath), multiple consumer groups apni apni progress rakhte hain, ek group ke andar message ek hi consumer ko. Delivered par unacked message <b>PEL</b> me rehta hai; consumer crash hone par dusra <code>XCLAIM/XAUTOCLAIM</code> se utha leta hai, to <b>at-least-once</b>. Idempotent consumers banao kyunki duplicate process ho sakta hai. <code>XTRIM MAXLEN ~ N</code> / <code>MINID</code> se size bound karo, warna memory bharti jaayegi. Dead-letter manually: delivery count (<code>XPENDING</code> detail me) zyada ho to alag stream me daalo.</p>
+
+<table>
+<tr><th></th><th>Pub/Sub</th><th>List (BLMOVE)</th><th>Stream</th></tr>
+<tr><td>Persistence</td><td>Nahi</td><td>Haan (key hai)</td><td>Haan</td></tr>
+<tr><td>Delivery</td><td>At-most-once</td><td>At-least-once agar processing list use karo</td><td>At-least-once (ack + PEL)</td></tr>
+<tr><td>Fan-out (kai groups)</td><td>Haan (sabko)</td><td>Nahi (ek job ek consumer)</td><td>Haan (consumer groups)</td></tr>
+<tr><td>Replay / history</td><td>Nahi</td><td>Nahi</td><td>Haan (ID se)</td></tr>
+<tr><td>Offline subscriber</td><td>Message miss</td><td>Queue me wait karta hai</td><td>Wapas aake ID se padh sakta hai</td></tr>
+<tr><td>Kab</td><td>Ephemeral broadcast</td><td>Simple job queue</td><td>Event log, reliable queue chhote-medium scale</td></tr>
+</table>
+<p>Bahut bade scale, long retention, strict ordering partitions, ya replay-for-days ke liye Kafka/SQS/RabbitMQ behtar hain. Redis queues RAM me hain, to backlog bada hua to memory problem.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Important events (payment, order) Pub/Sub se bhej dena. Subscriber ek second ke liye bhi down hua to event gaya. Dusri: Stream ko <code>XTRIM</code> ke bina chhodna aur memory bharte dekhna; ya <code>XACK</code> bhoolna jisse PEL badhti rehti hai.</div>
+
+<details><summary>Q. Stream aur Kafka me kya farak?</summary><p>Redis Stream single-node (ya cluster me ek key ek shard) in-memory log hai; consumer groups hain par partition-level scale-out, long disk retention aur ecosystem Kafka me kaafi behtar. Redis Streams low-latency, chhote-medium workloads aur jahan Redis pehle se hai wahan fit hota hai.</p></details>
+<details><summary>Q. Consumer ne message process kiya par XACK se pehle crash. Kya hoga?</summary><p>Message PEL me pending rahega. Koi aur consumer <code>XAUTOCLAIM</code> se idle time ke baad claim karke dobara process karega. Isliye processing idempotent honi chahiye (duplicate safe).</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s10">10. Caching patterns</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>DB ek bada warehouse hai (door, dheema), Redis aapke ghar ki fridge (paas, tez, chhoti). Har baar warehouse jaane se achha fridge me roz ka saaman rakho. Sawaal sirf yeh hai: fridge kaun bharega, kab, aur purana saaman kaise hatega.</div>
+
+<h3>Patterns</h3>
+<ul>
+<li><b>Cache-aside (lazy loading):</b> sabse common. App khud cache dekhta hai; miss par DB se padh ke cache me daalta hai. Write par DB update karke cache <b>invalidate (delete)</b> karta hai. Fayda: cache fail ho to bhi app DB se chalta hai; sirf demanded data cache me. Nuksaan: first request slow (cold miss), stale window, app me logic.</li>
+<li><b>Read-through:</b> app sirf cache se baat karta hai; cache layer khud miss par DB load karta hai (library/provider logic). Cache-aside ka encapsulated version.</li>
+<li><b>Write-through:</b> write cache me aur saath hi DB me synchronously. Cache hamesha fresh; write latency zyada; woh data bhi cache me jaata hai jo kabhi padha nahi jaayega.</li>
+<li><b>Write-behind (write-back):</b> write sirf cache me, DB me async batch me. Write bahut tez, DB load kam. Risk: cache crash par data loss, ordering/consistency complexity. Counters/analytics jaise kaamo me.</li>
+<li><b>Refresh-ahead:</b> expire hone se pehle background me refresh kar do (popular keys), taaki user ko miss na mile. Predict galat hua to bekar load.</li>
+</ul>
+
+<svg width="940" height="290" viewBox="0 0 940 290" role="img" aria-label="Cache aside flow">
+<defs><marker id="ar6" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">READ</text>
+<rect x="20" y="40" width="120" height="44" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="52" y="67">App</text>
+<rect x="380" y="40" width="130" height="44" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="418" y="67">Redis</text>
+<rect x="760" y="40" width="130" height="44" rx="8" fill="#1e2631" stroke="#81c784"/><text x="810" y="67">DB</text>
+<line x1="140" y1="55" x2="380" y2="55" stroke="#4fc3f7" marker-end="url(#ar6)"/><text class="m" x="200" y="48">1. GET key</text>
+<line x1="380" y1="75" x2="140" y2="75" stroke="#81c784" marker-end="url(#ar6)"/><text class="m" x="170" y="95">2a. HIT: value (done)</text>
+<line x1="140" y1="105" x2="760" y2="105" stroke="#e57373" marker-end="url(#ar6)"/><text class="m" x="300" y="122">2b. MISS: SELECT from DB</text>
+<line x1="760" y1="80" x2="760" y2="105" stroke="#e57373"/>
+<line x1="140" y1="140" x2="380" y2="140" stroke="#4fc3f7" marker-end="url(#ar6)"/><text class="m" x="150" y="156">3. SET key value EX ttl+jitter</text>
+<text class="h" x="20" y="190">WRITE</text>
+<rect x="20" y="205" width="120" height="44" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="52" y="232">App</text>
+<line x1="140" y1="220" x2="760" y2="220" stroke="#4fc3f7" marker-end="url(#ar6)"/><text class="m" x="320" y="213">1. UPDATE DB (source of truth)</text>
+<line x1="140" y1="240" x2="380" y2="240" stroke="#ffb74d" marker-end="url(#ar6)"/><text class="m" x="150" y="258">2. DEL key (invalidate, update nahi)</text>
+<text class="m" x="20" y="281">Fig 6: Cache-aside. Write par delete, kyunki update se race me stale value cache me atak sakti hai.</text>
+</svg>
+
+<h3>DB aur cache consistency: update order</h3>
+<p>Do alag systems me atomic update possible nahi, to order se risk kam karte hain:</p>
+<ul>
+<li><b>Cache update + DB update:</b> do concurrent writers ka order alag ho sakta hai (A ne DB me pehle likha, B ne cache me pehle), cache me old value baith jaati hai. Avoid.</li>
+<li><b>Cache delete pehle, phir DB update:</b> beech me ek reader cache miss karke DB se <b>purani</b> value padh ke cache me daal dega. Stale lambe time tak. Khatarnak.</li>
+<li><b>DB update pehle, phir cache delete (recommended):</b> race tabhi hai jab reader ne DB se purana padha, writer ne DB update + cache delete kiya, aur phir reader ne purani value cache me daali. Yeh rare hai kyunki read (DB select) usually write se tez hota hai. TTL safety net hai.</li>
+<li><b>Delayed double delete:</b> DB update, cache delete, kuch ms/sec baad dobara delete (ek message queue/scheduler se), taaki race me aayi stale value hat jaaye.</li>
+<li><b>CDC based invalidation:</b> DB binlog (Debezium/Canal) ko sun ke cache delete. App code se decouple aur retry-able. Delete fail ho to retry queue chahiye.</li>
+</ul>
+<p>Strong consistency chahiye to cache mat lagao (ya short TTL + critical reads DB se). Cache ek <b>eventually consistent</b> copy hai, ye maan ke design karo.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Cache me hamesha value update karna (write pe SET) aur sochna ki sync rahega. Delete safer hai. Doosri: cache-aside me TTL na rakhna, to ek baar stale hui key hamesha stale. Teesri: negative results (not found) ko cache na karna (agle section me).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>"Cache aside vs write-through kab?" Read-heavy, thodi staleness chalti ho aur cache fail par bhi app chalna chahiye: cache-aside. Hamesha fresh cache chahiye aur write latency chalti hai: write-through. Write bahut zyada aur loss tolerable (counters): write-behind.</div>
+
+<details><summary>Q. Cache me update ke bajaye delete kyun?</summary><p>Update me value compute karni pad sakti hai (joins, transformations) jo shayad kabhi padhi hi na jaaye, aur concurrent writers ka order cache me ulta lag jaane se stale value permanent ho sakti hai. Delete lazily next read par fresh value laata hai.</p></details>
+<details><summary>Q. Write-behind me data loss kaise kam karoge?</summary><p>Write ko Redis Stream/List me durable log karo aur worker batch me DB flush kare, AOF everysec/always rakho, replicas/WAIT use karo, aur flush idempotent banao. Phir bhi Redis crash window hai, to zaroori financial data ke liye use mat karo.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s11">11. Cache problems &amp; fixes</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Bhandara (free langar) me sab ek saath khaane aa jaayein (stampede), ya koi aisa item maange jo kabhi bana hi nahi (penetration), to rasoi (DB) par bojh padta hai. Dhyan rakhna padta hai ki rasoi tak kam se kam log pahunche.</div>
+
+<h3>11.1 Cache penetration</h3>
+<p><b>Problem:</b> aisi keys ke liye requests jo na cache me hain na DB me (id=-1, random ids, attack). Har request DB tak jaati hai. <b>Fixes:</b> (1) <b>null caching</b>: miss par "NULL" marker chhote TTL (30-60 s) ke saath cache karo; (2) <b>Bloom filter</b> me valid ids rakho, filter bole "nahi hai" to turant reject; (3) input validation aur rate limiting; (4) authentication.</p>
+<h3>11.2 Cache breakdown (hot key expiry)</h3>
+<p><b>Problem:</b> ek bahut hot key expire hui aur usi pal hazaron requests miss karke DB par toot padin. <b>Fixes:</b> <b>mutex / single-flight:</b> sirf ek request lock le ke DB se rebuild kare, baaki ya to thoda ruk ke retry karein ya stale value dein. <b>Logical expiry:</b> value ke andar <code>expireAt</code> field rakho, Redis TTL nahi (ya bahut lamba). Reader dekhta hai ki logically expire ho chuki hai to purani value turant return karta hai aur ek background thread refresh kar deta hai (availability, par thodi der stale). Hot keys ko expire hi mat karo, background job se refresh karo.</p>
+
+<svg width="940" height="300" viewBox="0 0 940 300" role="img" aria-label="Cache stampede with mutex">
+<defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">Mutex se stampede control: hot key expire ho gayi, 1000 requests aayin</text>
+<rect x="20" y="40" width="190" height="44" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="34" y="60">Req 1 (winner)</text><text class="m" x="34" y="76">SET lock NX PX 5000 = OK</text>
+<rect x="20" y="100" width="190" height="44" rx="8" fill="#1e2631" stroke="#e57373"/><text x="34" y="120">Req 2..1000</text><text class="m" x="34" y="136">SET lock NX = nil (lost)</text>
+<line x1="210" y1="62" x2="400" y2="62" stroke="#4fc3f7" marker-end="url(#ar7)"/><text class="m" x="240" y="55">query DB (sirf 1 baar)</text>
+<rect x="400" y="40" width="110" height="44" rx="8" fill="#1e2631" stroke="#81c784"/><text x="438" y="67">DB</text>
+<line x1="510" y1="62" x2="640" y2="62" stroke="#81c784" marker-end="url(#ar7)"/><text class="m" x="520" y="55">value</text>
+<rect x="640" y="40" width="190" height="44" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="656" y="67">SET key + DEL lock</text>
+<line x1="210" y1="122" x2="300" y2="122" stroke="#e57373"/>
+<rect x="300" y="100" width="190" height="44" rx="8" fill="#1e2631" stroke="#e57373"/><text x="312" y="120">sleep ~50ms, GET key phir</text><text class="m" x="312" y="136">(ya stale value return)</text>
+<line x1="490" y1="122" x2="640" y2="122" stroke="#e57373" stroke-dasharray="4 3"/>
+<text class="m" x="500" y="116">retry loop</text>
+<rect x="640" y="100" width="190" height="44" rx="8" fill="#1e2631" stroke="#ffb74d"/><text x="656" y="127">HIT from Redis</text>
+<text class="m" x="20" y="185">Lock par TTL (5 sec) zaroori: winner crash kare to lock khud expire ho jaaye. Retry ka bound rakho.</text>
+<text class="m" x="20" y="205">Double-check: lock lene ke baad phirse cache dekho, shayad kisi ne already bhar diya.</text>
+<text class="m" x="20" y="225">Alternative: logical expiry: expired mile to purani value turant do, refresh background me.</text>
+<text class="m" x="20" y="285">Fig 7: Cache breakdown / stampede ko mutex se rokna. DB par ek hi query.</text>
+</svg>
+
+<h3>11.3 Cache avalanche</h3>
+<p><b>Problem:</b> bahut saari keys <b>ek saath</b> expire hui (same TTL, ek hi time par load kiya), ya Redis node hi gir gaya, aur DB par bojh toot pada. <b>Fixes:</b> <b>TTL jitter</b> (<code>base + random(0..10%)</code>), multi-level cache (local Caffeine + Redis), rate limiting/circuit breaker DB ke saamne, HA (Sentinel/Cluster replicas), warm-up ke time staggered loading, graceful degradation.</p>
+<h3>11.4 Stampede / dog-piling</h3>
+<p>Breakdown ka hi general naam: ek hi key ya expiry ke baad aane wali request-wave. Fix ek jaise: mutex/single-flight, early probabilistic refresh (XFetch: expire se kuch pehle random probability se refresh), logical expiry.</p>
+<h3>11.5 Stale data aur invalidation</h3>
+<p>"Cache invalidation is hard." Practical rules: TTL hamesha lagao (bound on staleness), write par delete (section 10), versioned keys (<code>product:42:v7</code> ya tag/version counter se bulk invalidate), event-driven invalidation (CDC). Pata karo business ko kitni staleness chalti hai: price vs like-count.</p>
+<table>
+<tr><th>Problem</th><th>Trigger</th><th>Fix</th></tr>
+<tr><td>Penetration</td><td>Non-existent keys</td><td>Null cache, Bloom filter, validation</td></tr>
+<tr><td>Breakdown</td><td>Ek hot key expire</td><td>Mutex, logical expiry</td></tr>
+<tr><td>Avalanche</td><td>Bahut keys ek saath expire / Redis down</td><td>TTL jitter, HA, multi-level, circuit breaker</td></tr>
+<tr><td>Stale</td><td>DB/cache out of sync</td><td>Delete-after-update, TTL, CDC, double delete</td></tr>
+</table>
+
+<div class="box warn"><b class="t">Common galti</b>Mutex lock par TTL na lagana (winner crash = key hamesha ke liye locked), ya mutex ke baad double-check na karna (har waiter DB jaata hai). Aur null cache ka TTL bahut lamba rakhna: baad me record ban gaya to user ko "nahi hai" dikhta rahega.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b><b>Penetration = "Pehchaan nahi" (key hi nahi)</b>, <b>Breakdown = "Ek bada khamba tuta"</b> (ek hot key), <b>Avalanche = "Poora pahad dhasaa"</b> (bahut sari keys / poora cache).</div>
+
+<details><summary>Q. Bloom filter ka false positive ho to kya hota hai?</summary><p>Filter bolta hai "shayad hai", request cache/DB tak jaati hai, DB me nahi milta, null-cache ho jaata hai. Matlab sirf kuch extra DB queries, correctness nahi bigadti. False negative nahi hota (jo add hua wo hamesha "maybe present" dega), isliye valid users reject nahi hote. New record add hone par filter me bhi add karna zaroori.</p></details>
+<details><summary>Q. Logical expiry vs mutex: trade-off?</summary><p>Mutex strong freshness deta hai (waiters naya data dekhte hain) par waiters block/retry karte hain, latency badhti hai. Logical expiry me koi block nahi hota, availability best, par kuch der purani value serve hoti hai, aur background refresher aur extra memory (expireAt field) chahiye.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s12">12. Distributed lock</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Distributed lock ek shared meeting room ke bahar lagi "occupied" tag jaisa hai. Tag lagane wale ka naam likha hona chahiye (token) taaki doosra koi tag na utaar de. Tag par auto-expiry bhi chahiye (warna banda andar sota rahe to room hamesha band), par expiry ka matlab hai ki banda kaam beech me hoga aur tag hat jaayega: yahi lock expiry problem hai.</div>
+
+<h3>12.1 Basic lock</h3>
+<pre><code>SET lock:order:1001 &lt;unique-token&gt; NX PX 30000    # NX: sirf agar na ho. PX: auto expiry
+# kaam karo...
+# release: sirf apna token ho tabhi delete (Lua, atomic)
+EVAL "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) else return 0 end" 1 lock:order:1001 &lt;unique-token&gt;
+</code></pre>
+<ul>
+<li><b>Atomic acquire:</b> <code>SETNX</code> + <code>EXPIRE</code> do commands galat hain (beech me crash = forever lock). Ek <code>SET ... NX PX</code> use karo.</li>
+<li><b>Unique token</b> (UUID + thread id): warna A ka lock expire hua, B ne liya, A ne late release karke B ka lock hata diya.</li>
+<li><b>Safe release via Lua:</b> compare-and-delete atomic hona chahiye. GET phir DEL alag karoge to beech me expiry + doosre ka acquire ho sakta hai.</li>
+</ul>
+
+<h3>12.2 Lock expiry problem aur watchdog</h3>
+<p>Kaam lock ki TTL se zyada chala (GC pause, slow DB), to lock expire, doosra client andar aa gaya, ab do clients critical section me. Mitigation: <b>watchdog / lease renewal</b>: lock holder ek background thread chalata hai jo TTL ka ek tihayi hissa bachne par TTL extend karta hai (Redisson: default lock lease 30 sec, har ~10 sec renew, jab tak holder alive hai; holder crash hua to renew band, lock 30 sec me khud chhoot jaata hai). Phir bhi pause > TTL ya renew fail hone par safety guarantee nahi.</p>
+
+<h3>12.3 Failover aur Redlock</h3>
+<p>Single Redis primary par lock liya, primary crash hua aur replica promote hua, par lock ki write replica tak nahi pahunchi thi (async replication). Naye primary ko lock pata hi nahi; doosra client wahi lock le leta hai. Isliye <b>Redlock</b> algorithm: N=5 <b>independent</b> primaries (replication nahi), client time note karke sabhi par <code>SET NX PX</code> try karta hai (chhote timeout ke saath), agar <b>majority (3+)</b> me mila aur elapsed time lock validity se kaafi kam hai to lock mila; validity = TTL - elapsed - clock drift; warna sab par release.</p>
+
+<h4>Kleppmann vs antirez</h4>
+<ul>
+<li><b>Martin Kleppmann ("How to do distributed locking"):</b> Redlock timing assumptions par tikta hai (bounded network delay, bounded process pause, bounded clock error). Real systems me GC pause, network delay, clock jumps hote hain: client lock leke pause ho gaya, lock expire, doosre ne le liya, pehla jaag ke likh diya. Uska kehna: lock ya to <b>efficiency</b> ke liye hai (duplicate kaam avoid, to simple single-Redis lock theek hai) ya <b>correctness</b> ke liye (to Redlock jaisa bhi kaafi nahi). Correctness ke liye <b>fencing token</b> chahiye: lock service har acquisition par monotonically increasing number deta hai, aur protected resource (DB/storage) har write par token check karta hai, purane token wali write reject karta hai.</li>
+<li><b>antirez (Redlock author):</b> jawab me kaha ki fencing token Redlock se bhi possible hai (random token se nahi par unique per-acquire value se check) aur har real system me timing assumptions hote hain; Redlock practical safety deta hai. Debate ka nichod: Redis lock <b>best-effort</b> hai. Strong correctness chahiye to resource-side fencing zaroori hai.</li>
+</ul>
+<svg width="940" height="190" viewBox="0 0 940 190" role="img" aria-label="Fencing token">
+<defs><marker id="ar8" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">Fencing token se purane lock holder ki write reject</text>
+<rect x="20" y="40" width="150" height="40" rx="8" fill="#1e2631" stroke="#4fc3f7"/><text x="40" y="65">Client A: token 33</text>
+<rect x="20" y="100" width="150" height="40" rx="8" fill="#1e2631" stroke="#81c784"/><text x="40" y="125">Client B: token 34</text>
+<rect x="470" y="60" width="170" height="60" rx="8" fill="#1e2631" stroke="#ffb74d"/><text class="h" x="500" y="85">Storage / DB</text><text class="m" x="484" y="105">max seen token = 34</text>
+<line x1="170" y1="60" x2="470" y2="80" stroke="#e57373" stroke-dasharray="5 3" marker-end="url(#ar8)"/><text class="m" x="190" y="58">A GC pause ke baad likhta hai (token 33): REJECT</text>
+<line x1="170" y1="120" x2="470" y2="105" stroke="#81c784" marker-end="url(#ar8)"/><text class="m" x="190" y="136">B likhta hai (token 34): OK</text>
+<text class="m" x="20" y="175">Fig 8: Lock expire ho jaaye to bhi resource monotonically badhte token se stale writer ko rok deta hai.</text>
+</svg>
+
+<h3>12.4 Kab ZooKeeper / etcd</h3>
+<p>Jab lock <b>correctness</b> ke liye critical ho (financial ledger, leader election, unique job owner) aur CP guarantee chahiye: ZooKeeper (ephemeral znodes + session, sequential nodes ke zariye fencing-jaisa zxid) ya etcd (lease + revision numbers fencing token ban sakte hain, Raft consensus). Ye consensus-based hain, Redis ki async replication nahi. Redis lock tab theek: duplicate cron avoid, cache rebuild mutex, rate-limited resource, jahan occasional double-run se bigadta nahi.</p>
+<p>Aur sab se behtar: jahan possible ho, lock ki zaroorat hi mat rakho. Unique constraint (DB), idempotent operations, optimistic locking (version column) se kaam chala lo.</p>
+
+<div class="box warn"><b class="t">Common galti</b>(1) <code>SETNX</code> + <code>EXPIRE</code> alag. (2) Token ke bina <code>DEL</code>. (3) Lock TTL ko kaam ke time se chhota rakhna aur renewal na lagana. (4) Redis lock ko "guarantee" maan ke paise ka kaam karna. (5) Reentrancy bhool jaana (same thread dobara lock maange); Redisson ye hash me count rakh ke karta hai.</div>
+
+<details><summary>Q. Lock release me Lua kyun?</summary><p>"Meri value hai kya?" check aur DELETE do alag commands honge to beech me lock expire ho ke doosre client ko mil sakta hai, aur hum uska lock delete kar denge. Lua dono ko atomic bana deta hai.</p></details>
+<details><summary>Q. Redlock use karoge? Kyun / kyun nahi?</summary><p>Efficiency locks ke liye single-node (replicated) Redis lock + TTL simple aur kaafi hai, Redlock ki operational complexity (5 independent nodes) justify nahi hoti. Correctness-critical case me Redlock bhi timing assumptions par hai, to consensus system + fencing token behtar. Isliye kam hi jagah Redlock sahi choice hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s13">13. Rate limiting</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Metro ke gate par bouncer: har minute sirf 100 log. <b>Fixed window</b> = ghadi ke har minute reset. <b>Sliding log</b> = bouncer har entry ka time diary me likhta hai aur "pichhle 60 sec" gin'ta hai. <b>Token bucket</b> = ek balti jisme tokens dheere dheere girte hain, har entry ek token leti hai, balti bhari ho to burst allowed.</div>
+
+<h3>13.1 Fixed window counter</h3>
+<pre><code>INCR rl:user42:202601011230      # window = minute
+EXPIRE rl:user42:202601011230 60 NX   # 7.0+; ya pehla INCR ==1 ho tab EXPIRE
+</code></pre>
+<p>Simple, O(1), kam memory. <b>Problem 1:</b> boundary burst: 12:30:59 par 100 aur 12:31:00 par 100, 2 second me 200 requests. <b>Problem 2:</b> <code>INCR</code> aur <code>EXPIRE</code> alag hain, beech me crash hua to counter bina TTL ka reh jaata hai: Lua me ya <code>EXPIRE ... NX</code> se karo.</p>
+
+<h3>13.2 Sliding window log (ZSET)</h3>
+<p>Har request ke timestamp ko ZSET me daalo (score = time). Har request par: purane (window se bahar) hatao, count karo, limit se kam ho to add karo. Exact, boundary burst nahi. Memory O(requests in window per user), bade limits par mehnga. Atomicity ke liye Lua ya MULTI.</p>
+<pre><code>-- KEYS[1]=key  ARGV: now_ms, window_ms, limit, unique_member
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1]-ARGV[2])
+if redis.call('ZCARD', KEYS[1]) &lt; tonumber(ARGV[3]) then
+  redis.call('ZADD', KEYS[1], ARGV[1], ARGV[4])
+  redis.call('PEXPIRE', KEYS[1], ARGV[2])
+  return 1
+end
+return 0
+</code></pre>
+
+<svg width="940" height="220" viewBox="0 0 940 220" role="img" aria-label="Sliding window ZSET">
+<defs><marker id="ar9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#4fc3f7"/></marker></defs>
+<text class="h" x="20" y="22">ZSET: score = timestamp(ms), member = unique request id. Limit = 5 / 60s</text>
+<line x1="40" y1="110" x2="900" y2="110" stroke="#8b97a7"/>
+<circle cx="90" cy="110" r="7" fill="#e57373"/><circle cx="170" cy="110" r="7" fill="#e57373"/>
+<circle cx="360" cy="110" r="7" fill="#81c784"/><circle cx="470" cy="110" r="7" fill="#81c784"/><circle cx="600" cy="110" r="7" fill="#81c784"/><circle cx="700" cy="110" r="7" fill="#81c784"/>
+<text class="m" x="60" y="140">t-75s</text><text class="m" x="145" y="140">t-62s</text><text class="m" x="335" y="140">t-45s</text><text class="m" x="445" y="140">t-30s</text><text class="m" x="575" y="140">t-15s</text><text class="m" x="675" y="140">t-5s</text>
+<rect x="260" y="70" width="560" height="80" fill="none" stroke="#ffb74d" stroke-dasharray="6 4"/>
+<text class="m" x="266" y="64">window: [now-60s, now]</text>
+<line x1="860" y1="110" x2="860" y2="70" stroke="#4fc3f7" stroke-width="2"/><text class="h" x="842" y="62">NOW</text>
+<text class="m" x="50" y="85">purane (laal) hatao</text>
+<text class="m" x="20" y="180">1) ZREMRANGEBYSCORE key 0 (now-60000)   2) ZCARD = 4  &lt; 5  3) ZADD key now id   4) PEXPIRE key 60000</text>
+<text class="m" x="20" y="205">Fig 9: Sliding window log. Exact count par memory = requests in window.</text>
+</svg>
+
+<h3>13.3 Sliding window counter</h3>
+<p>Do fixed windows ke counters rakho (current aur previous). Estimated count = <code>prev * (1 - elapsed_fraction) + current</code>. Memory O(1) per user, boundary burst bahut kam, par approximate (maanta hai ki previous window me traffic uniformly tha). Practical balance, bahut jagah use hota hai.</p>
+
+<h3>13.4 Token bucket</h3>
+<p>Bucket capacity C, refill rate r tokens/sec. Har request 1 token leti hai; bucket khali = reject. Burst allowed (C tak) par average rate r. Redis me hash <code>{tokens, last_refill_ts}</code> rakho aur Lua me: elapsed ke hisaab se refill (<code>min(C, tokens + elapsed*r)</code>), phir consume. Kam memory (2 fields), burst friendly, API gateways me popular. Time ka source: Lua me <code>redis.call('TIME')</code> ya app clock (clock skew dhyaan).</p>
+<h3>13.5 Leaky bucket</h3>
+<p>Requests ek queue (bucket) me aati hain aur fixed rate par nikalti hain. Output smooth hota hai (burst nahi), traffic shaping ke liye. Queue bhar jaaye to drop. Redis me List/queue + worker, ya "next allowed time" counter se meter ki tarah.</p>
+
+<table>
+<tr><th>Algorithm</th><th>Memory</th><th>Accuracy</th><th>Burst</th><th>Note</th></tr>
+<tr><td>Fixed window</td><td>O(1)</td><td>Boundary par 2x burst</td><td>Haan, window edge par</td><td>Sabse simple</td></tr>
+<tr><td>Sliding log (ZSET)</td><td>O(N requests)</td><td>Exact</td><td>Nahi</td><td>Mehnga bade limit par</td></tr>
+<tr><td>Sliding counter</td><td>O(1)</td><td>Approx</td><td>Kam</td><td>Achha balance</td></tr>
+<tr><td>Token bucket</td><td>O(1)</td><td>Rate + burst control</td><td>Haan, controlled</td><td>Lua me atomic</td></tr>
+<tr><td>Leaky bucket</td><td>O(queue)</td><td>Smooth output</td><td>Nahi</td><td>Shaping</td></tr>
+</table>
+<p><b>Distributed pehlu:</b> limiter ko ek jagah (Redis) rakhne se saare app servers ek hi counter share karte hain. Atomicity ke liye Lua. Limiter ka Redis down hone par <b>fail-open ya fail-closed</b> decide karo (aksar fail-open + local fallback limiter). Cluster me key ek hi slot par hogi, to per-user limit theek, par single global limit hot key banti hai.</p>
+
+<div class="box warn"><b class="t">Common galti</b>GET karke app me compare phir SET: race me limit cross. Ya server ke local clocks par window nikalna: skew se alag-alag servers alag window dekhte hain. Redis ke time ya fixed key bucket use karo. Aur ZSET log me member same rakhna (same ms par do requests ek member ban jaati hain): unique id/sequence add karo.</div>
+
+<details><summary>Q. Sliding window log vs sliding window counter?</summary><p>Log exact hai par har request ek ZSET entry khaata hai; limit 10000/min ho to user ke liye 10000 entries. Counter sirf do integers rakhta hai aur uniform-traffic assumption se estimate karta hai; thoda galat par bahut sasta. Strict API billing ho to log, general protection ke liye counter.</p></details>
+<details><summary>Q. Rate limiter me Lua kyun?</summary><p>Check-then-act (count padhna aur phir increment/add) multiple commands hain; alag clients ke commands interleave ho ke limit cross kara sakte hain. Lua poori sequence atomic bana deta hai aur ek round trip me.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s14">14. Use-case recipes</h2>
+
+<h3>14.1 Leaderboard (ZSET)</h3>
+<pre><code>ZADD lb:game 1500 alice            # ya ZINCRBY lb:game 25 alice
+ZREVRANGE lb:game 0 9 WITHSCORES   # top 10   (6.2+: ZRANGE lb:game 0 9 REV WITHSCORES)
+ZREVRANK lb:game alice             # 0-based rank, O(log N)
+ZSCORE lb:game alice               # O(1)
+</code></pre>
+<p>Rank O(log N) bhi isliye ho paata hai ki skiplist me span hai. Ties par member ka lexicographic order; strict tie-break (pehle jisne score banaya) ke liye score me timestamp encode karo (<code>score*1e6 + (MAX-ts)</code> jaisa, float precision ka dhyaan: 2^53 tak exact). Daily/weekly boards: alag keys with TTL, ya <code>ZUNIONSTORE</code> se merge. Bahut bade (10 crore+) boards ko shard karna padta hai, aur global top-K ke liye har shard ka top-K merge.</p>
+
+<h3>14.2 Session store</h3>
+<p>Session id -&gt; Hash/JSON with TTL (sliding: har request par <code>EXPIRE</code> reset). Stateless app servers, kisi bhi server par request aa sakti hai. Fast, TTL se auto cleanup. Durability: AOF everysec ya sessions lost chalte hon to RDB; failover me kuch logged-out ho sakte hain, to acceptable hona chahiye. Logout = <code>DEL</code>. Spring Session iska ready implementation hai. Session fixation avoid karne ko login par naya id.</p>
+
+<h3>14.3 Unique counts: Set vs HLL vs Bitmap (DAU)</h3>
+<table>
+<tr><th></th><th>Set</th><th>HyperLogLog</th><th>Bitmap</th></tr>
+<tr><td>Exact?</td><td>Haan</td><td>~0.81% error</td><td>Haan</td></tr>
+<tr><td>Memory</td><td>Per element ~ bytes (bada)</td><td>Fixed 12 KB</td><td>maxId/8 bytes</td></tr>
+<tr><td>Membership check</td><td>Haan</td><td>Nahi</td><td>Haan (<code>GETBIT</code>)</td></tr>
+<tr><td>Set operations</td><td>Haan</td><td>Union (<code>PFMERGE</code>)</td><td><code>BITOP</code> AND/OR</td></tr>
+<tr><td>Use</td><td>Chhota exact</td><td>Unique visitors (page, day)</td><td>DAU, retention, per-user flags</td></tr>
+</table>
+<pre><code>SETBIT dau:2026-01-15 123456 1       # user 123456 active
+BITCOUNT dau:2026-01-15              # aaj ke DAU
+BITOP AND ret dau:2026-01-14 dau:2026-01-15   # dono din active
+PFADD uv:page:home user1 user2 ; PFCOUNT uv:page:home
+</code></pre>
+<p>Bitmap tab achha jab ids dense integers hon. Sparse/large ids (UUID) par bitmap ka size bahut bada: HLL use karo. Bitmap me 10 crore users = ~12 MB per din.</p>
+
+<h3>14.4 Geo search</h3>
+<pre><code>GEOADD drivers 77.5946 12.9716 d1 77.6101 12.9352 d2
+GEOSEARCH drivers FROMLONLAT 77.60 12.95 BYRADIUS 3 km ASC COUNT 5 WITHDIST
+</code></pre>
+<p>Driver location baar baar update hoti hai (<code>GEOADD</code> existing member ko update karta hai). Stale drivers hatane ke liye alag ZSET me last-seen timestamp rakho ya periodic <code>ZREM</code>/<code>ZREMRANGEBYSCORE</code> (Geo set me per-member TTL nahi). Cluster me ek city = ek key rakhne se hot shard banta hai; city ya geocell se key shard karo. Complex polygon/filters ke liye PostGIS/Elasticsearch behtar.</p>
+
+<h3>14.5 Idempotency keys</h3>
+<p>Payment/order API me client retry se duplicate na ho: <code>SET idem:{key} IN_PROGRESS NX EX 86400</code>. Set hua to kaam karo aur result store karo (<code>SET idem:{key} {response} XX</code> ya hash). NX fail hua to ya to IN_PROGRESS dikhao (409/wait) ya store hua response wapas do. TTL = retry window. Durable guarantee ke liye DB me unique constraint bhi rakho: Redis restart/failover me key ud sakti hai.</p>
+
+<h3>14.6 Delayed queue (ZSET)</h3>
+<p><code>ZADD delayed {runAtMs} {jobId}</code>. Poller loop: <code>ZRANGEBYSCORE delayed -inf {now} LIMIT 0 10</code>, har job ke liye <code>ZREM</code>; jis worker ka <code>ZREM</code> 1 return kare wahi job process kare (claim). Better: Lua me "range + remove" atomic. Job payload alag hash/key me. Reliability: processing me crash ho to job gaya, to ack pattern (processing set + visibility timeout) lagao. Alternative: SQS delay queue, RabbitMQ delayed plugin, DB scheduler. Keyspace-expiry notifications par delay queue mat banao: Pub/Sub fire-and-forget hai, miss ho sakta hai.</p>
+
+<h3>14.7 Counters</h3>
+<p><code>INCR/INCRBY</code> atomic hain; likes, views, API counts. Bahut hot counter ek hi key par bottleneck: N sharded counters (<code>likes:{id}:{0..N}</code>), read me sum. DB me flush periodically (write-behind). HLL jahan approx unique, <code>INCR</code> jahan total. 64-bit signed overflow practically nahi.</p>
+
+<h3>14.8 Feed / timeline</h3>
+<p><b>Fan-out on write:</b> user post kare to uske har follower ki timeline (ZSET, score = time, member = postId) me add. Read O(1)-ish (<code>ZREVRANGE</code>), write follower count ke barabar. <b>Fan-out on read:</b> read par followees ki posts merge. <b>Hybrid:</b> normal users push, celebrities (lakhon followers) pull. Timeline ko cap karo (<code>ZREMRANGEBYRANK</code> ya <code>XTRIM</code>), sirf ids rakho aur objects alag cache se hydrate karo.</p>
+
+<div class="box warn"><b class="t">Common galti</b>DAU ke liye Set me user ids daalna (crore users = GBs). Geo data me expired drivers hatana bhool jaana. Leaderboard me <code>ZRANGE 0 -1</code> chalana.</div>
+
+<details><summary>Q. HLL ka 12 KB hi kyun, element kitne bhi ho?</summary><p>HLL elements store nahi karta. 16384 registers hain, har ek max leading-zero-run (6 bit) yaad rakhta hai; 16384*6 bits = 12 KB. Cardinality statistical estimate hoti hai, isliye element wapas nahi mil sakte, bas count approx milta hai.</p></details>
+<details><summary>Q. Leaderboard me "mere around ke 5 players" kaise?</summary><p><code>ZREVRANK</code> se rank r nikaalo, phir <code>ZREVRANGE lb max(0,r-5) r+5 WITHSCORES</code>. Dono O(log N) ke aas-paas.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s15">15. Client side</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Connection pool ek taxi stand jaisa hai: har baar naya taxi nahi banate (TCP + auth + TLS handshake mehnga), limited taxis share karte hain. Timeout aur retry wo rule hai ki "taxi 10 min me na aaye to alag plan, par sab ek saath retry karke traffic jam mat karo".</div>
+
+<h3>Lettuce vs Jedis vs Redisson</h3>
+<table>
+<tr><th></th><th>Jedis</th><th>Lettuce</th><th>Redisson</th></tr>
+<tr><td>Model</td><td>Blocking, simple</td><td>Netty, async/reactive</td><td>High-level objects + locks</td></tr>
+<tr><td>Thread-safety</td><td>Instance thread-safe nahi, <b>JedisPool</b> chahiye</td><td>Ek connection multiple threads share kar sakte (thread-safe)</td><td>Thread-safe</td></tr>
+<tr><td>Pooling</td><td>Zaroori</td><td>Aksar nahi chahiye (blocking ops, MULTI par pool)</td><td>Internal pool</td></tr>
+<tr><td>Extra</td><td>Seedha mapping commands se</td><td>Sentinel/Cluster, topology refresh, auto-pipelining</td><td>Distributed lock, semaphore, rate limiter, watchdog</td></tr>
+<tr><td>Spring Boot default</td><td>Nahi</td><td>Haan (Spring Data Redis)</td><td>Alag starter</td></tr>
+</table>
+
+<h3>Practical settings</h3>
+<ul>
+<li><b>Timeouts:</b> connect timeout aur command (read) timeout dono set karo (e.g. 100 ms - 1 s commands ke liye, workload ke hisaab se). Default infinite/bade values par ek slow Redis poore thread pool ko block kar dega. Blocking commands (<code>BLPOP</code>) ka timeout alag.</li>
+<li><b>Retries + backoff:</b> sirf <b>idempotent</b> commands retry karo (GET, SET same value). <code>INCR</code> blind retry se double count ho sakta hai. Exponential backoff + <b>jitter</b>, max attempts limit, circuit breaker.</li>
+<li><b>Pool sizing:</b> max connections = concurrent threads jo Redis use karte hain; zyada connections server par bhi load (<code>maxclients</code> default 10000). Idle eviction, <code>testOnBorrow</code> thoda mehnga.</li>
+<li><b>Serialization:</b> Java default JDK serialization avoid (bada, fragile, security risk). JSON (Jackson) ya Protobuf/MessagePack. Keys hamesha String serializer, taaki redis-cli se padh sako. Class versioning ka dhyaan, value ka size chhota.</li>
+<li><b>Cluster/Sentinel clients:</b> topology refresh (periodic + adaptive on MOVED/disconnect), read-from-replica preference jahan stale chalta ho.</li>
+<li><b>Fail-safe:</b> Redis down ho to app cache-miss jaisa chale (DB fallback + circuit breaker), poora app crash nahi.</li>
+<li><b>Pipeline / batch:</b> bahut saari chhoti calls ke bajaye pipeline ya <code>MGET</code>.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>Jedis instance ko multiple threads me share karna (protocol ka reply mix ho jaata hai). Timeouts na lagana. Har request me <code>new Jedis()</code> (connection storm). Lettuce ke shared connection par long blocking command (<code>BLPOP</code>) chalana jisse baaki sab us connection par ruk jaate hain.</div>
+
+<details><summary>Q. Lettuce me connection pool kab chahiye?</summary><p>Normal commands ke liye ek shared thread-safe connection kaafi hai. Pool tab jab blocking commands (<code>BLPOP</code>, <code>XREAD BLOCK</code>), <code>MULTI/EXEC</code>/<code>WATCH</code> (connection-level state), ya bahut bada throughput jahan ek connection saturate ho.</p></details>
+<details><summary>Q. Retry storm kya hota hai?</summary><p>Redis slow hua, saare clients timeout ke baad turant retry karte hain, load aur badhta hai, Redis aur dheema. Exponential backoff + jitter, retry budget aur circuit breaker se rokte hain.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s16">16. Security</h2>
+
+<p>Redis ko design hi trusted network ke andar chalne ke liye kiya gaya tha. Internet par khula Redis seedha compromise hota hai: attacker <code>CONFIG SET dir</code> aur <code>CONFIG SET dbfilename</code> se SSH <code>authorized_keys</code> ya cron file likh sakta hai, ya <code>FLUSHALL</code> kar sakta hai.</p>
+<ul>
+<li><b>Network:</b> private subnet, security group sirf app servers ko allow. <code>bind</code> specific interface par. <code>protected-mode yes</code> (default): bina password aur bina explicit bind ke sirf loopback se connections allow. <b>Public IP par kabhi expose mat karo.</b></li>
+<li><b>requirepass:</b> single shared password (purana tareeka).</li>
+<li><b>ACLs (Redis 6+):</b> alag users, per-user commands/keys/channels permissions. Least privilege.</li>
+</ul>
+<pre><code>ACL SETUSER app on &gt;S3cretPass ~app:* +@read +@write -@dangerous
+ACL SETUSER ro on &gt;ReadOnlyPass ~* +@read
+ACL SETUSER default off          # default user band
+ACL LIST ; ACL WHOAMI
+</code></pre>
+<ul>
+<li><b>TLS (6+):</b> <code>tls-port</code>, cert/key config. In-transit encryption, cross-AZ/cross-network ke liye.</li>
+<li><b>Dangerous commands:</b> <code>FLUSHALL</code>, <code>KEYS</code>, <code>CONFIG</code>, <code>DEBUG</code>, <code>SHUTDOWN</code> ko ACL se block (<code>-@dangerous</code>). Purana <code>rename-command</code> deprecated approach hai. Managed Redis (ElastiCache) me ye restricted hote hain.</li>
+<li>Secrets config repo me nahi, secret manager me; password rotation plan; <code>MONITOR</code> output me data/args dikhte hain, access limit rakho.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>Docker me <code>-p 6379:6379</code> karke host par publish kar dena, security group <code>0.0.0.0/0</code>, aur password na lagana. Redis ko khula chhodna sabse bada security incident source hai.</div>
+<details><summary>Q. ACL aur requirepass me kya fark?</summary><p>requirepass ek hi password hai jisse full access milta hai. ACL me multiple users, har ek ke liye allowed commands/categories, key patterns aur pub/sub channels define hote hain, to least privilege ban paata hai. <code>requirepass</code> actually default user ka password set karta hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s17">17. Monitoring &amp; troubleshooting</h2>
+
+<h3>Kya dekhna hai</h3>
+<pre><code>INFO                      # sections: server clients memory persistence stats replication cpu commandstats keyspace
+INFO memory               # used_memory, used_memory_rss, mem_fragmentation_ratio, maxmemory
+INFO stats                # keyspace_hits/misses, evicted_keys, expired_keys, instantaneous_ops_per_sec, rejected_connections, latest_fork_usec
+INFO replication          # role, connected_slaves, master_repl_offset, lag
+INFO commandstats         # kis command ka kitna calls/usec
+SLOWLOG GET 10            # slowlog-log-slower-than (microseconds, default 10000), slowlog-max-len
+LATENCY DOCTOR            # latency-monitor-threshold set ho tab events
+redis-cli --latency       # round trip latency
+redis-cli --bigkeys       # SCAN se type-wise sabse bade keys
+CLIENT LIST ; CLIENT KILL
+</code></pre>
+<ul>
+<li><b>Hit ratio</b> = <code>keyspace_hits / (keyspace_hits + keyspace_misses)</code>. Cache me 90%+ ki umeed; girti hit ratio = TTL galat, memory kam (eviction), ya access pattern badla.</li>
+<li><b>evicted_keys</b> badh raha hai: memory kam ya policy; <b>expired_keys</b> normal.</li>
+<li><b>used_memory vs RSS:</b> used_memory = Redis ne maangi; RSS = OS ke hisaab se process; ratio fragmentation.</li>
+<li><b>MONITOR</b> har command stream karta hai: throughput gira deta hai aur sensitive data dikhata hai. Production me avoid, chhote time ke liye hi (ya <code>SLOWLOG</code>/<code>commandstats</code> use karo).</li>
+<li><b>KEYS vs SCAN:</b> <code>KEYS pattern</code> O(N) blocking. <code>SCAN cursor MATCH p COUNT n</code> incremental, cursor 0 par khatam. Guarantees: jo elements poore iteration me present rahe wo zaroor milte hain; duplicates ho sakte hain (app dedupe kare); naye add/remove hue elements milenge ya nahi koi guarantee nahi. <code>COUNT</code> hint hai. <code>SSCAN/HSCAN/ZSCAN</code> collections ke liye.</li>
+</ul>
+
+<h3>Latency ke asli karan</h3>
+<table>
+<tr><th>Symptom</th><th>Common cause</th><th>Check / fix</th></tr>
+<tr><td>Periodic spikes (har kuch minute)</td><td>fork for RDB/AOF rewrite, bada heap</td><td><code>latest_fork_usec</code>; THP off; snapshot schedule; chhote instances</td></tr>
+<tr><td>Hamesha dheema</td><td>Slow commands: <code>KEYS</code>, big <code>HGETALL</code>, <code>SORT</code>, big <code>DEL</code></td><td><code>SLOWLOG</code>, <code>commandstats</code>, <code>UNLINK</code>, SCAN</td></tr>
+<tr><td>Random bade spikes</td><td>Swap (Redis ki memory disk par), THP</td><td><code>vm.swappiness</code>, swap off, RSS &lt; RAM, THP never</td></tr>
+<tr><td>AOF <code>always</code> ya slow disk</td><td>fsync stall</td><td>Fast disk, <code>everysec</code>, <code>no-appendfsync-on-rewrite</code> trade-off</td></tr>
+<tr><td>Network</td><td>RTT, bade payload, chhoti packets</td><td>Pipeline, same AZ, compress, <code>--latency</code></td></tr>
+<tr><td>Eviction/expiry storm</td><td>Ek saath bahut expire / eviction CPU</td><td>TTL jitter, maxmemory-samples</td></tr>
+<tr><td>Connection rejected / timeouts</td><td><code>maxclients</code>, backlog full, slow clients</td><td><code>CLIENT LIST</code>, pool size, tcp-backlog</td></tr>
+</table>
+<p>Alerts: memory &gt; 80% maxmemory, evicted_keys rising, hit ratio drop, replication lag/offset gap, <code>rdb_last_bgsave_status</code> failed, connected_clients, blocked_clients, latency p99, node down, cluster state fail.</p>
+
+<div class="box warn"><b class="t">Common galti</b>Production me <code>KEYS *</code> ya <code>MONITOR</code> chalana "debug ke liye". Aur: sirf average latency dekhna, p99/p999 aur max (<code>LATENCY</code>) ignore karna.</div>
+<details><summary>Q. Redis achanak slow hua. Kaise debug karoge?</summary><p>Pehle <code>SLOWLOG GET</code> aur <code>INFO commandstats</code> se slow commands. Phir <code>INFO stats</code> (<code>latest_fork_usec</code>, evicted_keys, rejected_connections), <code>INFO memory</code> (swap/fragmentation), <code>CLIENT LIST</code> (blocked/idle/bade buffer wale), <code>redis-cli --latency</code> (network vs server), host par CPU/swap/disk I/O. Latency pattern periodic hai to fork/expiry, constant hai to slow command ya network.</p></details>
+<details><summary>Q. SCAN ke saath delete karte waqt kya dhyan rakhoge?</summary><p>Duplicates milenge, to delete idempotent hai (theek). COUNT chhota/medium rakho aur loop me thoda gap do. Cluster me har primary par alag SCAN chalana padta hai. Big keys ko <code>UNLINK</code> se hatao.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s18">18. Redis vs Memcached</h2>
+
+<div class="box analogy"><b class="t">Analogy</b>Memcached ek simple, tez locker hai: chaabi do, saaman lo. Redis ek smart locker room hai jisme hisaab-kitaab, list, ranking board aur CCTV bhi hai, par uske maintenance ka kharcha bhi zyada.</div>
+<table>
+<tr><th>Point</th><th>Redis</th><th>Memcached</th></tr>
+<tr><td>Data types</td><td>String, List, Hash, Set, ZSet, Stream, Bitmap, HLL, Geo</td><td>Sirf string/blob</td></tr>
+<tr><td>Threading</td><td>Command execution single thread (+ I/O threads 6+)</td><td>Multi-threaded, ek node par multiple cores use</td></tr>
+<tr><td>Persistence</td><td>RDB, AOF</td><td>Nahi</td></tr>
+<tr><td>Replication / HA</td><td>Haan (replicas, Sentinel, Cluster)</td><td>Built-in nahi (client-side sharding)</td></tr>
+<tr><td>Sharding</td><td>Redis Cluster (server-side slots)</td><td>Client-side consistent hashing</td></tr>
+<tr><td>Eviction</td><td>Multiple policies, LRU/LFU approximate</td><td>LRU</td></tr>
+<tr><td>Atomic ops, scripting, transactions</td><td>Haan (INCR, Lua, MULTI)</td><td>Limited (incr/cas)</td></tr>
+<tr><td>Pub/Sub, Streams</td><td>Haan</td><td>Nahi</td></tr>
+<tr><td>Memory efficiency for plain strings</td><td>Thoda zyada overhead</td><td>Slab allocator, simple, kuch workloads me efficient</td></tr>
+<tr><td>Max value</td><td>512 MB</td><td>Default 1 MB item</td></tr>
+</table>
+<p><b>Jawab ka nichod:</b> sirf simple large-scale cache aur multi-core node par seedha scale chahiye to Memcached chalta hai. Baaki zyadatar cases (data structures, persistence, HA, atomic ops, rate limit, queue) me Redis (ya Valkey) default choice hai.</p>
+<details><summary>Q. Multi-threaded Memcached Redis se tez hai kya?</summary><p>Ek bade multi-core node par simple GET/SET me Memcached ek instance me zyada throughput de sakta hai. Par Redis ko cores ke hisaab se multiple instances/Cluster me chalane se wahi scale milta hai, aur Redis ke features ka fayda alag. Practically network aur serialization aksar pehle bottleneck banti hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s19">19. Redis as primary database vs cache</h2>
+
+<p>Redis ko primary database bana sakte ho, par har jagah nahi. Seema samajhna zaroori hai.</p>
+<table>
+<tr><th>Cache ki tarah</th><th>Primary store ki tarah</th></tr>
+<tr><td>Data kho gaya to DB se wapas aa jaayega</td><td>Data kho gaya = permanent loss</td></tr>
+<tr><td>Persistence off/RDB chalega</td><td>AOF everysec/always + RDB backups + replicas zaroori</td></tr>
+<tr><td>Eviction policy allkeys-lru/lfu</td><td><code>noeviction</code> (memory planning pakki)</td></tr>
+<tr><td>Staleness theek</td><td>Replication async = failover me loss ka risk</td></tr>
+</table>
+<h4>Limits</h4>
+<ul>
+<li><b>RAM cost:</b> dataset RAM me; terabytes ka data mehnga. (Flash/tiered options vendor-specific hain.)</li>
+<li><b>Query model:</b> key-based access. Ad-hoc queries, joins, secondary indexes core Redis me nahi (module/Search se kuch milta hai). Index khud banao (Set/ZSET se), consistency tumhari zimmedari.</li>
+<li><b>Durability/consistency:</b> async replication, lost writes on failover, no multi-key transactions across shards, no rollback.</li>
+<li><b>Operational:</b> fork/COW memory headroom, big keys, resharding.</li>
+</ul>
+<p><b>Theek jagah primary:</b> sessions, counters, leaderboards, rate limit state, queues/streams jahan thoda loss tolerable ya persistence config pakka ho, feature flags, real-time analytics. <b>Galat jagah:</b> financial ledger, orders ka source of truth, relational data jisko complex queries chahiye.</p>
+<details><summary>Q. Redis ko durable kaise banaoge agar primary use karna pade?</summary><p>AOF <code>everysec</code> (ya <code>always</code> agar throughput chale), RDB backups off-box, replicas alag AZ me, Sentinel/Cluster HA, <code>min-replicas-to-write</code>, <code>WAIT</code>/<code>WAITAOF</code> critical writes par, regular restore drills, maxmemory ke aage headroom aur <code>noeviction</code>. Phir bhi samajhna ki consensus-based DB jaisa guarantee nahi.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s20">20. Common pitfalls</h2>
+<table>
+<tr><th>Galti</th><th>Nuksaan</th><th>Sahi tareeka</th></tr>
+<tr><td><code>KEYS *</code> production me</td><td>Poora instance block</td><td><code>SCAN</code> with COUNT</td></tr>
+<tr><td>Keys par TTL nahi</td><td>Memory unbounded, eviction/OOM</td><td>Sab cache keys par TTL (+ jitter)</td></tr>
+<tr><td>Big key delete par <code>DEL</code></td><td>Main thread freeze</td><td><code>UNLINK</code> ya chunked delete</td></tr>
+<tr><td>Thundering herd (same TTL, hot key)</td><td>DB crash</td><td>Jitter, mutex, logical expiry</td></tr>
+<tr><td>Hot key on cluster shard</td><td>Ek shard saturate</td><td>Local cache, key replicas, split counters</td></tr>
+<tr><td>Redis ko source of truth bina persistence config</td><td>Restart/failover par data loss</td><td>AOF/replicas ya DB ko truth rakho</td></tr>
+<tr><td><code>noeviction</code> ke saath cache</td><td>Memory full par writes fail</td><td><code>allkeys-lru/lfu</code></td></tr>
+<tr><td><code>MONITOR</code>, <code>FLUSHALL</code> unrestricted</td><td>Performance/data incident</td><td>ACL se block</td></tr>
+<tr><td>Timeouts nahi, retry blind</td><td>Thread exhaustion, retry storm</td><td>Timeouts + backoff + jitter + circuit breaker</td></tr>
+<tr><td>Lua/MULTI bade</td><td>Latency spike</td><td>Chhote, bounded scripts</td></tr>
+<tr><td>Public exposure, no auth</td><td>Compromise</td><td>Private network, ACL, TLS</td></tr>
+<tr><td>Cluster me CROSSSLOT / sab hash tag ek slot</td><td>Errors / hot shard</td><td>Design keys per slot, sensible tags</td></tr>
+<tr><td>Primary persistence off + auto-restart</td><td>Khali data replicas ko bhi sync</td><td>Persistence ya auto-restart na karo</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="s21">21. Cheat sheet: command complexity</h2>
+<table>
+<tr><th>Type</th><th>Command</th><th>Complexity</th><th>Note</th></tr>
+<tr><td>String</td><td><code>GET/SET/INCR/DEL(str)/EXPIRE/TTL</code></td><td>O(1)</td><td><code>SET k v EX s NX</code> atomic</td></tr>
+<tr><td>String</td><td><code>MGET/MSET</code></td><td>O(N) keys</td><td>Cluster me same slot</td></tr>
+<tr><td>String</td><td><code>APPEND</code> / <code>GETRANGE</code></td><td>O(1) amortized / O(N) returned</td><td></td></tr>
+<tr><td>Generic</td><td><code>KEYS</code></td><td><b>O(N)</b> keyspace</td><td>Production me mat</td></tr>
+<tr><td>Generic</td><td><code>SCAN</code> (per call)</td><td>O(1) per call, O(N) total</td><td>Duplicates possible</td></tr>
+<tr><td>Generic</td><td><code>DEL</code> collection</td><td>O(M) elements</td><td><code>UNLINK</code> async free</td></tr>
+<tr><td>List</td><td><code>LPUSH/RPUSH/LPOP/RPOP/LLEN/LMOVE</code></td><td>O(1)</td><td></td></tr>
+<tr><td>List</td><td><code>LINDEX/LINSERT/LREM</code></td><td>O(N)</td><td>Middle me slow</td></tr>
+<tr><td>List</td><td><code>LRANGE</code></td><td>O(S+N)</td><td>S = start offset, N = returned</td></tr>
+<tr><td>Hash</td><td><code>HGET/HSET/HDEL/HINCRBY/HEXISTS</code></td><td>O(1)</td><td></td></tr>
+<tr><td>Hash</td><td><code>HGETALL/HKEYS/HVALS</code></td><td>O(N)</td><td>Big hash par <code>HSCAN</code></td></tr>
+<tr><td>Set</td><td><code>SADD/SREM/SISMEMBER/SCARD/SPOP</code></td><td>O(1)</td><td></td></tr>
+<tr><td>Set</td><td><code>SMEMBERS</code></td><td>O(N)</td><td><code>SSCAN</code></td></tr>
+<tr><td>Set</td><td><code>SINTER</code></td><td>O(N*M) worst</td><td>N = smallest set, M = sets</td></tr>
+<tr><td>Set</td><td><code>SUNION/SDIFF</code></td><td>O(total elements)</td><td></td></tr>
+<tr><td>ZSet</td><td><code>ZADD/ZREM/ZINCRBY</code></td><td>O(log N)</td><td></td></tr>
+<tr><td>ZSet</td><td><code>ZSCORE/ZCARD</code></td><td>O(1)</td><td>hashtable se</td></tr>
+<tr><td>ZSet</td><td><code>ZRANK/ZREVRANK/ZCOUNT</code></td><td>O(log N)</td><td>span se</td></tr>
+<tr><td>ZSet</td><td><code>ZRANGE/ZRANGEBYSCORE</code></td><td>O(log N + M)</td><td>M = returned</td></tr>
+<tr><td>ZSet</td><td><code>ZREMRANGEBYSCORE/ZREMRANGEBYRANK</code></td><td>O(log N + M)</td><td>M = removed</td></tr>
+<tr><td>Bitmap</td><td><code>SETBIT/GETBIT</code></td><td>O(1)</td><td></td></tr>
+<tr><td>Bitmap</td><td><code>BITCOUNT/BITOP/BITPOS</code></td><td>O(N) bytes</td><td>Range de ke limit karo</td></tr>
+<tr><td>HLL</td><td><code>PFADD/PFCOUNT (1 key)</code></td><td>O(1)</td><td>12 KB, 0.81% error</td></tr>
+<tr><td>HLL</td><td><code>PFMERGE</code></td><td>O(N) keys</td><td></td></tr>
+<tr><td>Geo</td><td><code>GEOADD</code></td><td>O(log N) per item</td><td>ZSET based</td></tr>
+<tr><td>Geo</td><td><code>GEOSEARCH</code></td><td>O(N + log M)</td><td>N = area elements</td></tr>
+<tr><td>Stream</td><td><code>XADD</code></td><td>O(1)</td><td><code>XTRIM</code> se cap</td></tr>
+<tr><td>Stream</td><td><code>XRANGE/XREADGROUP</code></td><td>O(N) returned</td><td></td></tr>
+<tr><td>Stream</td><td><code>XACK</code></td><td>O(1) per ID</td><td></td></tr>
+<tr><td>Pub/Sub</td><td><code>PUBLISH</code></td><td>O(N + M)</td><td>N subscribers, M patterns</td></tr>
+<tr><td>Script</td><td><code>EVAL/FCALL</code></td><td>Script jitna</td><td>Block karta hai</td></tr>
+<tr><td>Admin</td><td><code>FLUSHALL</code></td><td>O(N)</td><td><code>ASYNC</code> option</td></tr>
+<tr><td>Admin</td><td><code>SORT</code></td><td>O(N + M log M)</td><td>Avoid at scale</td></tr>
+</table>
+<p><b>Config cheat:</b> <code>maxmemory</code>, <code>maxmemory-policy</code>, <code>appendonly</code>, <code>appendfsync everysec</code>, <code>save</code>, <code>repl-backlog-size</code>, <code>min-replicas-to-write</code>, <code>hz</code>, <code>io-threads</code>, <code>activedefrag</code>, <code>slowlog-log-slower-than</code>, <code>cluster-node-timeout</code>, <code>client-output-buffer-limit</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="s22">22. Most asked interview questions (crisp answers)</h2>
+<p>Har question par pehle khud jawab bolo, phir kholo. Jawab interview-style chhote rakhe hain; deep detail upar ke sections me hai.</p>
+
+<details><summary>1. Redis kya hai aur itna fast kyun hai?</summary><p>In-memory data structure server. Fast kyunki data RAM me, command execution single-threaded (no locks), epoll based I/O multiplexing se hazaron connections ek thread par, efficient encodings (SDS, listpack, skiplist, dict) aur simple RESP protocol.</p></details>
+<details><summary>2. Single-threaded hone par bhi concurrency kaise handle karta hai?</summary><p>Event loop + non-blocking I/O multiplexing. Ek time par ek command execute hota hai par har command microseconds ka hota hai, aur network I/O wait nahi hota. Concurrency ka illusion + atomicity free.</p></details>
+<details><summary>3. Redis 6 I/O threads kya hain?</summary><p>Socket read/write aur parsing ko multiple threads me baantna (<code>io-threads</code>, default 1). Execution phir bhi single main thread. Network-bound workload me throughput badhta hai.</p></details>
+<details><summary>4. Redis kab slow ho jaata hai / kya block karta hai?</summary><p>O(N) commands (<code>KEYS</code>, <code>HGETALL</code> big, <code>SMEMBERS</code>), big key <code>DEL</code>, slow Lua, <code>SORT</code>, fork latency, AOF fsync stalls, swap, THP, network.</p></details>
+<details><summary>5. String ke internal encodings?</summary><p><code>int</code> (64-bit integer), <code>embstr</code> (&lt;=44 bytes, ek allocation, read-only), <code>raw</code> (bada ya modified). SDS: O(1) length, binary safe, pre-allocation.</p></details>
+<details><summary>6. List internally kaise store hoti hai?</summary><p>Quicklist: doubly linked list of listpacks (Redis 7 se pehle ziplist). Chhote nodes memory efficient, ends par O(1) push/pop.</p></details>
+<details><summary>7. Sorted set kaise implement hota hai?</summary><p>Chhota ho to listpack; warna skiplist + hashtable. Skiplist range/rank/order O(log N), hashtable <code>ZSCORE</code> O(1).</p></details>
+<details><summary>8. Skiplist balanced tree se kyun?</summary><p>Simple implementation, range traversal level-0 par aasaan, rotations nahi, similar O(log N) performance, aur span se rank nikalna easy.</p></details>
+<details><summary>9. Redis expiry kaise kaam karti hai?</summary><p>Lazy (access par check) + active (cron me random sampling, 25% se zyada expired to repeat, CPU budget ke saath). Replicas primary ke <code>DEL</code> ka wait karte hain.</p></details>
+<details><summary>10. Eviction policies aur kab kaun?</summary><p>noeviction (default), allkeys-lru/lfu/random, volatile-lru/lfu/random/ttl. Pure cache: allkeys-lru/lfu. Mixed cache + persistent data: volatile-*. LRU/LFU approximate (sampling, eviction pool).</p></details>
+<details><summary>11. LRU vs LFU?</summary><p>LRU recently used rakhta hai; ek bada scan hot data ko nikal sakta hai. LFU access frequency (log counter, decay) dekhta hai, to stable hot set better. Skewed workloads me LFU.</p></details>
+<details><summary>12. RDB vs AOF?</summary><p>RDB point-in-time compact snapshot, fast restart, par snapshots ke beech ka data loss. AOF har write log, fsync policy se loss ~1s (everysec), bigger file, rewrite chahiye. Dono saath (hybrid) recommended jab durability matter karti hai.</p></details>
+<details><summary>13. BGSAVE me fork aur copy-on-write kya hai?</summary><p>Fork se child parent ka memory snapshot share karta hai; parent write kare to OS us page ko copy karta hai. Child consistent snapshot likhta hai. Cost: fork pause aur write-heavy me memory spike (worst ~2x).</p></details>
+<details><summary>14. appendfsync options?</summary><p><code>always</code> (safe, slow), <code>everysec</code> (default, ~1s loss), <code>no</code> (OS decide). AOF rewrite file compact karta hai.</p></details>
+<details><summary>15. Replication kaise kaam karti hai?</summary><p>Async. Replica PSYNC replid+offset bhejta hai; backlog me offset ho to partial resync, warna RDB se full resync. Replicas read-only default; lag se stale reads.</p></details>
+<details><summary>16. Replication me data loss kab?</summary><p>Primary crash par jo writes replica tak nahi pahunchi. Async hai. Mitigation: <code>min-replicas-to-write</code>, <code>WAIT</code>, par guarantee nahi.</p></details>
+<details><summary>17. Sentinel kya karta hai? Quorum?</summary><p>Monitoring, auto failover, service discovery. Quorum = ODOWN ke liye kitne Sentinels agree; failover ke liye Sentinels ka majority. Minimum 3.</p></details>
+<details><summary>18. Split brain Redis me kaise hota hai aur kaise kam karte hain?</summary><p>Partition me purani primary writes leti rehti hai, doosre taraf nayi primary. Heal par purani ke writes discard. <code>min-replicas-to-write</code> + <code>min-replicas-max-lag</code>.</p></details>
+<details><summary>19. Cluster me key kis node par jaati hai?</summary><p><code>CRC16(key) mod 16384</code> = slot; slot ek primary ka. <code>{tag}</code> hone par sirf tag hash hota hai.</p></details>
+<details><summary>20. 16384 slots hi kyun?</summary><p>Gossip heartbeat me slot bitmap bhejna padta hai: 2 KB (16384) vs 8 KB (65536); aur ~1000 nodes tak ke liye kaafi.</p></details>
+<details><summary>21. MOVED vs ASK?</summary><p>MOVED: slot permanently shift; client map update. ASK: slot migrate ho raha; ek request ke liye naye node par <code>ASKING</code> ke saath.</p></details>
+<details><summary>22. Cluster me multi-key operations?</summary><p>Same slot chahiye warna <code>CROSSSLOT</code>. Hash tags se related keys same slot; par hot shard ka dhyan.</p></details>
+<details><summary>23. Redis transaction me rollback kyun nahi?</summary><p>Runtime errors programming bugs maane jaate hain; rollback internals complex aur slow karta. Isolation milta hai (commands interleave nahi), par all-or-nothing nahi. Syntax errors par poora abort.</p></details>
+<details><summary>24. WATCH kaise kaam karta hai?</summary><p>Optimistic locking: watched key EXEC se pehle badli to EXEC nil return karta hai aur app retry karti hai.</p></details>
+<details><summary>25. Pipeline, transaction, Lua me kya fark?</summary><p>Pipeline = round-trip saving, atomic nahi. MULTI = atomic block, no logic. Lua = atomic with conditional logic, par block karta hai.</p></details>
+<details><summary>26. Pub/Sub vs Streams?</summary><p>Pub/Sub at-most-once, no persistence/replay. Streams persistent log, consumer groups, ack, pending, claim, at-least-once.</p></details>
+<details><summary>27. Reliable queue Redis me kaise banaoge?</summary><p>Stream + consumer group + XACK + XAUTOCLAIM + idempotent consumer + DLQ. Ya List + <code>BLMOVE</code> processing list + reaper.</p></details>
+<details><summary>28. Cache-aside kya hai; write par kya karte hain?</summary><p>Read: cache -&gt; miss par DB -&gt; cache fill. Write: DB update phir cache delete. Delete update se safe hai.</p></details>
+<details><summary>29. Cache DB ke saath consistent kaise rakhoge?</summary><p>DB update pehle phir cache delete, TTL safety net, delayed double delete ya CDC based invalidation, versioned keys. Strict consistency ke liye cache mat lagao.</p></details>
+<details><summary>30. Penetration, breakdown, avalanche me fark?</summary><p>Penetration: non-existent keys (null cache, Bloom). Breakdown: ek hot key expire (mutex, logical expiry). Avalanche: bahut keys ek saath expire / Redis down (jitter, HA, multi-level cache).</p></details>
+<details><summary>31. Distributed lock kaise banaoge?</summary><p><code>SET key token NX PX ttl</code>, unique token, Lua se compare-and-delete release, watchdog renewal, reentrancy agar chahiye. Correctness critical ho to fencing token ya ZooKeeper/etcd.</p></details>
+<details><summary>32. Redlock safe hai?</summary><p>Debatable. Kleppmann: timing assumptions fragile (GC pause, clock jump), fencing token chahiye. antirez: practical safety milti hai. Efficiency lock ke liye theek, correctness ke liye consensus + fencing.</p></details>
+<details><summary>33. Rate limiter ke algorithms?</summary><p>Fixed window (simple, boundary burst), sliding log (exact, memory), sliding counter (approx, O(1)), token bucket (burst + rate), leaky bucket (smooth). Atomicity Lua se.</p></details>
+<details><summary>34. Big key aur hot key kya hain, kaise handle?</summary><p>Big key: bada value, blocking delete/replication spikes; todo, <code>UNLINK</code>, <code>--bigkeys</code>. Hot key: ek key par traffic; local cache, key replication, sharded counters, replica reads.</p></details>
+<details><summary>35. KEYS vs SCAN?</summary><p><code>KEYS</code> O(N) blocking. <code>SCAN</code> cursor-based incremental, duplicates possible, per-call cheap.</p></details>
+<details><summary>36. DEL vs UNLINK?</summary><p><code>DEL</code> memory synchronously free karta hai (big key par block). <code>UNLINK</code> key ko keyspace se turant hata ke free ka kaam background thread ko deta hai.</p></details>
+<details><summary>37. used_memory aur used_memory_rss me fark?</summary><p>used_memory Redis ne allocate ki hui logical memory; rss OS ke hisaab se physical. Ratio fragmentation dikhata hai; &lt;1 = swap.</p></details>
+<details><summary>38. Memory full ho gayi to kya hota hai?</summary><p>Policy par: <code>noeviction</code> me writes <code>OOM</code> error; allkeys-* me keys evict. maxmemory na ho to OS OOM killer ya swap.</p></details>
+<details><summary>39. Redis ko HA kaise banaoge?</summary><p>Primary + replicas alag AZ + Sentinel (3 nodes) ya Cluster (3+ primaries with replicas). Cluster/Sentinel-aware client, <code>min-replicas-to-write</code>, monitoring, failover drills, persistence.</p></details>
+<details><summary>40. Redis primary DB ho sakta hai?</summary><p>Haan kuch use cases me with AOF + replicas, par RAM cost, limited queries, async replication loss. Source of truth critical data ke liye usually nahi.</p></details>
+<details><summary>41. Idempotency kaise implement karoge?</summary><p><code>SET idem:key IN_PROGRESS NX EX</code>, kaam ke baad result store, repeat par stored response. DB unique constraint backup.</p></details>
+<details><summary>42. Redis consistent hashing use karta hai?</summary><p>Nahi, Cluster fixed 16384 hash slots use karta hai; slots nodes ko assign hote hain aur migrate hote hain. Client-side sharding (Memcached style) me consistent hashing aati hai.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s23">23. Scenario / system-design questions</h2>
+<p>Har scenario me pattern yahi: requirement -&gt; data structure -&gt; atomicity -&gt; failure modes -&gt; scale.</p>
+
+<details><summary>S1. Rate limiter design karo (100 req/min per user, multiple app servers)</summary>
+<p><b>Choice:</b> API ke liye token bucket ya sliding window counter. Per-user key <code>rl:{userId}</code>. Fixed window (INCR + EXPIRE NX) sabse simple par boundary burst. Sliding log exact par memory.</p>
+<p><b>Atomicity:</b> Lua script me check + update (race se limit cross nahi hoti). Time Redis ke <code>TIME</code> ya single source se, server clock skew avoid.</p>
+<p><b>Failure:</b> Redis down to fail-open (availability) ya fail-closed (abuse protection) business decide kare; local in-memory fallback limiter. Response me <code>429</code> + <code>Retry-After</code>.</p>
+<p><b>Scale:</b> Cluster me per-user keys naturally spread. Global limit single key = hot key: sharded budgets ya approximate local counters with periodic sync.</p></details>
+
+<details><summary>S2. Leaderboard (10 crore players, top 100, my rank)</summary>
+<p>ZSET <code>lb:global</code>, <code>ZINCRBY</code> score update, <code>ZREVRANGE 0 99 WITHSCORES</code> top 100, <code>ZREVRANK</code> rank, "around me" ranges. Sab O(log N) (+M). Ek ZSET me 10 crore members bhaari: memory (GBs) aur single shard par load. Shard: score range ya user-hash se multiple ZSETs, global top-K = har shard ka top-K merge, ya approximate rank for lower tiers. Daily/weekly boards alag keys + TTL. Ties: timestamp encode. Durable record DB me; ZSET rebuild-able rakho.</p></details>
+
+<details><summary>S3. Distributed lock (cron job sirf ek instance chalaye)</summary>
+<p>Ye efficiency use-case hai: <code>SET job:lock token NX PX 60000</code>, kaam ke baad Lua release; lamba kaam ho to watchdog renewal. Agar do baar chal bhi gaya to nuksaan chhota (idempotent job) to Redis lock theek. Agar job money move karta hai: DB row lock/unique constraint, ya ZooKeeper/etcd lease + fencing token (resource me max token check). Failover me lock lost ho sakta hai: yeh maan ke chalo.</p></details>
+
+<details><summary>S4. Session store (10 lakh concurrent users, multi-region?)</summary>
+<p>Key <code>sess:{id}</code> -&gt; Hash (userId, roles, csrf), TTL 30 min sliding (<code>EXPIRE</code> on access). Session id random 128-bit. Redis Cluster/Sentinel HA; AOF everysec taaki failover/restart me log-out kam ho. Size chhota rakho (big JSON nahi). Multi-region: sticky region per user ya region-local Redis with re-login fallback; cross-region synchronous replication Redis ka strong point nahi. Logout = DEL; "logout everywhere" ke liye user -&gt; session ids set.</p></details>
+
+<details><summary>S5. Cache stampede (flash sale product page)</summary>
+<p>Hot key expire ho ke DB crash. Fix layers: (1) TTL jitter, (2) mutex rebuild (<code>SET lock NX PX</code>, double-check, waiters sleep-retry ya stale serve), (3) logical expiry + background refresh for known hot keys, (4) local Caffeine cache 1-2 sec, (5) pre-warm before sale, (6) DB side rate limit/circuit breaker. Inventory count ko Redis me atomic <code>DECR</code>/Lua rakho, DB write async with reconciliation.</p></details>
+
+<details><summary>S6. News feed / timeline</summary>
+<p>Post ids ko per-user timeline ZSET (<code>score=timestamp</code>) me rakho. Normal users: fan-out on write (followers ki timelines me <code>ZADD</code>, cap <code>ZREMRANGEBYRANK</code> 1000). Celebrities: fan-out on read, merge at read time. Hybrid. Fetch: <code>ZREVRANGE</code> ids, phir <code>MGET</code>/pipeline se post objects (cache-aside). Cursor pagination score-based (<code>ZREVRANGEBYSCORE max (lastScore LIMIT</code>). Inactive users ki timelines TTL se hatao, login par rebuild.</p></details>
+
+<details><summary>S7. Unique visitors per page per day, aur DAU</summary>
+<p>Approx chalega: HLL <code>PFADD uv:{page}:{date} userId</code>, <code>PFCOUNT</code>; 12 KB per page-day, merge week via <code>PFMERGE</code>. Exact aur membership/retention chahiye aur ids dense integers: Bitmap <code>SETBIT dau:{date} userId 1</code>, <code>BITCOUNT</code>, retention <code>BITOP AND</code>. Set sirf chhoti scale. Billing jaisa exact ho to DB/warehouse.</p></details>
+
+<details><summary>S8. Job queue (retries, delay, at-least-once)</summary>
+<p>Chhote-medium scale: Stream + consumer group, <code>XACK</code>, <code>XAUTOCLAIM</code> for stuck, retry count (delivery count) -&gt; dead-letter stream, idempotent handlers, <code>XTRIM</code>. Delay: ZSET <code>delayed</code> (score = runAt) + poller Lua "move due jobs to stream". Bahut bada scale/long retention: Kafka/SQS. Priority queues: alag streams/lists per priority ya ZSET.</p></details>
+
+<details><summary>S9. Geo search (nearby drivers within 3 km)</summary>
+<p><code>GEOADD drivers:{city} lon lat driverId</code>, <code>GEOSEARCH ... BYRADIUS 3 km ASC COUNT 10</code>. Driver heartbeats par location update; stale hatane ko <code>lastseen</code> ZSET + periodic cleanup. Hot shard avoid: key city/geocell wise. Filters (available, vehicle type) alag set se intersect ya app me filter. Accuracy ~0.5% sphere approximation theek. Complex polygons ke liye dedicated geo DB.</p></details>
+
+<details><summary>S10. Flash sale inventory (oversell nahi hona chahiye)</summary>
+<p>Stock ko Redis me rakho, Lua se atomic <code>if stock&gt;=n then DECRBY</code>. Order create hone par DB me inventory authoritative; Redis pre-deduct fast filter. Idempotency key se duplicate order roko; failure par compensation (stock wapas). Redis crash ke baad stock DB se rebuild. Queue (Stream) se DB writes smooth karo.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="s24">24. When to use / when NOT to use</h2>
+<div style="display:flex;gap:16px;flex-wrap:wrap">
+<div class="box tip" style="flex:1;min-width:300px"><b class="t">Redis kab use karo</b>
+<ul>
+<li>Low-latency cache jisme read-heavy data, TTL aur eviction chahiye</li>
+<li>Counters, rate limiting, quotas (atomic ops)</li>
+<li>Leaderboards / rankings (ZSET)</li>
+<li>Session / token store</li>
+<li>Distributed coordination (best-effort locks), idempotency keys</li>
+<li>Chhota-medium queues, delayed jobs, streams</li>
+<li>Real-time unique counts, geo lookups, feature flags</li>
+<li>Pub/Sub jahan loss tolerable</li>
+</ul></div>
+<div class="box warn" style="flex:1;min-width:300px"><b class="t">Redis kab NAHI</b>
+<ul>
+<li>Primary source of truth for money/orders (durability, consensus chahiye)</li>
+<li>Dataset bahut bada aur cold (RAM cost): disk based store behtar</li>
+<li>Complex queries, joins, ad-hoc analytics, strong secondary indexes</li>
+<li>Strong consistency / multi-key ACID transactions across shards</li>
+<li>Correctness-critical distributed locks (ZooKeeper/etcd + fencing)</li>
+<li>Long-retention, high-volume event streaming with replay (Kafka)</li>
+<li>Large blobs/files (object storage)</li>
+</ul></div>
+</div>
+<div class="box interview"><b class="t">Final jawab ka template</b>Kisi bhi "Redis ya X" sawal par 4 cheezein bolo: data model (kya structure), consistency/durability requirement (kitna loss chalega), scale (RAM aur throughput, shard), failure mode (Redis down hone par kya hoga). Ye bol diya to answer SDE2 level ka lagta hai.</div>
+
+</main>
+</div>
+</body>
+</html>

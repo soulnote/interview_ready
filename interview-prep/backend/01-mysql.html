@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MySQL - SDE2 Backend Interview Guide</title>
+<style>
+:root{--bg:#0f1419;--panel:#171d25;--panel2:#1e2631;--text:#d8dee9;--muted:#8b97a7;--accent:#4fc3f7;--accent2:#ffb74d;--good:#81c784;--bad:#e57373;--border:#2a3441;--code:#0b0f14}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.layout{display:flex;min-height:100vh}
+nav{position:sticky;top:0;align-self:flex-start;height:100vh;width:290px;min-width:290px;overflow:auto;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px}
+nav h2{font-size:14px;color:var(--accent);margin:0 0 12px;letter-spacing:.5px;text-transform:uppercase}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:6px;font-size:14px}
+nav a:hover{background:var(--panel2);color:var(--text)}
+main{flex:1;max-width:1000px;padding:36px 48px 120px;margin:0 auto}
+h1{font-size:34px;margin:0 0 6px;color:#fff}
+.sub{color:var(--muted);margin-bottom:30px}
+h2{font-size:26px;margin:56px 0 14px;padding-top:10px;border-top:1px solid var(--border);color:var(--accent)}
+h3{font-size:19px;margin:30px 0 8px;color:var(--accent2)}
+h4{font-size:16px;margin:20px 0 6px;color:#fff}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+code{background:var(--code);padding:1px 6px;border-radius:4px;font:13.5px ui-monospace,Menlo,Consolas,monospace;color:#f8c555}
+pre{background:var(--code);border:1px solid var(--border);border-radius:8px;padding:14px 16px;overflow:auto;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cfe3ff}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:#fff}
+tr:nth-child(even) td{background:#131920}
+.box{border-left:4px solid var(--accent);background:var(--panel);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.box b.t{display:block;margin-bottom:4px}
+.analogy{border-color:var(--accent2)}
+.analogy b.t{color:var(--accent2)}
+.tip{border-color:var(--good)}
+.tip b.t{color:var(--good)}
+.warn{border-color:var(--bad)}
+.warn b.t{color:var(--bad)}
+.interview{border-color:#ba68c8}
+.interview b.t{color:#ba68c8}
+.mnemonic{border-color:#f06292}
+.mnemonic b.t{color:#f06292}
+details{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:10px 16px}
+summary{cursor:pointer;font-weight:600;color:#fff}
+details[open] summary{margin-bottom:8px;color:var(--accent)}
+svg{max-width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;margin:12px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--panel2);color:var(--accent);margin-right:6px}
+svg text{fill:#d8dee9;font:12px -apple-system,Segoe UI,Roboto,sans-serif}
+svg .tt{fill:#fff;font-weight:600;font-size:13px}
+svg .mu{fill:#8b97a7;font-size:11px}
+svg .bx{fill:#1e2631;stroke:#4fc3f7;stroke-width:1.5}
+svg .bo{fill:#2a2216;stroke:#ffb74d;stroke-width:1.5}
+svg .bg{fill:#17261a;stroke:#81c784;stroke-width:1.5}
+svg .br{fill:#2a1717;stroke:#e57373;stroke-width:1.5}
+svg .bp{fill:#241a2b;stroke:#ba68c8;stroke-width:1.5}
+svg .ln{stroke:#8b97a7;stroke-width:1.5;fill:none}
+svg .la{stroke:#4fc3f7;stroke-width:1.8;fill:none}
+svg .lr{stroke:#e57373;stroke-width:1.8;fill:none}
+@media(max-width:900px){nav{display:none}main{padding:20px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+<h2>MySQL Contents</h2>
+<a href="#arch">1. MySQL Architecture: ek query ka safar</a>
+<a href="#innodb">2. InnoDB Internals</a>
+<a href="#types">3. Data Types aur unhe choose karna</a>
+<a href="#indexes">4. Indexes in Depth</a>
+<a href="#explain">5. EXPLAIN, Slow Query Log aur Optimizer Trace</a>
+<a href="#queryopt">6. Query Optimization Patterns</a>
+<a href="#joins">7. Joins aur unke Algorithms</a>
+<a href="#normalization">8. Normalization vs Denormalization</a>
+<a href="#txn">9. Transactions, ACID, Isolation Levels aur MVCC</a>
+<a href="#locking">10. Locking</a>
+<a href="#replication">11. Replication</a>
+<a href="#ha">12. High Availability aur Failover</a>
+<a href="#backup">13. Backups aur Point-in-Time Recovery</a>
+<a href="#partition-shard">14. Partitioning vs Sharding</a>
+<a href="#pooling">15. Connection Pooling</a>
+<a href="#caching">16. Caching Layer ke saath Interplay</a>
+<a href="#migration">17. Zero-Downtime Schema Migration</a>
+<a href="#config">18. Important Configurations</a>
+<a href="#security">19. Security Basics</a>
+<a href="#monitoring">20. Monitoring aur Diagnostics</a>
+<a href="#sqlfeatures">21. Views, CTE, Window Functions, Procedures, Triggers</a>
+<a href="#charset">22. Character Sets aur Collations</a>
+<a href="#json">23. JSON Type</a>
+<a href="#pitfalls">24. Common Pitfalls (Production ke jhatke)</a>
+<a href="#pgcompare">25. MySQL vs PostgreSQL (short comparison)</a>
+<a href="#cheatsheet">26. Cheat Sheet</a>
+<a href="#mostasked">27. Most Asked Interview Questions (Model Answers)</a>
+<a href="#scenarios">28. Scenario / System-Design Style Questions</a>
+<a href="#whenuse">29. Kab use karein, Kab NAHI</a>
+</nav>
+<main>
+<h1>MySQL - Deep Dive</h1>
+<div class="sub">SDE2 Backend Interview Guide - Hinglish. Version notes: jahan zaroori ho wahan MySQL 5.7 vs 8.0 (aur kuch jagah 8.4) ka fark likha hai.</div>
+<h2 id="arch">1. MySQL Architecture: ek query ka safar</h2>
+<p>Interview me sabse pehla sawaal aksar hota hai: "Jab main <code>SELECT</code> bhejta hoon to MySQL ke andar kya hota hai?" Iska jawab tum layers me de sakte ho. MySQL ka design <b>pluggable storage engine</b> par based hai, yaani upar ka SQL layer ek hi hai aur neeche data store karne wala engine badla ja sakta hai (InnoDB, MyISAM, MEMORY, etc.). Yeh separation hi MySQL ki pehchaan hai.</p>
+
+<div class="box analogy"><b class="t">Analogy: Restaurant</b>
+Connection layer = reception (booking, ID check, table assign). Parser = waiter jo order ko samajhta hai ("ye menu me hai ya nahi"). Optimizer = head chef jo decide karta hai ki dish kis tareeke se banegi (kaunsa burner, kaunse order me). Executor = line cook jo plan follow karta hai. Storage engine = godown/kitchen store jahan se ingredients (rows) physically aate hain. Chef (optimizer) ko godown ki details nahi pata hoti, wo sirf ek standard interface (handler API) se maangta hai.</div>
+
+<svg viewBox="0 0 900 470" width="900" role="img" aria-label="MySQL architecture layers">
+<text class="tt" x="20" y="24">Client (JDBC + HikariCP / mysql CLI / ORM)</text>
+<rect class="bx" x="20" y="34" width="860" height="34" rx="6"/>
+<text x="40" y="56">TCP 3306 / Unix socket  |  MySQL protocol  |  optional TLS</text>
+<path class="la" d="M450 68 L450 86"/>
+<rect class="bo" x="20" y="88" width="860" height="70" rx="8"/>
+<text class="tt" x="34" y="108">1. Connection layer</text>
+<text x="34" y="128">Thread per connection (thread cache) | authentication + privilege check | SSL | max_connections, wait_timeout</text>
+<text class="mu" x="34" y="146">Enterprise / Percona me thread pool plugin bhi milta hai</text>
+<path class="la" d="M450 158 L450 176"/>
+<rect class="bg" x="20" y="178" width="860" height="170" rx="8"/>
+<text class="tt" x="34" y="198">2. SQL layer (server layer) - engine independent</text>
+<rect class="bx" x="40" y="212" width="150" height="60" rx="6"/>
+<text class="tt" x="52" y="234">Parser</text><text class="mu" x="52" y="252">tokens - parse tree</text>
+<rect class="bx" x="215" y="212" width="170" height="60" rx="6"/>
+<text class="tt" x="227" y="234">Resolver / Prep</text><text class="mu" x="227" y="252">names, privileges, views</text>
+<rect class="bx" x="410" y="212" width="190" height="60" rx="6"/>
+<text class="tt" x="422" y="234">Optimizer</text><text class="mu" x="422" y="252">cost based: index, join order</text>
+<rect class="bx" x="625" y="212" width="235" height="60" rx="6"/>
+<text class="tt" x="637" y="234">Executor</text><text class="mu" x="637" y="252">plan chalata hai, handler calls</text>
+<path class="la" d="M190 242 L215 242"/><path class="la" d="M385 242 L410 242"/><path class="la" d="M600 242 L625 242"/>
+<text class="mu" x="40" y="298">Server-level cheezein: binlog, metadata cache, table definition cache, privileges (mysql.*), data dictionary (8.0), stored programs, built-in functions</text>
+<text class="mu" x="40" y="318">Query cache: 5.7 me deprecated, 8.0 me REMOVED</text>
+<path class="la" d="M450 348 L450 372"/>
+<text class="mu" x="462" y="364">Handler API (row by row calls)</text>
+<rect class="bp" x="20" y="374" width="860" height="56" rx="8"/>
+<text class="tt" x="34" y="394">3. Storage engine layer (pluggable)</text>
+<rect class="bx" x="40" y="400" width="190" height="24" rx="4"/><text x="52" y="417">InnoDB (default, ACID)</text>
+<rect class="bx" x="250" y="400" width="170" height="24" rx="4"/><text x="262" y="417">MyISAM (legacy)</text>
+<rect class="bx" x="440" y="400" width="150" height="24" rx="4"/><text x="452" y="417">MEMORY</text>
+<rect class="bx" x="610" y="400" width="130" height="24" rx="4"/><text x="622" y="417">ARCHIVE</text>
+<rect class="bx" x="760" y="400" width="100" height="24" rx="4"/><text x="772" y="417">CSV...</text>
+<text class="mu" x="20" y="454">Neeche: .ibd tablespace files, redo log, undo tablespaces, binlog (server layer ka), OS page cache / disk</text>
+</svg>
+
+<h3>Query ka lifecycle step by step</h3>
+<ol>
+<li><b>Connect + authenticate:</b> Client TCP handshake karta hai, server ek thread (ya cached thread) assign karta hai, user/host ka privilege check hota hai. 8.0 me default plugin <code>caching_sha2_password</code> hai (5.7 me <code>mysql_native_password</code>).</li>
+<li><b>Parse:</b> SQL text ko tokens me toda jaata hai aur grammar ke hisaab se parse tree banta hai. Syntax error yahin aata hai.</li>
+<li><b>Resolve / preprocess:</b> Table, column exist karte hain ya nahi, tumhare paas privilege hai ya nahi, views expand hote hain, <code>*</code> expand hota hai.</li>
+<li><b>Optimize:</b> Cost-based optimizer statistics (index cardinality, row estimates, histograms 8.0 me) dekh kar decide karta hai: kaunsa index, join order, join algorithm, kya subquery ko semi-join me convert karna hai. Output = execution plan.</li>
+<li><b>Execute:</b> Executor plan ko walk karta hai aur storage engine se handler API (<code>read_first</code>, <code>read_next</code>, <code>write_row</code> jaise calls) ke through row-by-row data maangta hai.</li>
+<li><b>Storage engine:</b> InnoDB buffer pool me page dhundta hai, na mile to disk se laata hai, MVCC ke hisaab se sahi row version return karta hai.</li>
+<li><b>Result stream:</b> Rows client ko stream hoti hain (poora result memory me nahi bhi ho sakta).</li>
+</ol>
+
+<div class="box tip"><b class="t">Tip: Binlog kis layer ka hai?</b>
+Binary log <b>server layer</b> ka hai, InnoDB ka nahi. Redo log/undo log InnoDB ke hain. Isi liye commit ke time dono ko sync rakhne ke liye two-phase commit chahiye (section 2 me). Ye sawaal bahut puchha jaata hai.</div>
+
+<h3>InnoDB vs MyISAM</h3>
+<table>
+<tr><th>Feature</th><th>InnoDB</th><th>MyISAM</th></tr>
+<tr><td>Transactions / ACID</td><td>Haan (commit, rollback, crash recovery)</td><td>Nahi</td></tr>
+<tr><td>Locking</td><td>Row-level (index records par)</td><td>Table-level</td></tr>
+<tr><td>MVCC</td><td>Haan (non-blocking consistent reads)</td><td>Nahi, readers/writers table lock se block</td></tr>
+<tr><td>Foreign keys</td><td>Haan</td><td>Nahi</td></tr>
+<tr><td>Crash safety</td><td>Redo log + doublewrite, auto recovery</td><td>Table corrupt ho sakti hai, REPAIR TABLE chahiye</td></tr>
+<tr><td>Storage layout</td><td>Clustered index (data PK ke B+Tree me)</td><td>Heap-like data file (.MYD) + alag index file (.MYI)</td></tr>
+<tr><td><code>COUNT(*)</code> without WHERE</td><td>Scan karna padta hai (MVCC ki wajah se row count store nahi hota)</td><td>Stored row count, instant</td></tr>
+<tr><td>Full-text</td><td>5.6+ me supported</td><td>Pehle se tha</td></tr>
+<tr><td>Use today</td><td>Default aur practically har jagah</td><td>Legacy; 8.0 me system tables bhi InnoDB me chale gaye</td></tr>
+</table>
+
+<div class="box analogy"><b class="t">Analogy: Bank vs Register</b>
+MyISAM ek register jaisa hai: jab koi entry kar raha hota hai to poora register uske haath me hota hai (table lock), aur bijli gayi to aadhi likhi line kharab. InnoDB bank ledger jaisa hai: har entry ek journal (redo) me pehle likhi jaati hai, galti ho to undo ho sakti hai, aur kai clerks alag-alag pages par ek saath kaam kar sakte hain.</div>
+
+<h3>Trade-offs</h3>
+<ul>
+<li>Pluggable engine ka fayda: workload ke hisaab se engine; nuksan: server layer ko engine ki cheezein (jaise clustered index ya MVCC) poori tarah pata nahi hoti, isliye kuch optimizations (jaise ICP) ko handler API me special support dena padta hai.</li>
+<li>Thread-per-connection simple hai lekin har connection ka memory + context-switch cost hota hai. Hazaaron connections ka matlab hazaaron threads. Isi liye connection pooling zaroori hai.</li>
+<li>Cost-based optimizer ka matlab hai statistics purane/galat hon to plan bhi galat ho sakta hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+"MySQL me query cache se speed aati hai" bolna. 5.7 me bhi ye bahut sare cases me bottleneck tha (global mutex, har write par invalidation) aur 8.0 me hata diya gaya. Caching ke liye application-level cache (Redis etc.) use hota hai. Dusri galti: har table ke liye engine ka dhyan na rakhna, aur purane dump se MyISAM table ban jaana.</div>
+
+<details><summary>Q. Optimizer aur executor me kya fark hai?</summary><p>Optimizer decide karta hai <i>kaise</i> chalana hai (plan banata hai, cost estimate se). Executor us plan ko <i>chalata</i> hai aur storage engine se rows maangta hai. EXPLAIN optimizer ka output dikhata hai, EXPLAIN ANALYZE (8.0.18+) executor ka actual runtime data bhi.</p></details>
+<details><summary>Q. Agar InnoDB default hai to MyISAM kyun yaad rakhna?</summary><p>Purane systems, legacy dumps, aur comparison questions ke liye. Practical point: MyISAM me transaction/crash safety nahi hai, isliye production OLTP me use nahi karna chahiye.</p></details>
+
+<h2 id="innodb">2. InnoDB Internals</h2>
+<p>Yeh section interview ka dil hai. Agar tum buffer pool, redo, undo, doublewrite aur binlog ke beech ka relation clearly bata sakte ho, to senior-level impression banta hai. Ek line me: <b>Data pages memory (buffer pool) me badalte hain, durability ke liye pehle log (redo) disk par jaata hai, aur dirty pages baad me aaram se disk par likhe jaate hain.</b> Is technique ko WAL (write-ahead logging) kehte hain.</p>
+
+<h3>2.1 Storage structure: tablespace, segment, extent, page</h3>
+<ul>
+<li><b>Page:</b> InnoDB ki basic I/O unit, default <b>16 KB</b> (<code>innodb_page_size</code>, sirf instance create karte waqt set hota hai: 4K/8K/16K/32K/64K). Ek page me kai rows hoti hain; B+Tree ka har node ek page hai.</li>
+<li><b>Extent:</b> 64 consecutive pages = <b>1 MB</b> (16 KB page size par). Sequential allocation ke liye.</li>
+<li><b>Segment:</b> Index ke liye do segments hote hain: leaf nodes ka aur non-leaf nodes ka. Segment extents allocate karta hai.</li>
+<li><b>Tablespace:</b> System tablespace (<code>ibdata1</code>: data dictionary ka purana hissa 5.7 me, change buffer, doublewrite pehle), file-per-table tablespaces (<code>table.ibd</code>, <code>innodb_file_per_table=ON</code> default 5.6+ se), general tablespaces, undo tablespaces (8.0 me default alag <code>undo_001</code>, <code>undo_002</code> files, truncate ho sakte hain) aur temporary tablespaces.</li>
+<li><b>Row formats:</b> Default <code>DYNAMIC</code> (5.7.9+). Badi columns (TEXT/BLOB/lamba VARCHAR) off-page overflow pages me jaate hain aur row me sirf 20-byte pointer rehta hai.</li>
+</ul>
+
+<h3>2.2 Buffer pool</h3>
+<p>Buffer pool InnoDB ka main memory cache hai: data pages aur index pages dono yahin rehte hain. Isse size <code>innodb_buffer_pool_size</code> se control hota hai, dedicated DB server par aam taur par RAM ka 50-75%. Online resize 5.7.5+ me possible hai.</p>
+<ul>
+<li><b>LRU with midpoint insertion:</b> New page list ke head par nahi, <b>midpoint</b> (approx 3/8 se "old" sublist, <code>innodb_old_blocks_pct=37</code>) par insert hota hai. Agar page kuch time (<code>innodb_old_blocks_time</code>, default 1000 ms) ke baad dobara access ho tabhi "young" side me aata hai. Isse ek bada table scan poora hot data nahi dhoo deta.</li>
+<li><b>Free list / LRU list / Flush list:</b> Free list khaali frames, LRU list cached pages, flush list dirty pages (oldest modification LSN ke order me).</li>
+<li><b>Dirty page flushing:</b> Background page cleaner threads dirty pages disk par likhte hain. <code>innodb_io_capacity</code> flushing ka budget batata hai. Checkpoint tabhi aage badhta hai jab purani dirty pages flush ho chuki hon.</li>
+<li><b>Warm-up:</b> <code>innodb_buffer_pool_dump_at_shutdown</code>/<code>load_at_startup</code> (5.7+ me default ON) page IDs save karke restart ke baad cache jaldi warm karta hai.</li>
+<li><b>Hit ratio:</b> <code>Innodb_buffer_pool_reads</code> (disk se gaye) vs <code>Innodb_buffer_pool_read_requests</code> (total logical reads).</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: Library desk</b>
+Buffer pool tumhari study desk hai aur disk poori library. Jo kitabein baar-baar chahiye wo desk par rakhi hain. Agar tum ek baar me poori shelf (table scan) desk par daal doge to important kitabein hat jaayengi, isliye midpoint insertion naye aane walon ko "waiting area" me rakhta hai.</div>
+
+<h3>2.3 Redo log (durability ka WAL)</h3>
+<p>Har change ke liye InnoDB redo record likhta hai ("page X ke offset Y par ye bytes badlo"). Redo log sequential write hai, isliye random page writes se bahut tez. Commit par bas redo log disk par durable hona chahiye; data page baad me flush ho jaata hai.</p>
+<ul>
+<li>Pehle redo log buffer (<code>innodb_log_buffer_size</code>) me, phir log files me. Har record ka ek <b>LSN</b> (log sequence number) hota hai, jo ek badhta hua byte offset hai.</li>
+<li>Files circular reuse hoti hain. Size 5.7/8.0.29 tak <code>innodb_log_file_size</code> x <code>innodb_log_files_in_group</code>; <b>8.0.30+</b> me <code>innodb_redo_log_capacity</code> (dynamic, <code>#innodb_redo</code> directory me files).</li>
+<li>Agar log space khatam hone lagi aur checkpoint peeche ho, to InnoDB writes ko throttle karta hai (sharp stalls). Chhota redo log = frequent aggressive flushing.</li>
+<li><b><code>innodb_flush_log_at_trx_commit</code></b>: <code>1</code> (default) = har commit par log write + fsync (full durability, ACID). <code>2</code> = commit par OS cache me write, fsync har second (MySQL process crash safe, OS/power crash me ~1 sec ka data ja sakta hai). <code>0</code> = log buffer me hi, har second write+fsync (mysqld crash par bhi ~1 sec loss).</li>
+</ul>
+
+<h3>2.4 Undo log</h3>
+<p>Undo log row ki <b>purani values</b> rakhta hai. Do kaam: (1) <b>Rollback</b>: transaction abort ho to undo apply karke purani state wapas. (2) <b>MVCC</b>: doosre transactions ko purana version dikhane ke liye (section 9). Undo records undo tablespaces ke rollback segments me rehte hain. Jab koi active read view unhe zaroori nahi maanta, <b>purge threads</b> unhe hata dete hain. Jo undo records purge hone baaki hain unki length "History list length" kehlati hai (SHOW ENGINE INNODB STATUS me). Lambi transaction = history list badhti hai = space aur slowness.</p>
+<div class="box tip"><b class="t">Undo ka bhi redo hota hai</b>
+Undo pages bhi buffer pool me badalte hain, isliye undo changes ke liye bhi redo likha jaata hai. Crash recovery redo se undo pages ko wapas laata hai, phir uncommitted transactions ko rollback karta hai.</div>
+
+<h3>2.5 Change buffer</h3>
+<p>Secondary index ka page agar buffer pool me nahi hai aur tum INSERT/UPDATE/DELETE kar rahe ho, to us random disk read se bachne ke liye InnoDB change ko <b>change buffer</b> me record kar deta hai. Baad me jab wo page kisi read ki wajah se load hota hai, tab changes merge ho jaate hain. Sirf <b>non-unique secondary indexes</b> ke liye, kyunki unique check ke liye to page padhna hi padega. Max size <code>innodb_change_buffer_max_size</code> (default 25% of buffer pool). Write-heavy workloads aur HDD par bada fayda; SSD par kam. Change buffer bhi crash-safe hai (redo me log).</p>
+
+<h3>2.6 Doublewrite buffer</h3>
+<p>Page 16 KB ka hai, lekin OS/disk ka atomic write aksar 4 KB (ya 512 B). Power cut ke beech me ek page aadha purana aadha naya ho sakta hai (<b>torn page</b>). Redo record "page me ye change lagao" ek <b>saaf, consistent page</b> maanta hai, to torn page ko redo se theek nahi kar sakte. Isliye flush se pehle dirty pages doublewrite area me sequentially likhe jaate hain, fsync hota hai, phir asli jagah par. Crash ke baad torn page mile to doublewrite copy se restore karke phir redo apply hota hai. 8.0.20+ me doublewrite files alag (<code>#ib_16384_0.dblwr</code> etc.) hain, pehle system tablespace me tha. <code>innodb_doublewrite</code> se control. Kuch filesystems/hardware (atomic write support) par band karne ka option rehta hai, par default ON rakho.</p>
+
+<h3>2.7 Binlog aur two-phase commit</h3>
+<p>Binlog server layer ka logical log hai (replication + point-in-time recovery ke liye). InnoDB ka redo physical/physiological hai (crash recovery ke liye). Dono ko consistent rakhna zaroori hai warna source par data hai par replica ke paas event nahi (ya ulta). Is liye internal <b>XA-style two-phase commit</b> chalta hai.</p>
+
+<svg viewBox="0 0 900 360" width="900" role="img" aria-label="Two phase commit between InnoDB redo log and binlog">
+<text class="tt" x="20" y="24">COMMIT ke andar: redo log + binlog ka 2PC (innodb_flush_log_at_trx_commit=1, sync_binlog=1)</text>
+<rect class="bx" x="20" y="44" width="250" height="110" rx="8"/>
+<text class="tt" x="34" y="66">Phase 1: PREPARE</text>
+<text x="34" y="88">InnoDB redo me transaction</text>
+<text x="34" y="106">"prepared" mark karta hai +</text>
+<text x="34" y="124">fsync (redo durable)</text>
+<rect class="bo" x="325" y="44" width="250" height="110" rx="8"/>
+<text class="tt" x="339" y="66">Binlog write = COMMIT POINT</text>
+<text x="339" y="88">Server transaction ke events</text>
+<text x="339" y="106">binlog me likhta hai + fsync</text>
+<text x="339" y="124">(sync_binlog=1)</text>
+<rect class="bg" x="630" y="44" width="250" height="110" rx="8"/>
+<text class="tt" x="644" y="66">Phase 2: COMMIT</text>
+<text x="644" y="88">InnoDB transaction ko</text>
+<text x="644" y="106">committed mark karta hai,</text>
+<text x="644" y="124">locks release, client ko OK</text>
+<path class="la" d="M270 99 L325 99"/><path class="la" d="M575 99 L630 99"/>
+<path class="lr" d="M297 160 L297 190"/><path class="lr" d="M602 160 L602 190"/>
+<text class="tt" x="40" y="212">Crash A (binlog se pehle):</text>
+<text x="40" y="232">Recovery me trx "prepared" mila par binlog me XID nahi - ROLLBACK. Replica ko bhi kuch nahi gaya, consistent.</text>
+<text class="tt" x="40" y="262">Crash B (binlog ke baad, InnoDB commit se pehle):</text>
+<text x="40" y="282">Trx prepared hai aur last binlog file me uska XID mil gaya - COMMIT. Source aur replica dono me wo transaction hai.</text>
+<text class="mu" x="40" y="316">Group commit: kai transactions ka flush / sync / commit stage ek saath hota hai (binlog group commit), isliye fsync cost batta hai.</text>
+<text class="mu" x="40" y="336">Dono knobs (flush_log_at_trx_commit=1 aur sync_binlog=1) 1 ho tabhi "no committed data loss" guarantee hai.</text>
+</svg>
+
+<h3>2.8 Crash recovery</h3>
+<ol>
+<li>Last checkpoint LSN se redo log forward scan karke <b>redo apply</b> (committed + uncommitted dono ke changes, pages ko crash se pehle wali state tak laate hain). Torn pages pehle doublewrite se fix.</li>
+<li>Prepared transactions: binlog dekh kar commit ya rollback decide.</li>
+<li>Bache hue uncommitted transactions ko <b>undo</b> se rollback (background me, DB open ho chuka hota hai).</li>
+</ol>
+<p>Isliye redo log "roll forward" aur undo log "roll back" ka kaam karte hain.</p>
+
+<h3>2.9 Adaptive hash index (AHI)</h3>
+<p>InnoDB khud dekhta hai ki kuch index pages par bar-bar equality lookups ho rahe hain, aur un pages ke upar in-memory hash index bana leta hai (B+Tree traversal ki jagah O(1) jaisa lookup). Tum isse directly control nahi karte; <code>innodb_adaptive_hash_index</code> se on/off hota hai. High concurrency me AHI latch contention ka source ban sakta hai (isliye partitions <code>innodb_adaptive_hash_index_parts</code>). Workload ke hisaab se on/off benchmark karna padta hai; newer versions (8.4) me iska default OFF kar diya gaya hai (apne version ki docs verify karo). Range scans/LIKE prefix ko AHI help nahi karta.</p>
+
+<h3>2.10 Write path ek nazar me</h3>
+<pre><code>UPDATE t SET c=5 WHERE id=7;
+1. Page buffer pool me dhundo (nahi hai to disk se laao)
+2. Row lock lo (X record lock on clustered index)
+3. Undo record likho (purani value + DB_ROLL_PTR chain)       -> undo page dirty
+4. Page me change karo in memory                             -> data page dirty
+5. Redo records redo log buffer me                           -> (undo + data dono ke)
+6. COMMIT: redo prepare+fsync, binlog write+fsync, redo commit
+7. Dirty page baad me background flush (doublewrite ke through)
+</code></pre>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) <code>innodb_flush_log_at_trx_commit=2</code> ya <code>sync_binlog=0</code> performance ke liye rakh dena aur phir "data loss" par hairaan hona; financial data par ye theek nahi. (2) Buffer pool bahut chhota chhod dena (default 128 MB) aur MySQL ko blame karna. (3) Samajhna ki commit par data page disk par jaata hai; asal me sirf redo durable hota hai. (4) Redo log ko binlog ka substitute samajhna; dono alag purpose ke hain.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Agar redo log hai to doublewrite buffer ki kya zaroorat?" Jawab: redo log physiological hai (page me change batata hai), usko valid page chahiye. Torn page par redo apply nahi ho sakta, doublewrite uski full copy deta hai. Doosra popular sawaal: "binlog aur redo ke beech 2PC kyun?"</div>
+
+<details><summary>Q. innodb_flush_log_at_trx_commit 1, 2, 0 ka fark?</summary><p>1: har commit par write+fsync, poori durability. 2: write OS cache tak, fsync har second; sirf OS crash/power loss me ~1s data ja sakta hai. 0: log buffer me, har second write+fsync; mysqld crash me bhi ~1s data ja sakta hai. ACID chahiye to 1 (aur sync_binlog=1).</p></details>
+<details><summary>Q. Change buffer unique index par kyun nahi chalta?</summary><p>Unique constraint check karne ke liye index page me dekhna hi padta hai ki duplicate hai ya nahi, to page read ho hi jaata hai. Isliye buffer karne ka fayda nahi, sirf non-unique secondary index changes buffer hote hain.</p></details>
+<details><summary>Q. Checkpoint kya hai aur redo log full hone par kya hota hai?</summary><p>Checkpoint wo LSN hai jahan tak ke saare dirty pages disk par flush ho chuke hain; usse pehle ka redo reuse ho sakta hai. Agar redo space khatam hone ke kareeb ho (checkpoint age bahut badh gaya), InnoDB aggressive flushing karta hai aur writes ko rok deta hai, jisse latency spikes aate hain. Tuning: redo capacity badhao, io_capacity theek karo.</p></details>
+<details><summary>Q. Crash ke baad MySQL kaise "consistent" ho jaata hai?</summary><p>Redo se roll-forward (doublewrite se torn pages theek karke), prepared transactions ka binlog se decision, phir uncommitted ko undo se rollback.</p></details>
+<h2 id="types">3. Data Types aur unhe choose karna</h2>
+<p>Data type ka choice sirf "kitna store hoga" ka sawaal nahi hai. Chhota type = ek page me zyada rows = buffer pool me zyada data = kam I/O. Aur index entries me yehi types dobara-dobara copy hote hain (secondary index me PK bhi). Isliye type choose karna ek performance decision hai.</p>
+
+<h3>3.1 INT vs BIGINT</h3>
+<table>
+<tr><th>Type</th><th>Size</th><th>Signed max</th><th>Unsigned max</th></tr>
+<tr><td>TINYINT</td><td>1 B</td><td>127</td><td>255</td></tr>
+<tr><td>SMALLINT</td><td>2 B</td><td>32,767</td><td>65,535</td></tr>
+<tr><td>MEDIUMINT</td><td>3 B</td><td>8,388,607</td><td>16,777,215</td></tr>
+<tr><td>INT</td><td>4 B</td><td>2,147,483,647</td><td>4,294,967,295</td></tr>
+<tr><td>BIGINT</td><td>8 B</td><td>9.22 x 10^18</td><td>1.8 x 10^19</td></tr>
+</table>
+<ul>
+<li><b>PK ke liye:</b> agar table me 2 billion se zyada rows ki possibility hai (events, logs, orders at scale) to <code>BIGINT UNSIGNED</code>. Warna INT UNSIGNED (4.29 billion tak) kaafi hai. INT PK overflow hone par inserts fail hote hain (<code>Duplicate entry</code> on max id) aur production me online change painful hota hai; isliye growth estimate pehle karo.</li>
+<li>BIGINT PK ka cost: har secondary index entry me 8 byte extra. 5 indexes x 100M rows = kaafi GB.</li>
+<li><code>INT(11)</code> ka 11 sirf <b>display width</b> hai (storage ya range nahi badalta, 8.0.17+ me deprecated). Ye ek classic interview trap hai.</li>
+<li><code>BOOLEAN</code> asal me <code>TINYINT(1)</code> hai.</li>
+</ul>
+
+<h3>3.2 VARCHAR vs CHAR vs TEXT</h3>
+<ul>
+<li><b>VARCHAR(n):</b> n <b>characters</b> tak, storage = actual length + 1 ya 2 byte length prefix. Row ka total max 65,535 bytes (BLOB/TEXT chhodkar). utf8mb4 me VARCHAR(255) worst case 1020 bytes.</li>
+<li><b>CHAR(n):</b> fixed length, short fixed-width values ke liye (country code, md5 hex). Trailing spaces trim hote hain.</li>
+<li><b>TEXT/BLOB:</b> bade values; DYNAMIC row format me off-page store hote hain. Limitations: index lagana ho to prefix length dena padta hai; sorting/GROUP BY par temp tables disk par ja sakti hain (in-memory MEMORY engine TEXT support nahi karta; 8.0 TempTable engine karta hai); <code>DEFAULT</code> literal nahi de sakte (8.0.13+ me expression default allowed). Hot rows ke saath TEXT ko alag table me rakhna better hai taaki row chhoti rahe.</li>
+<li><b>VARCHAR(255) vs VARCHAR(1000):</b> storage same (actual length), par temp tables/sort buffers worst-case size allocate kar sakte hain, aur length prefix 255 ke upar 2 byte ka ho jaata hai. Zaroorat se zyada bada mat rakho.</li>
+</ul>
+
+<h3>3.3 DECIMAL vs FLOAT/DOUBLE</h3>
+<p><code>FLOAT</code>/<code>DOUBLE</code> binary floating point hain: 0.1 ko exactly represent nahi kar sakte, to <code>0.1+0.2 != 0.3</code>. <code>DECIMAL(p,s)</code> exact fixed-point hai (digits packed form me store). Paisa, rates, anything auditable = <code>DECIMAL</code> (jaise <code>DECIMAL(19,4)</code>) ya <b>integer minor units</b> (paise/cents ko BIGINT me). FLOAT sirf scientific/approximate data (sensor, ML scores) ke liye. Equality comparison of floats avoid karo.</p>
+
+<h3>3.4 DATETIME vs TIMESTAMP</h3>
+<table>
+<tr><th></th><th>DATETIME</th><th>TIMESTAMP</th></tr>
+<tr><td>Storage</td><td>5 B (+fractional seconds ke liye 0-3 B)</td><td>4 B (+fractional)</td></tr>
+<tr><td>Range</td><td>1000-01-01 se 9999-12-31</td><td>1970-01-01 00:00:01 UTC se <b>2038-01-19 03:14:07 UTC</b></td></tr>
+<tr><td>Timezone</td><td>As-is store, koi conversion nahi</td><td>UTC me store, session <code>time_zone</code> ke hisaab se convert hoke dikhta hai</td></tr>
+<tr><td>Auto-init/update</td><td><code>DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</code> dono par possible (5.6.5+)</td><td>Same</td></tr>
+</table>
+<p>Practical advice: global systems me aksar sab kuch UTC me store karte hain aur application me timezone convert karte hain. TIMESTAMP ka 2038 problem long-lived data (expiry dates, contracts) ke liye risk hai. Isliye aajkal bahut log DATETIME (UTC) ya BIGINT epoch use karte hain. Aur ye hamesha check karo ki JDBC driver ka timezone setting (<code>connectionTimeZone</code>/<code>serverTimezone</code>) aur DB session timezone consistent hai.</p>
+
+<h3>3.5 Primary key: UUID vs AUTO_INCREMENT</h3>
+<p>InnoDB me table <b>clustered index</b> hai (PK ke B+Tree me poori row rehti hai). Isliye PK choice ka seedha asar hai:</p>
+<ul>
+<li><b>AUTO_INCREMENT:</b> monotonic, har insert B+Tree ke right-most leaf page par append hota hai. Pages ~full bharte hain, split kam, buffer pool me sirf "hot tail" chahiye. 4/8 bytes.</li>
+<li><b>Random UUID (v4) as CHAR(36):</b> insert random jagah par hota hai, page splits, fragmentation (pages ~50-70% full), buffer pool me poora index hot rehna padta hai, 36 bytes PK + har secondary index me 36 bytes. Worst choice.</li>
+<li><b>UUID as BINARY(16):</b> size 16 bytes; fir bhi random. MySQL 8.0 ka <code>UUID_TO_BIN(uuid, 1)</code> time-part ko swap karke order-friendly bana deta hai (UUID v1 ke liye). Time-ordered IDs (UUIDv7, ULID, Snowflake-style) PK ke liye better hain.</li>
+<li><b>Distributed generation:</b> multiple writers/shards ho to auto-increment unique nahi rahega. Options: Snowflake (timestamp + machine id + sequence, 64-bit), ticket server, auto_increment_increment/offset, UUIDv7.</li>
+<li><b>Information leak:</b> sequential IDs competitor ko order volume bata dete hain; public API me opaque/public id alag column (unique) me rakhna ek pattern hai, internal PK sequential rehta hai.</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: Register me entries</b>
+Auto-increment = register me hamesha agle blank page par likhna. Random UUID = ek sorted dictionary me random jagah par nayi entry daalna: beech me page bhar gaya to page do tukdo me tootega (page split) aur kai pages half-khali reh jaayenge.</div>
+
+<h3>3.6 AUTO_INCREMENT ki details</h3>
+<ul>
+<li><code>innodb_autoinc_lock_mode</code>: 0 (traditional), 1 (consecutive; 5.7 default), 2 (interleaved; <b>8.0 default</b>, kyunki 8.0 me binlog_format=ROW default hai). Mode 2 me bulk inserts me IDs interleave ho sakte hain aur gaps aate hain.</li>
+<li><b>Gaps normal hain:</b> rollback, failed INSERT (duplicate key), <code>INSERT ... ON DUPLICATE KEY UPDATE</code>, bulk inserts me IDs consume hoke wapas nahi aate. Gapless sequence chahiye (invoice number) to alag counter table + lock.</li>
+<li><b>Restart behaviour:</b> 5.7 me counter in-memory tha aur restart par <code>MAX(id)+1</code> se re-initialise hota tha (deleted last rows ki IDs reuse ho sakti thi). 8.0 me counter persistent (redo me) hai.</li>
+</ul>
+
+<h3>3.7 Aur chhote points</h3>
+<ul>
+<li><b>NULL:</b> NULL-able columns index me bhi chalte hain, par <code>col = NULL</code> kabhi true nahi hota, <code>IS NULL</code> use karo. <code>NOT IN</code> subquery me NULL aaye to poora predicate UNKNOWN ho jaata hai.</li>
+<li><b>ENUM:</b> compact (1-2 byte) par ALTER ke bina naya value add karna (end me) hi cheap hai; reorder/sort order int index ke hisaab se. Aksar lookup table ya TINYINT + app mapping safe maana jaata hai.</li>
+<li><b>Money/quantity:</b> DECIMAL ya integer minor units; <b>IP:</b> <code>INET6_ATON</code> se VARBINARY(16); <b>Boolean flags:</b> TINYINT(1).</li>
+<li>Row me columns ka sum chhota rakho; "wide table" me rows/page kam hoti hain.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) PK me VARCHAR/UUID string use karna aur phir sawaal karna ki insert slow kyun hai. (2) <code>FLOAT</code> me paisa. (3) <code>INT</code> PK me 2.1 billion cross karna (signed INT me). (4) <code>utf8</code> ko full UTF-8 samajhna (section 22). (5) <code>VARCHAR(255)</code> blindly sab jagah. (6) TIMESTAMP ko "UTC nahi hai" sochke timezone bugs.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Tumhare orders table ke liye PK kya rakhoge aur kyun?" Achha jawab: BIGINT UNSIGNED auto-increment (ya time-ordered snowflake agar multi-writer), kyunki clustered index append-only rehta hai, chhota hai aur secondary indexes me kam jagah lega. Public identifier alag column.</div>
+
+<details><summary>Q. VARCHAR(100) aur VARCHAR(255) me storage ka fark hota hai kya?</summary><p>Same data ke liye on-disk storage same (length + data). Fark temp tables/sort me worst-case allocation aur 255 ke upar length prefix (1 se 2 byte) ka hai. Plus index key length limit (3072 bytes DYNAMIC) me bhi utf8mb4 me 4 bytes/char se asar padta hai.</p></details>
+<details><summary>Q. Money ke liye kya use karoge?</summary><p>DECIMAL(19,4) ya integer minor units (paise). Float/double nahi, kyunki rounding errors accumulate hote hain.</p></details>
+<details><summary>Q. Auto-increment values me gaps kyun hote hain? Kya ye bug hai?</summary><p>Nahi. Counter transaction se independent hai, rollback ya duplicate key error par consumed ID wapas nahi aati. Concurrency ke liye ye design choice hai. Gapless chahiye to alag mechanism.</p></details>
+
+<h2 id="indexes">4. Indexes in Depth</h2>
+<p>Index ek extra data structure hai jo tumhe table ka poora scan kiye bina rows tak pahunchne deta hai. MySQL (InnoDB) me default aur sabse important structure <b>B+Tree</b> hai.</p>
+
+<div class="box analogy"><b class="t">Analogy: Kitaab ka index</b>
+Kitaab ke peeche ka index "Topic -> page number" batata hai. Poori kitaab padhne (full table scan) ki jagah tum sorted index se seedha page par jaate ho. Composite index ka matlab hai pehle "surname" se sort, phir "first name" se: surname ke bina sirf first name se dhundna index ko useless bana deta hai (leftmost prefix).</div>
+
+<h3>4.1 B+Tree structure</h3>
+<svg viewBox="0 0 900 400" width="900" role="img" aria-label="B+Tree structure with linked leaf pages">
+<text class="tt" x="20" y="22">InnoDB B+Tree (clustered index): non-leaf me sirf keys + child page pointers, leaf me poori rows</text>
+<rect class="bx" x="390" y="40" width="120" height="40" rx="6"/><text x="425" y="65" class="tt">40</text><text class="mu" x="530" y="64">root page</text>
+<rect class="bx" x="162" y="150" width="140" height="40" rx="6"/><text x="196" y="175" class="tt">15  |  28</text>
+<rect class="bx" x="597" y="150" width="140" height="40" rx="6"/><text x="631" y="175" class="tt">60  |  80</text>
+<text class="mu" x="30" y="170">internal pages</text>
+<path class="la" d="M450 80 L232 150"/><path class="la" d="M450 80 L667 150"/>
+<path class="la" d="M232 190 L87 300"/><path class="la" d="M232 190 L232 300"/><path class="la" d="M232 190 L377 300"/>
+<path class="la" d="M667 190 L522 300"/><path class="la" d="M667 190 L667 300"/><path class="la" d="M667 190 L812 300"/>
+<rect class="bg" x="20" y="300" width="135" height="56" rx="6"/><text x="30" y="322">1  5  9  12</text><text class="mu" x="30" y="342">rows (PK &lt; 15)</text>
+<rect class="bg" x="165" y="300" width="135" height="56" rx="6"/><text x="175" y="322">15 18 22 25</text><text class="mu" x="175" y="342">15 &lt;= PK &lt; 28</text>
+<rect class="bg" x="310" y="300" width="135" height="56" rx="6"/><text x="320" y="322">28 30 33 37</text><text class="mu" x="320" y="342">28 &lt;= PK &lt; 40</text>
+<rect class="bg" x="455" y="300" width="135" height="56" rx="6"/><text x="465" y="322">40 45 52 58</text><text class="mu" x="465" y="342">40 &lt;= PK &lt; 60</text>
+<rect class="bg" x="600" y="300" width="135" height="56" rx="6"/><text x="610" y="322">60 66 71 77</text><text class="mu" x="610" y="342">60 &lt;= PK &lt; 80</text>
+<rect class="bg" x="745" y="300" width="135" height="56" rx="6"/><text x="755" y="322">80 85 91 99</text><text class="mu" x="755" y="342">PK &gt;= 80</text>
+<path class="ln" d="M155 328 L165 328"/><path class="ln" d="M300 328 L310 328"/><path class="ln" d="M445 328 L455 328"/><path class="ln" d="M590 328 L600 328"/><path class="ln" d="M735 328 L745 328"/>
+<text class="mu" x="20" y="382">Leaf pages doubly linked list se jude hain: range scan (BETWEEN, ORDER BY) ek leaf dhoondh ke aage sibling pointers follow karta hai</text>
+</svg>
+
+<ul>
+<li><b>Balanced + wide:</b> Ek page (16 KB) me bahut saari keys aati hain. BIGINT key (8 B) + child pointer (~6 B) = ~14 B, to ek internal page me ~1,170 children. Leaf me agar row ~1 KB hai to ~16 rows/page. Tab 3-level tree = 1170 x 1170 x 16 = <b>~2.2 crore rows</b>; 4 levels = ~25 billion. Matlab ek PK lookup ~3-4 page reads (upar ke levels buffer pool me cached hote hain, to practically 1 disk read).</li>
+<li><b>Leaves linked:</b> range query ke liye ek jagah pahuncho, aage sequential.</li>
+<li><b>Sorted + O(log n):</b> equality, range, prefix match (<code>LIKE 'ab%'</code>), ORDER BY, MIN/MAX ke kaam aata hai.</li>
+<li><b>Page split:</b> full page me insert aaya to page do me toot-ta hai, parent me nayi key. Random inserts = zyada splits. Delete/update ke baad pages half-empty reh sakte hain (fragmentation), <code>OPTIMIZE TABLE</code>/rebuild se compact hota hai.</li>
+</ul>
+<div class="box tip"><b class="t">B+Tree vs B-Tree</b>
+B+Tree me data sirf leaves me hota hai, internal nodes sirf routing ke liye, isliye fan-out bada aur tree chhota. Hash index sirf equality ke liye hota hai, range/sort nahi.</div>
+
+<h3>4.2 Clustered vs secondary index</h3>
+<svg viewBox="0 0 900 330" width="900" role="img" aria-label="Secondary index lookup then clustered index lookup">
+<text class="tt" x="20" y="22">Query: SELECT * FROM users WHERE email = 'a@x.com'   (secondary index idx_email par)</text>
+<rect class="bo" x="20" y="44" width="360" height="190" rx="8"/>
+<text class="tt" x="34" y="66">Secondary index idx_email (B+Tree)</text>
+<text class="mu" x="34" y="84">leaf entry = (indexed column, PK value)</text>
+<text x="40" y="112">'a@x.com'   -&gt;   PK 4021</text>
+<text x="40" y="136">'b@x.com'   -&gt;   PK 17</text>
+<text x="40" y="160">'c@x.com'   -&gt;   PK 903</text>
+<text class="mu" x="34" y="204">Row ka koi aur column yahan nahi (jab tak covering na ho)</text>
+<rect class="bg" x="520" y="44" width="360" height="190" rx="8"/>
+<text class="tt" x="534" y="66">Clustered index (PK B+Tree)</text>
+<text class="mu" x="534" y="84">leaf entry = poori row + DB_TRX_ID + DB_ROLL_PTR</text>
+<text x="540" y="112">PK 17    -&gt; (17, b@x.com, Ravi, ...)</text>
+<text x="540" y="136">PK 903   -&gt; (903, c@x.com, Sita, ...)</text>
+<text x="540" y="160">PK 4021  -&gt; (4021, a@x.com, Amit, ...)</text>
+<path class="la" d="M380 108 C 450 108, 470 156, 520 156"/>
+<text class="tt" x="392" y="96">Step 2: PK se</text>
+<text class="tt" x="392" y="180">clustered me</text>
+<text class="tt" x="392" y="196">lookup</text>
+<text class="mu" x="20" y="262">Step 1: idx_email me 'a@x.com' dhoondo = ek B+Tree traversal. Step 2: milay PK (4021) se clustered index traverse = dusra traversal.</text>
+<text class="mu" x="20" y="282">Covering index (email, name) hota to Step 2 skip ho jaata: EXPLAIN Extra me "Using index".</text>
+<text class="mu" x="20" y="302">Isi liye PK chhota ho: ye har secondary index entry me copy hota hai.</text>
+</svg>
+
+<ul>
+<li><b>Clustered index:</b> InnoDB me table khud hi PK index hai. PK nahi diya to pehla <code>UNIQUE NOT NULL</code> index; wo bhi nahi to hidden 6-byte <code>DB_ROW_ID</code> (global counter, contention ka source). Hamesha explicit PK do.</li>
+<li><b>Secondary index:</b> leaf me (indexed columns + PK). Lookup 2 B+Tree traversals (double lookup/back-to-table). Isi wajah se covering indexes powerful hain.</li>
+<li>Non-unique secondary index me PK uski ordering ka hissa hota hai (uniqueness ke liye).</li>
+<li>PK update karna costly hai (row move + sab secondary indexes update). PK immutable rakho.</li>
+</ul>
+
+<h3>4.3 Covering index</h3>
+<p>Agar query ke saare columns (SELECT, WHERE, ORDER BY) index me hi hain, to InnoDB clustered index tak jaata hi nahi. EXPLAIN me <code>Extra: Using index</code>. Secondary index me PK automatically included hota hai, to <code>SELECT id FROM users WHERE email=?</code> bhi covering hai.</p>
+<pre><code>-- orders ki list dikhani hai: user ka recent orders status ke saath
+ALTER TABLE orders ADD INDEX idx_user_created_status (user_id, created_at, status);
+SELECT created_at, status FROM orders WHERE user_id = 42 ORDER BY created_at DESC LIMIT 20;
+-- Extra: Using index  (covering, no table lookup, no filesort)
+</code></pre>
+
+<h3>4.4 Composite index aur leftmost prefix</h3>
+<p>Index <code>(a, b, c)</code> sorted hai pehle a se, phir b se, phir c se. To:</p>
+<ul>
+<li><code>WHERE a=1</code>, <code>WHERE a=1 AND b=2</code>, <code>WHERE a=1 AND b=2 AND c=3</code>: index use hota hai.</li>
+<li><code>WHERE b=2</code> ya <code>WHERE c=3</code>: leftmost nahi, normally use nahi (8.0.13+ skip scan kuch cases me bachata hai).</li>
+<li><code>WHERE a=1 AND c=3</code>: sirf <code>a</code> se index seek; <code>c</code> ke liye ICP me filter ho sakta hai.</li>
+<li><b>Range ke baad ke columns:</b> <code>WHERE a=1 AND b &gt; 5 AND c=3</code> me <code>b</code> tak seek hota hai; <code>c</code> sorted nahi rehta b-range ke andar, to c ko range-seek me use nahi kar sakte (par ICP se index me filter ho sakta hai).</li>
+<li><b>Column order ka rule of thumb:</b> equality columns pehle, phir range/sort column. Selectivity bhi dekho, par sirf "high cardinality first" blindly nahi: query patterns pehle.</li>
+<li><b>ORDER BY ke liye:</b> <code>WHERE a=1 ORDER BY b</code> index <code>(a,b)</code> se filesort ke bina chalega.</li>
+<li><b>Redundant index:</b> <code>(a)</code> aur <code>(a,b)</code> dono ho to <code>(a)</code> redundant hai (<code>sys.schema_redundant_indexes</code> se dhoondo). Har extra index write slow karta hai aur space khaata hai.</li>
+</ul>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick: ESR</b>
+Composite index banate waqt <b>E</b>quality columns pehle, phir <b>S</b>ort columns, phir <b>R</b>ange columns (ye ordering MongoDB ka bhi famous rule hai, par B+Tree logic MySQL me bhi same kaam karta hai; sort aur range ke beech tradeoff query ke hisaab se dekho).</div>
+
+<h3>4.5 Selectivity aur cardinality</h3>
+<p><b>Cardinality</b> = index me distinct values ka (estimated) count. <b>Selectivity</b> = distinct / total rows. <code>gender</code> jaise low cardinality column par akela index aam taur par bekaar hai (query 50% rows laayegi, to optimizer full scan ko sasta samajhta hai). Lekin composite index me ek low-cardinality column (jaise <code>status</code>) leading ya trailing column ke taur par useful ho sakta hai agar query patterns usi ko filter karte hain.</p>
+<ul>
+<li><code>SHOW INDEX FROM t</code> me Cardinality estimated hai (random page sampling, <code>innodb_stats_persistent_sample_pages</code> default 20). <code>ANALYZE TABLE t</code> se stats refresh. Persistent stats default ON hain (5.6.6+).</li>
+<li>Skewed data (ek status 95% rows) me optimizer ko 8.0 ke <b>histograms</b> (<code>ANALYZE TABLE t UPDATE HISTOGRAM ON col</code>) madad karte hain; ye non-indexed columns ke liye selectivity estimates dete hain (index nahi banate).</li>
+</ul>
+
+<h3>4.6 Prefix index</h3>
+<p>Lambe string columns par poora index banane ki jagah pehle N characters ka index: <code>CREATE INDEX idx_url ON pages(url(32))</code>. Fayda: chhota index. Nuksan: covering nahi ban sakta, ORDER BY/GROUP BY ke liye poori tarah use nahi ho sakta, selectivity prefix par depend. Prefix length aise nikalo ki <code>COUNT(DISTINCT LEFT(col,N))/COUNT(*)</code> poore column ki selectivity ke kareeb ho. Index key ki limit: DYNAMIC row format me 3072 bytes (utf8mb4 me 768 chars).</p>
+
+<h3>4.7 MySQL 8.0 ke naye index features</h3>
+<ul>
+<li><b>Invisible index:</b> <code>ALTER TABLE t ALTER INDEX idx INVISIBLE;</code> Optimizer ignore karta hai par maintain hota rehta hai. Index drop karne se pehle safe test: kuch din invisible rakho, koi query slow nahi hui to drop. Rollback instantly <code>VISIBLE</code>.</li>
+<li><b>Descending index:</b> <code>INDEX (a ASC, b DESC)</code> ab real hai. 5.7 me syntax parse hoti thi par DESC ignore ho jaata tha (index ascending hi banta). Mixed-direction ORDER BY (<code>ORDER BY a ASC, b DESC</code>) ab filesort ke bina ho sakta hai.</li>
+<li><b>Functional index (8.0.13+):</b> <code>CREATE INDEX idx ON users ((LOWER(email)));</code> Ab <code>WHERE LOWER(email)='x'</code> index use karega (andar hidden virtual generated column banta hai). Query ka expression index expression se exact match hona chahiye. 5.7 me generated column + index banate the.</li>
+<li><b>Multi-valued index (8.0.17+):</b> JSON arrays ke liye (section 23).</li>
+<li><b>Skip scan (8.0.13+):</b> section 4.9.</li>
+</ul>
+
+<h3>4.8 Other index types</h3>
+<ul>
+<li><b>Full-text:</b> InnoDB FULLTEXT (5.6+) inverted index banata hai; <code>MATCH(col) AGAINST('word' IN NATURAL LANGUAGE MODE / BOOLEAN MODE)</code>. <code>ngram</code> parser CJK ke liye. Basic search ke liye theek; relevance tuning, typo tolerance, facets, scale ke liye Elasticsearch/OpenSearch behtar. <code>LIKE '%x%'</code> se kahin better par limited.</li>
+<li><b>Spatial:</b> geometry columns par R-tree based <code>SPATIAL INDEX</code> (InnoDB 5.7+), <code>ST_Contains</code>, <code>ST_Distance_Sphere</code>. Nearby-search ke liye.</li>
+<li><b>Hash:</b> explicit hash index sirf MEMORY (aur NDB) engine me. InnoDB me nahi; wahan adaptive hash index internal hai. "Hash index chahiye" ka InnoDB solution: crc32/hash column + B+Tree index.</li>
+</ul>
+
+<h3>4.9 Optimizer ki index se judi tricks</h3>
+<ul>
+<li><b>Index Condition Pushdown (ICP, 5.6+):</b> Pehle storage engine sirf index key se rows laata tha aur server layer baaki conditions filter karta tha (bekaar table lookups ke baad). ICP me index ke andar jo columns hain unke conditions engine index level par hi check kar leta hai, to clustered lookup kam hote hain. EXPLAIN: <code>Using index condition</code>. Example: index <code>(zip, lastname)</code>, <code>WHERE zip='411' AND lastname LIKE '%sh%'</code>: lastname condition index me hi check ho jaati hai, bahut saare rows ka table lookup bach jaata hai.</li>
+<li><b>Multi-Range Read (MRR, 5.6+):</b> Secondary index se mile PKs ko sort karke clustered index me sequential-ish order me padhta hai (random I/O kam). <code>Using MRR</code>. Batched Key Access join ke saath bhi use hota hai.</li>
+<li><b>Index merge:</b> Ek table par do alag indexes ko ek saath use karna: <b>intersection</b> (<code>a=1 AND b=2</code> par idx_a aur idx_b dono se PK sets ka intersection), <b>union</b> (<code>a=1 OR b=2</code>), <b>sort-union</b>. EXPLAIN <code>type=index_merge</code>. Ye aksar signal hota hai ki ek composite index missing hai; composite aam taur par behtar hai.</li>
+<li><b>Index skip scan (8.0.13+):</b> index <code>(a,b)</code> par agar <code>a</code> ke distinct values bahut kam hain aur query sirf <code>b</code> par filter karti hai, to optimizer internally har distinct <code>a</code> ke liye ek range scan chalata hai. <code>Using index for skip scan</code>. Sirf single table, kuch conditions ke saath; ise design ke liye rely mat karo, sahi composite order better.</li>
+<li><b>Loose index scan:</b> GROUP BY/DISTINCT/MIN/MAX par index ke har group se sirf pehla/last element padhta hai (<code>Using index for group-by</code>).</li>
+</ul>
+
+<h3>4.10 Index kab use NAHI hota</h3>
+<table>
+<tr><th>Situation</th><th>Kyun</th><th>Fix</th></tr>
+<tr><td><code>WHERE DATE(created_at) = '2024-01-01'</code>, <code>WHERE YEAR(d)=2024</code>, <code>WHERE a+1 = 10</code></td><td>Column par function lagne se index ki sorted order useless; har row par function chalana padta hai</td><td>Range likho: <code>created_at &gt;= '2024-01-01' AND created_at &lt; '2024-01-02'</code>; ya functional index (8.0.13+)</td></tr>
+<tr><td><code>WHERE phone = 9876543210</code> jab <code>phone</code> VARCHAR hai</td><td>Implicit type conversion: string column ko number me cast karna padta hai, har row par; index kaam nahi aata (aur galat matches bhi: leading zeros, precision)</td><td>Literal ko column type ka do: <code>phone = '9876543210'</code>. (Ulta: INT column vs string literal me literal convert hota hai, index chalta hai.)</td></tr>
+<tr><td>Join par different charset/collation (utf8mb3 vs utf8mb4)</td><td>Column par conversion lagti hai, index nahi chalta</td><td>Charset/collation consistent rakho</td></tr>
+<tr><td><code>LIKE '%abc'</code> ya <code>'%abc%'</code></td><td>Leading wildcard par B+Tree ka prefix nahi hota</td><td><code>LIKE 'abc%'</code>, FULLTEXT, reverse column index, ya search engine</td></tr>
+<tr><td><code>a=1 OR b=2</code></td><td>Dono par index na ho to scan; ho to index_merge union (kabhi kabhi)</td><td>Dono par index, ya do queries ka <code>UNION ALL</code></td></tr>
+<tr><td>Leftmost prefix toota (<code>WHERE b=2</code> on <code>(a,b)</code>)</td><td>Index sorted pehle a se hai</td><td>Query pattern ke hisaab se index order</td></tr>
+<tr><td><code>!=</code>, <code>NOT IN</code>, <code>NOT LIKE</code>, low-selectivity predicate</td><td>Zyada rows match hongi; optimizer scan sasta samajhta hai</td><td>Query badlo ya filter ko restructure</td></tr>
+<tr><td>Bahut chhoti table</td><td>Optimizer ko full scan sasta lagta hai</td><td>Kuch nahi, sahi behaviour</td></tr>
+<tr><td>Stats purane</td><td>Optimizer galat estimate</td><td><code>ANALYZE TABLE</code>, histogram, hint (<code>FORCE INDEX</code>, <code>/*+ INDEX() */</code>)</td></tr>
+</table>
+
+<h3>4.11 PK chhota aur monotonic kyun</h3>
+<ol>
+<li>Har secondary index entry me PK copy hota hai: PK badi to saare indexes bade.</li>
+<li>Monotonic PK = inserts hamesha right-most leaf par: page splits kam, pages ~15/16 full (InnoDB sequential insert par 15/16 fill factor rakhta hai), sirf hot tail buffer pool me.</li>
+<li>Random PK = beech me splits, fragmentation, cache pollution.</li>
+<li>Range scans/ORDER BY id natural clustered order me.</li>
+</ol>
+
+<h3>4.12 Index ke trade-offs</h3>
+<ul>
+<li><b>Read vs write:</b> har index har INSERT/UPDATE/DELETE par update hota hai (change buffer thoda madad karta hai). 10 indexes wali table me writes slow.</li>
+<li><b>Space:</b> index table ke barabar ya zyada ho sakte hain.</li>
+<li><b>Planner confusion:</b> bahut saare overlapping indexes optimizer ko galat choose karwa sakte hain.</li>
+<li>Index sirf tab banao jab koi real query use kare; <code>sys.schema_unused_indexes</code> se unused dhoondo.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Har column par alag single-column index laga dena ("sab indexed hai"). (2) Composite index ka order query patterns dekhe bina. (3) <code>WHERE DATE(col)=...</code>. (4) VARCHAR column ko number se compare karna. (5) Low-cardinality column par akela index. (6) Index add karna par <code>EXPLAIN</code> se confirm na karna ki use ho raha hai. (7) Production table par bina plan ke <code>ALTER TABLE ADD INDEX</code> (section 17 dekho).</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Table me (user_id, status, created_at) par queries hain: <code>WHERE user_id=? AND status='PAID' ORDER BY created_at DESC LIMIT 10</code>. Index kaisa?" Jawab: <code>(user_id, status, created_at)</code>: do equalities pehle, sort column last; filesort bhi nahi lagega aur LIMIT 10 par jaldi ruk jayega.</div>
+
+<details><summary>Q. Clustered aur non-clustered index me fark?</summary><p>Clustered me leaf nodes me poori row hoti hai (table = PK index, ek hi per table). Secondary me leaf me indexed columns + PK hota hai; row tak pahunchne ke liye PK se clustered index me dobara jaana padta hai.</p></details>
+<details><summary>Q. Covering index kya hai aur kab kaam aata hai?</summary><p>Jab query ke saare columns index me hi mil jaate hain to table lookup nahi hota (Extra: Using index). Hot read paths (list pages, counts by filter) ke liye bahut tez.</p></details>
+<details><summary>Q. Index (a,b,c) par WHERE a=1 AND c=3 me kya hoga?</summary><p>a par seek hoga, c ke liye index range seek nahi ho sakta (b skip ho gaya). ICP se c ki condition index entries par check ho sakti hai (Using index condition), phir bhi a=1 ke saare index entries scan honge.</p></details>
+<details><summary>Q. Index hote hue bhi MySQL full scan kyun karta hai?</summary><p>Predicate sargable nahi (function/implicit cast/leading wildcard), ya selectivity kam hai (cost-based optimizer scan ko sasta samajhta hai), ya stats purane, ya leftmost prefix toota, ya charset mismatch. EXPLAIN aur optimizer trace se check karo.</p></details>
+<h2 id="explain">5. EXPLAIN, Slow Query Log aur Optimizer Trace</h2>
+<p>Query tuning ka rule: <b>guess mat karo, measure karo.</b> Teen tools: slow query log (kaun si query slow hai), EXPLAIN / EXPLAIN ANALYZE (kyun slow hai), optimizer trace (optimizer ne ye plan kyun chuna).</p>
+
+<div class="box analogy"><b class="t">Analogy: GPS route</b>
+EXPLAIN GPS ka planned route hai (estimated), EXPLAIN ANALYZE wo route hai jo gaadi ne actually chali (actual time aur actual rows). Optimizer trace GPS ka "maine ye route kyun chuna, baaki kyun reject kiye" ka log hai.</div>
+
+<h3>5.1 EXPLAIN ke columns</h3>
+<pre><code>EXPLAIN SELECT o.id, u.name
+FROM orders o JOIN users u ON u.id = o.user_id
+WHERE o.status = 'PAID' AND o.created_at &gt;= '2024-01-01'
+ORDER BY o.created_at DESC LIMIT 20;</code></pre>
+<table>
+<tr><th>Column</th><th>Matlab</th></tr>
+<tr><td><code>id</code>, <code>select_type</code></td><td>Query ka kaunsa hissa (SIMPLE, PRIMARY, SUBQUERY, DERIVED, UNION...)</td></tr>
+<tr><td><code>table</code></td><td>Jis table par row source (join order upar se neeche, same id par)</td></tr>
+<tr><td><code>type</code></td><td><b>Access method</b>: sabse important column (neeche)</td></tr>
+<tr><td><code>possible_keys</code> / <code>key</code></td><td>Kaunse indexes consider hue / actually kaunsa chuna</td></tr>
+<tr><td><code>key_len</code></td><td>Index ke kitne bytes use hue: composite index ke kitne columns kaam aaye ye isse nikalta hai</td></tr>
+<tr><td><code>ref</code></td><td>Index lookup me kis se compare (const, column of previous table)</td></tr>
+<tr><td><code>rows</code></td><td>Is step par <b>estimated</b> rows examine honge</td></tr>
+<tr><td><code>filtered</code></td><td>Examine ki gayi rows me se % jo WHERE ke baaki conditions pass karengi; <code>rows x filtered%</code> = agle join step ko jaane wali rows</td></tr>
+<tr><td><code>Extra</code></td><td>Additional info (neeche)</td></tr>
+</table>
+
+<h3>5.2 type (best se worst)</h3>
+<table>
+<tr><th>type</th><th>Meaning</th></tr>
+<tr><td><code>system</code> / <code>const</code></td><td>PK ya unique index se equality, max 1 row. Optimizer ise constant bana deta hai.</td></tr>
+<tr><td><code>eq_ref</code></td><td>Join me PK/unique NOT NULL index se exactly 1 row har previous-row ke liye. Ideal join.</td></tr>
+<tr><td><code>ref</code></td><td>Non-unique index equality; kai rows mil sakti hain.</td></tr>
+<tr><td><code>fulltext</code>, <code>ref_or_null</code>, <code>index_merge</code></td><td>Special access methods.</td></tr>
+<tr><td><code>range</code></td><td>Index par range (<code>BETWEEN</code>, <code>&gt;</code>, <code>IN</code>, <code>LIKE 'x%'</code>). Achha.</td></tr>
+<tr><td><code>index</code></td><td><b>Poora index scan</b> (table scan se sasta agar covering). Dhoka mat khao: "index" ka matlab full index scan hai.</td></tr>
+<tr><td><code>ALL</code></td><td>Full table scan (clustered index poora). Badi tables par red flag.</td></tr>
+</table>
+
+<h3>5.3 Extra ke important values</h3>
+<ul>
+<li><code>Using index</code>: covering index, table lookup nahi.</li>
+<li><code>Using index condition</code>: ICP laga.</li>
+<li><code>Using where</code>: server layer par rows filter ho rahi hain (index ne poori tarah filter nahi kiya).</li>
+<li><code>Using filesort</code>: ORDER BY index se nahi ho paaya, alag sort chala (memory me <code>sort_buffer_size</code> ya disk temp files par). Naam ke baawajood zaroori nahi ki disk file ho. Bade result par costly.</li>
+<li><code>Using temporary</code>: internal temp table (GROUP BY/DISTINCT/UNION/derived). Memory me TempTable/MEMORY, bada ho to disk par.</li>
+<li><code>Using join buffer (hash join)</code> (8.0.18+): inner table par index nahi, hash join laga. Ya (<code>Block Nested Loop</code>, 8.0.20 se pehle).</li>
+<li><code>Using index for group-by</code>, <code>Using index for skip scan</code>, <code>Using MRR</code>, <code>Backward index scan</code> (DESC se index reverse padha), <code>Select tables optimized away</code> (MIN/MAX/COUNT index se constant), <code>Impossible WHERE</code>.</li>
+</ul>
+
+<h3>5.4 EXPLAIN variants</h3>
+<ul>
+<li><code>EXPLAIN FORMAT=TRADITIONAL</code> (table), <code>FORMAT=JSON</code> (cost info, used_columns, attached_condition), <code>FORMAT=TREE</code> (8.0.16+, iterator-style tree, hash join dikhata hai).</li>
+<li><b><code>EXPLAIN ANALYZE</code> (8.0.18+):</b> query ko <b>actually execute</b> karta hai aur har iterator ke liye <i>actual time</i>, <i>rows</i>, <i>loops</i> deta hai, to estimated vs actual compare kar sakte ho. SELECT ke liye hai; 8.0.19+ me multi-table UPDATE/DELETE par bhi chalta hai aur wahan wo sach me execute hota hai, isliye production par dhyan se.</li>
+</ul>
+<pre><code>EXPLAIN ANALYZE SELECT ...;
+-&gt; Limit: 20 row(s)  (cost=... rows=20) (actual time=0.31..0.35 rows=20 loops=1)
+    -&gt; Index lookup on o using idx_status_created (status='PAID') (actual time=0.30..0.34 rows=20 loops=1)
+</code></pre>
+<p><code>actual time=first_row..last_row</code> (milliseconds, per loop) aur <code>loops</code> se multiply karke total samjho.</p>
+
+<h3>5.5 Slow query log</h3>
+<pre><code>SET GLOBAL slow_query_log = ON;
+SET GLOBAL long_query_time = 0.5;               -- seconds, default 10
+SET GLOBAL log_queries_not_using_indexes = ON;  -- noisy, sampling ke saath
+SET GLOBAL min_examined_row_limit = 1000;
+-- analyse: mysqldumpslow ya pt-query-digest (fingerprint karke aggregate)
+</code></pre>
+<p>Entry me <code>Query_time</code>, <code>Lock_time</code>, <code>Rows_sent</code>, <code>Rows_examined</code> hote hain. <b>Rows_examined / Rows_sent</b> ka bada ratio = inefficient query (bahut padha, thoda diya). <code>performance_schema.events_statements_summary_by_digest</code> (ya <code>sys.statement_analysis</code>) bhi digest-wise totals deta hai bina file parse kiye. Ek single slow query se zyada dhyan us query par do jo 5 ms ki hai par second me 10,000 baar chalti hai (total time = count x latency).</p>
+
+<h3>5.6 Optimizer trace</h3>
+<pre><code>SET optimizer_trace = 'enabled=on';
+SELECT ... ;
+SELECT * FROM information_schema.OPTIMIZER_TRACE\G
+SET optimizer_trace = 'enabled=off';</code></pre>
+<p>JSON me dikhta hai: kaunse index considered the, har ka cost (range scan vs table scan cost), join orders ka comparison, kyun reject. Cost model constants <code>mysql.server_cost</code> / <code>mysql.engine_cost</code> me. Jab EXPLAIN me "index hai par use nahi ho raha" mile, trace cost comparison dikhata hai. Optimizer hints (8.0): <code>/*+ INDEX(t idx) */</code>, <code>/*+ JOIN_ORDER(a,b) */</code>, <code>/*+ MAX_EXECUTION_TIME(1000) */</code> aur classic <code>FORCE INDEX</code>/<code>STRAIGHT_JOIN</code>; hint last resort hai, pehle stats/index theek karo.</p>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) EXPLAIN ke <code>rows</code> ko exact maan lena; ye estimate hai. (2) <code>type=index</code> ko achha samajhna. (3) EXPLAIN ANALYZE ko production DML par bina soche chalana. (4) Dev DB (chhota data) par EXPLAIN dekh ke production plan assume karna: data distribution alag to plan alag. (5) <code>Using filesort</code> ko hamesha disk sort samajhna.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Query slow hai, tum kya karoge?" Structured jawab: slow log/digest se confirm, EXPLAIN (ANALYZE) se access type/rows/Extra, index ya query rewrite, stats refresh, phir measure again; plus locks/IO/replication jaise non-plan reasons bhi rule out.</div>
+
+<details><summary>Q. EXPLAIN me type=ref aur eq_ref ka fark?</summary><p>eq_ref: join me previous table ki har row ke liye PK/unique-not-null index se max 1 row. ref: non-unique index se multiple rows mil sakti hain.</p></details>
+<details><summary>Q. key_len kis kaam aata hai?</summary><p>Composite index ke kitne leading columns use hue ye jaanne ke liye. int NOT NULL = 4 byte, nullable me +1, varchar(n) utf8mb4 = 4n+2 (+1 nullable), to key_len se calculate karke bata sakte ho kaunse columns seek me lage.</p></details>
+<details><summary>Q. EXPLAIN aur EXPLAIN ANALYZE?</summary><p>EXPLAIN sirf plan + estimates deta hai bina chalaye. EXPLAIN ANALYZE query chalata hai aur actual time/rows/loops dikhata hai, to estimate vs actual ka gap pakad sakte ho.</p></details>
+
+<h2 id="queryopt">6. Query Optimization Patterns</h2>
+
+<h3>6.1 Pagination: deep OFFSET vs keyset</h3>
+<p><code>LIMIT 20 OFFSET 1000000</code> ka matlab hai MySQL 1,000,020 rows <b>padhta hai</b> (aur clustered lookups karta hai agar index se aayi) aur 1,000,000 phenk deta hai. Page number badhne ke saath time linear badhta hai.</p>
+<pre><code>-- Slow: deep offset
+SELECT * FROM posts ORDER BY id DESC LIMIT 20 OFFSET 1000000;
+
+-- Better 1: deferred join (pehle sirf ids covering index se, phir full rows)
+SELECT p.* FROM posts p
+JOIN (SELECT id FROM posts ORDER BY id DESC LIMIT 20 OFFSET 1000000) x ON x.id = p.id;
+
+-- Best for infinite scroll / next-page: keyset (seek) pagination
+SELECT * FROM posts WHERE id &lt; :last_seen_id ORDER BY id DESC LIMIT 20;
+
+-- Non-unique sort column (created_at) to tie-breaker id zaroori:
+SELECT * FROM posts
+WHERE (created_at &lt; :ts) OR (created_at = :ts AND id &lt; :last_id)
+ORDER BY created_at DESC, id DESC LIMIT 20;      -- index (created_at, id)</code></pre>
+<p>Keyset ka trade-off: "page 5000 par jump" nahi kar sakte, sirf next/previous. Total page count chahiye ho to alag approximate count. Yeh API design decision bhi hai (cursor-based API).</p>
+
+<h3>6.2 N+1 query problem</h3>
+<p>List ke liye 1 query, phir har item ke liye ek aur query (ORM lazy loading me aam). 100 orders = 101 queries, har ek me network round-trip. Fix: <code>JOIN</code> ya <code>WHERE id IN (...)</code> se batch fetch (ORM me fetch join/<code>@BatchSize</code>/dataloader), ya required data denormalize/cached.</p>
+
+<h3>6.3 SELECT * kyun bura</h3>
+<ul>
+<li>Covering index ka fayda khatam (saare columns chahiye to clustered lookup).</li>
+<li>Network + memory + deserialization extra, TEXT/BLOB aa gaye to aur bura.</li>
+<li>Schema change par application toot sakti hai (column order/new column).</li>
+<li>Sirf zaroori columns select karo.</li>
+</ul>
+
+<h3>6.4 Join order aur subquery vs join</h3>
+<ul>
+<li>Optimizer join order chunta hai (small filtered table pehle = driving table, baaki par index lookup). Zaroorat padne par <code>STRAIGHT_JOIN</code> / <code>JOIN_ORDER</code> hint, par pehle stats aur indexes dekho.</li>
+<li><b>Subqueries:</b> 5.5 me <code>IN (subquery)</code> correlated ban ke bahut slow thi; 5.6+ me semi-join strategies (materialization, FirstMatch, LooseScan, DuplicateWeedout) aur 8.0 me aur behtar. Aaj <code>IN</code>, <code>EXISTS</code> aur JOIN aksar similar plan dete hain; EXPLAIN dekh ke tay karo. <code>EXISTS</code> "kya koi hai" ke liye clean hai (duplicates nahi aate jo JOIN se aa sakte hain).</li>
+<li><b>NOT IN vs NOT EXISTS:</b> <code>NOT IN (subquery)</code> me subquery ke NULL aate hi poora result empty ho sakta hai (3-valued logic). <code>NOT EXISTS</code> ya <code>LEFT JOIN ... IS NULL</code> safe.</li>
+<li><b>Derived tables/CTE:</b> 5.7+/8.0 me derived table merge ho jaati hai (<code>derived_merge</code>) jab possible, warna temp table me materialize.</li>
+</ul>
+
+<h3>6.5 COUNT(*) ke variants</h3>
+<table>
+<tr><th>Expression</th><th>Behaviour</th></tr>
+<tr><td><code>COUNT(*)</code></td><td>Rows ginta hai, NULL se matlab nahi. InnoDB optimizer sabse chhota secondary index scan kar leta hai (kam pages).</td></tr>
+<tr><td><code>COUNT(1)</code></td><td>Same as <code>COUNT(*)</code> performance me. Koi "tez" nahi.</td></tr>
+<tr><td><code>COUNT(col)</code></td><td>Sirf non-NULL values ginta hai.</td></tr>
+<tr><td><code>COUNT(DISTINCT col)</code></td><td>Unique non-NULL values; temp structure chahiye, costly.</td></tr>
+</table>
+<p>InnoDB me <code>SELECT COUNT(*) FROM big_table</code> bina WHERE ke bhi scan hai, kyunki MVCC me alag transactions ko alag counts dikhte hain (MyISAM me stored count tha). 8.0.14+ me parallel clustered index scan (<code>innodb_parallel_read_threads</code>) kuch speed deta hai. Alternatives: approximate (<code>information_schema.TABLES.TABLE_ROWS</code> estimate hai), counter table / Redis counter, "10000+" jaisa capped count (<code>SELECT COUNT(*) FROM (SELECT 1 FROM t WHERE ... LIMIT 10001) x</code>).</p>
+
+<h3>6.6 GROUP BY aur ORDER BY</h3>
+<ul>
+<li>Index jo GROUP BY/ORDER BY columns ko cover kare (sorted order me) to filesort/temp table nahi lagta. <code>WHERE a=? ORDER BY b LIMIT n</code> ke liye <code>(a,b)</code> index: pehli n entries padh kar ruk jata hai.</li>
+<li><b>8.0 change:</b> 5.7 me GROUP BY implicitly sort bhi karta tha (result sorted aata tha); 8.0 me ye hata diya gaya (explicit <code>ORDER BY</code> likho). <code>GROUP BY col ASC/DESC</code> syntax bhi removed.</li>
+<li><code>ONLY_FULL_GROUP_BY</code> (5.7.5+ default sql_mode me): SELECT me non-aggregated column jo GROUP BY me nahi (aur functionally dependent nahi), error.</li>
+<li>Filesort in-memory (<code>sort_buffer_size</code> per-session; bada mat karo, har sort ke liye allocate hota hai) ya disk par merge sort. <code>ORDER BY ... LIMIT</code> me priority queue use hota hai.</li>
+<li>Mixed direction <code>ORDER BY a ASC, b DESC</code>: 5.7 me filesort, 8.0 me descending index se avoid.</li>
+<li><code>GROUP BY</code> temp table: <code>tmp_table_size</code>/<code>max_heap_table_size</code>; 8.0 me TempTable engine (<code>temptable_max_ram</code>), overflow par on-disk InnoDB temp table.</li>
+</ul>
+
+<h3>6.7 Aur patterns</h3>
+<ul>
+<li><b>Batch writes:</b> multi-row <code>INSERT ... VALUES (..),(..)</code>, <code>rewriteBatchedStatements=true</code> (Connector/J), chunked deletes (<code>DELETE ... LIMIT 1000</code> loop) taaki bada transaction/lag na bane.</li>
+<li><b>EXISTS rather than COUNT:</b> "kuch hai ya nahi" ke liye <code>SELECT 1 ... LIMIT 1</code>.</li>
+<li><b>UNION ALL vs UNION:</b> <code>UNION</code> dedupe karta hai (sort/temp); dedupe zaroori nahi to <code>UNION ALL</code>.</li>
+<li><b>Sargable predicates:</b> column akela ek taraf, constant doosri taraf.</li>
+<li><b>LIMIT without ORDER BY</b> non-deterministic hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+"COUNT(1) COUNT(*) se fast hai" claim karna. <code>OFFSET</code> se infinite scroll banana. ORM me list page par N+1 chhod dena. <code>sort_buffer_size</code> ko GB me set kar dena (per-connection allocate hota hai, memory khatam). <code>SELECT DISTINCT</code> ko duplicates ka ilaaj samajhna jab asli galti join me hai.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Feed ka 10,000th page slow hai. Kyun aur fix?" Offset reads and discards; fix keyset pagination (<code>WHERE (created_at,id) &lt; (?, ?)</code> with composite index), ya deferred join agar page jump zaroori hai.</div>
+
+<details><summary>Q. Deep pagination me kya problem aati hai aur do solutions batao.</summary><p>OFFSET N rows read karke discard karta hai, cost O(N). Solutions: keyset pagination (last seen key se seek), ya deferred join (index-only se ids nikal ke phir rows).</p></details>
+<details><summary>Q. COUNT(*) InnoDB me slow kyun hai?</summary><p>MVCC ki wajah se exact count transaction ke snapshot par depend karta hai, isliye stored global count nahi rakha ja sakta; scan karna padta hai. Approx count, counter table ya cache use karte hain.</p></details>
+<details><summary>Q. IN (subquery) vs JOIN?</summary><p>Modern MySQL (5.6+/8.0) semi-join transformations se aksar same plan banata hai. Duplicates ka dhyan rakho (JOIN row multiply kar sakta hai, IN/EXISTS nahi). NOT IN me NULL ka trap hai; NOT EXISTS prefer.</p></details>
+
+<h2 id="joins">7. Joins aur unke Algorithms</h2>
+<p>MySQL me join ka matlab hai table A ki rows ke liye table B me match dhoondhna. Pehle sirf <b>nested loop</b> family thi; 8.0.18 se <b>hash join</b> bhi aa gaya.</p>
+
+<div class="box analogy"><b class="t">Analogy: Do registers match karna</b>
+Nested loop: pehle register ki har entry ke liye doosre register me index se dhundo (agar index hai to tez). Block nested loop: pehle register ki 100 entries ek saath uthao aur doosre register ko ek baar scan karte hue sab 100 se match karo. Hash join: pehle ke register se ek chhoti "lookup diary" (hash table) banao, phir doosre register ko ek hi baar padho aur diary me dekho.</div>
+
+<h3>7.1 Algorithms</h3>
+<ul>
+<li><b>Index Nested Loop Join (NLJ):</b> driving (outer) table ki har row ke liye driven (inner) table me index lookup. Cost ~ outer_rows x index_lookup. Driven table ke join column par index zaroori. EXPLAIN me inner par <code>eq_ref/ref</code>.</li>
+<li><b>Simple NLJ:</b> index nahi to har outer row ke liye inner full scan: O(N x M); MySQL ise avoid karta hai.</li>
+<li><b>Block Nested Loop (BNL):</b> index na ho to outer rows ko <code>join_buffer_size</code> me batch karke inner ek baar scan karta hai: inner scan count kam. 8.0.18 se pehle yehi fallback tha; <b>8.0.20 me BNL hata diya gaya</b> aur uski jagah hash join.</li>
+<li><b>Hash Join (8.0.18+):</b> equi-join (<code>a.x = b.x</code>) jisme inner par useful index nahi. Smaller table se in-memory hash table (build), doosri table scan karke probe. Memory kam pade to disk par chunks (spill). 8.0.18 me inner joins ke liye, 8.0.20 se outer/semi/anti joins aur non-indexed cases ke liye. EXPLAIN: <code>Using join buffer (hash join)</code>; FORMAT=TREE me <code>Inner hash join</code> dikhta hai.</li>
+<li><b>Batched Key Access (BKA):</b> secondary index lookup keys batch karke MRR se; default off (<code>optimizer_switch='batched_key_access=on'</code>).</li>
+</ul>
+<p><b>Note:</b> hash join ka matlab ye nahi ki index lagana band. Selective lookups (OLTP) me index NLJ best; hash join analytical/bade joins me kaam aata hai.</p>
+
+<h3>7.2 Join types aur rules</h3>
+<ul>
+<li><b>INNER JOIN</b>: dono me match. <b>LEFT JOIN</b>: left ki saari rows, right me match na ho to NULL. <b>RIGHT JOIN</b> mirror. <b>CROSS JOIN</b>: cartesian product.</li>
+<li><b>FULL OUTER JOIN</b> MySQL me nahi hai; <code>LEFT JOIN ... UNION ... RIGHT JOIN</code> se emulate.</li>
+<li>LEFT JOIN me right table ki condition <code>WHERE</code> me daalo to wo effectively INNER JOIN ban jaata hai (NULL rows filter ho jaati hain). Right table ki filter <code>ON</code> me rakho.</li>
+<li>Join columns ka <b>type, charset, collation same</b> hona chahiye warna index use nahi hoga (INT vs BIGINT chalega par better same, VARCHAR vs INT ya utf8mb3 vs utf8mb4 nahi).</li>
+<li>Bahut saare tables ka join (<code>optimizer_search_depth</code> bounded) me optimizer ko time lag sakta hai; 5+ table joins me plan check karo. Design me bahut saare joins ek signal ho sakta hai ki hot path ke liye denormalization soch lo.</li>
+</ul>
+
+<h3>7.3 Trade-offs</h3>
+<ul>
+<li>Join table sizes ke saath scale hota hai; sharded setup me cross-shard joins nahi hote (section 14).</li>
+<li>Denormalize karke join bachate ho to update anomalies milte hain (section 8).</li>
+<li>Application-side join (do queries + map) chhote lookups ke liye theek, bade sets par DB join behtar.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+Join column par index na hona (8.0.18+ me hash join bachaa leta hai par phir bhi scan). Join column ka type mismatch. LEFT JOIN ki filter WHERE me. Join ke baad <code>COUNT</code>/<code>SUM</code> row multiplication se galat (one-to-many join ke baad aggregate).</div>
+
+<details><summary>Q. Hash join kab aur kaise kaam karta hai?</summary><p>8.0.18+; equi-join jahan inner table par index nahi. Chhoti table se hash table banta hai (build), badi table ko scan karke probe. Memory limit (<code>join_buffer_size</code>) cross ho to disk chunks. 8.0.20 se BNL hat gaya aur hash join ne le liya.</p></details>
+<details><summary>Q. Driving table kaunsi honi chahiye?</summary><p>Jo filter ke baad sabse kam rows de, aur driven table par join column par index ho. Optimizer cost se choose karta hai; STRAIGHT_JOIN/hints se override.</p></details>
+<details><summary>Q. LEFT JOIN me WHERE aur ON ki condition me fark?</summary><p>ON me condition lagne se left rows bachi rehti hain (right NULL). WHERE me right table ke column par condition lagane se NULL rows hat jaati hain, to LEFT JOIN INNER JOIN jaisa ho jaata hai.</p></details>
+
+<h2 id="normalization">8. Normalization vs Denormalization</h2>
+<p>Normalization ka maqsad data redundancy aur update anomalies hatana hai. Har fact ek hi jagah store ho.</p>
+<div class="box analogy"><b class="t">Analogy: Contact book</b>
+Agar har bill par customer ka poora address likha ho aur customer ne address badla, to purane sab bills me alag address (inconsistency). Normalized design me address ek jagah (customers table), bills me sirf customer_id.</div>
+
+<table>
+<tr><th>Form</th><th>Rule</th><th>Violation example</th></tr>
+<tr><td><b>1NF</b></td><td>Har column atomic (single value), repeating groups nahi, har row unique (PK)</td><td><code>phones = '98.., 97..'</code> ek column me comma separated</td></tr>
+<tr><td><b>2NF</b></td><td>1NF + koi non-key column composite key ke <i>part</i> par depend na kare (partial dependency)</td><td>PK (order_id, product_id) aur <code>product_name</code> sirf product_id par depend</td></tr>
+<tr><td><b>3NF</b></td><td>2NF + koi non-key column dusre non-key column par depend na kare (transitive)</td><td><code>employee(emp_id, dept_id, dept_name)</code>: dept_name dept_id par depend</td></tr>
+<tr><td><b>BCNF</b></td><td>3NF ka stronger: har non-trivial dependency me determinant candidate key ho</td><td>(student, course, teacher) jahan teacher -&gt; course aur teacher candidate key nahi</td></tr>
+</table>
+<p>Yaad rakhne ka tareeka: "the key (1NF), the whole key (2NF), and nothing but the key (3NF/BCNF)".</p>
+
+<h3>Denormalization kab</h3>
+<ul>
+<li>Read-heavy hot path me join cost bahut zyada ho (feed, listing).</li>
+<li>Derived/aggregate values: <code>orders.total_amount</code>, <code>posts.like_count</code>, summary tables (daily_sales).</li>
+<li>Snapshot of data at a point in time: order me us waqt ka <code>product_name</code>/<code>price</code>/<code>address</code> copy karna <b>correct</b> hai (historical accuracy), ye "redundancy" nahi balki requirement hai.</li>
+<li>Sharding me cross-shard joins avoid karne ke liye.</li>
+<li>JSON column me semi-structured attributes.</li>
+</ul>
+<p><b>Cost:</b> write amplification, inconsistency risk (triggers/app logic/CDC se sync), zyada storage. Strategy: pehle normalize karo, measure karo, phir targeted denormalize karo aur source of truth clear rakho.</p>
+
+<div class="box warn"><b class="t">Common galti</b>
+Pehle se hi sab kuch denormalize kar dena "performance ke liye" bina measurement. Ya ulta: 15-table joins par OLTP read path. EAV (entity-attribute-value) tables flexible lagti hain par queries aur indexing nightmare ban jaati hai.</div>
+
+<details><summary>Q. 3NF aur BCNF me fark?</summary><p>3NF me non-prime attribute transitive dependency nahi rakhta; BCNF me har functional dependency ka determinant super key hona chahiye. BCNF thoda strict hai; kuch cases me BCNF decomposition dependencies preserve nahi karti.</p></details>
+<details><summary>Q. Order table me product ka price copy karna normalization violation hai?</summary><p>Nahi. Wo historical snapshot hai: product price badle to purana order amount nahi badalna chahiye. Ye domain requirement hai.</p></details>
+<h2 id="txn">9. Transactions, ACID, Isolation Levels aur MVCC</h2>
+<p>Transaction = SQL statements ka ek group jo ya to poora hota hai ya bilkul nahi. InnoDB me <code>autocommit=1</code> default hai: har statement apne aap me ek transaction hai. Multi-statement transaction ke liye <code>START TRANSACTION</code> (<code>BEGIN</code>) ... <code>COMMIT</code>/<code>ROLLBACK</code>. <code>SAVEPOINT</code> se partial rollback.</p>
+
+<h3>9.1 ACID aur InnoDB me implementation</h3>
+<table>
+<tr><th>Property</th><th>Matlab</th><th>InnoDB kaise deta hai</th></tr>
+<tr><td><b>A</b>tomicity</td><td>All or nothing</td><td>Undo log se rollback</td></tr>
+<tr><td><b>C</b>onsistency</td><td>Constraints (PK, UNIQUE, FK, CHECK 8.0.16+) hamesha valid state me</td><td>DB constraints + application ke business invariants. (C ka bada hissa app ki zimmedari hai)</td></tr>
+<tr><td><b>I</b>solation</td><td>Concurrent transactions ek dusre se kitna "isolated"</td><td>MVCC + locks, isolation levels</td></tr>
+<tr><td><b>D</b>urability</td><td>Commit ke baad data crash me bhi rahe</td><td>Redo log fsync (+ binlog), doublewrite</td></tr>
+</table>
+<div class="box warn"><b class="t">Common galti</b>
+DDL (<code>ALTER</code>, <code>CREATE</code>, <code>TRUNCATE</code>) <b>implicit commit</b> karta hai: tum transaction ke beech me DDL chalaoge to pehle ka kaam commit ho jaayega. 8.0 me DDL <b>atomic</b> hai (data dictionary InnoDB me, ek DDL statement poora ya bilkul nahi) par wo transaction me rollback-able nahi hai.</div>
+
+<h3>9.2 Isolation levels aur anomalies</h3>
+<p>Anomalies ki definitions:</p>
+<ul>
+<li><b>Dirty read:</b> doosre ka uncommitted data padh liya.</li>
+<li><b>Non-repeatable read:</b> ek hi transaction me same row do baar padhi, beech me kisi ne commit karke badal di, value alag.</li>
+<li><b>Phantom read:</b> same range query do baar chalayi, beech me kisi ne naya row insert/delete kiya, row set alag.</li>
+<li><b>Lost update:</b> do transactions read-modify-write karte hain, ek ka update doosra overwrite kar deta hai.</li>
+<li><b>Write skew:</b> do transactions overlapping data padhte hain, alag-alag rows update karte hain, aur dono ka combined result invariant tod deta hai (jaise "kam se kam ek doctor on-call"; dono ne dekha ki dono on-call hain aur dono ne khud ko off-call kar liya).</li>
+</ul>
+<table>
+<tr><th>Isolation level</th><th>Dirty read</th><th>Non-repeatable</th><th>Phantom</th><th>MySQL InnoDB me reality</th></tr>
+<tr><td>READ UNCOMMITTED</td><td>Possible</td><td>Possible</td><td>Possible</td><td>Reads latest version (undo se purana nahi), shayad hi use</td></tr>
+<tr><td>READ COMMITTED (RC)</td><td>Nahi</td><td>Possible</td><td>Possible</td><td>Har statement ka naya read view; gap locks (mostly) off</td></tr>
+<tr><td><b>REPEATABLE READ (RR, default)</b></td><td>Nahi</td><td>Nahi</td><td>Snapshot reads me nahi; locking reads me next-key locks se nahi</td><td>Pehli consistent read par read view, transaction bhar wahi</td></tr>
+<tr><td>SERIALIZABLE</td><td>Nahi</td><td>Nahi</td><td>Nahi</td><td>Plain SELECT implicitly <code>FOR SHARE</code> ban jaata hai (autocommit off ho to), zyada locking/deadlocks</td></tr>
+</table>
+<p>Lost update aur write skew SQL standard ke 4 levels me alag se defined nahi hain. InnoDB ka RR plain read-modify-write (<code>SELECT</code> phir <code>UPDATE</code>) me lost update <b>rokta nahi</b> (PostgreSQL ka RR conflict par error deta hai, MySQL nahi). Isliye atomic <code>UPDATE ... SET x = x + 1</code>, <code>SELECT ... FOR UPDATE</code>, ya version column use karna padta hai.</p>
+
+<h3>9.3 MVCC: kaise kaam karta hai</h3>
+<p>MVCC (Multi-Version Concurrency Control) ka idea: <b>readers writers ko block na karein aur writers readers ko</b>. Har row ke multiple versions rakhte hain; reader ko wo version dikhate hain jo uske snapshot ke hisaab se valid ho.</p>
+<div class="box analogy"><b class="t">Analogy: Google Docs version history</b>
+Writer document edit karta rehta hai, par tumhe "main 10:00 baje wala version dekhna chahta hoon" bol do to tum purana version padh sakte ho, bina kisi ko roke. Undo log version history hai, read view "10:00 baje ka timestamp" hai.</div>
+
+<h4>Hidden columns aur undo chain</h4>
+<p>Clustered index ki har row me InnoDB do (ya teen) hidden columns rakhta hai:</p>
+<ul>
+<li><code>DB_TRX_ID</code> (6 bytes): last transaction ID jisne is row ko insert/update kiya.</li>
+<li><code>DB_ROLL_PTR</code> (7 bytes): undo log record ka pointer jisme is row ka <b>pichla version</b> hai. Undo record me bhi apna <code>DB_ROLL_PTR</code> hota hai: ye ek <b>version chain</b> banata hai.</li>
+<li><code>DB_ROW_ID</code> (6 bytes): sirf tab jab table me PK/unique-not-null index nahi hai.</li>
+<li>Delete par row turant physical delete nahi hoti, delete-mark lagta hai; purge thread baad me hatata hai.</li>
+</ul>
+
+<svg viewBox="0 0 900 390" width="900" role="img" aria-label="MVCC undo version chain and read view visibility">
+<text class="tt" x="20" y="22">Row id=1 ka version chain (UPDATEs: 100 -&gt; 200 -&gt; 300)</text>
+<rect class="bg" x="20" y="40" width="250" height="100" rx="8"/>
+<text class="tt" x="34" y="62">Clustered index row (latest)</text>
+<text x="34" y="84">id=1, balance=700</text>
+<text x="34" y="104">DB_TRX_ID = 300 (uncommitted)</text>
+<text x="34" y="124">DB_ROLL_PTR -&gt;</text>
+<rect class="bo" x="320" y="40" width="250" height="100" rx="8"/>
+<text class="tt" x="334" y="62">Undo record #2</text>
+<text x="334" y="84">balance=800</text>
+<text x="334" y="104">trx_id = 200 (committed)</text>
+<text x="334" y="124">roll_ptr -&gt;</text>
+<rect class="bo" x="620" y="40" width="250" height="100" rx="8"/>
+<text class="tt" x="634" y="62">Undo record #1</text>
+<text x="634" y="84">balance=1000</text>
+<text x="634" y="104">trx_id = 100 (committed)</text>
+<text x="634" y="124">roll_ptr = NULL (insert)</text>
+<path class="la" d="M270 100 L320 100"/><path class="la" d="M570 100 L620 100"/>
+<rect class="bp" x="20" y="176" width="420" height="130" rx="8"/>
+<text class="tt" x="34" y="198">Reader ka Read View (RR me pehli read par bana)</text>
+<text x="34" y="220">m_ids (active trx) = {300}</text>
+<text x="34" y="240">min_active (up_limit) = 300</text>
+<text x="34" y="260">max (low_limit = next trx id) = 301</text>
+<text x="34" y="280">creator_trx_id = 250 (reader khud)</text>
+<rect class="bx" x="470" y="176" width="410" height="130" rx="8"/>
+<text class="tt" x="484" y="198">Visibility check, newest se oldest</text>
+<text x="484" y="220">1. row trx 300: 300 in m_ids -&gt; INVISIBLE, chain follow</text>
+<text x="484" y="240">2. undo #2 trx 200: 200 &lt; min_active 300 -&gt; VISIBLE</text>
+<text x="484" y="260">3. Reader ko balance = 800 milta hai</text>
+<text class="mu" x="484" y="284">Rule: trx_id &lt; min -&gt; visible; trx_id &gt;= max -&gt; invisible;</text>
+<text class="mu" x="484" y="298">beech me ho to m_ids me hai? invisible : visible. Apni trx ke changes visible.</text>
+<text class="mu" x="20" y="332">RC me har statement par naya read view banta hai (to commit hue changes agle statement me dikh jaate hain).</text>
+<text class="mu" x="20" y="352">RR me ek hi read view poori transaction me (isliye repeatable). START TRANSACTION WITH CONSISTENT SNAPSHOT turant read view banata hai.</text>
+<text class="mu" x="20" y="372">Chain tab tak rehti hai jab tak koi purana read view usse zaroorat rakhta ho, phir purge thread saaf karta hai.</text>
+</svg>
+
+<h3>9.4 REPEATABLE READ me phantoms kaise handle hote hain</h3>
+<ul>
+<li><b>Snapshot (non-locking) reads:</b> plain <code>SELECT</code> read view se chalta hai, naye commit hue rows/phantoms dikhte hi nahi. Phantom nahi.</li>
+<li><b>Locking reads aur DML</b> (<code>SELECT ... FOR UPDATE/FOR SHARE</code>, <code>UPDATE</code>, <code>DELETE</code>) <b>latest committed</b> data par chalte hain (current read), aur index range par <b>next-key locks</b> (record + gap) lete hain, jisse doosre transactions us range me insert nahi kar pate. Isse phantoms rukte hain.</li>
+<li><b>Quirk:</b> snapshot read aur current read mix karoge to confusing results: transaction ne <code>SELECT</code> me row nahi dekhi, par <code>UPDATE</code> ne doosre ki committed row ko update kar diya; ab wo row transaction ko snapshot me bhi dikhne lagti hai (kyunki ab uska <code>DB_TRX_ID</code> apna ho gaya).</li>
+</ul>
+
+<h3>9.5 RC vs RR: kya choose karein</h3>
+<table>
+<tr><th></th><th>READ COMMITTED</th><th>REPEATABLE READ</th></tr>
+<tr><td>Snapshot</td><td>Per statement</td><td>Per transaction</td></tr>
+<tr><td>Gap locks</td><td>Search/index scan me nahi (FK/duplicate checks me ab bhi)</td><td>Haan (next-key)</td></tr>
+<tr><td>Deadlocks / blocking</td><td>Kam (kam locks, non-matching rows ke locks release: semi-consistent read)</td><td>Zyada (gap locks)</td></tr>
+<tr><td>Binlog</td><td>Sirf <code>ROW</code> format allowed</td><td>Koi bhi format</td></tr>
+<tr><td>Anomalies</td><td>Non-repeatable, phantom</td><td>Snapshot reads me nahi, lost update/write skew possible</td></tr>
+</table>
+<p>Industry me bahut companies (aur PostgreSQL/Oracle/SQL Server ka default) RC use karti hain taaki lock contention aur deadlocks kam hon. MySQL ka default RR hai (historical: statement-based replication ke saath safe tha).</p>
+
+<h3>9.6 Lost update aur write skew ke solutions</h3>
+<pre><code>-- 1. Atomic update (best)
+UPDATE accounts SET balance = balance - 100 WHERE id = 1 AND balance &gt;= 100;
+-- affected_rows = 0 to insufficient balance
+
+-- 2. Pessimistic: row lock
+START TRANSACTION;
+SELECT balance FROM accounts WHERE id = 1 FOR UPDATE;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+COMMIT;
+
+-- 3. Optimistic: version column
+UPDATE products SET stock = 9, version = version + 1
+WHERE id = 5 AND version = 7;     -- affected_rows = 0 to retry</code></pre>
+<p>Write skew ke liye: jis set ko padh kar decision liya, us par <code>FOR UPDATE</code> (ya ek parent/guard row par lock), constraint ko unique index se express karna, ya SERIALIZABLE. Long-running read view ka side effect: purge ruk jaata hai, history list length badhti hai.</p>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Maan lena ki RR "fully safe" hai: read-modify-write me lost update hota hai. (2) Transaction me user ke input ka wait ya remote HTTP call karna (lock + read view lamba chalta hai). (3) <code>autocommit=0</code> connection pool me rakhna aur commit bhool jaana: idle in transaction, purge block. (4) Transaction retry logic na hona deadlock error (1213) / lock wait timeout (1205) ke liye.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"MySQL RR me phantom read hota hai ya nahi?" Crisp: consistent (snapshot) reads me nahi hota kyunki read view fixed hai; locking reads me next-key locks se roka jaata hai. Par snapshot aur current read mix karne par anomalies dikh sakte hain, aur write skew/lost update ho sakte hain.</div>
+
+<details><summary>Q. MVCC me read view kab banta hai?</summary><p>RR: transaction ki pehli consistent read par (ya WITH CONSISTENT SNAPSHOT ke saath BEGIN par). RC: har statement par naya. Isliye RC me commit ho chuke changes agle statement me dikhte hain.</p></details>
+<details><summary>Q. Undo log kab saaf hota hai?</summary><p>Jab koi active read view us version ko dekhna na chahta ho aur transaction commit ho chuka ho, purge threads use hata dete hain. Long-running transaction purge ko roke rakhti hai: history list length badhti hai.</p></details>
+<details><summary>Q. SERIALIZABLE me MySQL kya karta hai?</summary><p>autocommit off hone par plain SELECT ko FOR SHARE me convert karta hai (autocommit on par single statement transaction hone se lock ki zaroorat nahi). Next-key locks se phantoms/skew rokta hai par concurrency bahut girti hai aur deadlocks badhte hain.</p></details>
+
+<h2 id="locking">10. Locking</h2>
+<p>MVCC plain reads ko lock-free rakhta hai, par <b>writes aur locking reads</b> ko locks chahiye. InnoDB ke locks <b>index records par</b> lagte hain, rows par nahi (ye samajhna hi is topic ka core hai).</p>
+
+<h3>10.1 Lock types</h3>
+<ul>
+<li><b>Shared (S)</b> lock: row padhne ke liye (<code>SELECT ... FOR SHARE</code>, 5.7 me <code>LOCK IN SHARE MODE</code>); multiple S saath rah sakte hain.</li>
+<li><b>Exclusive (X)</b> lock: update/delete/<code>FOR UPDATE</code>; baaki S aur X dono ko block.</li>
+<li><b>Intention locks (IS, IX):</b> <b>table-level</b> signals ki "is table me kuch rows par S/X lock lene wala hoon". Ye row locks se pehle automatically lagte hain taaki table-level lock (jaise <code>LOCK TABLES</code> ya DDL) jaldi check kar sake ki koi row lock hai ya nahi, poore table ke rows scan kiye bina. IS/IX aapas me conflict nahi karte.</li>
+</ul>
+<table>
+<tr><th></th><th>X</th><th>IX</th><th>S</th><th>IS</th></tr>
+<tr><td><b>X</b></td><td>conflict</td><td>conflict</td><td>conflict</td><td>conflict</td></tr>
+<tr><td><b>IX</b></td><td>conflict</td><td>ok</td><td>conflict</td><td>ok</td></tr>
+<tr><td><b>S</b></td><td>conflict</td><td>conflict</td><td>ok</td><td>ok</td></tr>
+<tr><td><b>IS</b></td><td>conflict</td><td>ok</td><td>ok</td><td>ok</td></tr>
+</table>
+
+<h3>10.2 Row-level lock flavours</h3>
+<ul>
+<li><b>Record lock:</b> ek index record par lock.</li>
+<li><b>Gap lock:</b> do index records ke <b>beech ke gap</b> par (ya pehle record se pehle / aakhri ke baad). Sirf <b>insert rokta hai</b>; gap locks aapas me conflict nahi karte (do transactions same gap par gap lock rakh sakte hain). Purpose: phantoms rokna.</li>
+<li><b>Next-key lock:</b> record lock + us record se <b>pehle wala gap</b> = half-open interval <code>(prev, record]</code>. RR me default locking unit.</li>
+<li><b>Insert intention lock:</b> insert se pehle lagne wala special gap lock. Alag positions par inserts ek dusre ko block nahi karte, par doosre transaction ka gap lock us gap ko block kar deta hai.</li>
+<li><b>AUTO-INC lock:</b> auto-increment ke liye special table-level lock (mode ke hisaab se kaafi chhote time ke liye).</li>
+<li><b>Predicate locks:</b> spatial indexes ke liye.</li>
+</ul>
+
+<svg viewBox="0 0 900 330" width="900" role="img" aria-label="Gap lock between index records 10 and 20">
+<text class="tt" x="20" y="22">REPEATABLE READ: SELECT * FROM t WHERE id = 15 FOR UPDATE   (id=15 exist nahi karta; PK me 10, 20, 30 hain)</text>
+<path class="ln" d="M40 120 L860 120"/>
+<rect class="bx" x="150" y="96" width="60" height="48" rx="6"/><text class="tt" x="170" y="125">10</text>
+<rect class="bx" x="390" y="96" width="60" height="48" rx="6"/><text class="tt" x="410" y="125">20</text>
+<rect class="bx" x="630" y="96" width="60" height="48" rx="6"/><text class="tt" x="650" y="125">30</text>
+<rect class="br" x="210" y="82" width="180" height="76" rx="6" fill-opacity="0.45"/>
+<text class="tt" x="248" y="76">GAP LOCK (10, 20)</text>
+<text class="mu" x="40" y="172">(-inf, 10) gap</text><text class="mu" x="480" y="172">(20, 30) gap</text><text class="mu" x="720" y="172">(30, +inf) gap</text>
+<text x="40" y="214">Transaction A: gap (10,20) lock ho gaya. Koi record lock nahi (15 hai hi nahi).</text>
+<text x="40" y="238">Transaction B: INSERT id=12  -&gt; WAIT (insert intention lock gap lock se conflict)</text>
+<text x="40" y="258">Transaction B: INSERT id=25  -&gt; OK (alag gap)</text>
+<text x="40" y="278">Transaction B: UPDATE row 10 -&gt; OK (record 10 par lock nahi)</text>
+<text class="mu" x="40" y="306">Existing row par unique index equality (WHERE id=20 FOR UPDATE) = sirf record lock. Non-unique index equality = next-key + aage ka gap lock.</text>
+</svg>
+
+<h3>10.3 Locks index par kaise depend karte hain</h3>
+<ul>
+<li><code>UPDATE t SET ... WHERE col = x</code>: InnoDB jis index se rows scan karta hai, uske har record par lock lagata hai. <b>Index nahi hai to clustered index ke saare scanned records par (effectively poori table) next-key locks</b> lagte hain: poori table ke writes block, jaise table lock.</li>
+<li>Non-unique secondary index par lookup: secondary index record par next-key lock + matching row ke clustered index record par record lock.</li>
+<li>RR me range scan par jitne index records scan hue unke next-key locks. Isliye selective index zaroori: kam scan = kam lock.</li>
+<li>Duplicate key check par bhi locks (S lock) lagte hain: concurrent <code>INSERT</code> ka ek classic deadlock source.</li>
+</ul>
+<div class="box tip"><b class="t">Practical</b>
+Locking problem aksar indexing problem hota hai. <code>WHERE email=?</code> par index nahi hai to <code>UPDATE</code> poori table par lock fail kar deta hai. Pehle EXPLAIN dekho.</div>
+
+<h3>10.4 Deadlocks</h3>
+<p>Do (ya zyada) transactions cyclic wait me fas jaate hain: T1 ne row A lock ki aur B maang raha hai; T2 ne B lock ki aur A maang raha hai. InnoDB <b>wait-for graph</b> se turant detect karta hai (<code>innodb_deadlock_detect=ON</code> default) aur ek victim (jisne kam rows modify ki hain / chhota transaction) ko rollback karta hai: error <code>1213 Deadlock found when trying to get lock</code>. Detection off ho to <code>innodb_lock_wait_timeout</code> (default 50 s) hi bachata hai (error 1205). Bahut high-concurrency hot row workloads me detection khud CPU cost banta hai; kuch log off karke timeout kam karte hain.</p>
+<pre><code>-- Debug
+SHOW ENGINE INNODB STATUS\G         -- LATEST DETECTED DEADLOCK section
+SET GLOBAL innodb_print_all_deadlocks = ON;   -- error log me har deadlock
+SELECT * FROM performance_schema.data_lock_waits;   -- 8.0 (5.7: information_schema.INNODB_LOCK_WAITS)
+SELECT * FROM sys.innodb_lock_waits;</code></pre>
+<p><b>Prevention:</b></p>
+<ul>
+<li>Hamesha same order me resources lock karo (jaise accounts ko lower id pehle).</li>
+<li>Transactions chhote rakho, user interaction/remote call beech me nahi.</li>
+<li>Proper indexes (kam rows scan, kam locks).</li>
+<li>RC isolation (gap locks nahi) agar business allow kare.</li>
+<li>Ek hi statement me batch update (consistent ordering <code>ORDER BY id</code>).</li>
+<li><b>Retry logic</b> application me: deadlock normal event hai, error nahi.</li>
+</ul>
+
+<h3>10.5 Locking reads: FOR UPDATE, SKIP LOCKED, NOWAIT</h3>
+<ul>
+<li><code>SELECT ... FOR UPDATE</code>: matching rows par X lock. Read-modify-write ya "row claim karo" ke liye.</li>
+<li><code>SELECT ... FOR SHARE</code> (8.0 syntax): S lock; row ko change hone se roko par padhne do.</li>
+<li><code>NOWAIT</code> (8.0.1+): lock na mile to turant error. <code>SKIP LOCKED</code> (8.0.1+): jo rows locked hain unhe skip karo; queue/worker pattern ke liye perfect.</li>
+</ul>
+<pre><code>-- Job queue pattern: multiple workers, koi double-pick nahi
+START TRANSACTION;
+SELECT id, payload FROM jobs
+WHERE status = 'PENDING'
+ORDER BY id LIMIT 10
+FOR UPDATE SKIP LOCKED;
+-- ... process, then
+UPDATE jobs SET status='DONE' WHERE id IN (...);
+COMMIT;</code></pre>
+<p>Note: <code>SKIP LOCKED</code> inconsistent view deta hai (locked rows chhoot jaate hain), isliye general reporting ke liye nahi, sirf queue-style claims ke liye. Index <code>(status, id)</code> ho warna ye bhi bahut rows lock karega.</p>
+
+<h3>10.6 Optimistic vs Pessimistic locking</h3>
+<table>
+<tr><th></th><th>Pessimistic</th><th>Optimistic</th></tr>
+<tr><td>Idea</td><td>Pehle lock lo (<code>FOR UPDATE</code>), phir kaam</td><td>Lock nahi; commit par check ki beech me kisi ne badla to nahi (version/timestamp)</td></tr>
+<tr><td>Best when</td><td>High contention, conflict costly</td><td>Low contention, user think-time long (web forms)</td></tr>
+<tr><td>Cost</td><td>Waiting, deadlock risk, connection held</td><td>Retry on conflict; high contention me wasted work</td></tr>
+<tr><td>Implementation</td><td>Transaction + FOR UPDATE</td><td><code>UPDATE ... WHERE id=? AND version=?</code> aur affected rows check</td></tr>
+</table>
+
+<h3>10.7 Metadata locks aur online DDL</h3>
+<p>Har statement table ka <b>metadata lock (MDL)</b> leta hai (DML = shared, DDL = exclusive). MDL transaction ke end tak rehta hai. Scenario: ek session ne transaction khola, <code>SELECT</code> chalaya aur COMMIT nahi kiya (MDL shared held). <code>ALTER TABLE</code> exclusive MDL ke liye queue me wait karta hai. Ab iske baad aane wali <b>sab nayi queries (SELECT bhi) ALTER ke peeche queue</b> ho jaati hain: poori table effectively down. Ye production ka classic outage hai.</p>
+<pre><code>SELECT * FROM performance_schema.metadata_locks WHERE OBJECT_NAME='orders';
+SELECT * FROM sys.schema_table_lock_waits;
+SET SESSION lock_wait_timeout = 5;     -- DDL ko jaldi give up karwane ke liye
+ALTER TABLE orders ADD COLUMN note VARCHAR(100), ALGORITHM=INSTANT;</code></pre>
+<ul>
+<li>InnoDB online DDL: <code>ALGORITHM=INSTANT</code> (8.0.12+, sirf metadata change: column add at end; 8.0.29+ kisi bhi position par add/drop column), <code>INPLACE</code> (table rebuild bina copy, DML allowed <code>LOCK=NONE</code> kuch ops me, e.g. add secondary index), <code>COPY</code> (purana tarika, poori table copy aur writes block). Explicit <code>ALGORITHM</code> aur <code>LOCK</code> likho taaki unsupported ho to error aaye (silent copy nahi).</li>
+<li>Online DDL shuru aur end me short exclusive MDL leta hai.</li>
+</ul>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Bina index ke UPDATE/DELETE (locks poori range par). (2) Ek bade transaction me bahut saari rows lock. (3) ALTER ko long-running transaction ke saath chalana. (4) Deadlock ko "bug" maan ke retry na karna. (5) <code>SKIP LOCKED</code> ko reporting me use karna. (6) Gap locks ko ignore karke RR me insert deadlocks par hairaan hona.</div>
+
+<div class="box mnemonic"><b class="t">Yaad rakhne ka trick</b>
+Next-key = Record + Gap-pehle-ka. Gap lock sirf <b>insert</b> rokta hai, read/update nahi. Locks <b>index</b> par lagte hain: jitni index range scan hogi utna lock.</div>
+
+<details><summary>Q. Gap lock kya hai aur kyun?</summary><p>Do index records ke beech ke space par lock jo us gap me naye rows insert hone se rokta hai. RR me phantoms rokne ke liye next-key locks (record + gap) use hote hain. RC me ye mostly off hote hain.</p></details>
+<details><summary>Q. Deadlock kaise handle karte ho?</summary><p>InnoDB victim rollback karta hai (error 1213); app retry kare. Prevention: consistent lock order, chhote transactions, good indexes, RC, bulk operations ordered. Debug: SHOW ENGINE INNODB STATUS, innodb_print_all_deadlocks, data_lock_waits.</p></details>
+<details><summary>Q. Do transactions jinhone non-existent row par FOR UPDATE kiya, phir dono ne insert kiya, to kya hoga?</summary><p>RR me dono ko gap lock mil jaata hai (gap locks aapas me compatible). Phir dono insert try karte hain: insert intention lock doosre ke gap lock se conflict karta hai, to cyclic wait: deadlock. Fix: INSERT ... ON DUPLICATE KEY, unique constraint par bharosa, ya RC.</p></details>
+<details><summary>Q. ALTER TABLE chalane par poori table hang kyun ho gayi?</summary><p>ALTER exclusive MDL ke liye ek purani open transaction ke peeche wait kar raha tha; uske baad ki saari queries MDL queue me ALTER ke peeche atak gayi. Fix: long transactions kill/avoid, lock_wait_timeout kam, INSTANT/INPLACE ya gh-ost.</p></details>
+<h2 id="replication">11. Replication</h2>
+<p>Replication ek MySQL server (<b>source</b>) ke changes ko ek ya zyada servers (<b>replicas</b>) par copy karta hai. Use cases: read scaling, backup/analytics replica par chalana, high availability, geographic locality. (Naming: 8.0.22+ me <code>SOURCE</code>/<code>REPLICA</code> terms aur commands, jaise <code>CHANGE REPLICATION SOURCE TO</code>, <code>START REPLICA</code>, <code>SHOW REPLICA STATUS</code>; 5.7 me purane naming wale keywords hain.)</p>
+
+<svg viewBox="0 0 900 360" width="900" role="img" aria-label="MySQL asynchronous replication flow">
+<text class="tt" x="20" y="22">Asynchronous replication flow (semi-sync me ack ka extra arrow)</text>
+<rect class="bg" x="20" y="40" width="360" height="270" rx="8"/>
+<text class="tt" x="34" y="62">SOURCE</text>
+<rect class="bx" x="40" y="76" width="320" height="34" rx="5"/><text x="52" y="98">1. Client COMMIT (InnoDB + 2PC)</text>
+<rect class="bo" x="40" y="130" width="320" height="34" rx="5"/><text x="52" y="152">2. Binary log me events (ROW format)</text>
+<rect class="bx" x="40" y="184" width="320" height="34" rx="5"/><text x="52" y="206">3. Binlog dump thread (har replica ke liye)</text>
+<text class="mu" x="40" y="246">Source ko replica ka wait nahi (async). Semi-sync me</text>
+<text class="mu" x="40" y="262">replica ke "relay log me aa gaya" ack tak commit ruka rehta hai.</text>
+<path class="la" d="M120 110 L120 130"/><path class="la" d="M120 164 L120 184"/>
+<rect class="bp" x="520" y="40" width="360" height="270" rx="8"/>
+<text class="tt" x="534" y="62">REPLICA</text>
+<rect class="bx" x="540" y="76" width="320" height="34" rx="5"/><text x="552" y="98">4. I/O (receiver) thread: binlog events fetch</text>
+<rect class="bo" x="540" y="130" width="320" height="34" rx="5"/><text x="552" y="152">5. Relay log (local file)</text>
+<rect class="bx" x="540" y="184" width="320" height="34" rx="5"/><text x="552" y="206">6. Coordinator + applier worker threads (SQL)</text>
+<rect class="bg" x="540" y="238" width="320" height="34" rx="5"/><text x="552" y="260">7. Apply to InnoDB (replica ka data)</text>
+<path class="la" d="M700 110 L700 130"/><path class="la" d="M700 164 L700 184"/><path class="la" d="M700 218 L700 238"/>
+<path class="la" d="M360 201 C 440 201, 440 93, 540 93"/>
+<text class="mu" x="398" y="150">network</text>
+<path class="lr" d="M540 147 C 470 270, 440 290, 360 290" stroke-dasharray="5 4"/>
+<text class="mu" x="400" y="320">semi-sync ack (relay log me write hone ke baad)</text>
+<text class="mu" x="540" y="296">Replica lag = source commit se replica apply tak ka gap</text>
+</svg>
+
+<h3>11.1 Binlog formats</h3>
+<table>
+<tr><th>Format</th><th>Kya log hota hai</th><th>Pros</th><th>Cons</th></tr>
+<tr><td><b>STATEMENT</b></td><td>SQL statement</td><td>Chhota log</td><td>Non-deterministic functions (<code>UUID()</code>, <code>RAND()</code>, <code>UPDATE ... LIMIT</code> bina ORDER BY, kuch UDF) replica par alag result; locks zyada; RC ke saath nahi chalta</td></tr>
+<tr><td><b>ROW</b> (5.7.7+ default)</td><td>Har changed row ke before/after images (<code>binlog_row_image=FULL</code> default)</td><td>Deterministic, safe, CDC tools (Debezium, Canal) ke liye zaroori; RC ke saath kaam</td><td>Bada log (bulk UPDATE/DELETE me bahut)</td></tr>
+<tr><td><b>MIXED</b></td><td>Default statement, unsafe par row</td><td>Compromise</td><td>Behaviour predict karna mushkil</td></tr>
+</table>
+<p>Aaj ROW standard hai. <code>binlog_row_image=MINIMAL</code> log size ghata sakta hai, par CDC use cases me full images chahiye ho sakte hain. Binlog retention: 8.0 me <code>binlog_expire_logs_seconds</code> (default 30 din; 5.7 me <code>expire_logs_days</code> default 0 = never). 8.0 me binlog by default enabled hai (<code>log_bin</code> ON); 5.7 me explicit enable karna padta tha.</p>
+
+<h3>11.2 Async vs semi-sync</h3>
+<ul>
+<li><b>Async (default):</b> source commit karke client ko OK deta hai, replica ko event baad me jaata hai. Source crash par kuch committed transactions replica tak nahi pahunche ho sakte (data loss on failover). Fast.</li>
+<li><b>Semi-synchronous:</b> commit ke baad (ya pehle) source kam se kam <b>N replicas</b> ke ack ka wait karta hai ki event unke relay log me pahunch gaya. Ack = <b>received/written</b>, <b>applied</b> nahi. <code>rpl_semi_sync_source_wait_point=AFTER_SYNC</code> (default 5.7+, "lossless"): binlog sync ke baad, InnoDB commit se pehle ack ka wait: failover par koi client-visible commit lose nahi hota. Timeout (default 10 s) ke baad async me fallback ho jaata hai. 8.0.26+ me variables ka naam <code>rpl_semi_sync_source_*</code> (pehle purane naming ke saath).</li>
+<li>Group Replication (neeche) jyada strong guarantees deti hai.</li>
+</ul>
+
+<h3>11.3 GTID</h3>
+<p><b>Global Transaction ID</b> = <code>source_uuid:sequence</code>. Har transaction ko cluster me unique ID milta hai. Fayda: replica ko binlog file+position manually nahi dena padta (<code>SOURCE_AUTO_POSITION=1</code>), failover me naye source se sync easy, "kaunse transactions apply ho chuke" ka clear track (<code>gtid_executed</code>). Setup: <code>gtid_mode=ON</code>, <code>enforce_gtid_consistency=ON</code>. Errant transactions (replica par seedha write hui jo source par nahi) failover ke waqt dikkat dete hain: replicas ko <code>super_read_only</code> rakho.</p>
+
+<h3>11.4 Replication lag: causes aur fixes</h3>
+<table>
+<tr><th>Cause</th><th>Fix</th></tr>
+<tr><td>Replica ek thread me apply karti hai jabki source par concurrent writes</td><td>Multi-threaded replica: <code>replica_parallel_workers</code> (8.0.27+ default 4), <code>replica_parallel_type=LOGICAL_CLOCK</code>, <code>binlog_transaction_dependency_tracking=WRITESET</code> (zyada parallelism)</td></tr>
+<tr><td>Bade transactions (bulk update/delete, ALTER)</td><td>Chunked writes, gh-ost, off-peak</td></tr>
+<tr><td>Replica par heavy reads/reports (CPU/IO contention)</td><td>Reporting ke liye alag replica, specs barabar rakho</td></tr>
+<tr><td>Replica par long transaction/lock</td><td>Replica queries ko time-limit do</td></tr>
+<tr><td>Disk IO slow, network latency, replica under-provisioned</td><td>Hardware, cross-region lag expectations</td></tr>
+<tr><td>Hot row (ek row par serial updates) / no primary key on table (row-based replication me full scan per row!)</td><td>PK hamesha; hot rows redesign</td></tr>
+<tr><td><code>innodb_flush_log_at_trx_commit</code>/<code>sync_binlog</code> replica par</td><td>Replica par kuch relaxed settings (durability trade-off)</td></tr>
+</table>
+<p>Measure: <code>SHOW REPLICA STATUS</code> me <code>Seconds_Behind_Source</code> (rough, idle/parallel me bharosemand nahi); better: heartbeat table (pt-heartbeat) ya <code>performance_schema.replication_applier_status_by_worker</code> (isme transaction timestamps milte hain).</p>
+
+<h3>11.5 Read-after-write consistency</h3>
+<p>User ne profile update kiya (source par), turant page reload hua jo replica se read karta hai, abhi replica lag me hai: purana data. Patterns:</p>
+<ul>
+<li><b>Read-your-writes via primary:</b> write ke baad kuch seconds (ya critical flows) ke liye us user ke reads source par bhejo (sticky routing/flag in session or cache).</li>
+<li><b>GTID wait:</b> write ke baad GTID capture (<code>session_track_gtids=OWN_GTID</code>), replica par <code>WAIT_FOR_EXECUTED_GTID_SET(gtid, timeout)</code> phir read; timeout par source par fallback.</li>
+<li><b>Semi-sync / sync replication</b> latency badhaati hai, lag fully nahi hatati (apply abhi bhi async ho sakta hai).</li>
+<li><b>Cache me written value</b> daalna (write-through) taaki UI turant sahi dikhaye.</li>
+<li>Critical reads (payment status, balance after transfer) hamesha source se.</li>
+</ul>
+
+<h3>11.6 Topologies aur Group Replication</h3>
+<ul>
+<li><b>Multi-source replication:</b> ek replica kai sources se (alag channels) data le sakti hai: consolidation/analytics.</li>
+<li><b>Chain / relay replicas</b>, <b>delayed replica</b> (<code>SOURCE_DELAY</code>: galat DROP/DELETE se bachne ke liye time buffer).</li>
+<li><b>Group Replication (GR):</b> Paxos-based group communication; transactions group me <b>certify</b> hote hain (conflict detection write-set par), phir sab members apply karte hain. Modes: single-primary (default; ek primary, baaki read-only, auto-election) aur multi-primary. Majority quorum chahiye (3 nodes tolerate 1 failure). Synchronous nahi hai pure arth me (certification sync, apply async) par flow control se lag controlled. Network latency sensitive.</li>
+<li><b>InnoDB Cluster:</b> Group Replication + <b>MySQL Shell</b> (AdminAPI se setup/manage) + <b>MySQL Router</b> (lightweight proxy jo app ko primary/secondaries ki taraf route karta hai aur failover ke baad automatically naya primary dhoondta hai; classic ports R/W 6446, RO 6447). InnoDB ClusterSet cross-region ke liye.</li>
+<li>Alternatives: Percona XtraDB Cluster (Galera), cloud managed (RDS Multi-AZ, Aurora: storage layer replication alag architecture).</li>
+</ul>
+
+<div class="box analogy"><b class="t">Analogy: News bulletin</b>
+Source news-room hai jo bulletin (binlog) likhta hai. Async replication me channels (replicas) bulletin baad me padhte hain, to unke paas thodi purani khabar ho sakti hai (lag). Semi-sync me newsroom pehle confirm karta hai ki kam se kam ek channel ne bulletin receive kar liya, tabhi "published" bolta hai.</div>
+
+<div class="box warn"><b class="t">Common galti</b>
+(1) Replica se read karke "latest data" assume karna. (2) Source par bada ALTER/bulk delete chala dena aur lag explode. (3) Replica par seedha write kar dena (errant transactions). (4) Table without PK me ROW replication. (5) Failover plan test na karna. (6) <code>Seconds_Behind_Source</code> par ekdam trust.</div>
+
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Replica lag badh gaya, debug kaise karoge?" Check: kya SQL thread bottleneck (single thread, bada transaction, lock/IO wait) ya IO thread (network)? Source par write rate/bade transactions, replica resource, parallel workers config, long queries replica par, PK missing tables.</div>
+
+<details><summary>Q. Semi-sync aur async me kya fark? Kya semi-sync data loss poori tarah rokta hai?</summary><p>Semi-sync me source commit ko kam se kam ek replica ke relay-log-ack tak rokta hai, to failover par committed data replica ke paas hone ki guarantee milti hai (AFTER_SYNC). Apply ka wait nahi hota, aur timeout par async me fallback ho jaata hai, isliye absolute guarantee nahi.</p></details>
+<details><summary>Q. GTID ka fayda?</summary><p>Binlog position tracking ki jagah global ID: auto-positioning, easy failover/re-pointing, consistency check, errant transaction detection.</p></details>
+<details><summary>Q. Replica ko source ki tarah read-write bana ke use kar sakte hain?</summary><p>Nahi, normal setup me replica read-only (read_only/super_read_only). Multi-primary ya GR multi-primary me conflict handling alag hota hai. Seedha write errant GTIDs aur divergence laata hai.</p></details>
+
+<h2 id="ha">12. High Availability aur Failover</h2>
+<p>HA ka matlab: source down ho to minimum downtime me naya writer ready ho, aur committed data na khoye (RPO ~0), aur recovery time (RTO) kam ho.</p>
+<ul>
+<li><b>Failure detection:</b> health checks, quorum/consensus (false positives se bachne ke liye multiple observers).</li>
+<li><b>Candidate selection:</b> sabse up-to-date replica (GTID set compare), semi-sync replica jisne ack diya.</li>
+<li><b>Promotion:</b> replica ko read-write banao, baaki replicas ko naye source ki taraf point karo (GTID se easy), purane source ko fence/stonith karo taaki wo wapas aake <b>split-brain</b> (do writers) na bana de.</li>
+<li><b>Client redirection:</b> VIP, DNS update (TTL/caching problem), proxy (ProxySQL, MySQL Router, HAProxy), connection pool ko stale connections drop karne ho (<code>maxLifetime</code> short, validation).</li>
+<li><b>Tools:</b> Orchestrator, MHA (older), InnoDB Cluster (automatic primary election), cloud managed Multi-AZ (RDS: synchronous storage-level standby, ~1-2 min failover; Aurora: shared storage, tez failover).</li>
+<li><b>RPO/RTO trade-off:</b> async replication = potential data loss; semi-sync/GR = minimal. Cross-region DR usually async.</li>
+</ul>
+<div class="box analogy"><b class="t">Analogy: Cricket captain</b>
+Captain (source) ghayal ho jaye to vice-captain (up-to-date replica) tab tak match jaanta ho tabhi captain bane. Purane captain ko field se bahar karo (fencing) warna do captain ek saath decide karenge.</div>
+<div class="box warn"><b class="t">Common galti</b>
+Automatic failover bina fencing; DNS cache ki wajah se clients purane source par write karte rehna; failover ke baad connection pool stale; failover drill kabhi nahi karna; replica jo lag me hai usko promote kar dena (data loss).</div>
+<details><summary>Q. Split-brain kya hota hai aur kaise bachte hain?</summary><p>Do nodes khud ko primary samajh ke writes accept karein to data diverge hota hai. Bachav: quorum-based decisions (GR/consensus), fencing/STONITH, old primary ko read_only me rakhna jab tak confirm na ho, single writer endpoint.</p></details>
+<details><summary>Q. Failover me data loss kaise kam karoge?</summary><p>Semi-sync (AFTER_SYNC) ya Group Replication, GTID se most up-to-date replica promote, sync_binlog=1 aur flush_log_at_trx_commit=1 source par, aur lag monitor.</p></details>
+
+<h2 id="backup">13. Backups aur Point-in-Time Recovery</h2>
+<p>Backup tab tak backup nahi jab tak restore test na kiya ho.</p>
+<table>
+<tr><th>Type</th><th>Tool</th><th>Notes</th></tr>
+<tr><td>Logical</td><td><code>mysqldump</code>, MySQL Shell <code>util.dumpInstance()</code>, mydumper</td><td>SQL/CSV dump; chhoti-medium DB ke liye, portable (version upgrade me useful), restore slow (rebuild indexes). <code>--single-transaction</code> InnoDB ke liye consistent snapshot bina table lock; <code>--routines --triggers --events</code>, binlog position/GTID <code>--source-data=2</code> (8.0.26+; pehle ka flag naam alag tha). <code>mysqlpump</code> deprecated.</td></tr>
+<tr><td>Physical</td><td>Percona XtraBackup, MySQL Enterprise Backup, <b>Clone plugin</b> (8.0.17+)</td><td>Data files copy (hot, non-blocking InnoDB), redo log saath me capture karke "prepare" step me consistent banate hain. Bade datasets par bahut tez backup/restore.</td></tr>
+<tr><td>Snapshot</td><td>EBS/LVM/storage snapshot</td><td>Fast; consistent hone ke liye flush/quiesce ya crash-consistent + recovery depend</td></tr>
+</table>
+<h3>Point-in-time recovery (PITR)</h3>
+<p>Full backup + uske baad ke binlogs. Scenario: 2 PM par kisi ne galti se <code>DELETE</code> kiya, last full backup raat 2 AM ka.</p>
+<ol>
+<li>Full backup restore karo (alag server par).</li>
+<li>Backup ke binlog position/GTID se aage ke binlogs ko <code>mysqlbinlog --start-position=... --stop-datetime='2024-05-01 13:59:59' binlog.000123 | mysql</code> se replay karo, galat statement se pehle tak.</li>
+<li>Verify karke data wapas production me merge/switch karo.</li>
+</ol>
+<ul>
+<li>Binlogs ko backup storage par continuously ship karo (retention backup frequency se zyada).</li>
+<li>Delayed replica quick safety net hai.</li>
+<li>Backup replica par lo (source par load nahi).</li>
+<li>Encrypt, off-site/cross-region copy, regular restore drills, RPO/RTO se frequency tay karo.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+mysqldump bina <code>--single-transaction</code> (table locks ya inconsistent), MyISAM wale tables ke saath; binlog retention kam; backups kabhi restore test nahi; backup aur data ek hi server/region me.</div>
+<details><summary>Q. mysqldump vs XtraBackup kab?</summary><p>Chhoti DB, portability, selective restore: mysqldump/Shell dump. Badi DB (100s GB+), fast RTO, hot backup: physical (XtraBackup/Clone). PITR dono ke saath binlogs se.</p></details>
+<details><summary>Q. PITR kaise karte hain?</summary><p>Last full backup restore, phir mysqlbinlog se binlog events galti ke point (position/GTID/time) tak replay.</p></details>
+
+<h2 id="partition-shard">14. Partitioning vs Sharding</h2>
+<h3>14.1 Partitioning (ek server ke andar)</h3>
+<p>Ek logical table ko physically kai chhote tables (partitions) me bantna, same MySQL instance par. Types: <b>RANGE</b> (date ranges), <b>LIST</b> (country/region codes), <b>HASH</b>/<b>KEY</b> (even distribution), plus <code>RANGE COLUMNS</code>/<code>LIST COLUMNS</code> aur subpartitioning.</p>
+<pre><code>CREATE TABLE events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  created_at DATETIME NOT NULL,
+  payload JSON,
+  PRIMARY KEY (id, created_at)           -- partition key PK ka hissa hona zaroori
+) PARTITION BY RANGE COLUMNS (created_at) (
+  PARTITION p202401 VALUES LESS THAN ('2024-02-01'),
+  PARTITION p202402 VALUES LESS THAN ('2024-03-01'),
+  PARTITION pmax    VALUES LESS THAN (MAXVALUE)
+);
+ALTER TABLE events DROP PARTITION p202401;   -- purana data fast delete (DELETE ke bajay)</code></pre>
+<ul>
+<li><b>Fayde:</b> <b>partition pruning</b> (query me partition key ho to sirf relevant partitions scan), purana data <code>DROP PARTITION</code> se turant hatana (data retention), badi table ki maintenance chhote hisson me.</li>
+<li><b>Limits:</b> <b>har unique key (PK included) me partition key columns hone chahiye</b>; InnoDB partitioned tables par <b>foreign keys supported nahi</b> (aur partitioned table kisi FK me parent/child nahi ban sakti); max 8192 partitions; saare partitions same engine; partition key ke bina query sab partitions ko scan karti hai (aur har partition ka alag B+Tree, to lookup slower ho sakta hai); full-text indexes nahi (InnoDB partitioned tables par).</li>
+<li>Ye <b>scale-out nahi</b> hai: sab kuch ek hi server ke CPU/disk/RAM par.</li>
+</ul>
+
+<h3>14.2 Sharding (kai servers par)</h3>
+<p>Data ko kai independent MySQL servers par bantna (<b>horizontal partitioning across servers</b>), taaki write throughput aur storage bhi scale ho.</p>
+<div class="box analogy"><b class="t">Analogy: Library branches</b>
+Partitioning = ek hi library ke andar alag-alag shelves (A-F, G-L...). Sharding = alag-alag shehron me library ki branches: har branch ka alag staff aur building. Ab ek kitaab "kis branch me hai" ye pata hona zaroori hai (routing), aur do branches ki kitaabon ko ek saath compare karna mehnga hai (cross-shard join).</div>
+<h4>Shard key choice</h4>
+<ul>
+<li><b>Jyada queries me present ho</b> (taaki single shard par jaye), <b>high cardinality</b>, <b>even distribution</b> (hot shard nahi), aur <b>immutable</b>.</li>
+<li>SaaS: <code>tenant_id</code> (tenant-wise isolation, par ek mega-tenant hot shard bana sakta hai). Consumer apps: <code>user_id</code>. Orders: <code>user_id</code> (user ke orders ek shard par) ya <code>order_id</code> (par user ke orders scatter).</li>
+<li><b>Range sharding</b> (id ranges): range queries easy, par newest shard hot. <b>Hash sharding</b>: even distribution, par range queries scatter. <b>Directory/lookup based</b>: flexible, par lookup table bottleneck/SPOF.</li>
+<li><b>Consistent hashing:</b> hash ring par nodes aur keys; node add/remove par sirf adjacent range ka data hilta hai (naive <code>hash % N</code> me N badalne par lagbhag sab keys remap). Virtual nodes se balance. Practice me aksar fixed bahut saare logical shards (jaise 1024 virtual buckets) bana ke unhe physical servers par map karte hain: resharding = bucket move, rehashing nahi.</li>
+</ul>
+<h4>Challenges</h4>
+<ul>
+<li><b>Cross-shard joins:</b> avoid karo: related data same shard par (co-location by same shard key), lookup/reference tables har shard par duplicate (global tables), application-side join, ya denormalization/analytics store (data warehouse).</li>
+<li><b>Cross-shard transactions:</b> XA/2PC slow aur fragile; patterns: saga (compensating actions), outbox + idempotent consumers, design so ki transaction ek shard me rahe.</li>
+<li><b>Global unique IDs:</b> Snowflake-like generators, ticket servers.</li>
+<li><b>Resharding:</b> sabse mushkil hissa: naya shard layout banao, data copy (snapshot + binlog catch-up), dual-write ya proxy-level cutover, verify, switch. Vitess ke <b>VReplication</b> aur <b>MoveTables/Reshard</b> workflows ye automate karte hain.</li>
+<li><b>Hot shards/celebrity problem</b>, uneven data growth.</li>
+<li><b>Operational overhead:</b> schema migration har shard par, backups, monitoring.</li>
+</ul>
+<h4>Tools</h4>
+<ul>
+<li><b>Vitess</b> (YouTube se, CNCF): MySQL ke upar sharding layer: VTGate (query router/proxy), VTTablet (har MySQL ke saath), keyspaces/shards, vindexes (shard-key to shard mapping), online resharding.</li>
+<li><b>ProxySQL:</b> MySQL protocol proxy: read/write split, query routing, connection multiplexing, query caching/rules, failover-aware; khud full sharding framework nahi, par shard routing rules de sakta hai.</li>
+<li>Application-level sharding (library/ORM routing), cloud: Aurora (storage scale), TiDB/CockroachDB (distributed SQL alternatives; MySQL-compatible TiDB).</li>
+</ul>
+<div class="box tip"><b class="t">Shard karne se pehle (order of escalation)</b>
+Query/index tuning, schema fix, caching, read replicas, vertical scale (bada instance), archival/partitioning, functional split (alag services ke alag DBs). Sharding last resort hai kyunki complexity permanent hai.</div>
+<div class="box warn"><b class="t">Common galti</b>
+(1) Partitioning se "performance fix ho jayegi" sochna. (2) Partition key ke bina queries. (3) <code>hash(id) % N</code> naive sharding jisme baad me N badalna painful. (4) Shard key jo update hoti hai. (5) Cross-shard transactions par design bharosa. (6) Shard-aware schema change plan na hona.</div>
+<div class="box interview"><b class="t">Interview me aise puchhte hain</b>
+"Partitioning aur sharding me fark?" Partitioning ek instance ke andar table split (pruning, retention); sharding data ko multiple servers par split (write/storage scale), jisme routing, cross-shard joins/transactions aur resharding ki complexity aati hai.</div>
+<details><summary>Q. Consistent hashing kyun?</summary><p>Node add/remove par sirf chhota hissa keys remap hota hai (hash % N me lagbhag sab). Virtual nodes load balance karte hain.</p></details>
+<details><summary>Q. Shard key kaise choose karte ho?</summary><p>Query patterns ke hisaab se (most queries single shard par), high cardinality, even load, immutable. Tenant-id ya user-id common; skew aur hot keys ka plan.</p></details>
+<details><summary>Q. Partitioned table me primary key ki kya restriction hai?</summary><p>Har unique key (PK dakhil) me partitioning expression ke saare columns shamil hone chahiye, kyunki uniqueness har partition me local check hoti hai.</p></details>
+<h2 id="pooling">15. Connection Pooling</h2>
+<p>MySQL me har client connection ek <b>server thread</b> (thread-per-connection) aur kuch per-session memory (<code>sort_buffer</code>, <code>join_buffer</code>, <code>read_buffer</code>, thread stack) leta hai. Connection banana mehnga hai (TCP + TLS + auth handshake), isliye app side par <b>connection pool</b> (HikariCP, Druid, etc.) rakhte hain jo connections reuse karta hai.</p>
+<div class="box analogy"><b class="t">Analogy: Bank counters</b>
+Bank me 8 counters hain (DB ki real processing capacity). Agar 500 log ek saath counters par ghus jaayein to koi kaam nahi hoga, sab dhakka-mukki. Pool = token system: sirf 10 log ek saath counter par, baaki line me. Line me intezaar, chaos se behtar.</div>
+<h3>Pool sizing</h3>
+<ul>
+<li>HikariCP ke authors ka rule of thumb (PostgreSQL wiki se): <code>connections = (core_count x 2) + effective_spindle_count</code>. Starting point hai, exact formula nahi. Chhota pool aksar behtar: DB ke CPU cores/IO se zyada concurrent queries se throughput girta hai (context switching, lock contention).</li>
+<li><b>Little's Law:</b> concurrency = throughput x latency. 1000 queries/sec aur average 10 ms query = ~10 connections kaafi.</li>
+<li><b>Total budget:</b> <code>app_instances x pool_size &lt; max_connections</code> (migration/admin ke liye margin). Autoscaling me pods badhne par connections explode: ye common outage hai. <code>max_connections</code> default 151; <code>Too many connections</code> (error 1040).</li>
+<li>Pool me threads/web workers ka count pool se zyada ho to wo wait karenge (<code>connectionTimeout</code>): ye queueing app side par visible hota hai, jo theek hai.</li>
+</ul>
+<h3>Timeouts aur settings</h3>
+<ul>
+<li><code>wait_timeout</code> (default 28800 s = 8 ghante): server idle non-interactive connection ko is ke baad kaat deta hai. Pool ka <code>maxLifetime</code> isse <b>kam</b> (aur firewall/LB idle timeouts se bhi kam) rakho, warna "Communications link failure"/stale connection errors.</li>
+<li><code>idleTimeout</code>, <code>keepaliveTime</code>, <code>connectionTimeout</code>, validation (<code>isValid()</code>; HikariCP me JDBC4 driver ho to <code>connectionTestQuery</code> avoid).</li>
+<li><code>interactive_timeout</code> (CLI clients), <code>max_connect_errors</code>, <code>net_read_timeout</code>/<code>net_write_timeout</code>.</li>
+<li>Connector/J: <code>rewriteBatchedStatements=true</code> (batch inserts), <code>useServerPrepStmts</code> (default false: client-side prepare emulation), <code>cachePrepStmts</code>, timezone properties, <code>socketTimeout</code>.</li>
+<li><b>Proxy layer:</b> ProxySQL connection multiplexing: hazaaron app connections ko kam backend connections par map karta hai. Thread pool plugin (Percona/Enterprise) bhi high-connection setups me madad karta hai. Serverless/Lambda ke liye RDS Proxy jaise options.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+(1) Pool size bahut bada ("zyada connections = zyada speed"). (2) Connection leak (<code>close()</code> finally me nahi): pool exhaust. (3) Transaction ke beech me slow external call karke connection pakde rakhna. (4) maxLifetime &gt; wait_timeout. (5) Har microservice instance ka apna bada pool: total connections limit cross. (6) Connection par session state (<code>SET autocommit=0</code>, <code>SET time_zone</code>) leak hona: pool reset ya consistent init SQL.</div>
+<details><summary>Q. Pool size kaise decide karoge?</summary><p>Small start (cores x 2 ke aas-paas per DB, aur sab instances ka total hisaab), Little's Law se concurrency estimate, load test, DB ki Threads_running aur wait metrics dekho. Bada pool slow queries ko hide nahi karta, sirf contention badhata hai.</p></details>
+<details><summary>Q. "Communications link failure" / "MySQL server has gone away" kyun aata hai?</summary><p>Connection ko server (wait_timeout), firewall/LB ya failover ne idle/dead kar diya aur pool ne stale connection de diya. maxLifetime kam rakho, keepalive, validation, aur retry logic.</p></details>
+
+<h2 id="caching">16. Caching Layer ke saath Interplay</h2>
+<p>DB sabse costly shared resource hai; read-heavy hot data ko Redis/Memcached me cache karna standard hai. (MySQL ka built-in query cache 8.0 me hata diya gaya; app-level cache hi sahi raasta hai.)</p>
+<h3>Patterns</h3>
+<ul>
+<li><b>Cache-aside (lazy loading):</b> read: cache check, miss to DB se padho aur cache me set (TTL ke saath). Write: DB update, phir cache key <b>delete</b> (update nahi). Sabse common.</li>
+<li><b>Write-through:</b> write cache aur DB dono me (cache layer DB ko likhta hai). Reads hamesha warm, par writes slow aur cold data bhi cache me.</li>
+<li><b>Write-behind (write-back):</b> pehle cache, DB me async. Fast par data loss risk, ordering/complexity.</li>
+<li><b>Read-through:</b> cache khud DB se load karta hai (library/layer).</li>
+</ul>
+<h3>Invalidation problems</h3>
+<ul>
+<li><b>Race:</b> Reader ne miss par DB se purana value padha, beech me writer ne DB update + cache delete kiya, phir reader ne purana value cache me set kar diya: stale cache TTL tak. Mitigation: chhota TTL, delayed double-delete, versioned keys, ya DB binlog based invalidation (CDC: Debezium/Canal) jo replica-consistent order me delete bhejta hai.</li>
+<li><b>Replica lag + cache:</b> cache miss par lagging replica se read karke stale value cache me chadh sakti hai: fill ke time primary se padho ya GTID wait.</li>
+<li><b>Cache stampede (thundering herd):</b> hot key expire hote hi hazaaron requests DB ko: single-flight/mutex lock, early/probabilistic refresh, TTL jitter.</li>
+<li><b>Cache penetration:</b> non-existent keys par bar-bar DB hit: null/negative caching (short TTL), Bloom filter.</li>
+<li><b>Cache avalanche:</b> bahut saari keys ek saath expire: random jitter, multi-level cache.</li>
+</ul>
+<div class="box analogy"><b class="t">Analogy: Notice board</b>
+DB = office ka main record room, cache = notice board. Sab pehle notice board dekhte hain. Record room me value badli to notice board ka purana kagaz utaarna padta hai (invalidation). Agar kagaz utaarna bhool gaye to log purani khabar padhte rahenge.</div>
+<div class="box tip"><b class="t">Design rule</b>
+Cache correctness ke liye source of truth DB rakho, TTL hamesha lagao (safety net), aur batao product me kitni staleness acceptable hai. Strong consistency chahiye (balance, inventory final check) to cache bypass karke DB (primary) se padho.</div>
+<div class="box warn"><b class="t">Common galti</b>
+Write par cache "update" karna (concurrent writes me out-of-order). TTL na lagana. Hot key ko ek hi Redis shard par rakhna. Cache ko DB ki jagah source of truth maan lena. DB ka bottleneck fix kiye bina cache laga dena (cache hit ratio kam ho to fayda nahi).</div>
+<details><summary>Q. Cache-aside me write par delete kyun, update kyun nahi?</summary><p>Do concurrent writers ke updates cache me out-of-order lag sakte hain aur stale value reh jaati hai. Delete idempotent hai; agli read DB se fresh value laa kar cache karegi.</p></details>
+<details><summary>Q. Cache stampede kaise roke?</summary><p>Per-key mutex/single-flight (ek hi request DB jaye), TTL jitter, stale-while-revalidate/early refresh, aur negative caching.</p></details>
+
+<h2 id="migration">17. Zero-Downtime Schema Migration</h2>
+<p>Bade table par <code>ALTER TABLE</code> production me khatarnak hai: lamba time, MDL queue, replication lag, disk space (copy). Tools aur techniques:</p>
+<ul>
+<li><b>Native online DDL (InnoDB):</b> <code>ALGORITHM=INSTANT</code> (8.0.12+: column add at end, default change; 8.0.28+ rename column; 8.0.29+ me kisi bhi position par column add/drop) turant; <code>INPLACE</code> (add index, add column kuch cases me rebuild) DML ke saath chalta hai (<code>LOCK=NONE</code>) par table rebuild me IO/lag heavy, replicas par bhi wahi ALTER chalta hai (lag). Type change (INT -&gt; BIGINT) jaise ops <code>COPY</code>/rebuild chahte hain.</li>
+<li><b>gh-ost (GitHub):</b> triggerless. Ghost table banata hai, existing data chunks me copy karta hai, aur <b>binlog stream</b> (replica ya source se) padh kar ongoing changes ghost par apply karta hai, phir atomic <b>cut-over</b> (rename swap). Throttling (lag/load par ruk jaata hai), pause/resume, test on replica, kaam ko controllable banata hai.</li>
+<li><b>pt-online-schema-change (Percona):</b> ghost table + <b>triggers</b> se changes sync. Simple, par triggers ka overhead aur kuch limitations (existing triggers, FKs).</li>
+<li><b>Expand-contract pattern (app compatibility):</b> (1) naya nullable column add (expand), (2) app naya + purana dono me write kare (dual write), (3) backfill chunks me, (4) reads naye par switch, (5) purana column/code hatao (contract). Har deploy step backward compatible taaki rolling deploy aur rollback safe rahe.</li>
+</ul>
+<h3>Checklist</h3>
+<ul>
+<li><code>SET SESSION lock_wait_timeout=...</code> taaki ALTER MDL me lamba na atke; long transactions check.</li>
+<li>Replica lag monitor (throttle), disk space (rebuild ~ table size extra), off-peak.</li>
+<li>Explicit <code>ALGORITHM</code> aur <code>LOCK</code> likho.</li>
+<li>Bade backfills chunked (<code>UPDATE ... WHERE id BETWEEN ... LIMIT</code>), sleep ke saath.</li>
+<li>FK, triggers, generated columns ka effect check.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+Directly <code>ALTER TABLE</code> peak hours me; NOT NULL column bina default ke dalna (code purane version ko toot sakta hai); column rename ko "safe" samajhna jabki purana app version uska naam use kar raha hai; ek bade UPDATE se backfill (long transaction + lag).</div>
+<details><summary>Q. gh-ost aur pt-osc me fark?</summary><p>pt-osc triggers use karta hai (source par extra write overhead, trigger locks), gh-ost binlog se changes padhta hai (triggerless, throttle/pause friendly, replica par test). Dono shadow table + cut-over rename par based.</p></details>
+<details><summary>Q. Column add ko downtime ke bina kaise karoge?</summary><p>8.0 me ALGORITHM=INSTANT (metadata only) agar supported ho; warna INPLACE/gh-ost; app side expand-contract pattern se.</p></details>
+
+<h2 id="config">18. Important Configurations</h2>
+<table>
+<tr><th>Variable</th><th>Kya karta hai / guideline</th></tr>
+<tr><td><code>innodb_buffer_pool_size</code></td><td>Sabse important. Dedicated server par RAM ka ~50-75%. Working set fit ho to disk reads kam. (Chunk size/instances: <code>innodb_buffer_pool_instances</code> contention ke liye.)</td></tr>
+<tr><td><code>innodb_flush_log_at_trx_commit</code></td><td>1 = full ACID durability (default). 2/0 = faster, kuch seconds data loss risk.</td></tr>
+<tr><td><code>sync_binlog</code></td><td>1 (5.7.7+ default) = har commit par binlog fsync. 0 = OS pe chhod do. Replication aur PITR safety ke liye 1.</td></tr>
+<tr><td><code>innodb_flush_method</code></td><td>Linux par <code>O_DIRECT</code> aam taur par recommended: data files ke liye OS page cache bypass (double buffering se bachao). Default <code>fsync</code> (5.7/8.0).</td></tr>
+<tr><td><code>innodb_redo_log_capacity</code> (8.0.30+) / <code>innodb_log_file_size</code></td><td>Redo size; write-heavy me bada rakho taaki checkpoint pressure kam.</td></tr>
+<tr><td><code>innodb_io_capacity</code> / <code>_max</code></td><td>Background flushing ki IOPS budget; SSD par default (200) se kaafi zyada.</td></tr>
+<tr><td><code>max_connections</code>, <code>wait_timeout</code></td><td>Connection limits; pool ke saath align.</td></tr>
+<tr><td><code>innodb_lock_wait_timeout</code></td><td>Default 50 s; OLTP me kam rakhna common.</td></tr>
+<tr><td><code>transaction_isolation</code> (<code>tx_isolation</code> 5.7)</td><td>RR default, RC option.</td></tr>
+<tr><td><code>binlog_format</code>, <code>binlog_expire_logs_seconds</code>, <code>gtid_mode</code></td><td>Replication/PITR.</td></tr>
+<tr><td><code>tmp_table_size</code>, <code>max_heap_table_size</code>, <code>sort_buffer_size</code>, <code>join_buffer_size</code></td><td>Per-session/per-operation; badi values memory ko multiply karti hain (connections x size). Global bada karne ki jagah heavy query ke session me set.</td></tr>
+<tr><td><code>sql_mode</code></td><td><code>STRICT_TRANS_TABLES</code>, <code>ONLY_FULL_GROUP_BY</code>, <code>NO_ZERO_DATE</code> etc.: data quality. Strict mode off ho to galat data silently truncate.</td></tr>
+<tr><td><code>innodb_file_per_table</code>, <code>innodb_stats_persistent</code></td><td>Default ON; space reclaim aur stable plans.</td></tr>
+</table>
+<p><b>Dynamic changes:</b> <code>SET GLOBAL var=...</code> (restart par jaata hai), 8.0 me <code>SET PERSIST var=...</code> (<code>mysqld-auto.cnf</code> me save). Sab kuch <code>my.cnf</code> me version-controlled rakho.</p>
+<div class="box warn"><b class="t">Common galti</b>
+Internet se "tuning script" copy karke defaults badal dena; buffer pool ko RAM ke 90% par set karna (OS + connection buffers + swap); <code>sort_buffer_size</code> 256MB global; durability knobs relax karke bhool jaana.</div>
+<details><summary>Q. Durability maximum chahiye to kaunse configs?</summary><p><code>innodb_flush_log_at_trx_commit=1</code>, <code>sync_binlog=1</code>, doublewrite ON, aur semi-sync/GR replication; reliable storage (battery-backed cache / proper fsync semantics).</p></details>
+<details><summary>Q. innodb_flush_method=O_DIRECT kyun?</summary><p>InnoDB apna buffer pool rakhta hai; OS cache me bhi data hone se double caching aur memory waste. O_DIRECT data file I/O ke liye OS cache bypass karta hai.</p></details>
+
+<h2 id="security">19. Security Basics</h2>
+<ul>
+<li><b>Users aur grants:</b> user = <code>'name'@'host'</code>. <b>Least privilege:</b> app user ko sirf zaroori DB par <code>SELECT, INSERT, UPDATE, DELETE</code>; migration user alag (DDL); no <code>ALL PRIVILEGES</code> ya <code>*.*</code>. 8.0 me <b>roles</b> (<code>CREATE ROLE</code>, <code>GRANT role TO user</code>). Remote <code>root</code> band, anonymous users nahi.</li>
+<li><b>Authentication:</b> 8.0 default <code>caching_sha2_password</code> (5.7: <code>mysql_native_password</code>); purane drivers par compatibility issue. <code>mysql_native_password</code> 8.0.34 se deprecated, 8.4 me default disabled. Password policies, <code>validate_password</code> component.</li>
+<li><b>SQL injection:</b> hamesha <b>parameterized queries / prepared statements</b>; string concatenation kabhi nahi. Note: Connector/J by default client-side emulation karta hai (<code>useServerPrepStmts=false</code>) par parameters properly escape hote hain. Identifiers (table/column names, ORDER BY direction) parameterize nahi hote: allow-list se validate karo.</li>
+<li><b>TLS:</b> in-transit encryption (TLS 1.2/1.3 in 8.0): <code>require_secure_transport=ON</code> ya user level <code>REQUIRE SSL</code>; client side certificate verification (<code>sslMode=VERIFY_CA/VERIFY_IDENTITY</code>).</li>
+<li><b>At rest:</b> InnoDB tablespace encryption (<code>ENCRYPTION='Y'</code>, keyring), redo/undo/binlog encryption options; disk-level encryption (EBS/KMS).</li>
+<li><b>Network:</b> private subnet, security groups, <code>bind-address</code>, DB ko internet par expose nahi karna.</li>
+<li><b>Secrets:</b> credentials vault/secrets manager me, rotation; code ya logs me nahi.</li>
+<li><b>Audit/logging:</b> audit plugin (Enterprise/Percona), general log production me off (performance + secrets), slow log me literals sensitive ho sakte hain.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+Dynamic SQL string concatenation ("sort" param ko seedha ORDER BY me daalna), app ko DBA/root credentials, TLS verify off, backups unencrypted, DB publicly reachable.</div>
+<details><summary>Q. Prepared statements SQL injection kaise rokte hain?</summary><p>Query structure aur data alag bhejte hain; parameter hamesha value treat hota hai, SQL code nahi. Isliye input me quote ya OR 1=1 query ka structure nahi badal sakte. Identifiers par ye kaam nahi karta, allow-list chahiye.</p></details>
+<details><summary>Q. App user ko kaunse privileges doge?</summary><p>Sirf DML (SELECT/INSERT/UPDATE/DELETE) specific schema par; DDL aur admin privileges alag migration/admin accounts me; host restriction.</p></details>
+
+<h2 id="monitoring">20. Monitoring aur Diagnostics</h2>
+<h3>20.1 SHOW ENGINE INNODB STATUS</h3>
+<p>Ek text report: <b>SEMAPHORES</b> (mutex/latch waits), <b>LATEST DETECTED DEADLOCK</b>, <b>TRANSACTIONS</b> (<code>History list length</code>, lock waits, active transactions), <b>FILE I/O</b>, <b>INSERT BUFFER AND ADAPTIVE HASH INDEX</b>, <b>LOG</b> (LSN, last checkpoint, pending fsyncs), <b>BUFFER POOL AND MEMORY</b> (hit rate, pages, dirty pages), <b>ROW OPERATIONS</b>.</p>
+<h3>20.2 Status variables jo dekhne chahiye</h3>
+<ul>
+<li><code>Threads_connected</code> vs <code>Threads_running</code> (running spike = contention), <code>Max_used_connections</code>, <code>Aborted_connects</code>.</li>
+<li><code>Innodb_buffer_pool_reads</code> / <code>Innodb_buffer_pool_read_requests</code> (miss ratio), <code>Innodb_buffer_pool_wait_free</code>.</li>
+<li><code>Innodb_row_lock_waits</code>, <code>Innodb_row_lock_time_avg</code>, deadlock count (<code>lock_deadlocks</code> counter in information_schema.INNODB_METRICS).</li>
+<li><code>Created_tmp_disk_tables</code>, <code>Sort_merge_passes</code>, <code>Select_full_join</code>, <code>Handler_read_rnd_next</code> (full scans ka signal), <code>Slow_queries</code>.</li>
+<li>Replica: <code>Seconds_Behind_Source</code>, relay log space, applier errors.</li>
+</ul>
+<h3>20.3 performance_schema aur sys schema</h3>
+<ul>
+<li><b>performance_schema:</b> low-overhead instrumentation: <code>events_statements_summary_by_digest</code> (top queries, latency percentiles-like data, rows examined), <code>events_waits_*</code>, <code>table_io_waits_summary_by_table</code>, <code>memory_summary_*</code>, <code>data_locks</code>, <code>data_lock_waits</code>, <code>metadata_locks</code>, <code>threads</code>.</li>
+<li><b>sys schema</b> (5.7.7+ bundled): readable views over P_S: <code>sys.statement_analysis</code>, <code>sys.statements_with_full_table_scans</code>, <code>sys.schema_unused_indexes</code>, <code>sys.schema_redundant_indexes</code>, <code>sys.innodb_lock_waits</code>, <code>sys.host_summary</code>, <code>sys.memory_global_by_current_bytes</code>, <code>sys.x$...</code> (raw numbers).</li>
+<li><code>information_schema.INNODB_TRX</code> (open transactions, kitni der se, rows locked), <code>PROCESSLIST</code>/<code>SHOW FULL PROCESSLIST</code>.</li>
+</ul>
+<pre><code>-- Sabse purani open transactions (purge block karne wale)
+SELECT trx_id, trx_started, trx_mysql_thread_id, trx_rows_locked
+FROM information_schema.INNODB_TRX ORDER BY trx_started LIMIT 5;
+-- Top slow digests
+SELECT * FROM sys.statement_analysis ORDER BY total_latency DESC LIMIT 10;</code></pre>
+<div class="box tip"><b class="t">Triage order</b>
+CPU high? -&gt; top digests, missing indexes. IO high? -&gt; buffer pool hit, flushing/checkpoint, large scans. Connections spike? -&gt; locks/long transactions/pool storms. Latency spikes at intervals? -&gt; checkpoint/flush stalls, backups, replication/DDL.</div>
+<div class="box warn"><b class="t">Common galti</b>
+Sirf average latency dekhna (p95/p99 aur throughput dono); monitoring me replica lag alert na hona; P_S ko disable karke andhere me rehna; production par general log on rakhna.</div>
+<details><summary>Q. History list length bahut bada hai. Matlab?</summary><p>Purge ko bahut saare undo records saaf karne baaki hain, aam taur par kisi lambe transaction/read view ki wajah se (ya purge lag). Reads slower (lambi version chains), undo space growth. Fix: long transaction dhundo (INNODB_TRX) aur band karo.</p></details>
+<details><summary>Q. Production me slow DB ka pehla kadam?</summary><p>SHOW PROCESSLIST / Threads_running, top digests aur lock waits dekho; ye pata karo ki problem query plan hai, locks hain, IO/CPU hai ya connections; phir targeted fix.</p></details>
+<h2 id="sqlfeatures">21. Views, CTE, Window Functions, Procedures, Triggers</h2>
+<h3>21.1 Views</h3>
+<p>View ek saved SELECT hai (virtual table). MySQL me <b>materialized view nahi hota</b> (summary table + scheduled refresh ya event se manually). Algorithms: <code>MERGE</code> (view ki query outer query me merge hoti hai, indexes kaam aate hain), <code>TEMPTABLE</code> (pehle materialize, fir query: slow). Simple views updatable ho sakte hain. Use: access control (columns hide), query reuse, backward compatibility. Dhyan: views ke andar views = unpredictable plans.</p>
+<h3>21.2 CTE (WITH) - 8.0+</h3>
+<pre><code>WITH recent AS (
+  SELECT user_id, SUM(amount) AS total
+  FROM orders WHERE created_at &gt;= NOW() - INTERVAL 30 DAY
+  GROUP BY user_id
+)
+SELECT u.name, r.total FROM recent r JOIN users u ON u.id = r.user_id WHERE r.total &gt; 10000;
+
+-- Recursive CTE: org hierarchy
+WITH RECURSIVE chain AS (
+  SELECT id, manager_id, name, 1 AS lvl FROM emp WHERE id = 7
+  UNION ALL
+  SELECT e.id, e.manager_id, e.name, c.lvl + 1 FROM emp e JOIN chain c ON e.id = c.manager_id
+)
+SELECT * FROM chain;</code></pre>
+<p>5.7 me CTE nahi tha. CTE readability deta hai; MySQL (8.0) non-recursive CTE ko aksar derived table ki tarah merge kar leta hai ya ek baar materialize karke reuse karta hai (alag-alag baar reference ho to); recursive CTE <code>cte_max_recursion_depth</code> (default 1000) se limited. Hierarchies ke liye recursion tree/graph depth bahut bada ho to closure table/path enumeration consider karo.</p>
+<h3>21.3 Window functions - 8.0+</h3>
+<p>Aggregate jaisa calculation par rows collapse kiye bina. <code>OVER (PARTITION BY ... ORDER BY ... ROWS/RANGE frame)</code>.</p>
+<pre><code>-- Har department me top-3 salary
+SELECT * FROM (
+  SELECT name, dept_id, salary,
+         DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk
+  FROM emp
+) t WHERE rnk &lt;= 3;
+
+-- Running total aur previous value
+SELECT day, amount,
+       SUM(amount) OVER (ORDER BY day) AS running_total,
+       LAG(amount) OVER (ORDER BY day) AS prev_amount
+FROM daily_sales;</code></pre>
+<ul>
+<li><code>ROW_NUMBER()</code> (unique 1,2,3), <code>RANK()</code> (ties ke baad gaps: 1,1,3), <code>DENSE_RANK()</code> (1,1,2), <code>LAG/LEAD</code>, <code>FIRST_VALUE</code>, <code>NTILE</code>, aggregate with OVER.</li>
+<li>"Latest row per group" ka modern tareeka: <code>ROW_NUMBER() ... = 1</code>; 5.7 me correlated subquery ya self join.</li>
+</ul>
+<h3>21.4 Stored procedures, functions, triggers, events</h3>
+<ul>
+<li><b>Stored procedure/function:</b> DB me chalne wala code (<code>DELIMITER</code>, <code>BEGIN...END</code>, variables, loops, cursors, handlers). Pros: network round trips kam, DB ke paas logic, permission encapsulation. Cons: version control/testing/debugging mushkil, logic application aur DB me split, DB CPU par business logic (jo scale karna mehnga), replication me deterministic issues (<code>log_bin_trust_function_creators</code>), portability. Modern backends me aam taur par app me logic aur DB me data rakhna prefer karte hain, kuch maintenance jobs/legacy ke exceptions.</li>
+<li><b>Triggers:</b> BEFORE/AFTER INSERT/UPDATE/DELETE row-level. Audit trail, derived columns ke liye. Cons: hidden side effects, har row par overhead, bulk loads slow, debugging mushkil, FK cascaded actions triggers fire nahi karte, online schema change tools ke saath conflict (pt-osc triggers).</li>
+<li><b>Events:</b> MySQL event scheduler (cron jaisa): partition maintenance, purge jobs.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+View ko performance feature samajhna (ye sirf saved query hai). Window function ko WHERE me seedha use karna (subquery/CTE me wrap karna padta hai). Business rules triggers me chhupa dena. CTE ko hamesha "optimization fence" samajhna ya ulta.</div>
+<details><summary>Q. RANK, DENSE_RANK, ROW_NUMBER me fark?</summary><p>Salaries 100,100,90: ROW_NUMBER 1,2,3; RANK 1,1,3; DENSE_RANK 1,1,2.</p></details>
+<details><summary>Q. Stored procedures kab use karoge?</summary><p>Data-heavy batch/maintenance jobs jahan round trips costly hon, ya strict permission encapsulation; general business logic ke liye app layer prefer (testability, scaling, deploy).</p></details>
+
+<h2 id="charset">22. Character Sets aur Collations</h2>
+<ul>
+<li><b>MySQL ka <code>utf8</code> = <code>utf8mb3</code></b> (max 3 bytes per char): emoji aur kuch rare characters store nahi hote. Asli UTF-8 <b><code>utf8mb4</code></b> hai (4 bytes). 8.0 me <code>utf8</code> alias deprecated (utf8mb3). Hamesha <code>utf8mb4</code>.</li>
+<li><b>Defaults:</b> 8.0: charset <code>utf8mb4</code>, collation <code>utf8mb4_0900_ai_ci</code>. 5.7: <code>latin1</code> + <code>latin1_swedish_ci</code>. Isliye 5.7 se 8.0 upgrade/replication me charset/collation mismatch ka dhyan.</li>
+<li><b>Collation:</b> comparison/sorting rules. <code>_ci</code> case-insensitive, <code>_cs</code> case-sensitive, <code>_ai</code> accent-insensitive, <code>_bin</code> byte compare. <code>utf8mb4_0900_ai_ci</code> (Unicode 9.0 based, NO PAD, faster) vs <code>utf8mb4_unicode_ci</code> / <code>general_ci</code> (older, PAD SPACE: trailing spaces ignore).</li>
+<li><b>Consequences:</b> <code>UNIQUE(email)</code> par <code>_ci</code> collation me 'A@x.com' aur 'a@x.com' duplicate hain. Case-sensitive chahiye to <code>utf8mb4_bin</code> ya <code>COLLATE</code> clause.</li>
+<li><b>Index size:</b> utf8mb4 me VARCHAR(255) = max 1020 bytes; full index limit 3072 bytes (DYNAMIC) = 768 chars. Purane 5.6/COMPACT row format me 767 bytes limit (isi liye "VARCHAR(255) utf8mb4 index too long" errors).</li>
+<li><b>Mismatch:</b> join/comparison me do alag collations/charsets ke columns: conversion ya "Illegal mix of collations" error, aur index use nahi hota.</li>
+<li>Connection charset bhi consistent: <code>SET NAMES utf8mb4</code> / JDBC <code>characterEncoding</code>, warna mojibake.</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+<code>utf8</code> (mb3) rakhna aur emoji insert par error ya truncation; mixed collations across tables; <code>_ci</code> unique key ko case-sensitive samajhna; sql_mode strict off ho to invalid chars silently truncate.</div>
+<details><summary>Q. utf8 aur utf8mb4 me fark?</summary><p>MySQL ka utf8 sirf 3-byte hai (BMP), emoji/supplementary characters nahi. utf8mb4 poora UTF-8 (4 bytes). Naya kaam hamesha utf8mb4.</p></details>
+
+<h2 id="json">23. JSON Type</h2>
+<p>MySQL 5.7.8+ me native <code>JSON</code> type: binary format me store, valid JSON enforce, key lookup efficient. Access: <code>col-&gt;'$.a.b'</code> (JSON value), <code>col-&gt;&gt;'$.a.b'</code> (unquoted string), <code>JSON_EXTRACT</code>, <code>JSON_SET</code>, <code>JSON_CONTAINS</code>, <code>JSON_TABLE</code> (8.0).</p>
+<pre><code>CREATE TABLE products (
+  id BIGINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  attrs JSON NOT NULL,
+  brand VARCHAR(50) AS (attrs-&gt;&gt;'$.brand') VIRTUAL,        -- generated column
+  INDEX idx_brand (brand)                                   -- index JSON field par
+);
+-- 8.0.13+: functional index
+CREATE INDEX idx_color ON products ((CAST(attrs-&gt;&gt;'$.color' AS CHAR(20)) COLLATE utf8mb4_bin));
+-- 8.0.17+: multi-valued index (array)
+CREATE INDEX idx_tags ON products ((CAST(attrs-&gt;'$.tags' AS UNSIGNED ARRAY)));
+SELECT * FROM products WHERE 42 MEMBER OF (attrs-&gt;'$.tags');</code></pre>
+<ul>
+<li>JSON column par seedha index nahi; generated column (virtual/stored) + index, ya functional / multi-valued index.</li>
+<li>Partial update (<code>JSON_SET/REPLACE/REMOVE</code>) 8.0 me in-place ho sakta hai (poora document rewrite nahi); binlog me bhi partial (<code>binlog_row_value_options=PARTIAL_JSON</code>).</li>
+<li><b>Kab sahi:</b> semi-structured, sparse, vendor-specific attributes, event payloads jinko mostly poora fetch karte ho.</li>
+<li><b>Kab galat:</b> jin fields par filter/join/sort/aggregate bahut hota hai (relational columns banao), foreign keys/constraints chahiye, bade documents me chhote parts baar baar update, column-level stats/histogram optimizer ko nahi milte.</li>
+<li>Size limit: <code>max_allowed_packet</code> (default 64 MB in 8.0, 4 MB in 5.7).</li>
+</ul>
+<div class="box warn"><b class="t">Common galti</b>
+Poora schema JSON me dal dena ("schemaless"): constraints, indexing, analytics sab mushkil. JSON comparison/collation quirks (<code>-&gt;</code> ka result JSON type hai, string compare ke liye <code>-&gt;&gt;</code> ya CAST). <code>WHERE attrs-&gt;'$.x' = 5</code> par index sirf tab jab functional/generated index expression match kare.</div>
+<details><summary>Q. JSON field par index kaise lagate hain?</summary><p>Generated column banao (<code>-&gt;&gt;</code> path) aur uspar index, ya 8.0.13+ functional index, arrays ke liye 8.0.17+ multi-valued index (MEMBER OF / JSON_CONTAINS / JSON_OVERLAPS).</p></details>
+
+<h2 id="pitfalls">24. Common Pitfalls (Production ke jhatke)</h2>
+<table>
+<tr><th>Pitfall</th><th>Kyun hota hai</th><th>Fix</th></tr>
+<tr><td><b>Auto-increment gaps</b></td><td>Counter rollback/failed insert/bulk insert/<code>INSERT IGNORE</code>/<code>ON DUPLICATE KEY</code> par bhi consume hota hai</td><td>Gapless ke liye alag mechanism; gaps ko normal maano</td></tr>
+<tr><td><b>Big transactions</b></td><td>Lambi lock holding, undo growth, rollback me bahut time, binlog event bada, replica lag</td><td>Chunked batches (1k-10k rows), commit frequently</td></tr>
+<tr><td><b>Long-running transactions</b></td><td>Purge ruk jaata hai, history list length badhti hai, undo/ibdata bloat, reads slow, MDL block karta hai ALTER ko</td><td>Short transactions, idle-in-transaction timeouts, monitoring INNODB_TRX</td></tr>
+<tr><td><b>Hot rows</b></td><td>Ek row par bahut concurrent updates (global counter, inventory SKU) serial hote hain; lock queue</td><td>Counter sharding (N slots), queue/Redis aggregation, async batching, optimistic design</td></tr>
+<tr><td><b>TIMESTAMP 2038</b></td><td>4-byte, max 2038-01-19 03:14:07 UTC</td><td>DATETIME / BIGINT for long-lived dates</td></tr>
+<tr><td><b>Implicit conversion</b></td><td>VARCHAR vs number compare</td><td>Types match</td></tr>
+<tr><td><b>SELECT ... FOR UPDATE without index</b></td><td>Poori range locked</td><td>Index</td></tr>
+<tr><td><b>REPLACE INTO</b></td><td>Delete + insert: auto-inc consume, FK cascades, new row id, triggers delete+insert chalte hain</td><td><code>INSERT ... ON DUPLICATE KEY UPDATE</code> ya explicit upsert (par isme bhi auto-inc gaps aur concurrency deadlocks)</td></tr>
+<tr><td><b>DELETE bahut saari rows ek saath</b></td><td>Bada undo, lock, lag</td><td>Chunked delete, partition drop, soft-delete + archival</td></tr>
+<tr><td><b>NOT IN with NULL</b></td><td>3-valued logic</td><td>NOT EXISTS</td></tr>
+<tr><td><b>LIMIT without ORDER BY</b></td><td>Order undefined</td><td>Deterministic ORDER BY with tie-breaker</td></tr>
+<tr><td><b>Float for money</b></td><td>Binary rounding</td><td>DECIMAL / minor units</td></tr>
+<tr><td><b>Timezone mismatch</b></td><td>JDBC timezone vs DB session vs TIMESTAMP conversion</td><td>UTC everywhere, explicit config</td></tr>
+<tr><td><b>Connection storms</b></td><td>Deploy/autoscale par saare pools ek saath connect</td><td>Pool limits, proxy, gradual rollout</td></tr>
+<tr><td><b>Replica read stale</b></td><td>Lag</td><td>Read-your-writes strategies</td></tr>
+<tr><td><b>OFFSET pagination</b></td><td>Deep scans</td><td>Keyset</td></tr>
+</table>
+<h3>Hot row ka example</h3>
+<p>Flash sale me <code>UPDATE inventory SET stock = stock - 1 WHERE sku=? AND stock &gt; 0</code> ek hi row par hazaaron concurrent requests: har ek X lock ke liye queue me. Throughput = 1 / (lock hold time) ki limit. Options: stock ko N slots me tod do (<code>sku, slot, qty</code>) aur random slot pe decrement; Redis me atomic decrement pehle (gatekeeper), DB me async reconcile; request queue se serialize; reservation tokens.</p>
+<details><summary>Q. Long-running transaction purge ko kaise block karti hai?</summary><p>Uska read view purane row versions (undo records) ko "zaroori" maanta hai, isliye purge unhe delete nahi kar sakta. History list badhti hai aur version chains lambi hone se reads slow.</p></details>
+
+<h2 id="pgcompare">25. MySQL vs PostgreSQL (short comparison)</h2>
+<table>
+<tr><th>Aspect</th><th>MySQL (InnoDB)</th><th>PostgreSQL</th></tr>
+<tr><td>Table storage</td><td>Clustered index (rows PK order me)</td><td>Heap table + separate indexes (TID se point)</td></tr>
+<tr><td>MVCC</td><td>In-place update + undo log se purane versions; purge</td><td>Naya tuple version heap me; purane versions VACUUM se saaf (bloat risk)</td></tr>
+<tr><td>Secondary index lookup</td><td>Index -&gt; PK -&gt; clustered (double lookup)</td><td>Index -&gt; heap TID (single hop; visibility check via heap/visibility map)</td></tr>
+<tr><td>Default isolation</td><td>REPEATABLE READ (gap/next-key locks)</td><td>READ COMMITTED (RR = snapshot isolation, SERIALIZABLE = SSI)</td></tr>
+<tr><td>Lost update under RR</td><td>Silently ho sakta hai (plain read-modify-write)</td><td>RR me update conflict par serialization error</td></tr>
+<tr><td>Replication</td><td>Logical binlog (statement/row), async/semi-sync, GR</td><td>Physical WAL streaming + logical replication</td></tr>
+<tr><td>Connections</td><td>Thread per connection (lightweight)</td><td>Process per connection (poolers jaise PgBouncer common)</td></tr>
+<tr><td>Index types</td><td>B+Tree, full-text, spatial (R-tree), hash only in MEMORY</td><td>B-tree, hash, GIN, GiST, SP-GiST, BRIN; partial indexes, expression indexes</td></tr>
+<tr><td>DDL</td><td>8.0 atomic single statement, par transaction me rollback nahi</td><td>Transactional DDL</td></tr>
+<tr><td>JSON</td><td>JSON (binary), functional/multi-valued indexes</td><td>JSONB + GIN: zyada powerful querying</td></tr>
+<tr><td>Features</td><td>Simple, widely hosted; no <code>RETURNING</code> (MariaDB me hai), no <code>FULL OUTER JOIN</code>, CHECK constraints 8.0.16+</td><td>Rich: arrays, range types, <code>RETURNING</code>, <code>FULL JOIN</code>, advanced SQL, extensions (PostGIS), parallel query, partial indexes</td></tr>
+<tr><td>Upsert</td><td><code>INSERT ... ON DUPLICATE KEY UPDATE</code></td><td><code>INSERT ... ON CONFLICT</code></td></tr>
+<tr><td>Strengths</td><td>Simple OLTP, read-heavy web, mature replication ecosystem, Vitess</td><td>Complex queries, correctness, extensibility, analytics</td></tr>
+</table>
+<div class="box tip"><b class="t">Interview me balance</b>
+"Kaunsa better?" ka jawab workload par: dono mature hain. Apne experience wale DB ke trade-offs batao, aur dusre ki jagah kyun dekhoge ye batao (e.g. complex analytics, geospatial = PG; simple massive OLTP with existing MySQL ecosystem = MySQL).</div>
+<details><summary>Q. MySQL ka clustered index PostgreSQL ke heap se kaise alag asar daalta hai?</summary><p>MySQL me PK lookup aur PK range scan bahut tez (data PK order me), par secondary lookups double hop aur PK size indexes me copy hota hai; random PK costly. PG me har update naya tuple banata hai, indexes ko bhi update karna pad sakta hai (HOT updates se kuch bacha), VACUUM zaroori.</p></details>
+<h2 id="cheatsheet">26. Cheat Sheet</h2>
+<table>
+<tr><th>Topic</th><th>Yaad rakhne wali baat</th></tr>
+<tr><td>Architecture</td><td>Connection -&gt; Parser -&gt; Resolver -&gt; Optimizer -&gt; Executor -&gt; Handler API -&gt; Storage engine. Binlog = server layer; redo/undo = InnoDB.</td></tr>
+<tr><td>InnoDB page / extent</td><td>16 KB page, 64 pages = 1 MB extent</td></tr>
+<tr><td>WAL</td><td>Commit = redo fsync; dirty pages baad me; doublewrite torn pages ke liye</td></tr>
+<tr><td>Durability pair</td><td><code>innodb_flush_log_at_trx_commit=1</code> + <code>sync_binlog=1</code></td></tr>
+<tr><td>2PC</td><td>redo prepare -&gt; binlog write (commit point) -&gt; redo commit</td></tr>
+<tr><td>Change buffer</td><td>Sirf non-unique secondary index, page buffer pool me nahi ho tab</td></tr>
+<tr><td>PK</td><td>Chhota, monotonic, immutable. Random UUID = splits.</td></tr>
+<tr><td>Secondary index</td><td>Leaf me PK; lookup = 2 traversals; covering se bachta hai</td></tr>
+<tr><td>Composite index</td><td>Leftmost prefix; equality, sort, range order; range ke baad ke columns seek me nahi</td></tr>
+<tr><td>Index kill karne wale</td><td>Function on column, implicit cast, leading %, charset mismatch, OR, low selectivity</td></tr>
+<tr><td>8.0 index features</td><td>Invisible, descending, functional (8.0.13), multi-valued (8.0.17), skip scan (8.0.13)</td></tr>
+<tr><td>EXPLAIN type</td><td>const &gt; eq_ref &gt; ref &gt; range &gt; index &gt; ALL</td></tr>
+<tr><td>Extra red flags</td><td>Using filesort, Using temporary, Using join buffer</td></tr>
+<tr><td>EXPLAIN ANALYZE</td><td>8.0.18+, actually execute, actual time/rows/loops</td></tr>
+<tr><td>Hash join</td><td>8.0.18+; BNL removed in 8.0.20</td></tr>
+<tr><td>Pagination</td><td>Keyset, not OFFSET</td></tr>
+<tr><td>Isolation default</td><td>REPEATABLE READ; read view per transaction; RC per statement</td></tr>
+<tr><td>MVCC</td><td>DB_TRX_ID + DB_ROLL_PTR + undo chain + read view</td></tr>
+<tr><td>Locks</td><td>Record, gap, next-key (record + gap before), insert intention; index par lagte hain</td></tr>
+<tr><td>Deadlock</td><td>Error 1213, victim rollback, app retry; consistent lock order</td></tr>
+<tr><td>Queue pattern</td><td><code>FOR UPDATE SKIP LOCKED</code> (8.0)</td></tr>
+<tr><td>Replication</td><td>Row binlog; async default; semi-sync AFTER_SYNC; GTID; parallel LOGICAL_CLOCK</td></tr>
+<tr><td>Read-after-write</td><td>Primary read / GTID wait / sticky session</td></tr>
+<tr><td>Backup</td><td>Full (XtraBackup/Clone/dump <code>--single-transaction</code>) + binlog = PITR</td></tr>
+<tr><td>Partition vs shard</td><td>Partition = ek server, pruning/retention; shard = multi-server, routing complexity</td></tr>
+<tr><td>Pool</td><td>Chhota pool; total &lt; max_connections; maxLifetime &lt; wait_timeout</td></tr>
+<tr><td>Migration</td><td>INSTANT / INPLACE, gh-ost, expand-contract; MDL se bacho</td></tr>
+<tr><td>Charset</td><td>utf8mb4; 8.0 default <code>utf8mb4_0900_ai_ci</code></td></tr>
+<tr><td>Dates</td><td>TIMESTAMP 4B till 2038, UTC converted; DATETIME 1000-9999 no conversion</td></tr>
+<tr><td>Removed in 8.0</td><td>Query cache; GROUP BY implicit sort; BNL (8.0.20)</td></tr>
+</table>
+
+<h2 id="mostasked">27. Most Asked Interview Questions (Model Answers)</h2>
+<p>Har answer short rakha hai jaise interview me bolna hai. Zaroorat ho to upar ke sections se detail jodo.</p>
+
+<details><summary>1. InnoDB aur MyISAM me kya fark hai?</summary><p>InnoDB transactional hai (ACID, redo/undo, crash recovery), row-level locking aur MVCC deta hai, foreign keys support karta hai aur clustered index use karta hai. MyISAM me transactions nahi, table-level locks, crash safety nahi. Modern default InnoDB hai.</p></details>
+<details><summary>2. Ek SQL query MySQL me kaise execute hoti hai?</summary><p>Connection/auth, parse, resolve (names + privileges), cost-based optimizer plan banata hai, executor handler API se storage engine se rows maangta hai, InnoDB buffer pool se pages deta hai (MVCC ke hisaab se), result client ko stream hota hai.</p></details>
+<details><summary>3. Buffer pool kya hai aur LRU midpoint insertion kyun?</summary><p>InnoDB ka memory cache data aur index pages ke liye. LRU list ko young/old me bantta hai; naye pages midpoint (old end) par aate hain aur kuch der baad dobara access ho to young ho jaate hain. Isse ek bada table scan hot data ko cache se bahar nahi dhakelta.</p></details>
+<details><summary>4. Redo log aur undo log me fark?</summary><p>Redo: durability/crash recovery ke liye "change kya hua" (roll forward), WAL. Undo: rollback aur MVCC ke liye purani values (roll back, old versions). Dono alag purpose, dono crash recovery me use hote hain.</p></details>
+<details><summary>5. Doublewrite buffer kyun?</summary><p>16 KB page ka write atomic nahi hota; power cut se torn page ho sakta hai jo redo se theek nahi hota (redo ko valid page chahiye). Pehle pages ko doublewrite area me likhte hain, phir actual location; crash par us copy se restore.</p></details>
+<details><summary>6. Binlog aur redo log ke beech two-phase commit kyun?</summary><p>Dono ko consistent rakhne ke liye. InnoDB prepare (redo fsync), phir binlog write+fsync (commit point), phir InnoDB commit. Crash recovery prepared transactions ko binlog me XID dekh ke commit ya rollback karta hai. Isse source aur replica ya PITR me mismatch nahi hota.</p></details>
+<details><summary>7. innodb_flush_log_at_trx_commit aur sync_binlog ke values ka asar?</summary><p>1/1 = full durability, har commit par fsync. flush_log=2 ya sync_binlog=0 se throughput badhta hai par OS crash/power loss me last ~1 second ka committed data ja sakta hai. Financial/critical data par 1/1.</p></details>
+<details><summary>8. Clustered index kya hai? PK nahi diya to?</summary><p>Table data PK B+Tree ke leaf me hi store hota hai. PK nahi ho to pehla UNIQUE NOT NULL index, wo bhi nahi to hidden 6-byte row id. Hamesha explicit PK do.</p></details>
+<details><summary>9. Secondary index se query me "double lookup" kya hai?</summary><p>Secondary index leaf me PK hota hai. Query ko baaki columns chahiye to PK se clustered index me dobara traverse karna padta hai. Covering index (query ke saare columns index me) se ye bach jaata hai.</p></details>
+<details><summary>10. Composite index me column order kaise decide karte ho?</summary><p>Query patterns se: equality columns pehle, phir ORDER BY/sort column, phir range. Leftmost prefix rule yaad rakho, selectivity bhi dekho par sirf wahi nahi. EXPLAIN se verify.</p></details>
+<details><summary>11. PK UUID ho to kya dikkat?</summary><p>Random UUID insert random leaf pages par hota hai: page splits, fragmentation, cache churn; 16-36 bytes PK har secondary index me copy. Time-ordered IDs (UUIDv7/ULID/Snowflake, ya 8.0 UUID_TO_BIN swap) ya BIGINT auto-increment better; UUID ho to BINARY(16).</p></details>
+<details><summary>12. Index hote hue use kyun nahi hota?</summary><p>Column par function, implicit type conversion, leading wildcard LIKE, charset/collation mismatch, OR bina dono indexes ke, leftmost prefix toota, low selectivity (optimizer scan ko sasta samajhta hai), purane stats. EXPLAIN aur optimizer trace se confirm.</p></details>
+<details><summary>13. Covering index aur ICP me fark?</summary><p>Covering: query poori tarah index se answer hoti hai, table lookup nahi (Using index). ICP: index ke columns par conditions engine index level par hi check karta hai, to bekaar table lookups kam (Using index condition). Dono alag optimizations.</p></details>
+<details><summary>14. EXPLAIN me kya dekhoge?</summary><p>type (ALL/index = bad), key aur key_len (kaunsa index, kitna use), rows aur filtered (estimate), Extra (filesort, temporary, using index). 8.0.18+ me EXPLAIN ANALYZE se actual vs estimated rows/time.</p></details>
+<details><summary>15. Using filesort aur Using temporary kab aate hain, kaise hataoge?</summary><p>ORDER BY index order se match nahi karta to filesort; GROUP BY/DISTINCT/UNION me intermediate result ke liye temporary. Index jo WHERE + ORDER BY/GROUP BY columns cover kare (order same), query rewrite, ya LIMIT use. Har filesort bura nahi, chhoti result sets me fine.</p></details>
+<details><summary>16. Deep pagination ka solution?</summary><p>OFFSET N rows read karke discard karta hai. Keyset pagination (WHERE key &lt; last_seen ORDER BY key LIMIT n) ya deferred join (pehle sirf ids covering index se).</p></details>
+<details><summary>17. COUNT(*) vs COUNT(1) vs COUNT(col)?</summary><p>COUNT(*) aur COUNT(1) same cost aur semantics (rows). COUNT(col) NULLs skip karta hai. InnoDB me exact count scan se aata hai (MVCC), approx ke liye counter table/cache.</p></details>
+<details><summary>18. Hash join kya hai aur MySQL me kab aaya?</summary><p>8.0.18 me equi-join ke liye jahan inner table par index nahi: chhoti table se in-memory hash table, badi table se probe. 8.0.20 me BNL hata ke hash join ne uski jagah li. OLTP selective joins me index nested loop hi best.</p></details>
+<details><summary>19. ACID ko InnoDB kaise implement karta hai?</summary><p>Atomicity undo log se, durability redo log (+binlog) se, isolation MVCC + locks se, consistency constraints + app invariants se.</p></details>
+<details><summary>20. Isolation levels aur MySQL ka default?</summary><p>READ UNCOMMITTED, READ COMMITTED, REPEATABLE READ (default), SERIALIZABLE. RR me ek read view per transaction hai; RC me per statement. MySQL RR me snapshot reads me phantom nahi aata, aur locking reads next-key locks se phantoms rokte hain.</p></details>
+<details><summary>21. MVCC kaise kaam karta hai?</summary><p>Har row me DB_TRX_ID aur DB_ROLL_PTR; purani versions undo log me chain me. Reader ka read view (active trx ids, min/max) decide karta hai kaunsa version visible hai; invisible ho to chain follow karke purana version. Purge unneeded undo hatata hai.</p></details>
+<details><summary>22. Gap lock aur next-key lock?</summary><p>Gap lock do index records ke beech ka space lock karta hai (sirf insert rokta hai). Next-key = record lock + us record se pehle ka gap. RR me phantoms rokne ke liye next-key locks default hain. RC me mostly nahi.</p></details>
+<details><summary>23. Deadlock kaise aata hai aur kaise rokte ho?</summary><p>Cyclic lock wait (T1 A-&gt;B, T2 B-&gt;A). InnoDB detect karke victim rollback (error 1213). Rokne ke liye same lock order, chhote transactions, proper indexes, RC, aur app retry. Debug SHOW ENGINE INNODB STATUS / innodb_print_all_deadlocks.</p></details>
+<details><summary>24. Optimistic vs pessimistic locking?</summary><p>Pessimistic: SELECT ... FOR UPDATE se pehle lock. Optimistic: version column par compare-and-set UPDATE, affected rows 0 to retry. High contention me pessimistic ya atomic update, low contention + long think-time me optimistic.</p></details>
+<details><summary>25. SELECT FOR UPDATE SKIP LOCKED ka use?</summary><p>Job-queue/work distribution: multiple workers pending rows claim karte hain bina ek dusre ko block kiye; locked rows skip. 8.0.1+. NOWAIT turant error deta hai agar lock na mile.</p></details>
+<details><summary>26. Lost update kaise roke?</summary><p>Atomic UPDATE SET x = x + ..., SELECT FOR UPDATE, ya version-column optimistic check. Plain read-modify-write MySQL RR me lost update rokta nahi.</p></details>
+<details><summary>27. Replication ka flow aur formats?</summary><p>Source binlog likhta hai; replica I/O thread fetch karke relay log me likhti hai; applier threads apply. Formats: STATEMENT, ROW (default), MIXED. ROW deterministic aur CDC friendly.</p></details>
+<details><summary>28. Replication lag ke causes aur fixes?</summary><p>Single-threaded apply, bade transactions, replica under-resourced ya heavy reads, PK missing, network. Fixes: parallel workers (LOGICAL_CLOCK/WRITESET), chhote transactions, better hardware, reporting alag replica.</p></details>
+<details><summary>29. Read-after-write consistency kaise dete ho?</summary><p>Write ke baad critical reads primary par, sticky/time-window routing, GTID wait (WAIT_FOR_EXECUTED_GTID_SET), ya written data cache me.</p></details>
+<details><summary>30. Semi-sync aur Group Replication?</summary><p>Semi-sync: commit kam se kam ek replica ke relay-log ack tak rukta hai (async fallback on timeout). GR: Paxos-based, certification, majority quorum, auto failover (single/multi primary), InnoDB Cluster = GR + Shell + Router.</p></details>
+<details><summary>31. Backup strategy bataiye.</summary><p>Periodic physical backup (XtraBackup/Clone) ya logical (--single-transaction), continuous binlog shipping for PITR, replica par backup, encryption, off-site copy, aur regular restore tests.</p></details>
+<details><summary>32. PITR kaise?</summary><p>Last full backup restore karke binlog ko mysqlbinlog se galti ke point (position/GTID/time) se pehle tak replay.</p></details>
+<details><summary>33. Partitioning vs sharding?</summary><p>Partitioning ek instance ke andar table split (pruning, easy retention via DROP PARTITION; PK me partition key; no FK). Sharding multiple servers par data split (write scale), routing, cross-shard joins/transactions aur resharding ki complexity.</p></details>
+<details><summary>34. Shard key kaise choose karte ho?</summary><p>High cardinality, even distribution, most queries me present, immutable (tenant_id/user_id). Hot shards aur resharding ka plan; fixed virtual buckets ya consistent hashing.</p></details>
+<details><summary>35. Connection pool size kaise decide hota hai?</summary><p>Chhota pool: cores x 2 ke aas-paas starting point, Little's Law se concurrency, total instances x pool &lt; max_connections, load test. maxLifetime &lt; wait_timeout.</p></details>
+<details><summary>36. Production table par column add kaise karoge zero downtime?</summary><p>8.0 me ALGORITHM=INSTANT agar possible; warna INPLACE ya gh-ost/pt-osc. MDL queue se bachne ko lock_wait_timeout aur long transactions check; app side expand-contract.</p></details>
+<details><summary>37. TIMESTAMP vs DATETIME?</summary><p>TIMESTAMP 4 byte, UTC me stored, session timezone se convert, range 1970-2038. DATETIME 5+ byte, 1000-9999, no conversion. Long-lived dates ke liye DATETIME/BIGINT.</p></details>
+<details><summary>38. utf8 vs utf8mb4?</summary><p>MySQL ka utf8 3-byte hai (emoji nahi), utf8mb4 asli UTF-8. 8.0 default utf8mb4 + utf8mb4_0900_ai_ci. Mixed collations joins me index tod dete hain.</p></details>
+<details><summary>39. MySQL ki query cache ka kya hua?</summary><p>5.7.20 me deprecated, 8.0 me remove: global mutex contention aur har table write par invalidation. Cache app level (Redis) par.</p></details>
+<details><summary>40. MySQL vs PostgreSQL?</summary><p>MySQL: clustered index, undo-based MVCC, thread per connection, binlog replication, simple OLTP. PG: heap + vacuum, richer SQL/types/indexes (GIN/GiST/BRIN, partial), transactional DDL, physical + logical replication. Workload par depend.</p></details>
+<details><summary>41. Adaptive hash index kya hai?</summary><p>InnoDB hot index pages par automatically in-memory hash index banata hai equality lookups ke liye. Contention hone par disable karna pada sakta hai; control sirf on/off.</p></details>
+<details><summary>42. Prepared statement SQL injection kyun rokta hai?</summary><p>Query structure aur values alag bhejte hain, input value hi rehta hai, SQL ban nahi sakta. Identifiers ke liye allow-list.</p></details>
+
+<h2 id="scenarios">28. Scenario / System-Design Style Questions</h2>
+<p>Har scenario me reasoning kaise banani hai wo likha hai. Interview me trade-offs bolna answer ka bada hissa hai.</p>
+
+<h3>S1. Flash sale: 10,000 users ek hi product (stock 100) kharid rahe hain</h3>
+<p><b>Problem:</b> ek row (stock) hot row hai; overselling bhi roki jaani hai.</p>
+<ul>
+<li>Correctness: <code>UPDATE inventory SET stock = stock - 1 WHERE sku=? AND stock &gt; 0</code> aur <code>affected_rows=1</code> check: atomic, overselling nahi (read-then-update se bacho).</li>
+<li>Throughput: ek row par lock queue. Fix: pehle <b>Redis atomic decrement</b> ya in-memory token gate (sirf 100 requests aage jaayein), DB me async reconcile; ya stock ko N slots me shard karo; request queue/rate limiting.</li>
+<li>Order creation ko idempotency key (unique constraint) se duplicate se bachao; payment timeout par reservation release (TTL).</li>
+</ul>
+
+<h3>S2. Wallet transfer A -&gt; B (paise kabhi na ghate/badhe)</h3>
+<ul>
+<li>Ek transaction: dono accounts ko <b>consistent order me</b> (chhota id pehle) <code>FOR UPDATE</code> se lock karo (deadlock avoid), balance check, debit/credit, ledger rows (append-only, double-entry) insert, commit.</li>
+<li>Balance <code>DECIMAL</code>/integer minor units; <code>balance &gt;= 0</code> CHECK (8.0.16+) ya conditional UPDATE.</li>
+<li>Idempotency: <code>UNIQUE(request_id)</code>; retry par duplicate key = already processed.</li>
+<li>Isolation RR ya RC dono chalenge, locks explicit. Replica se balance mat padho transfer decision ke liye.</li>
+<li>Cross-service/cross-DB transfer ho to saga + outbox, 2PC avoid.</li>
+</ul>
+
+<h3>S3. Social feed / comments ki "load more" API slow ho rahi hai</h3>
+<ul>
+<li>Offset pagination ki jagah keyset: index <code>(post_id, created_at, id)</code>, <code>WHERE post_id=? AND (created_at,id) &lt; (?,?) ORDER BY created_at DESC, id DESC LIMIT 20</code>.</li>
+<li>Cursor opaque token me encode. Total count chahiye to cached/approx.</li>
+<li>Author details N+1 se bachne ke liye batch <code>IN</code> fetch ya cache.</li>
+</ul>
+
+<h3>S4. User ne profile update kiya par page par purana data dikha (replica lag)</h3>
+<ul>
+<li>Root cause: read replica lag. Options: write ke baad N seconds us user ke reads primary par (sticky flag cookie/Redis), GTID wait with timeout, ya written value response me hi return/cached.</li>
+<li>Sab reads primary par bhejna scale hi khatam kar deta hai, to sirf read-your-writes critical paths.</li>
+<li>Lag ko monitor/alert, parallel replication tune.</li>
+</ul>
+
+<h3>S5. 500M rows table par naya index/column add karna hai, downtime nahi</h3>
+<ul>
+<li>8.0 INSTANT column add; index ke liye INPLACE (<code>LOCK=NONE</code>) ya gh-ost. Replica lag throttle, disk space, long transactions kill/avoid (MDL).</li>
+<li>Type change (INT to BIGINT) = rebuild: gh-ost ya expand-contract (naya column, dual-write, backfill chunked, switch).</li>
+<li>Plan: staging me time estimate, off-peak, rollback plan, replica par pehle test.</li>
+</ul>
+
+<h3>S6. Multi-tenant SaaS: 5,000 tenants, kuch bahut bade</h3>
+<ul>
+<li>Shared schema + <code>tenant_id</code> har table me (PK/indexes me leading column). Start simple: ek DB; growth par <b>tenant_id se shard</b> (directory table tenant -&gt; shard). Bade tenants ko dedicated shard.</li>
+<li>Noisy neighbour: per-tenant rate limits, query timeouts.</li>
+<li>Cross-tenant analytics: CDC se warehouse.</li>
+<li>Per-tenant DB (isolation strong) 5,000 schemas ke operational cost ke saath trade-off.</li>
+</ul>
+
+<h3>S7. MySQL ko job queue ki tarah use karna</h3>
+<ul>
+<li>Table <code>jobs(status, run_at, ...)</code> index <code>(status, run_at, id)</code>. Workers <code>SELECT ... FOR UPDATE SKIP LOCKED LIMIT n</code> se claim, <code>locked_until</code> / heartbeat for crash recovery, retry count, dead letter.</li>
+<li>Kab theek: moderate throughput (hundreds/sec), transactional enqueue (same transaction me business write + job: <b>outbox pattern</b>). Kab nahi: very high throughput/fan-out: Kafka/SQS/RabbitMQ.</li>
+</ul>
+
+<h3>S8. Seat / slot booking me double booking roko</h3>
+<ul>
+<li>Strong guarantee DB constraint se: <code>UNIQUE(show_id, seat_id)</code> par booking row insert; duplicate key = seat taken. App-level check-then-insert race hota hai.</li>
+<li>Temporary hold: <code>hold_until</code> column ya Redis lock with TTL; payment ke baad confirm.</li>
+<li>Range overlap (hotel dates) ke liye locking pattern ya per-night rows.</li>
+</ul>
+
+<h3>S9. Logs/events table ek saal me 2 TB ho gayi, purana data hatana hai</h3>
+<ul>
+<li>RANGE partition by date, purane partition <code>DROP PARTITION</code> (instant, no giant DELETE). Partition create automation (event/cron). PK me date column.</li>
+<li>Archive: pehle S3/warehouse me export. Alternatively time-series DB ya columnar store agar mostly analytics.</li>
+<li>Agar partition nahi: chunked delete with sleep, replica lag dekhte hue.</li>
+</ul>
+
+<h3>S10. Product search, autocomplete aur filters</h3>
+<ul>
+<li>Basic keyword search chhoti scale: FULLTEXT. Relevance, typo tolerance, facets, large scale: Elasticsearch/OpenSearch, MySQL se CDC/outbox ke through index sync.</li>
+<li>Prefix autocomplete: <code>LIKE 'abc%'</code> index se. Contains search <code>%abc%</code> index nahi use karega.</li>
+<li>DB source of truth, search index derived (eventually consistent).</li>
+</ul>
+
+<h3>S11. Reporting queries primary ko slow kar rahe hain</h3>
+<ul>
+<li>Dedicated analytics replica (lag acceptable), query timeouts (<code>MAX_EXECUTION_TIME</code>), summary tables/pre-aggregation, ya data warehouse (CDC se). Replica par long query lag bhi badhaa sakti hai, isliye reporting replica alag.</li>
+</ul>
+
+<h3>S12. Order service: ID generation distributed shards par</h3>
+<ul>
+<li>Snowflake-style 64-bit (timestamp + shard/machine id + sequence): globally unique, roughly time-ordered, PK insert friendly. Ticket server single-point issue; UUIDv4 random PK avoid.</li>
+<li>Shard id ID me embed ho to routing seedha ID se.</li>
+</ul>
+
+<h3>S13. Read-heavy product catalog (99% reads)</h3>
+<ul>
+<li>Read replicas + Redis cache-aside (TTL + event-based invalidation), CDN for static. Hot keys par local in-process cache.</li>
+<li>Writes primary par; stock/price ka final check primary par (cache stale ho sakta hai).</li>
+</ul>
+
+<h2 id="whenuse">29. Kab use karein, Kab NAHI</h2>
+<table>
+<tr><th>MySQL accha choice hai jab</th><th>MySQL ke bajay kuch aur sochna chahiye jab</th></tr>
+<tr><td>Transactional OLTP: orders, payments, users, inventory, strongly consistent relational data</td><td><b>Heavy analytics/OLAP</b>, bade scans/aggregations: columnar warehouse (ClickHouse, Redshift, BigQuery, Snowflake)</td></tr>
+<tr><td>Well-understood relational schema, joins, constraints, FKs</td><td><b>Full-text search</b> with relevance/typo/facets: Elasticsearch/OpenSearch</td></tr>
+<tr><td>Read-heavy web apps: replicas + cache se scale</td><td><b>Cache / ephemeral data / counters at extreme QPS:</b> Redis</td></tr>
+<tr><td>Mature ecosystem, managed options (RDS, Aurora, Cloud SQL), tooling (gh-ost, XtraBackup, Vitess, ProxySQL)</td><td><b>Queue/streaming at high throughput:</b> Kafka, SQS, RabbitMQ</td></tr>
+<tr><td>Simple operations, team ko MySQL experience</td><td><b>Time-series, high write ingest:</b> TimescaleDB, InfluxDB, ClickHouse</td></tr>
+<tr><td>Moderate scale ek primary + replicas (TBs tak achhe se)</td><td><b>Massive multi-region write scale / auto-sharding:</b> distributed SQL (Spanner, CockroachDB, TiDB) ya DynamoDB/Cassandra for key-value access patterns</td></tr>
+<tr><td>JSON as secondary attribute store</td><td><b>Document-centric, schemaless</b> primary model: MongoDB/DynamoDB</td></tr>
+<tr><td>-</td><td><b>Graph traversals:</b> Neo4j etc. <b>Geospatial heavy / advanced types:</b> PostgreSQL + PostGIS</td></tr>
+<tr><td>-</td><td><b>Large blobs/files:</b> object storage (S3), DB me sirf metadata</td></tr>
+</table>
+<div class="box interview"><b class="t">Closing interview angle</b>
+Sabse strong answer tab hota hai jab tum bolte ho: "MySQL source of truth, derived systems (cache, search, analytics) CDC/outbox se feed hote hain, aur har derived system ki consistency expectation clear hai." Isse dikhta hai ki tum DB ko ecosystem ke andar dekhte ho.</div>
+<div class="box mnemonic"><b class="t">Final yaad rakhne ka trick</b>
+<b>"I-L-R-R-B"</b>: <b>I</b>ndex samjho, <b>L</b>ocks index par lagte hain, <b>R</b>edo se durability, <b>R</b>ead view se isolation, <b>B</b>inlog se replication/PITR. Ye paanch cheezein clear hon to MySQL interviews ka bada hissa cover ho jaata hai.</div>
+
+</main>
+</div>
+</body>
+</html>

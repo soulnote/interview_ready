@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSA #5: Trees (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DSA Deep Dive #5: Binary Tree</h1>
+<p class="sub">9 problems | Java | Hinglish | recursion ka mental model, return value vs global answer, dry-run aur complexity</p>
+<nav><b>Index</b>
+<a href="#intro">0. Tree ka mental model</a>
+<a href="#p1">1. Diameter of Binary Tree</a>
+<a href="#p2">2. Subtree of Another Tree</a>
+<a href="#p3">3. LCA of a BST</a>
+<a href="#p4">4. Construct Tree from Preorder and Inorder</a>
+<a href="#p5">5. Binary Tree Maximum Path Sum</a>
+<a href="#p6">6. Serialize and Deserialize Binary Tree</a>
+<a href="#p7">7. Right Side View (extra)</a>
+<a href="#p8">8. Bottom View (extra)</a>
+<a href="#p9">9. House Robber III: DP on Tree (extra)</a>
+<a href="#complex">10. Complexity kaise nikalein</a>
+<a href="#wrap">11. Patterns, decision table aur practice list</a>
+</nav>
+<h2 id="intro">0. Tree ka mental model</h2>
+<p>Tree ek graph hai jisme koi cycle nahi, aur har node ke zyada se zyada do children (binary). Tree ke sawal lagbhag hamesha <b>recursion</b> se hal hote hain, aur recursion ka mental model ek hi line mein: <b>"mere children se answer lo, mujhe apna answer nikalkar parent ko do."</b></p>
+<div class="box "><b class="t">Analogy: company ka org chart</b>Har manager apne team ke reports se ripot leta hai, use apne saath milata hai, aur upar wale manager ko ek summary deta hai. CEO ko saari details nahi chahiye, sirf teams ki summary. Tree recursion bhi yahi karta hai: child se <b>summary</b> (return value) lo, aur <b>global answer</b> ko kahin bhi update karo.</div>
+<figure><svg viewBox="0 0 360 270" width="100%" style="max-width:360px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Ek sample tree: 1; 2 (4, 5); 3</text><line x1="212.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="68.0" x2="264.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">4</text><circle cx="108.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">2</text><circle cx="160.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">5</text><circle cx="212.0" cy="68.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="212.0" y="73.0" text-anchor="middle" font-size="14">1</text><circle cx="264.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="264.0" y="131.0" text-anchor="middle" font-size="14">3</text></svg><figcaption>Fig 0.1: Ek sample tree. Ye tree sabhi examples mein kaam aayega (Diameter, Right View).</figcaption></figure>
+<h3>Do tarah ki values: return value vs global answer</h3>
+<table><tr><th>Kya</th><th>Kahan jaata hai</th><th>Example</th></tr>
+<tr><td><b>Return value</b></td><td>Sirf parent ko, aur wo bhi ek hi branch ki</td><td>Height, max path sum "neeche ki taraf"</td></tr>
+<tr><td><b>Global answer</b></td><td>Ek variable mein, kisi bhi node par mil sakta hai</td><td>Diameter, max path sum "beech se"</td></tr>
+</table>
+<p>Yeh farak sabse zaroori hai. Kai bugs isi mein hote hain: ek node par "do branches ka combine" return kar dena (jo parent ko kabhi valid nahi hota), ya global answer ko return karna jab wo sirf ek branch ka tha.</p>
+<h3>Traversals ek nazar mein</h3>
+<table><tr><th>Traversal</th><th>Order</th><th>Sample S1 par</th><th>Kab kaam aata hai</th></tr>
+<tr><td>Preorder</td><td>Root, Left, Right</td><td>1 2 4 5 3</td><td>Serialize, copy tree, root pehle chahiye</td></tr>
+<tr><td>Inorder</td><td>Left, Root, Right</td><td>4 2 5 1 3</td><td>BST mein sorted order</td></tr>
+<tr><td>Postorder</td><td>Left, Right, Root</td><td>likh ke dekho: 4 5 2 3 1</td><td>Height, diameter, DP (children pehle)</td></tr>
+<tr><td>Level order (BFS)</td><td>Level by level</td><td>1 2 3 4 5</td><td>Right view, bottom view, level-wise</td></tr>
+</table>
+<h3>DFS vs BFS: kab kaun</h3>
+<ul><li><b>DFS (recursion ya stack):</b> height, diameter, path sum, serialize, DP. Har node par ek hi baar "children ke baad" kaam.</li><li><b>BFS (queue):</b> level-wise sawal: right view, level sums, bottom/top view, "minimum depth".</li><li>Dono O(n) time. Space: DFS mein recursion depth (tree ki height h), BFS mein sabse chaudi level (width).</li></ul>
+<h3>Tree ke sawal ka checklist</h3>
+<ol><li>Base case: <code>null</code> node ka answer kya hai (0, true, empty)?</li><li>Children se kya chahiye: height? count? ek pair (take, skip)?</li><li>Current node par kya combine hota hai, aur kya sirf parent ko jaata hai?</li><li>Global answer kab update hoga (har node par ya sirf kuch cases mein)?</li><li>Null children ka edge case: ek child hai aur doosra null, to kya?</li></ol>
+<h2 id="p1">1. Diameter of Binary Tree</h2>
+<table><tr><th>Pattern</th><th>Return value</th><th>Global answer</th><th>Time</th><th>Space</th></tr>
+<tr><td>Post-order DFS: height + diameter ek saath</td><td>height = 1 + max(L, R)</td><td>diameter = max(diameter, L + R)</td><td>O(n)</td><td>O(h)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Tree mein <b>kisi bhi do nodes</b> ke beech sabse lamba path (edges ki ginti) batao. Ye path root se guzre ya na guzre.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>tree: 1; 2 (4,5); 3</td><td>3</td><td>Path 4 -> 2 -> 1 -> 3 (3 edges). Yahan root bhi shamil hai</td></tr>
+<tr><td>sirf 1 -> 2 (ek chain)</td><td>1</td><td>Do nodes, ek edge</td></tr>
+</table>
+<h3>Step 1: Intuition: har node ek "possible top" hai</h3>
+<p>Maan lo koi node <code>X</code> us path ka top (sabse upar wala) node hai. Us path mein <code>X</code> ke left side ka sabse lamba neeche wala raasta, aur right side ka sabse lamba raasta. Path ki length = <code>L + R</code> (L aur R edges, jo X tak pahunchte hain). Har node ko top maanke ye check karo, aur sabse bada lo.</p>
+<p>Lekin ek node ki <b>height</b> ("neeche ki sabse lambi chain") to parent ke kaam aati hai. To ek hi post-order DFS mein: children se height lo, usse diameter update karo, aur apni height return karo.</p>
+<h3>Step 2: Brute force (har node par height fir se nikalo)</h3>
+<p>Har node par left aur right ki height alag se nikalo (recursive), L + R ka max lo. Har node ki height ek baar nahi, bar-bar nikalte hain.</p>
+<pre><code>// Version A: Har node par left+right height, sabka max. Height ko har node ke liye fir se nikalte hain: O(n^2).
+static int brute(TreeNode root) {
+    if (root == null) return 0;
+    int best = height(root.left) + height(root.right);
+    best = Math.max(best, brute(root.left));
+    best = Math.max(best, brute(root.right));
+    return best;
+}
+static int height(TreeNode n) { return n == null ? 0 : 1 + Math.max(height(n.left), height(n.right)); }</code></pre>
+<p>Har node par height O(n) mein, aur n nodes: <b>O(n<sup>2</sup>)</b> worst case (skewed tree).</p>
+<h3>Step 3: Single DFS (Version B)</h3>
+<pre><code>// Version B: Ek DFS mein height + diameter dono. O(n).
+static int optimized(TreeNode root) {
+    int[] diameter = {0};
+    depth(root, diameter);
+    return diameter[0];
+}
+static int depth(TreeNode root, int[] diameter) {
+    if (root == null) return 0;
+    int left = depth(root.left, diameter);
+    int right = depth(root.right, diameter);
+    diameter[0] = Math.max(diameter[0], left + right);
+    return 1 + Math.max(left, right);</code></pre>
+<div class="box ok"><b class="t">Global answer aur return value alag kyon</b><code>diameter = max(diameter, left + right)</code> global mein jaata hai, kyunki ye path X par <b>bend</b> hota hai (X ke dono taraf). Parent ko sirf <code>1 + max(left, right)</code> milta hai, kyunki parent ke path mein X ke dono taraf ek saath nahi aa sakte. Agar yahan bhi <code>left + right</code> return karte to parent galat diameter gin leta.</div>
+<h3>Dry run: sample S1 (1; 2 (4,5); 3)</h3>
+<table><tr><th>node</th><th>left height</th><th>right height</th><th>L + R (is node par path)</th><th>diameter abhi tak</th><th>return (height)</th></tr>
+<tr><td>4</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+<tr><td>2</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>3</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td></tr>
+<tr><td>1</td><td>2</td><td>1</td><td>3</td><td>3</td><td>3</td></tr>
+</table>
+<figure><svg viewBox="0 0 521 270" width="100%" style="max-width:521px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Node 2 par L+R = 1+1 = 2; node 1 par L+R = 2+1 = 3 (diameter)</text><line x1="212.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="68.0" x2="264.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#3d3412" stroke="#ffca28" stroke-width="2.4"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">4</text><text x="56.0" y="218.0" text-anchor="middle" font-size="11" style="fill:#ffca28">h=1</text><circle cx="108.0" cy="126.0" r="17" fill="#3d3412" stroke="#ffca28" stroke-width="2.4"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">2</text><text x="108.0" y="160.0" text-anchor="middle" font-size="11" style="fill:#ffca28">L+R=2</text><circle cx="160.0" cy="184.0" r="17" fill="#3d3412" stroke="#ffca28" stroke-width="2.4"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">5</text><text x="160.0" y="218.0" text-anchor="middle" font-size="11" style="fill:#ffca28">h=1</text><circle cx="212.0" cy="68.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="212.0" y="73.0" text-anchor="middle" font-size="14">1</text><circle cx="264.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="131.0" text-anchor="middle" font-size="14">3</text></svg><figcaption>Fig 1.1: Node 2 par path 4-2-5 (2 edges). Node 1 par path 4-2-1-3 (3 edges), ye final answer hai.</figcaption></figure>
+<p>Answer <b>3</b>.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Brute</td><td>O(n<sup>2</sup>)</td><td>O(h)</td><td>Har node par poora height recursion</td></tr>
+<tr><td>B: Single DFS</td><td>O(n)</td><td>O(h)</td><td>Har node ek baar visit; h = tree ki height (worst n)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Single node / empty tree:</b> single node ka diameter 0. Empty tree 0.</li><li><b>Skewed tree</b> (sirf left): diameter = n-1 edges, ye tab bhi sahi hai kyunki L = h, R = 0.</li><li>Galti: edges ki jagah nodes ginna. Diameter edges mein hai, isliye <code>L + R</code> (1 + 1 nahi).</li><li>Galti: <code>return left + right</code> likhna. Parent ke liye ek branch hi return karo.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class Diameter {
+    // Version A: Har node par left+right height, sabka max. Height ko har node ke liye fir se nikalte hain: O(n^2).
+    static int brute(TreeNode root) {
+        if (root == null) return 0;
+        int best = height(root.left) + height(root.right);
+        best = Math.max(best, brute(root.left));
+        best = Math.max(best, brute(root.right));
+        return best;
+    }
+    static int height(TreeNode n) { return n == null ? 0 : 1 + Math.max(height(n.left), height(n.right)); }
+
+    // Version B: Ek DFS mein height + diameter dono. O(n).
+    static int optimized(TreeNode root) {
+        int[] diameter = {0};
+        depth(root, diameter);
+        return diameter[0];
+    }
+    static int depth(TreeNode root, int[] diameter) {
+        if (root == null) return 0;
+        int left = depth(root.left, diameter);
+        int right = depth(root.right, diameter);
+        diameter[0] = Math.max(diameter[0], left + right);
+        return 1 + Math.max(left, right);
+    }
+}
+</code></pre>
+</details>
+<h2 id="p2">2. Subtree of Another Tree</h2>
+<table><tr><th>Pattern</th><th>Helper</th><th>Time</th><th>Space</th></tr>
+<tr><td>Har node par "yahan se identical?" check</td><td>isSameTree (dono trees ek saath)</td><td>O(n &middot; m) worst</td><td>O(h)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do trees <code>root</code> aur <code>subRoot</code>. Batao <code>root</code> mein koi node aisa hai jiska subtree <code>subRoot</code> ke bilkul same structure aur values ka ho.</p>
+<table><tr><th>root</th><th>subRoot</th><th>Output</th></tr>
+<tr><td>3; 4 (1,2); 5</td><td>4; 1, 2</td><td>true (node 4 ka subtree = subRoot)</td></tr>
+<tr><td>3; 4 (1,2 (0)); 5</td><td>4; 1, 2</td><td>false (node 2 ke neeche extra 0 hai)</td></tr>
+</table>
+<h3>Step 1: Do kaam</h3>
+<ol><li><b>Har node</b> root ka ek candidate hai: yahan se shuru hone wala subtree dhundho.</li><li><b>Identity check:</b> candidate ka subtree aur subRoot ek jaise hain (structure aur values dono).</li></ol>
+<h3>Step 2: Brute force (string se compare)</h3>
+<p>Har node se shuru hone wale subtree ko ek string (preorder + null marker "N") mein badlo, aur subRoot ki string se compare karo. Sahi hai, par har node par pura string banana: O(n &middot; m).</p>
+<pre><code>// Version A: Har node se shuru hone wale subtree ka string banao, subRoot ke string se compare karo: O(n * m).
+static boolean brute(TreeNode root, TreeNode sub) {
+    String target = ser(sub);
+    return allSerial(root, target);
+}
+static boolean allSerial(TreeNode node, String target) {
+    if (node == null) return false;
+    if (ser(node).equals(target)) return true;
+    return allSerial(node.left, target) || allSerial(node.right, target);
+}
+static String ser(TreeNode n) {
+    if (n == null) return &quot;N&quot;;
+    return n.val + &quot;,&quot; + ser(n.left) + &quot;,&quot; + ser(n.right);</code></pre>
+<p>Null markers zaroori hain. Bina unke <code>[1,2]</code> aur <code>[1,null,2]</code> ka string same ban jaata.</p>
+<h3>Step 3: Recursion (Version B)</h3>
+<p><code>isSameTree(p, q)</code> do trees ko ek saath chalata hai: dono null to true, ek null to false, warna values same aur dono children same. Phir <code>isSubtree</code> har node par ye check karta hai.</p>
+<pre><code>// Version B: User ka code. isSameTree helper + root par recursion.
+static boolean isSubtree(TreeNode root, TreeNode subRoot) {
+    if (root == null) return subRoot == null;
+    if (isSameTree(root, subRoot)) return true;
+    return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot);
+}
+static boolean isSameTree(TreeNode p, TreeNode q) {
+    if (p == null &amp;&amp; q == null) return true;
+    if (p == null || q == null) return false;
+    return (p.val == q.val) &amp;&amp; isSameTree(p.left, q.left) &amp;&amp; isSameTree(p.right, q.right);</code></pre>
+<h4>Dry run: root = S2A (3; 4 (1,2); 5), subRoot = S2B (4; 1, 2)</h4>
+<table><tr><th>root par node</th><th>isSameTree(node, subRoot)?</th><th>kya hua</th></tr>
+<tr><td>3</td><td>nahi (3 != 4)</td><td>left (4) aur right (5) mein search</td></tr>
+<tr><td>4</td><td>haan (4 = 4, 1 = 1, 2 = 2)</td><td><b>true</b>, search khatam</td></tr>
+</table>
+<figure><svg viewBox="0 0 360 270" width="100%" style="max-width:360px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">root: node 4 par subRoot mil gaya</text><line x1="212.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="68.0" x2="264.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">1</text><circle cx="108.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">4</text><circle cx="160.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">2</text><circle cx="212.0" cy="68.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="212.0" y="73.0" text-anchor="middle" font-size="14">3</text><circle cx="264.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="131.0" text-anchor="middle" font-size="14">5</text></svg><figcaption>Fig 2.1: Hara node wahan se shuru hone wala subtree subRoot ke barabar hai.</figcaption></figure>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: String</td><td>O(n &middot; m)</td><td>O(n + m)</td><td>Har node par string banana (m tak)</td></tr>
+<tr><td>B: Recursion</td><td>O(n &middot; m) worst, aksar bahut kam</td><td>O(h)</td><td>isSameTree kisi bhi node par m tak chal sakta hai, bina string banaye</td></tr>
+</table>
+<div class="box warn"><b class="t">Edge case: empty subRoot</b>Problem ki constraint ke mutabiq <code>subRoot</code> non-empty hota hai. User ka code <code>subRoot == null</code> par <code>true</code> deta hai (null child ko empty subtree maanke). Test mein maine ye case constraint ke bahar rakha. Interview mein ye poochh lo, aur bolo ki constraint ke hisaab se nahi aata.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>subRoot root se bada:</b> turant false, par recursion phir bhi sahi chalti hai.</li><li><b>Sab values same</b> (1,1,1 ...): ek hi structure match karna padta hai, values se decide nahi hota. Structure check zaroori hai.</li><li>Galti: <code>isSameTree</code> mein ek null check bhool jaana, NullPointerException aata hai.</li><li>Galti: <code>&&</code> ki jagah <code>||</code> likhna.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class SubtreeCheck {
+    // Version A: Har node se shuru hone wale subtree ka string banao, subRoot ke string se compare karo: O(n * m).
+    static boolean brute(TreeNode root, TreeNode sub) {
+        String target = ser(sub);
+        return allSerial(root, target);
+    }
+    static boolean allSerial(TreeNode node, String target) {
+        if (node == null) return false;
+        if (ser(node).equals(target)) return true;
+        return allSerial(node.left, target) || allSerial(node.right, target);
+    }
+    static String ser(TreeNode n) {
+        if (n == null) return &quot;N&quot;;
+        return n.val + &quot;,&quot; + ser(n.left) + &quot;,&quot; + ser(n.right);
+    }
+
+    // Version B: User ka code. isSameTree helper + root par recursion.
+    static boolean isSubtree(TreeNode root, TreeNode subRoot) {
+        if (root == null) return subRoot == null;
+        if (isSameTree(root, subRoot)) return true;
+        return isSubtree(root.left, subRoot) || isSubtree(root.right, subRoot);
+    }
+    static boolean isSameTree(TreeNode p, TreeNode q) {
+        if (p == null &amp;&amp; q == null) return true;
+        if (p == null || q == null) return false;
+        return (p.val == q.val) &amp;&amp; isSameTree(p.left, q.left) &amp;&amp; isSameTree(p.right, q.right);
+    }
+}
+</code></pre>
+</details>
+<h2 id="p3">3. Lowest Common Ancestor of a BST</h2>
+<table><tr><th>Pattern</th><th>BST property</th><th>Time</th><th>Space</th></tr>
+<tr><td>Root se ek hi path, direction BST se decide</td><td>left < root < right</td><td>O(h)</td><td>O(1) (iterative) / O(h) (recursive)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek BST mein do nodes <code>p</code> aur <code>q</code>. Unka <b>LCA</b> = sabse neecha node jiske descendants mein dono hain. Ek node khud ka descendant ho sakta hai.</p>
+<table><tr><th>BST</th><th>p</th><th>q</th><th>LCA</th></tr>
+<tr><td>6; 2 (0,4); 8 (7,9)</td><td>2</td><td>8</td><td>6 (ek left, ek right)</td></tr>
+<tr><td>6; 2 (0,4); 8 (7,9)</td><td>2</td><td>4</td><td>2 (2 khud 4 ka ancestor hai)</td></tr>
+</table>
+<h3>Step 1: BST ka faayda</h3>
+<p>BST mein left subtree ki sab values root se chhoti, right ki bade. Isliye current node <code>root</code> ke liye teen cases:</p>
+<table><tr><th>Condition</th><th>Matlab</th><th>Action</th></tr>
+<tr><td><code>root &lt; p</code> aur <code>root &lt; q</code></td><td>Dono right side mein</td><td>right mein jao</td></tr>
+<tr><td><code>root &gt; p</code> aur <code>root &gt; q</code></td><td>Dono left side mein</td><td>left mein jao</td></tr>
+<tr><td>warna (split ya match)</td><td>Ek left mein, ek right mein, ya root khud p/q hai</td><td><b>yahi root LCA hai</b></td></tr>
+</table>
+<p>Yeh sach hai kyunki jab tak dono ek hi side mein hain, LCA usi side mein neeche hoga. Jab split hota hai, pehla node jahan split hai wahi sabse neecha common ancestor hai.</p>
+<h3>Step 2: Brute force (path compare)</h3>
+<p>Root se p tak ka path aur q tak ka path nikalo (BST search se). Dono ke common prefix ka aakhri node LCA hai.</p>
+<pre><code>// Version A: Root se p aur q ka path nikalo, last common node lo.
+static TreeNode brute(TreeNode root, TreeNode p, TreeNode q) {
+    List&lt;TreeNode&gt; pp = pathTo(root, p.val), qp = pathTo(root, q.val);
+    TreeNode lca = null;
+    for (int i = 0; i &lt; Math.min(pp.size(), qp.size()) &amp;&amp; pp.get(i) == qp.get(i); i++) lca = pp.get(i);
+    return lca;
+}
+static List&lt;TreeNode&gt; pathTo(TreeNode root, int target) {
+    List&lt;TreeNode&gt; path = new ArrayList&lt;&gt;();
+    TreeNode cur = root;
+    while (cur != null) {
+        path.add(cur);
+        if (cur.val == target) break;
+        cur = target &lt; cur.val ? cur.left : cur.right;
+    }
+    return path;</code></pre>
+<p><b>O(h)</b> path nikalne mein, par do path aur ek comparison. Extra list ki zarurat hai.</p>
+<h3>Step 3: BST rule se ek hi path (Version B)</h3>
+<pre><code>// Version B: BST property. Dono chhote hain to left, dono bade to right, warna yahi root.
+static TreeNode optimized(TreeNode root, TreeNode p, TreeNode q) {
+    if (root == null) return null;
+    if (root.val &lt; p.val &amp;&amp; root.val &lt; q.val) return optimized(root.right, p, q);
+    else if (root.val &gt; p.val &amp;&amp; root.val &gt; q.val) return optimized(root.left, p, q);
+    else return root;</code></pre>
+<h4>Dry run: p = 2, q = 8 (BST = 6; 2 (0,4); 8 (7,9))</h4>
+<table><tr><th>root</th><th>root &lt; p (2)?</th><th>root &gt; q (8)?</th><th>action</th></tr>
+<tr><td>6</td><td>nahi (6 &gt; 2)</td><td>nahi (6 &lt; 8)</td><td>split: <b>6 LCA hai</b></td></tr>
+</table>
+<figure><svg viewBox="0 0 458 270" width="100%" style="max-width:458px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">p = 2 (neela-peela), q = 8: root 6 par split hota hai</text><line x1="212.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="68.0" x2="316.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="316.0" y1="126.0" x2="264.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="316.0" y1="126.0" x2="368.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">0</text><circle cx="108.0" cy="126.0" r="17" fill="#3d3412" stroke="#ffca28" stroke-width="2.4"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">2</text><circle cx="160.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">4</text><circle cx="212.0" cy="68.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="212.0" y="73.0" text-anchor="middle" font-size="14">6</text><circle cx="264.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="189.0" text-anchor="middle" font-size="14">7</text><circle cx="316.0" cy="126.0" r="17" fill="#3d3412" stroke="#ffca28" stroke-width="2.4"/><text x="316.0" y="131.0" text-anchor="middle" font-size="14">8</text><circle cx="368.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="368.0" y="189.0" text-anchor="middle" font-size="14">9</text></svg><figcaption>Fig 3.1: Root 6 ke ek taraf 2, doosri taraf 8. Split yahin hai, to 6 hi LCA.</figcaption></figure>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Path compare</td><td>O(h)</td><td>O(h)</td><td>Do path lists</td></tr>
+<tr><td>B: BST rule</td><td>O(h)</td><td>O(1) iterative (O(h) recursion stack)</td><td>Ek hi raasta, har step par direction fixed</td></tr>
+</table>
+<div class="box warn"><b class="t">Ye code BST ke liye hai, general tree ke liye nahi</b>General binary tree mein left/right ki values ka koi order nahi, to direction decide nahi kar sakte. Wahan dono subtrees mein dhundhna padta hai (post-order, <code>left != null && right != null</code> wala tareeka).</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>p ya q khud LCA:</b> (2, 4) ka example. Split condition mein match wala case else mein aata hai.</li><li><b>p aur q ek hi:</b> wahi node LCA.</li><li>Galti: <code>p == q</code> ke liye koi special check nahi chahiye, code sahi hai.</li><li>Galti: value ki jagah node reference compare karna. Yahan value compare karna sahi hai kyunki BST mein values unique hain.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class LCABst {
+    // Version A: Root se p aur q ka path nikalo, last common node lo.
+    static TreeNode brute(TreeNode root, TreeNode p, TreeNode q) {
+        List&lt;TreeNode&gt; pp = pathTo(root, p.val), qp = pathTo(root, q.val);
+        TreeNode lca = null;
+        for (int i = 0; i &lt; Math.min(pp.size(), qp.size()) &amp;&amp; pp.get(i) == qp.get(i); i++) lca = pp.get(i);
+        return lca;
+    }
+    static List&lt;TreeNode&gt; pathTo(TreeNode root, int target) {
+        List&lt;TreeNode&gt; path = new ArrayList&lt;&gt;();
+        TreeNode cur = root;
+        while (cur != null) {
+            path.add(cur);
+            if (cur.val == target) break;
+            cur = target &lt; cur.val ? cur.left : cur.right;
+        }
+        return path;
+    }
+
+    // Version B: BST property. Dono chhote hain to left, dono bade to right, warna yahi root.
+    static TreeNode optimized(TreeNode root, TreeNode p, TreeNode q) {
+        if (root == null) return null;
+        if (root.val &lt; p.val &amp;&amp; root.val &lt; q.val) return optimized(root.right, p, q);
+        else if (root.val &gt; p.val &amp;&amp; root.val &gt; q.val) return optimized(root.left, p, q);
+        else return root;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p4">4. Construct Binary Tree from Preorder and Inorder</h2>
+<table><tr><th>Pattern</th><th>Idea</th><th>Time</th><th>Space</th></tr>
+<tr><td>Divide and conquer, inorder ko root se split</td><td>Preorder ka pehla = root. Inorder mein root ke left = left subtree</td><td>O(n) (map ke saath)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Do arrays: <code>preorder</code> (Root, Left, Right) aur <code>inorder</code> (Left, Root, Right). Values unique hain. Tree wapas banao.</p>
+<table><tr><th>preorder</th><th>inorder</th><th>Tree (level by level)</th></tr>
+<tr><td>[3, 9, 20, 15, 7]</td><td>[9, 3, 15, 20, 7]</td><td>3; 9, 20; 15, 7</td></tr>
+</table>
+<h3>Step 1: Do chaabiyan</h3>
+<ol><li><b>Preorder ka pehla element</b> hamesha current subtree ka root hai.</li><li><b>Inorder mein root dhundho.</b> Root ke left ke elements = left subtree, right ke = right subtree. Ye sirf counting ka sawal hai.</li></ol>
+<p>Preorder mein root ke baad left subtree ke elements aate hain, phir right subtree. Isliye preorder pointer ek-ek karke aage badhta hai, aur har recursive call ek naya root leta hai.</p>
+<h3>Step 2: Brute force (linear search)</h3>
+<pre><code>// Version A: Inorder mein root ko linear search. O(n^2) worst case.
+static TreeNode brute(int[] preorder, int[] inorder) {
+    return build(preorder, inorder, 0, 0, inorder.length - 1);
+}
+static TreeNode build(int[] pre, int[] in, int pi, int lo, int hi) {
+    if (lo &gt; hi) return null;
+    int rootVal = pre[pi];
+    int idx = lo;
+    while (in[idx] != rootVal) idx++;
+    TreeNode node = new TreeNode(rootVal);
+    int leftSize = idx - lo;
+    node.left = build(pre, in, pi + 1, lo, idx - 1);
+    node.right = build(pre, in, pi + 1 + leftSize, idx + 1, hi);
+    return node;</code></pre>
+<p>Har root ko inorder mein linear dhundhna: O(n) per node, <b>O(n<sup>2</sup>)</b> worst case.</p>
+<h3>Step 3: HashMap se O(1) lookup (Version B)</h3>
+<p>Inorder mein har value ka index ek HashMap mein. Ab root ka index O(1). Preorder ka pointer ek int array <code>index[0]</code> mein rakha, taaki recursive calls mein increment dikhe (Java mein int pass-by-value hai).</p>
+<pre><code>// Version B: User ka code: HashMap se inorder index O(1), preorder pointer array mein.
+public static TreeNode optimized(int[] preorder, int[] inorder) {
+    HashMap&lt;Integer, Integer&gt; map = new HashMap&lt;&gt;();
+    for (int i = 0; i &lt; inorder.length; i++) map.put(inorder[i], i);
+    int[] index = {0};
+    return helper(preorder, inorder, 0, preorder.length - 1, map, index);
+}
+private static TreeNode helper(int[] preorder, int[] inorder, int left, int right,
+                               HashMap&lt;Integer, Integer&gt; map, int[] index) {
+    if (left &gt; right) return null;
+    int curr = preorder[index[0]];
+    index[0]++;
+    TreeNode node = new TreeNode(curr);
+    if (left == right) return node;
+    int inorderIndex = map.get(curr);
+    node.left = helper(preorder, inorder, left, inorderIndex - 1, map, index);
+    node.right = helper(preorder, inorder, inorderIndex + 1, right, map, index);
+    return node;</code></pre>
+<div class="box "><b class="t">Left aur right ka range kaise nikalta hai</b>Root ka inorder index <code>k</code>. Left subtree = inorder <code>[lo, k-1]</code>, right = <code>[k+1, hi]</code>. Preorder mein left ke elements root ke turant baad aate hain, to recursion ka order hi sahi preorder pointer deta hai (pehle left poora, phir right).</div>
+<h3>Dry run: preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]</h3>
+<table><tr><th>root (preorder se)</th><th>inorder range [lo, hi]</th><th>root ka inorder index k</th><th>left inorder</th><th>right inorder</th></tr>
+<tr><td>3</td><td>[0, 4]</td><td>1</td><td>9</td><td>15 20 7</td></tr>
+<tr><td>9</td><td>[0, 0]</td><td>0</td><td>-</td><td>-</td></tr>
+<tr><td>20</td><td>[2, 4]</td><td>3</td><td>15</td><td>7</td></tr>
+<tr><td>15</td><td>[2, 2]</td><td>2</td><td>-</td><td>-</td></tr>
+<tr><td>7</td><td>[4, 4]</td><td>4</td><td>-</td><td>-</td></tr>
+</table>
+<figure><svg viewBox="0 0 360 270" width="100%" style="max-width:360px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Rebuilt tree</text><line x1="108.0" y1="68.0" x2="56.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="68.0" x2="212.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="126.0" x2="264.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="56.0" y="131.0" text-anchor="middle" font-size="14">9</text><circle cx="108.0" cy="68.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="108.0" y="73.0" text-anchor="middle" font-size="14">3</text><circle cx="160.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">15</text><circle cx="212.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="212.0" y="131.0" text-anchor="middle" font-size="14">20</text><circle cx="264.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="189.0" text-anchor="middle" font-size="14">7</text></svg><figcaption>Fig 4.1: Banaya gaya tree. Left aur right ki split inorder se hui.</figcaption></figure>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Linear search</td><td>O(n<sup>2</sup>)</td><td>O(n)</td><td>Har node par inorder mein search (skewed tree worst)</td></tr>
+<tr><td>B: HashMap</td><td>O(n)</td><td>O(n)</td><td>Har node ek baar, map lookup O(1)</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek node:</b> <code>left == right</code> par turant node return.</li><li><b>Sirf left (skewed):</b> har root ka k = hi, right range khaali.</li><li>Galti: <code>inorderIndex - 1</code> ki jagah <code>inorderIndex</code> likhna (root ko dobara le lenge).</li><li>Galti: preorder pointer ko har call mein reset karna. Pointer ek hi rehta hai.</li><li>Duplicate values ho to map mein index overwrite hota hai, aur ye approach galat ho jaata. Problem unique maanta hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class BuildTree {
+    // Version A: Inorder mein root ko linear search. O(n^2) worst case.
+    static TreeNode brute(int[] preorder, int[] inorder) {
+        return build(preorder, inorder, 0, 0, inorder.length - 1);
+    }
+    static TreeNode build(int[] pre, int[] in, int pi, int lo, int hi) {
+        if (lo &gt; hi) return null;
+        int rootVal = pre[pi];
+        int idx = lo;
+        while (in[idx] != rootVal) idx++;
+        TreeNode node = new TreeNode(rootVal);
+        int leftSize = idx - lo;
+        node.left = build(pre, in, pi + 1, lo, idx - 1);
+        node.right = build(pre, in, pi + 1 + leftSize, idx + 1, hi);
+        return node;
+    }
+
+    // Version B: User ka code: HashMap se inorder index O(1), preorder pointer array mein.
+    public static TreeNode optimized(int[] preorder, int[] inorder) {
+        HashMap&lt;Integer, Integer&gt; map = new HashMap&lt;&gt;();
+        for (int i = 0; i &lt; inorder.length; i++) map.put(inorder[i], i);
+        int[] index = {0};
+        return helper(preorder, inorder, 0, preorder.length - 1, map, index);
+    }
+    private static TreeNode helper(int[] preorder, int[] inorder, int left, int right,
+                                   HashMap&lt;Integer, Integer&gt; map, int[] index) {
+        if (left &gt; right) return null;
+        int curr = preorder[index[0]];
+        index[0]++;
+        TreeNode node = new TreeNode(curr);
+        if (left == right) return node;
+        int inorderIndex = map.get(curr);
+        node.left = helper(preorder, inorder, left, inorderIndex - 1, map, index);
+        node.right = helper(preorder, inorder, inorderIndex + 1, right, map, index);
+        return node;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p5">5. Binary Tree Maximum Path Sum</h2>
+<table><tr><th>Pattern</th><th>Return value (ek branch)</th><th>Global answer (do branch)</th><th>Time</th><th>Space</th></tr>
+<tr><td>Post-order DFS, negative gain = 0</td><td>val + max(max(0,L), max(0,R))</td><td>max(maxi, max(0,L) + max(0,R) + val)</td><td>O(n)</td><td>O(h)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Binary tree mein <b>koi bhi non-empty path</b> (edges se judi nodes ki sequence) ka sabse bada sum. Path root se guzarna zaroori nahi, aur ek node ek hi path mein ek baar.</p>
+<table><tr><th>Input</th><th>Output</th><th>Path</th></tr>
+<tr><td>1; 2, 3</td><td>6</td><td>2 -> 1 -> 3</td></tr>
+<tr><td>-10; 9, 20 (15, 7)</td><td>42</td><td>15 -> 20 -> 7</td></tr>
+</table>
+<h3>Step 1: Diameter jaisa hi hai, sum ke saath</h3>
+<p>Diameter mein "edges" ki jagah "node values" hain. Har node ko path ka top maano. Dono branches ka sum ho to ek bend, parent ko sirf ek branch.</p>
+<p>Ek naya issue: branch ka sum negative ho to use mat lo. <code>max(0, branch)</code> lo, yaani branch ko chhod do.</p>
+<h3>Step 2: Brute force (har node ko top maanke sab downward sums)</h3>
+<p>Har node ke left aur right ke saare downward path sums nikalo, unme se best combine karo. Har node par saare paths enumerate karne se kaafi slow.</p>
+<pre><code>// Version A: Har node ko &quot;top&quot; maano, uske left aur right se saari downward path sums lo, sabse achha combine.
+static int brute(TreeNode root) {
+    if (root == null) return Integer.MIN_VALUE;
+    int best = Integer.MIN_VALUE;
+    // is node ko top maanke
+    List&lt;Integer&gt; l = new ArrayList&lt;&gt;(), r = new ArrayList&lt;&gt;();
+    l.add(0); r.add(0);
+    if (root.left != null) l.addAll(downSums(root.left));
+    if (root.right != null) r.addAll(downSums(root.right));
+    int bl = Collections.max(l), br = Collections.max(r);
+    best = Math.max(best, root.val + bl + br);
+    best = Math.max(best, brute(root.left));
+    best = Math.max(best, brute(root.right));
+    return best;
+}
+// node se shuru hone wale saare downward path sums
+static List&lt;Integer&gt; downSums(TreeNode n) {
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    res.add(n.val);
+    if (n.left != null) for (int s : downSums(n.left)) res.add(n.val + s);
+    if (n.right != null) for (int s : downSums(n.right)) res.add(n.val + s);
+    return res;</code></pre>
+<p>Har node par downward paths ki ginti tree size ke saath badhti hai, total <b>O(n<sup>2</sup>)</b> ya usse bhi zyada.</p>
+<h3>Step 3: Single DFS (Version B)</h3>
+<pre><code>// Version B: User ka code. height() downward best deta hai, maxi global mein combine.
+private static int maxi = Integer.MIN_VALUE;
+static int optimized(TreeNode root) {
+    maxi = Integer.MIN_VALUE;
+    height(root);
+    return maxi;
+}
+static int height(TreeNode root) {
+    if (root == null) return 0;
+    int left = Math.max(0, height(root.left));
+    int right = Math.max(0, height(root.right));
+    maxi = Math.max(maxi, left + right + root.val);
+    return root.val + Math.max(left, right);</code></pre>
+<h4>Dry run: MP = -10; 9 ; 20 (15, 7)</h4>
+<table><tr><th>node</th><th>left gain max(0, L)</th><th>right gain max(0, R)</th><th>candidate = L + R + val</th><th>upar bheja = val + max(L,R)</th><th>maxi abhi</th></tr>
+<tr><td>9</td><td>0</td><td>0</td><td>9</td><td>9</td><td>9</td></tr>
+<tr><td>15</td><td>0</td><td>0</td><td>15</td><td>15</td><td>15</td></tr>
+<tr><td>7</td><td>0</td><td>0</td><td>7</td><td>7</td><td>15</td></tr>
+<tr><td>20</td><td>15</td><td>7</td><td>42</td><td>35</td><td>42</td></tr>
+<tr><td>-10</td><td>9</td><td>35</td><td>34</td><td>25</td><td>42</td></tr>
+</table>
+<p>Answer <b>42</b> (15 + 20 + 7). Root -10 par left gain 9 aur right gain 35 ka total 34 hai, jo 42 se kam hai, isliye best path root se nahi guzarta.</p>
+<div class="box warn"><b class="t">Parent ko kya return karein: ek hi branch</b>Node 20 par candidate 15 + 20 + 7 = 42 hai. Lekin parent (-10) ko 20 ke neeche se sirf ek branch bhejna hai, kyunki parent ke path mein 20 ke dono taraf ek saath nahi aa sakte. Isliye return <code>20 + max(15, 7)</code> = 35.</div>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Enumerate paths</td><td>O(n<sup>2</sup>) ya zyada</td><td>O(n)</td><td>Har node par downward sums list</td></tr>
+<tr><td>B: Single DFS</td><td>O(n)</td><td>O(h)</td><td>Har node ek baar visit</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Sab negative</b> (-3, -2): answer sabse bada single node (-2). Isliye <code>maxi</code> ko <code>Integer.MIN_VALUE</code> se start kiya, 0 se nahi.</li><li><b>Single node:</b> answer uski value.</li><li>Galti: <code>maxi</code> ko 0 se initialize karna, jo negative trees mein galat answer dega.</li><li>Galti: parent ko <code>left + right + val</code> return karna (invalid path).</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class MaxPathSum {
+    // Version A: Har node ko &quot;top&quot; maano, uske left aur right se saari downward path sums lo, sabse achha combine.
+    static int brute(TreeNode root) {
+        if (root == null) return Integer.MIN_VALUE;
+        int best = Integer.MIN_VALUE;
+        // is node ko top maanke
+        List&lt;Integer&gt; l = new ArrayList&lt;&gt;(), r = new ArrayList&lt;&gt;();
+        l.add(0); r.add(0);
+        if (root.left != null) l.addAll(downSums(root.left));
+        if (root.right != null) r.addAll(downSums(root.right));
+        int bl = Collections.max(l), br = Collections.max(r);
+        best = Math.max(best, root.val + bl + br);
+        best = Math.max(best, brute(root.left));
+        best = Math.max(best, brute(root.right));
+        return best;
+    }
+    // node se shuru hone wale saare downward path sums
+    static List&lt;Integer&gt; downSums(TreeNode n) {
+        List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+        res.add(n.val);
+        if (n.left != null) for (int s : downSums(n.left)) res.add(n.val + s);
+        if (n.right != null) for (int s : downSums(n.right)) res.add(n.val + s);
+        return res;
+    }
+
+    // Version B: User ka code. height() downward best deta hai, maxi global mein combine.
+    private static int maxi = Integer.MIN_VALUE;
+    static int optimized(TreeNode root) {
+        maxi = Integer.MIN_VALUE;
+        height(root);
+        return maxi;
+    }
+    static int height(TreeNode root) {
+        if (root == null) return 0;
+        int left = Math.max(0, height(root.left));
+        int right = Math.max(0, height(root.right));
+        maxi = Math.max(maxi, left + right + root.val);
+        return root.val + Math.max(left, right);
+    }
+}
+</code></pre>
+</details>
+<h2 id="p6">6. Serialize and Deserialize Binary Tree</h2>
+<table><tr><th>Pattern</th><th>Encoding</th><th>Time</th><th>Space</th></tr>
+<tr><td>Preorder + null marker "N"</td><td>Har node (ya null) ek token</td><td>O(n) dono taraf</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Tree ko string mein badlo (serialize), aur string se wahi tree wapas banao (deserialize). Format tum choose karo.</p>
+<table><tr><th>Tree</th><th>Serialized</th><th>Kyun</th></tr>
+<tr><td>1; 2, 3 (4, 5)</td><td>1,2,N,N,3,4,N,N,5,N,N</td><td>N = null, preorder order mein</td></tr>
+</table>
+<h3>Step 1: Kyon null markers zaroori hain</h3>
+<p>Sirf preorder ya sirf inorder se tree unique nahi banta. Lekin preorder mein <b>null bhi likh do</b>, to ek hi string ek hi tree se banegi. Ye ek "self-delimiting" format hai: string padhte waqt pata chal jaata hai ki kab ek subtree khatam.</p>
+<figure><svg viewBox="0 0 466 270" width="100%" style="max-width:466px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">S3: 1; 2 , 3 (4, 5). Serialized: 1,2,N,N,3,4,N,N,5,N,N</text><line x1="108.0" y1="68.0" x2="56.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="68.0" x2="212.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="126.0" x2="264.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="56.0" y="131.0" text-anchor="middle" font-size="14">2</text><circle cx="108.0" cy="68.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="108.0" y="73.0" text-anchor="middle" font-size="14">1</text><circle cx="160.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">4</text><circle cx="212.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="212.0" y="131.0" text-anchor="middle" font-size="14">3</text><circle cx="264.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="189.0" text-anchor="middle" font-size="14">5</text></svg><figcaption>Fig 6.1: Preorder mein har null ka N. Count karo: 5 nodes, 6 N.</figcaption></figure>
+<h3>Step 2: Serialize = preorder + N</h3>
+<pre><code>import java.util.*;
+
+public class Codec {
+    // User ka code (preorder + null marker &quot;N&quot;).
+    public String serialize(TreeNode root) {
+        List&lt;String&gt; res = new ArrayList&lt;&gt;();
+        dfsSerialize(root, res);
+        return String.join(&quot;,&quot;, res);
+    }
+    private void dfsSerialize(TreeNode node, List&lt;String&gt; res) {
+        if (node == null) { res.add(&quot;N&quot;); return; }
+        res.add(String.valueOf(node.val));
+        dfsSerialize(node.left, res);
+        dfsSerialize(node.right, res);
+    }</code></pre>
+<p>Dry run serialize (S3): 1,2,N,N,3,4,N,N,5,N,N.</p>
+<h3>Step 3: Deserialize = same order mein consume karo</h3>
+<p>Iterator se ek-ek token lo. Agar <code>N</code> ho to null. Warna node banao, phir left recursion (agla token left ka hoga), phir right recursion. Preorder ka order yahan bhi same hai, isliye ye ulta chalta hai.</p>
+<pre><code>public TreeNode deserialize(String data) {
+        List&lt;String&gt; vals = Arrays.asList(data.split(&quot;,&quot;));
+        Iterator&lt;String&gt; iterator = vals.iterator();
+        return dfsDeserialize(iterator);
+    }
+    private TreeNode dfsDeserialize(Iterator&lt;String&gt; iterator) {
+        if (!iterator.hasNext()) return null;
+        String val = iterator.next();
+        if (val.equals(&quot;N&quot;)) return null;
+        TreeNode node = new TreeNode(Integer.parseInt(val));
+        node.left = dfsDeserialize(iterator);
+        node.right = dfsDeserialize(iterator);
+        return node;
+    }
+}
+</code></pre>
+<table><tr><th>token (iterator se)</th><th>action</th><th>stack-jaisi call</th></tr>
+<tr><td>1</td><td>node 1 banaya, left call</td><td>left: next token</td></tr>
+<tr><td>2</td><td>node 2 banaya, left call</td><td>left: next token</td></tr>
+<tr><td>N</td><td>null (2 ka left)</td><td>wapas, 2 ka right: next token</td></tr>
+<tr><td>N</td><td>null (2 ka right)</td><td>wapas, 1 ka right: next token</td></tr>
+<tr><td>3</td><td>node 3 banaya, left call</td><td>left: next token</td></tr>
+<tr><td>4</td><td>node 4 banaya</td><td>left, right ke liye token</td></tr>
+<tr><td>N, N</td><td>4 ke left aur right null</td><td>wapas 3 par</td></tr>
+<tr><td>5</td><td>node 5 (3 ka right)</td><td>...</td></tr>
+<tr><td>N, N</td><td>5 ke left aur right null</td><td>done</td></tr>
+</table>
+<h3>Time aur Space</h3>
+<table><tr><th>Step</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>Serialize</td><td>O(n)</td><td>O(n)</td><td>Har node aur null ek baar</td></tr>
+<tr><td>Deserialize</td><td>O(n)</td><td>O(n) (tokens) + O(h) recursion</td><td>Har token ek baar consume</td></tr>
+</table>
+<div class="box warn"><b class="t">User ke code mein ek dhyan dene wali baat</b><code>Arrays.asList(data.split(","))</code> ek fixed-size list hai, par sirf read karte hain, to koi problem nahi. Empty tree: serialize <code>"N"</code> deta hai aur deserialize null, sahi hai.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Empty tree:</b> <code>"N"</code>.</li><li><b>Negative values:</b> <code>Integer.parseInt("-10")</code> sahi kaam karta hai.</li><li>Galti: <code>N</code> ko value se confuse karna. Values ke liye koi aisa char na ho jo marker ho (yahan "N" kisi value ke roop mein nahi aata).</li><li>Galti: iterator ko do baar use karna, ya consume ka order badalna.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class Codec {
+    // User ka code (preorder + null marker &quot;N&quot;).
+    public String serialize(TreeNode root) {
+        List&lt;String&gt; res = new ArrayList&lt;&gt;();
+        dfsSerialize(root, res);
+        return String.join(&quot;,&quot;, res);
+    }
+    private void dfsSerialize(TreeNode node, List&lt;String&gt; res) {
+        if (node == null) { res.add(&quot;N&quot;); return; }
+        res.add(String.valueOf(node.val));
+        dfsSerialize(node.left, res);
+        dfsSerialize(node.right, res);
+    }
+    public TreeNode deserialize(String data) {
+        List&lt;String&gt; vals = Arrays.asList(data.split(&quot;,&quot;));
+        Iterator&lt;String&gt; iterator = vals.iterator();
+        return dfsDeserialize(iterator);
+    }
+    private TreeNode dfsDeserialize(Iterator&lt;String&gt; iterator) {
+        if (!iterator.hasNext()) return null;
+        String val = iterator.next();
+        if (val.equals(&quot;N&quot;)) return null;
+        TreeNode node = new TreeNode(Integer.parseInt(val));
+        node.left = dfsDeserialize(iterator);
+        node.right = dfsDeserialize(iterator);
+        return node;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p7">7. Right Side View of a Binary Tree (extra)</h2>
+<table><tr><th>Pattern</th><th>Traversal</th><th>Time</th><th>Space</th></tr>
+<tr><td>Level order: har level ka aakhri node</td><td>BFS</td><td>O(n)</td><td>O(w) (chaudi level)</td></tr>
+<tr><td>DFS: pehle right, har depth ka pehla</td><td>DFS</td><td>O(n)</td><td>O(h)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Tree ko <b>right side</b> se dekho (jaise aap tree ke daayein taraf khade ho). Har level mein jo node sabse right mein dikhta hai, unki values list mein do, upar se neeche.</p>
+<table><tr><th>Input</th><th>Output</th></tr>
+<tr><td>S1 (1; 2 (4,5); 3)</td><td>[1, 3, 5]</td></tr>
+<tr><td>1; 2 (_, 5 (_, 6)); 3 (_, 7)</td><td>[1, 3, 7, 6] (level pe last)</td></tr>
+</table>
+<h3>Step 1: Intuition</h3>
+<p>Har level par sirf ek node dikhega: sabse right wala. BFS mein level ka aakhri node pakdo. DFS mein right ko pehle jao, to har depth par jo node sabse pehle dikhta hai wahi visible hai.</p>
+<h3>Step 2: Level order (Version A)</h3>
+<pre><code>// Version A: Level order, har level ka aakhri node.
+static List&lt;Integer&gt; levelOrder(TreeNode root) {
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    if (root == null) return res;
+    Queue&lt;TreeNode&gt; q = new ArrayDeque&lt;&gt;();
+    q.offer(root);
+    while (!q.isEmpty()) {
+        int size = q.size();
+        for (int i = 0; i &lt; size; i++) {
+            TreeNode n = q.poll();
+            if (i == size - 1) res.add(n.val);
+            if (n.left != null) q.offer(n.left);
+            if (n.right != null) q.offer(n.right);
+        }
+    }
+    return res;</code></pre>
+<table><tr><th>level</th><th>saare nodes (left to right)</th><th>aakhri (answer)</th></tr>
+<tr><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>1</td><td>2 3</td><td>3</td></tr>
+<tr><td>2</td><td>4 5</td><td>5</td></tr>
+</table>
+<h3>Step 3: DFS right-first (Version B)</h3>
+<pre><code>// Version B: DFS, pehle right, har depth ka pehla node pakdo.
+static List&lt;Integer&gt; dfs(TreeNode root) {
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    go(root, 0, res);
+    return res;
+}
+static void go(TreeNode n, int depth, List&lt;Integer&gt; res) {
+    if (n == null) return;
+    if (depth == res.size()) res.add(n.val);
+    go(n.right, depth + 1, res);
+    go(n.left, depth + 1, res);</code></pre>
+<table><tr><th>node</th><th>depth</th><th>kya hua</th></tr>
+<tr><td>1</td><td>0</td><td>pehli baar is depth par</td></tr>
+<tr><td>3</td><td>1</td><td>pehli baar is depth par</td></tr>
+<tr><td>2</td><td>1</td><td>depth 1 already hai, skip</td></tr>
+<tr><td>5</td><td>2</td><td>pehli baar is depth par</td></tr>
+<tr><td>4</td><td>2</td><td>depth 2 already hai, skip</td></tr>
+</table>
+<figure><svg viewBox="0 0 360 270" width="100%" style="max-width:360px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Visible nodes (hare): 1, 3, 5</text><line x1="212.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="68.0" x2="264.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">4</text><circle cx="108.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">2</text><circle cx="160.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">5</text><circle cx="212.0" cy="68.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="212.0" y="73.0" text-anchor="middle" font-size="14">1</text><circle cx="264.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="264.0" y="131.0" text-anchor="middle" font-size="14">3</text></svg><figcaption>Fig 7.1: Har level ka right-most node. Node 2 aur 4 chhup gaye.</figcaption></figure>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: BFS</td><td>O(n)</td><td>O(w)</td><td>Queue mein sabse chaudi level</td></tr>
+<tr><td>B: DFS</td><td>O(n)</td><td>O(h)</td><td>Recursion depth</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek side hi tree:</b> sab nodes visible (left-skewed ho to bhi har level par ek hi node).</li><li><b>Empty tree:</b> khaali list.</li><li>Galti: DFS mein left pehle jaana, to pehle left wala depth par "pehla" bankar galat answer.</li><li>Galti: BFS mein level ka size pehle se na lena, to levels mix ho jaate.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class RightView {
+    // Version A: Level order, har level ka aakhri node.
+    static List&lt;Integer&gt; levelOrder(TreeNode root) {
+        List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+        if (root == null) return res;
+        Queue&lt;TreeNode&gt; q = new ArrayDeque&lt;&gt;();
+        q.offer(root);
+        while (!q.isEmpty()) {
+            int size = q.size();
+            for (int i = 0; i &lt; size; i++) {
+                TreeNode n = q.poll();
+                if (i == size - 1) res.add(n.val);
+                if (n.left != null) q.offer(n.left);
+                if (n.right != null) q.offer(n.right);
+            }
+        }
+        return res;
+    }
+
+    // Version B: DFS, pehle right, har depth ka pehla node pakdo.
+    static List&lt;Integer&gt; dfs(TreeNode root) {
+        List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+        go(root, 0, res);
+        return res;
+    }
+    static void go(TreeNode n, int depth, List&lt;Integer&gt; res) {
+        if (n == null) return;
+        if (depth == res.size()) res.add(n.val);
+        go(n.right, depth + 1, res);
+        go(n.left, depth + 1, res);
+    }
+}
+</code></pre>
+</details>
+<h2 id="p8">8. Bottom View of a Binary Tree (extra)</h2>
+<table><tr><th>Pattern</th><th>Key</th><th>Time</th><th>Space</th></tr>
+<tr><td>Horizontal distance (hd) map + BFS</td><td>hd: root 0, left -1, right +1</td><td>O(n log n) (TreeMap) / O(n)</td><td>O(n)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Tree ko <b>neeche se</b> dekho. Har vertical column (hd) par jo node sabse neeche hai, uski value batao. Left se right order mein.</p>
+<table><tr><th>Input</th><th>Output</th></tr>
+<tr><td>BV: 1; 2 (4, 5 (_, 6)); 3 (_, 7)</td><td>[4, 2, 5, 6, 7]</td></tr>
+</table>
+<h3>Step 1: Column ka concept</h3>
+<p>Har node ko ek <b>horizontal distance</b> do: root 0, left child ka hd = parent - 1, right = parent + 1. Ek hi hd ke nodes ek column mein hain. Column mein jo node sabse neeche (sabse gehra) hai wahi bottom view mein dikhega.</p>
+<figure><svg viewBox="0 0 424 328" width="100%" style="max-width:424px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">hd ke saath, hare = bottom view</text><line x1="264.0" y1="68.0" x2="108.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="264.0" y1="68.0" x2="316.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="56.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="108.0" y1="126.0" x2="160.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="160.0" y1="184.0" x2="212.0" y2="242.0" stroke="#4a5866" stroke-width="1.6"/><line x1="316.0" y1="126.0" x2="368.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="56.0" y="189.0" text-anchor="middle" font-size="14">4</text><text x="56.0" y="218.0" text-anchor="middle" font-size="11" style="fill:#ffca28">hd -2</text><circle cx="108.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="108.0" y="131.0" text-anchor="middle" font-size="14">2</text><text x="108.0" y="160.0" text-anchor="middle" font-size="11" style="fill:#ffca28">hd -1</text><circle cx="160.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="160.0" y="189.0" text-anchor="middle" font-size="14">5</text><text x="160.0" y="218.0" text-anchor="middle" font-size="11" style="fill:#ffca28">hd 0</text><circle cx="212.0" cy="242.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="212.0" y="247.0" text-anchor="middle" font-size="14">6</text><text x="212.0" y="276.0" text-anchor="middle" font-size="11" style="fill:#ffca28">hd 1</text><circle cx="264.0" cy="68.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="73.0" text-anchor="middle" font-size="14">1</text><circle cx="316.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="316.0" y="131.0" text-anchor="middle" font-size="14">3</text><circle cx="368.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="368.0" y="189.0" text-anchor="middle" font-size="14">7</text><text x="368.0" y="218.0" text-anchor="middle" font-size="11" style="fill:#ffca28">hd 2</text></svg><figcaption>Fig 8.1: Node 5 (hd 0, depth 2) node 1 (hd 0, depth 0) ko "dhakka" deta hai.</figcaption></figure>
+<h3>Step 2: Brute force (saare nodes, har hd ka max depth)</h3>
+<pre><code>// Version A: Har node ka (hd, depth, val). Har hd ke liye max depth wala.
+static List&lt;Integer&gt; brute(TreeNode root) {
+    List&lt;int[]&gt; all = new ArrayList&lt;&gt;();
+    collect(root, 0, 0, all);
+    TreeMap&lt;Integer, int[]&gt; best = new TreeMap&lt;&gt;();
+    for (int[] e : all) {                       // e = {hd, depth, val}
+        int[] cur = best.get(e[0]);
+        if (cur == null || e[1] &gt;= cur[1]) best.put(e[0], e);   // same depth: DFS mein baad wala (right) = BFS overwrite wala
+    }
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    for (int[] e : best.values()) res.add(e[2]);
+    return res;
+}
+static void collect(TreeNode n, int hd, int depth, List&lt;int[]&gt; out) {
+    if (n == null) return;
+    out.add(new int[]{hd, depth, n.val});
+    collect(n.left, hd - 1, depth + 1, out);
+    collect(n.right, hd + 1, depth + 1, out);</code></pre>
+<p>Dhyan do: ek hi hd aur ek hi depth par do nodes ho sakte hain (root ke left ka right, aur right ka left). Standard rule: level order mein jo baad mein aaye (right side wala) wahi rakho. Brute mein <code>&gt;=</code> isi ke liye hai.</p>
+<h3>Step 3: BFS overwrite (Version B)</h3>
+<p>BFS level by level chalta hai, to ek hi column mein baad wala node hamesha gehra ya barabar hota hai. To map mein simply overwrite karte jao, <code>max depth</code> compare karne ki zarurat nahi.</p>
+<pre><code>// Version B: BFS, har column (hd) par jo node aakhri aaye (sabse neeche) wahi rakho.
+static List&lt;Integer&gt; optimized(TreeNode root) {
+    List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+    if (root == null) return res;
+    TreeMap&lt;Integer, Integer&gt; columns = new TreeMap&lt;&gt;();
+    Queue&lt;Object[]&gt; q = new ArrayDeque&lt;&gt;();
+    q.offer(new Object[]{root, 0});
+    while (!q.isEmpty()) {
+        Object[] item = q.poll();
+        TreeNode n = (TreeNode) item[0];
+        int hd = (Integer) item[1];
+        columns.put(hd, n.val);                   // overwrite: BFS mein baad wala deeper ya barabar
+        if (n.left != null) q.offer(new Object[]{n.left, hd - 1});
+        if (n.right != null) q.offer(new Object[]{n.right, hd + 1});
+    }
+    res.addAll(columns.values());
+    return res;</code></pre>
+<table><tr><th>BFS step (depth)</th><th>node</th><th>hd</th><th>columns map (hd: val)</th></tr>
+<tr><td>0</td><td>1</td><td>0</td><td>overwrite</td></tr>
+<tr><td>1</td><td>2</td><td>-1</td><td>overwrite</td></tr>
+<tr><td>1</td><td>3</td><td>1</td><td>overwrite</td></tr>
+<tr><td>2</td><td>4</td><td>-2</td><td>overwrite</td></tr>
+<tr><td>2</td><td>5</td><td>0</td><td>overwrite</td></tr>
+<tr><td>2</td><td>7</td><td>2</td><td>overwrite</td></tr>
+<tr><td>3</td><td>6</td><td>1</td><td>overwrite</td></tr>
+</table>
+<p>Final columns: hd -2: 4, -1: 2, 0: 5 (depth 2 ne 1 ko overwrite kiya), 1: 6 (depth 3), 2: 7. Answer <b>[4, 2, 5, 6, 7]</b>.</p>
+<h3>Time aur Space</h3>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: DFS + max depth</td><td>O(n log n)</td><td>O(n)</td><td>Har node ek entry, TreeMap</td></tr>
+<tr><td>B: BFS + TreeMap</td><td>O(n log n)</td><td>O(n)</td><td>Har node ek baar queue mein, TreeMap insert (log w). Hash map + sorting se bhi O(n log n)</td></tr>
+</table>
+<div class="box ok"><b class="t">Top view bhi isi jaisa hai</b>Top view = har hd ka <b>pehla</b> node (sabse upar). BFS mein wahi "overwrite" ki jagah "putIfAbsent" karo. Ek hi change.</div>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek node:</b> ek hi column.</li><li><b>Sirf ek side:</b> har node ka alag hd, sab nodes dikhte hain.</li><li>Galti: BFS mein overwrite ki jagah DFS order par bharosa karna, to same column mein galat node aa sakta hai (DFS mein gehra node pehle aa sakta hai).</li><li>Galti: hd ke liye <code>HashMap</code> ka use karke ordering bhool jaana. Output ke liye sorted order chahiye, TreeMap se milta hai.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>import java.util.*;
+
+public class BottomView {
+    // Version A: Har node ka (hd, depth, val). Har hd ke liye max depth wala.
+    static List&lt;Integer&gt; brute(TreeNode root) {
+        List&lt;int[]&gt; all = new ArrayList&lt;&gt;();
+        collect(root, 0, 0, all);
+        TreeMap&lt;Integer, int[]&gt; best = new TreeMap&lt;&gt;();
+        for (int[] e : all) {                       // e = {hd, depth, val}
+            int[] cur = best.get(e[0]);
+            if (cur == null || e[1] &gt;= cur[1]) best.put(e[0], e);   // same depth: DFS mein baad wala (right) = BFS overwrite wala
+        }
+        List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+        for (int[] e : best.values()) res.add(e[2]);
+        return res;
+    }
+    static void collect(TreeNode n, int hd, int depth, List&lt;int[]&gt; out) {
+        if (n == null) return;
+        out.add(new int[]{hd, depth, n.val});
+        collect(n.left, hd - 1, depth + 1, out);
+        collect(n.right, hd + 1, depth + 1, out);
+    }
+
+    // Version B: BFS, har column (hd) par jo node aakhri aaye (sabse neeche) wahi rakho.
+    static List&lt;Integer&gt; optimized(TreeNode root) {
+        List&lt;Integer&gt; res = new ArrayList&lt;&gt;();
+        if (root == null) return res;
+        TreeMap&lt;Integer, Integer&gt; columns = new TreeMap&lt;&gt;();
+        Queue&lt;Object[]&gt; q = new ArrayDeque&lt;&gt;();
+        q.offer(new Object[]{root, 0});
+        while (!q.isEmpty()) {
+            Object[] item = q.poll();
+            TreeNode n = (TreeNode) item[0];
+            int hd = (Integer) item[1];
+            columns.put(hd, n.val);                   // overwrite: BFS mein baad wala deeper ya barabar
+            if (n.left != null) q.offer(new Object[]{n.left, hd - 1});
+            if (n.right != null) q.offer(new Object[]{n.right, hd + 1});
+        }
+        res.addAll(columns.values());
+        return res;
+    }
+}
+</code></pre>
+</details>
+<h2 id="p9">9. House Robber III: DP on Tree (extra)</h2>
+<table><tr><th>Pattern</th><th>Return value</th><th>Time</th><th>Space</th></tr>
+<tr><td>Tree DP: har node se pair (lootne wala, na lootne wala)</td><td>{with, without}</td><td>O(n)</td><td>O(h)</td></tr>
+</table>
+<h3>Problem (simple words mein)</h3>
+<p>Ek binary tree ke har node par chor ke liye paise hain. Do connected nodes (parent aur child) ek saath nahi loot sakte. Maximum paise batao.</p>
+<table><tr><th>Tree</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>3; 2 (_, 3); 3 (_, 1)</td><td>7</td><td>Root 3 + 3 + 1 = 7 (grandchildren loot sakte hain)</td></tr>
+<tr><td>3; 2 (_, 3); 3 (_, 1)</td><td>7</td><td>Root skip karne se 2 + 3 = 5, kam</td></tr>
+</table>
+<h3>Step 1: DP ka sawal</h3>
+<p>Har node par do choices: <b>isko loot lo</b> to children nahi loot sakte, par grandchildren loot sakte hain. <b>Skip karo</b> to children ka jo bhi best hai (loot ya skip) le lo. Dono ka max answer.</p>
+<p>Yani har node ke liye do numbers chahiye, aur parent ko dono bhejne hain. Ye tree DP ka dil hai: children se ek <b>pair</b> lo, parent ka pair banao.</p>
+<h3>Step 2: Brute force (recursion, memo nahi)</h3>
+<pre><code>// Version A: Recursion, memo nahi. Har node par &quot;rob&quot; ya &quot;skip&quot;, bina cache. Exponential.
+static int brute(TreeNode root) {
+    if (root == null) return 0;
+    int robThis = root.val
+            + (root.left == null ? 0 : brute(root.left.left) + brute(root.left.right))
+            + (root.right == null ? 0 : brute(root.right.left) + brute(root.right.right));
+    int skipThis = brute(root.left) + brute(root.right);
+    return Math.max(robThis, skipThis);</code></pre>
+<p>Ek hi subtree ka answer kai baar nikalta hai (grandchildren ko do baar call). Exponential: har node par do recursive chains, to bade tree par bahut slow.</p>
+<h3>Step 3: Pair DP (Version B)</h3>
+<p><code>dfs(node)</code> return karta hai <code>{with, without}</code>: <code>with</code> = is node ko loot ke max, <code>without</code> = is node ko chhod ke max. Parent ke liye:</p>
+<ul><li><code>with = node.val + L.without + R.without</code> (children nahi loot sakte)</li><li><code>without = max(L.with, L.without) + max(R.with, R.without)</code> (children free)</li></ul>
+<pre><code>// Version B: DP on tree. Har node se do values: {isme loot = with, nahi loot = without}.
+static int optimized(TreeNode root) {
+    int[] r = dfs(root);
+    return Math.max(r[0], r[1]);
+}
+static int[] dfs(TreeNode n) {
+    if (n == null) return new int[]{0, 0};
+    int[] l = dfs(n.left), r = dfs(n.right);
+    int with = n.val + l[1] + r[1];                    // is node ko loota: children nahi loot sakte
+    int without = Math.max(l[0], l[1]) + Math.max(r[0], r[1]);
+    return new int[]{with, without};</code></pre>
+<h4>Dry run: ROB = 3; 2 (_, 3); 3 (_, 1)</h4>
+<table><tr><th>node</th><th>left {with, without}</th><th>right {with, without}</th><th>with = val + L.wo + R.wo</th><th>without = max(L) + max(R)</th></tr>
+<tr><td>3</td><td>(0, 0)</td><td>(0, 0)</td><td>3</td><td>0</td></tr>
+<tr><td>2</td><td>(0, 0)</td><td>(3, 0)</td><td>2</td><td>3</td></tr>
+<tr><td>1</td><td>(0, 0)</td><td>(0, 0)</td><td>1</td><td>0</td></tr>
+<tr><td>3</td><td>(0, 0)</td><td>(1, 0)</td><td>3</td><td>1</td></tr>
+<tr><td>3</td><td>(2, 3)</td><td>(3, 1)</td><td>7</td><td>6</td></tr>
+</table>
+<figure><svg viewBox="0 0 427 270" width="100%" style="max-width:427px" role="img"><text x="20" y="22" font-size="14" style="fill:#e6e9ee">Answer 7: root 3 aur uske grandchildren (3 aur 1)</text><line x1="160.0" y1="68.0" x2="56.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="160.0" y1="68.0" x2="212.0" y2="126.0" stroke="#4a5866" stroke-width="1.6"/><line x1="56.0" y1="126.0" x2="108.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><line x1="212.0" y1="126.0" x2="264.0" y2="184.0" stroke="#4a5866" stroke-width="1.6"/><circle cx="56.0" cy="126.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="56.0" y="131.0" text-anchor="middle" font-size="14">2</text><circle cx="108.0" cy="184.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="108.0" y="189.0" text-anchor="middle" font-size="14">3</text><circle cx="160.0" cy="68.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="160.0" y="73.0" text-anchor="middle" font-size="14">3</text><circle cx="212.0" cy="126.0" r="17" fill="#1b3a22" stroke="#66bb6a" stroke-width="2.4"/><text x="212.0" y="131.0" text-anchor="middle" font-size="14">3</text><circle cx="264.0" cy="184.0" r="17" fill="#1d2631" stroke="#6b7a8a" stroke-width="1.3"/><text x="264.0" y="189.0" text-anchor="middle" font-size="14">1</text></svg><figcaption>Fig 9.1: Root 3 loota (with), to children 2 aur 3 nahi lootenge. Dono grandchildren (3, 1) loot sakte hain.</figcaption></figure>
+<p>Answer <b>7</b>.</p>
+<table><tr><th>Version</th><th>Time</th><th>Space</th><th>Kaise</th></tr>
+<tr><td>A: Recursion</td><td>Exponential (aksar 2<sup>h</sup> ke aas-paas)</td><td>O(h)</td><td>Subtrees dobara</td></tr>
+<tr><td>B: Pair DP</td><td>O(n)</td><td>O(h)</td><td>Har node ek baar, do numbers</td></tr>
+</table>
+<h3>Edge cases aur galtiyan</h3>
+<ul><li><b>Ek node:</b> with = val, without = 0.</li><li><b>Sab values 0:</b> answer 0.</li><li>Galti: <code>with</code> mein children ka <code>with</code> lena (adjacent nodes ek saath lootna).</li><li>Galti: <code>without</code> mein sirf ek child ka max lena, dono ka lena chahiye.</li></ul>
+<details><summary>Poora Java file (copy-paste ke liye)</summary><pre><code>public class HouseRobberTree {
+    // Version A: Recursion, memo nahi. Har node par &quot;rob&quot; ya &quot;skip&quot;, bina cache. Exponential.
+    static int brute(TreeNode root) {
+        if (root == null) return 0;
+        int robThis = root.val
+                + (root.left == null ? 0 : brute(root.left.left) + brute(root.left.right))
+                + (root.right == null ? 0 : brute(root.right.left) + brute(root.right.right));
+        int skipThis = brute(root.left) + brute(root.right);
+        return Math.max(robThis, skipThis);
+    }
+
+    // Version B: DP on tree. Har node se do values: {isme loot = with, nahi loot = without}.
+    static int optimized(TreeNode root) {
+        int[] r = dfs(root);
+        return Math.max(r[0], r[1]);
+    }
+    static int[] dfs(TreeNode n) {
+        if (n == null) return new int[]{0, 0};
+        int[] l = dfs(n.left), r = dfs(n.right);
+        int with = n.val + l[1] + r[1];                    // is node ko loota: children nahi loot sakte
+        int without = Math.max(l[0], l[1]) + Math.max(r[0], r[1]);
+        return new int[]{with, without};
+    }
+}
+</code></pre>
+</details>
+<h2 id="complex">10. Complexity kaise nikalein</h2>
+<p>Tree problems mein n = nodes ki sankhya, h = height (depth), aur w = sabse chaudi level ka width. Ek hi formula har tree problem par chalta hai: <b>Time = (har node par kaam) x (node visits)</b>. Space DFS mein <b>O(h)</b> hai (recursion stack), BFS mein <b>O(w)</b> (queue).</p>
+<h3>Step 1: Node visits ginno</h3>
+<p>Ek baar DFS ya BFS chalao to har node exactly ek baar visit hota hai, to visits = n. Agar har node par O(1) kaam hai, total <b>O(n)</b>. Ye zyadatar traversal problems (height, diameter, max path sum, serialize, right view) ka base hai.</p>
+<h3>Step 2: Recurrence se check karo</h3>
+<p>Tree recursion ka recurrence aksar <code>T(node) = T(left) + T(right) + O(1)</code> hota hai. Ye har node ko ek baar count karta hai, to <b>O(n)</b>. Balanced tree par ye <code>T(n) = 2T(n/2) + O(1)</code> ke jaisa lagta hai, aur uska answer bhi O(n) hai (leaves ~ n/2).</p>
+<h3>Step 3: h ka asar: balanced aur skewed</h3>
+<table><tr><th>Tree ka shape</th><th>Height h</th><th>BST search / insert</th><th>Space (DFS)</th></tr>
+<tr><td>Balanced (complete)</td><td>log<sub>2</sub> n</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>Skewed (ek hi side)</td><td>n</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>Bina sorted insert se BST banao (5 values sorted)</td><td>5 (skewed)</td><td>O(n) per op</td><td>O(n)</td></tr>
+</table>
+<p>BST mein <code>search</code>, <code>insert</code>, <code>LCA</code> sab <b>O(h)</b> hain, n nahi. Isliye balanced BST (AVL, Red-Black) O(log n) guarantee karte hain. Interview mein pehle bolo: "worst O(n) skewed, balanced par O(log n)".</p>
+<h3>Step 4: Har node par O(h) kaam = O(n h) total</h3>
+<p>Agar har node par tum poora subtree dobara scan karte ho, to total work = sum of subtree sizes. Skewed tree (n = 5) par ye 5 + 4 + 3 + 2 + 1 = 15 = n(n+1)/2, yaani <b>O(n<sup>2</sup>)</b>. Diameter ka brute (har node par height nikalna) isi se O(n<sup>2</sup>) hai, aur single DFS (height + diameter ek saath) O(n). Ye "ek hi pass mein" wala trick har tree problem mein dhundho.</p>
+<h3>Step 5: Space</h3>
+<ul><li><b>DFS (recursive)</b>: stack = h. Balanced O(log n), skewed O(n).</li><li><b>DFS (iterative, explicit stack)</b>: same O(h).</li><li><b>BFS (level order)</b>: queue mein sabse chaudi level = w. Complete tree mein w ~ n/2, to O(n).</li><li><b>Output size</b>: serialize ka string O(n) hai (har node + null marker), to space bhi O(n) (output ke saath).</li></ul>
+<h3>Step 6: Common operations ek nazar mein</h3>
+<table><tr><th>Operation</th><th>Time</th><th>Space</th><th>Notes</th></tr>
+<tr><td>Traversal (pre / in / post)</td><td>O(n)</td><td>O(h)</td><td>Har node ek baar</td></tr>
+<tr><td>Height / Diameter (single DFS)</td><td>O(n)</td><td>O(h)</td><td>Post-order, height return karo, answer global mein</td></tr>
+<tr><td>Brute diameter (height har node par)</td><td>O(n<sup>2</sup>) skewed</td><td>O(h)</td><td>Subtree dobara scan</td></tr>
+<tr><td>LCA in BST</td><td>O(h)</td><td>O(1) iterative</td><td>Direction BST rule se, ek raasta</td></tr>
+<tr><td>LCA in general binary tree</td><td>O(n)</td><td>O(h)</td><td>Ek hi DFS, parent pointer nahi</td></tr>
+<tr><td>Build from preorder + inorder</td><td>O(n) (HashMap)</td><td>O(n)</td><td>Linear search wala version O(n<sup>2</sup>)</td></tr>
+<tr><td>Max path sum</td><td>O(n)</td><td>O(h)</td><td>Post-order, negative gain = 0</td></tr>
+<tr><td>Serialize / deserialize</td><td>O(n)</td><td>O(n)</td><td>Har node aur null ek token</td></tr>
+<tr><td>Level order (BFS)</td><td>O(n)</td><td>O(w)</td><td>Queue mein ek level</td></tr>
+<tr><td>Bottom view (map + BFS)</td><td>O(n log n) (TreeMap)</td><td>O(n)</td><td>Horizontal distance ka TreeMap sort</td></tr>
+<tr><td>Tree DP (house robber III)</td><td>O(n)</td><td>O(h)</td><td>Har node do values (with, without)</td></tr>
+</table>
+<h3>Common mistakes</h3>
+<ul><li><b>Har node par height dobara nikalna</b>: O(n<sup>2</sup>) ho jaata hai. Ek hi post-order pass karo.</li><li><b>n aur h ko same samajhna</b>: balanced par h = log n hai, skewed par h = n. Complexity h se likhte hain, aur h ko input ke shape se decide karte hain.</li><li><b>BST complexity ko hamesha O(log n) maan lena</b>: balanced ho tabhi.</li><li><b>Recursion depth ka risk</b>: skewed tree (n = 10<sup>5</sup>) par recursive DFS stack overflow karega. Iterative karo.</li></ul>
+<h2 id="wrap">11. Patterns, decision table aur practice list</h2>
+<h3>Kaun sa pattern kab</h3>
+<table><tr><th>Sawal ka signal</th><th>Pattern</th><th>Problem</th></tr>
+<tr><td>"lambe path", "diameter"</td><td>Post-order: height + global answer</td><td>1</td></tr>
+<tr><td>"subtree same hai?"</td><td>Har node par identity check</td><td>2</td></tr>
+<tr><td>"BST mein do nodes ka ancestor"</td><td>BST rule, direction se ek path</td><td>3</td></tr>
+<tr><td>"preorder + inorder se tree"</td><td>Inorder se root ka split, preorder pointer</td><td>4</td></tr>
+<tr><td>"path sum, negative allowed"</td><td>Post-order, gain = max(0, child), global answer</td><td>5</td></tr>
+<tr><td>"tree ko string mein aur wapas"</td><td>Preorder + null marker</td><td>6</td></tr>
+<tr><td>"right view", "level ka last"</td><td>BFS level-wise, ya DFS right-first + depth</td><td>7</td></tr>
+<tr><td>"bottom / top view", "column"</td><td>hd map + BFS</td><td>8</td></tr>
+<tr><td>"adjacent nodes nahi", "max with constraint"</td><td>Tree DP: pair {with, without}</td><td>9</td></tr>
+</table>
+<h3>Tree problem ke liye checklist</h3>
+<ul><li>Base case: null par kya return?</li><li>Return value (parent ko) aur global answer (kahin bhi) alag hain?</li><li>Preorder / inorder / postorder: kaunsa order chahiye?</li><li>Level-wise sawal ho to BFS, warna DFS.</li><li>Negative values ho to <code>max(0, child)</code> aur <code>MIN_VALUE</code> init.</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Maximum Depth of Binary Tree</td><td>Post-order height</td><td>Height ka base</td></tr>
+<tr><td>Balanced Binary Tree</td><td>Height + check</td><td>Height -1 se fail</td></tr>
+<tr><td>Same Tree</td><td>isSameTree</td><td>Problem 2 ka helper</td></tr>
+<tr><td>Invert Binary Tree</td><td>Post-order swap</td><td>Children swap</td></tr>
+<tr><td>Validate Binary Search Tree</td><td>Range (min, max) recursion</td><td>Sirf parent check kaafi nahi</td></tr>
+<tr><td>Kth Smallest Element in a BST</td><td>Inorder</td><td>Inorder mein k-th</td></tr>
+<tr><td>Lowest Common Ancestor of a Binary Tree</td><td>Post-order, dono taraf dhundho</td><td>General tree (BST nahi)</td></tr>
+<tr><td>Binary Tree Level Order Traversal</td><td>BFS</td><td>Level size pehle</td></tr>
+<tr><td>Vertical Order Traversal</td><td>hd map + BFS</td><td>Problem 8 ka extension</td></tr>
+<tr><td>House Robber III</td><td>Tree DP</td><td>Problem 9</td></tr>
+<tr><td>Binary Tree Cameras</td><td>Greedy post-order (3 states)</td><td>DP ka advanced</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Mental model (return value vs global answer) ko pehle samjho.</li><li>Har problem ka sample tree kaagaz par banao aur dry-run table haath se bharo.</li><li>Java code bina dekhe likho, phir compare karo.</li><li>Practice list ke sawal par pehle bolo: "BFS ya DFS, return value kya, global answer kya?"</li></ol></div>
+</div>
+</body>
+</html>

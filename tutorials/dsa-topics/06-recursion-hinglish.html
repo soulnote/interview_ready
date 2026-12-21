@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recursion: Concepts aur 20 Problems (Hinglish, Java)</title>
+<style>
+:root { --bg:#0f1419; --card:#171d25; --fg:#e6e9ee; --muted:#9aa5b1; --acc:#4fc3f7; --ok:#66bb6a; --bad:#ef5350; --warn:#ffca28; --code:#0b0f14; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.75 -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 90px; }
+h1 { font-size: 2.2rem; margin: 8px 0 4px; }
+h2 { margin-top: 56px; padding-bottom: 6px; border-bottom: 2px solid #26303b; color: var(--acc); }
+h3 { margin-top: 30px; color: #b3e5fc; }
+h4 { margin: 22px 0 6px; color: var(--warn); }
+p.sub { color: var(--muted); margin-top: 0; }
+nav { background: var(--card); border-radius: 10px; padding: 14px 20px; margin: 18px 0; }
+nav a { color: var(--acc); text-decoration: none; display: block; padding: 2px 0; }
+pre { background: var(--code); border: 1px solid #26303b; border-radius: 8px; padding: 14px; overflow-x: auto; font: 13.5px/1.55 Menlo, Consolas, monospace; }
+code { font-family: Menlo, Consolas, monospace; background: #222b36; padding: 1px 6px; border-radius: 4px; font-size: .92em; }
+pre code { background: none; padding: 0; }
+.box { background: var(--card); border-left: 4px solid var(--acc); padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.box.ok { border-color: var(--ok); } .box.bad { border-color: var(--bad); } .box.warn { border-color: var(--warn); }
+.box b.t { display:block; margin-bottom: 4px; }
+.box ul, .box ol { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: .93rem; }
+th, td { border: 1px solid #2c3743; padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #1d2631; color: var(--acc); }
+figure { margin: 18px 0; background: var(--card); border-radius: 10px; padding: 12px; text-align: center; }
+figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+svg text { font-family: -apple-system, "Segoe UI", sans-serif; fill: #e6e9ee; }
+details { background: var(--card); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+summary { cursor: pointer; color: var(--acc); }
+ol li, ul li { margin: 4px 0; }
+.tag { display:inline-block; padding:1px 10px; border-radius:99px; font-size:.8rem; margin-right:6px; background:#1d2631; border:1px solid #2c3743; color:var(--acc); }
+.card { background: var(--card); border-radius: 10px; padding: 4px 14px 10px; margin: 16px 0; border: 1px solid #26303b; }
+.mono { font-family: Menlo, Consolas, monospace; font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Recursion: Concepts aur 20 Standard Problems</h1>
+<p class="sub">Java | Hinglish | base case, call stack, recursion tree, memoization, backtracking, aur har problem ka tree/diagram</p>
+<nav><b>Index</b>
+<a href="#concepts">A. Recursion ke concepts</a>
+<a href="#patterns">B. Patterns ek nazar mein</a>
+<a href="#g1">C1. Linear recursion (1-5)</a>
+<a href="#g2">C2. Divide and conquer (6-8)</a>
+<a href="#g3">C3. Multi-branch aur overlapping subproblems (9-13)</a>
+<a href="#g4">C4. Backtracking (14-18)</a>
+<a href="#g5">C5. Grid DFS (19)</a>
+<a href="#g6">C6. Structure recursion (20)</a>
+<a href="#complex">D. Complexity kaise nikalein</a>
+<a href="#wrap">E. Summary, decision table aur practice list</a>
+</nav>
+<h2 id="concepts">A. Recursion ke concepts</h2>
+<p>Recursion ka matlab hai ek function ka <b>khud ko call karna</b>, par ek chhote input ke saath. Har call apne se chhote problem ko solve karti hai, aur answer upar wale ko return karti hai. Iske liye <b>teen cheezein</b> zaroori hain: ek base case (jahan recursion rukti hai), ek recursive case (jo problem ko chhota karta hai), aur progress (har call input ko base case ki taraf le jaaye).</p>
+<div class="box "><b class="t">Analogy: Russian nesting dolls (matryoshka)</b>Ek doll kholo, andar ek chhoti doll. Usse bhi kholo, phir chhoti. Jab sabse chhoti doll aati hai (base case) to kholne ka kaam rukta hai, aur ab tum wapas bahar ki taraf jaate ho, har doll ka kaam poora karke. Recursion bhi aise hi: neeche jaana (calls) aur phir upar aana (returns).</div>
+<h3>1. Anatomy: base case aur recursive case</h3>
+<pre><code>long factorial(int n) {
+    if (n &lt;= 1) return 1;           // BASE CASE: yahan recursion rukti hai
+    return n * factorial(n - 1);    // RECURSIVE CASE: chhota problem (n-1) + apna kaam (n *)
+}</code></pre>
+<ul><li><b>Base case galat ho ya missing ho</b> to <code>StackOverflowError</code> aata hai (infinite recursion).</li><li><b>Progress</b> ka matlab: <code>factorial(n-1)</code> ka input <code>n</code> se chhota hai, to ek din base case tak pahunchega.</li><li><b>Leap of faith:</b> recursive call ko sach maan lo. <code>factorial(n-1)</code> sahi answer deta hai, bas tum <code>n *</code> karo. Poore call stack ko ek saath sochne ki zarurat nahi.</li></ul>
+<h3>2. Call stack: function calls ka stack</h3>
+<p>Har function call ek <b>stack frame</b> banata hai (local variables, return address). Naya call stack ke top par jaata hai, aur return hone par hat jaata hai. Ye LIFO hai, jaise stack data structure.</p>
+<figure><svg viewBox="0 0 660 314" width="100%" style="max-width:660px" role="img"><text x="20" y="24" font-size="14" style="fill:#e6e9ee">factorial(4) ke calls ka stack (neeche se upar)</text><rect x="120" y="232" width="280" height="44" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="2"/><text x="260" y="259" text-anchor="middle" font-size="14">factorial(1) = 1 (base)</text><rect x="120" y="180" width="280" height="44" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="260" y="207" text-anchor="middle" font-size="14">factorial(2)</text><rect x="120" y="128" width="280" height="44" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="2"/><text x="260" y="155" text-anchor="middle" font-size="14">factorial(3)</text><rect x="120" y="76" width="280" height="44" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="2"/><text x="260" y="103" text-anchor="middle" font-size="14">factorial(4)</text><text x="440" y="259" font-size="12" style="fill:#66bb6a">&#8592; TOP (abhi chal raha)</text><text x="20" y="287" font-size="12" style="fill:#ffca28">stack bottom (pehla call)</text><text x="20" y="310" font-size="12.5" style="fill:#9aa5b1">Upar jaate waqt (calls) stack bharta hai. Wapas aate waqt (returns) ek-ek frame hatta hai, 1 se 24 tak.</text></svg><figcaption>Fig A.1: Call stack. Stack ki gehraai = recursion depth. Ye hi "stack overflow" ka karan hai.</figcaption></figure>
+<p>Return path: <code>factorial(1)=1</code>, phir frame(2) = 2*1 = 2, frame(3) = 3*2 = 6, frame(4) = 4*6 = <b>24</b>.</p>
+<h3>3. Recursion tree: ek call se kitne aur calls niklte hain</h3>
+<p>Agar har call ek hi recursive call karta hai, to ye ek seedhi line (chain) hai. Agar ek call do ya zyada calls karta hai, to ek <b>tree</b> banta hai. Tree ke nodes = function calls, aur tree ka total size = total work. Zyadatar recursion complexity isi tree ko count karke nikalti hai.</p>
+<figure><svg viewBox="0 0 730 384" width="100%" style="max-width:730px" role="img"><line x1="413.8" y1="60.0" x2="267.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="138.0" x2="170.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="216.0" x2="105.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="216.0" x2="235.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="138.0" x2="365.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="413.8" y1="60.0" x2="560.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="495.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="625.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="375.8" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="413.8" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(4)</text><rect x="229.5" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="267.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="132.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="170.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="49.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="105.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="179.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="235.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0) = 0</text><rect x="309.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="365.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="522.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="560.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="439.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="495.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="569.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="625.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0) = 0</text></svg><figcaption>Fig A.2: fib(4) ke 9 calls. Upar se neeche jaate hue har node do children banata hai, jab tak base case (fib 0/1) na aaye.</figcaption></figure>
+<p>fib(4) mein <b>9</b> calls hote hain. Ye n badhne par exponential (approx 2<sup>n</sup>) badhte hain. Isi liye fib naive slow hai, aur memoization ki zarurat padti hai (Problem 9).</p>
+<h3>4. Time complexity ka formula</h3>
+<table><tr><th>Cheez</th><th>Kaise nikalna</th><th>Example</th></tr>
+<tr><td>Total calls (tree ke nodes)</td><td>Har node ka kaam x total nodes</td><td>fib naive: O(2<sup>n</sup>)</td></tr>
+<tr><td>Per-call kaam</td><td>Node par kya kaam hai (O(1), O(n) loop)</td><td>merge: O(n) per level</td></tr>
+<tr><td>Space (stack)</td><td>Tree ki max depth (ek hi branch ke saath)</td><td>fib naive: O(n); merge sort: O(log n)</td></tr>
+<tr><td>Memoization</td><td>Har distinct state sirf ek baar solve, baaki cache</td><td>fib memo: O(n) states, O(1) each</td></tr>
+</table>
+<h3>5. Memoization: overlapping subproblems</h3>
+<p>Tree mein kai nodes ek hi input ke liye hote hain (jaise fib(2) do baar). Un answers ko cache karo (memo array/map). Ek state sirf ek baar solve hoti hai. Ye top-down DP hai.</p>
+<figure><svg viewBox="0 0 636 384" width="100%" style="max-width:636px" role="img"><line x1="404.9" y1="60.0" x2="283.2" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="283.2" y1="138.0" x2="179.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="179.0" y1="216.0" x2="109.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="179.0" y1="216.0" x2="248.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="283.2" y1="138.0" x2="387.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="404.9" y1="60.0" x2="526.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="366.9" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="404.9" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(4)</text><rect x="245.2" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="283.2" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="141.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="179.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="71.5" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="109.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="210.5" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="248.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0)</text><rect x="349.5" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="387.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1)</text><rect x="466.0" y="109.0" width="121" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="526.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2) memo</text></svg><figcaption>Fig A.3: Dusri baar fib(2) aaya to memo se answer mila, uske neeche koi calls nahi.</figcaption></figure>
+<table><tr><th>Approach</th><th>Calls (n=4)</th><th>Time</th><th>Space</th></tr>
+<tr><td>Naive recursion</td><td>9</td><td>O(2<sup>n</sup>)</td><td>O(n) stack</td></tr>
+<tr><td>Memoization (top-down)</td><td>distinct states: 3</td><td>O(n)</td><td>O(n) memo + stack</td></tr>
+<tr><td>Tabulation (bottom-up)</td><td>loop</td><td>O(n)</td><td>O(n) ya O(1) (last 2 values)</td></tr>
+</table>
+<h3>6. Recursion ke 4 common patterns</h3>
+<table><tr><th>Pattern</th><th>Shape</th><th>Example in this page</th></tr>
+<tr><td>Linear (single call)</td><td>Ek hi recursive call, chain</td><td>Factorial, Power, Reverse, Palindrome, Binary Search</td></tr>
+<tr><td>Divide and conquer</td><td>Do ya zyada chhote halves, phir combine</td><td>Merge Sort, Quick Sort, Hanoi</td></tr>
+<tr><td>Multi-branch + memo</td><td>Har state se kai states, overlap</td><td>Fibonacci, Climbing Stairs, Coin Change, Unique Paths, LCS</td></tr>
+<tr><td>Backtracking</td><td>Choose, explore, un-choose (undo)</td><td>Subsets, Permutations, Combination Sum, N-Queens, Word Search</td></tr>
+<tr><td>Grid / graph DFS</td><td>Har neighbour par recursion, visited mark</td><td>Flood Fill</td></tr>
+<tr><td>Structure recursion</td><td>Data ki shape (nested) ke hisaab se</td><td>Flatten Nested List</td></tr>
+</table>
+<h3>7. Tail recursion aur stack overflow</h3>
+<p>Agar recursive call function ka <b>aakhri kaam</b> ho (tail call), to ise loop mein badla ja sakta hai, aur kuch languages (Scheme, Kotlin tailrec) isse optimize karti hain. Java tail call optimization nahi karta. Isliye Java mein gehri recursion (lakho depth) par <code>StackOverflowError</code> aata hai. Upar ke problems mein depth log n ya n chhoti hai, is liye theek hai. Bahut bade n par iterative (loop) ya explicit stack lo.</p>
+<h2 id="patterns">B. Patterns ek nazar mein</h2>
+<p>Naya recursion problem dikhe to pehle ye sawal poocho: <b>kitni recursive calls per call, aur kya states repeat hote hain?</b></p>
+<table><tr><th>Sawal</th><th>Jawab</th><th>Pattern</th></tr>
+<tr><td>Ek hi chhota problem, ek hi call?</td><td>Haan</td><td>Linear</td></tr>
+<tr><td>Problem ko do barabar halves mein todna?</td><td>Haan</td><td>Divide and conquer</td></tr>
+<tr><td>Ek state se kai states, aur wahi state dobara?</td><td>Haan</td><td>Memoization (DP)</td></tr>
+<tr><td>Kuch choose karna hai, aur baad mein undo?</td><td>Haan</td><td>Backtracking</td></tr>
+<tr><td>Grid ya graph mein har direction mein jaana?</td><td>Haan</td><td>DFS + visited</td></tr>
+<tr><td>Input khud nested ya tree ki shape mein hai?</td><td>Haan</td><td>Structure recursion</td></tr>
+</table>
+<h2 id="g1">C1. Linear recursion (Problems 1-5)</h2>
+<p>Ek hi recursive call per function. Recursion tree ek seedhi line hoti hai, to time = depth x per-call kaam.</p>
+<h3>Problem 1: Factorial</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>n! = 1 x 2 x ... x n. Factorial nikalo.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>5</td><td>120</td><td>5*4*3*2*1</td></tr>
+<tr><td>0</td><td>1</td><td>base case, 0! = 1</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>n! ko <code>n</code> ko <code>(n-1)!</code> se bana sakte ho. Chhoti problem ka answer sach maan lo (leap of faith), aur sirf ek multiplication karo.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>n &le; 1</code> &rarr; 1</li><li><b>Recursive:</b> <code>n * factorial(n-1)</code></li></ul><h4>Java code</h4>
+<pre><code>static long factorial(int n) {
+    if (n &lt;= 1) return 1;                       // base case
+    return n * factorial(n - 1);                // recursive case: n se chhota progress
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 384" width="100%" style="max-width:420px" role="img"><line x1="132.0" y1="60.0" x2="132.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="132.0" y1="138.0" x2="132.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="132.0" y1="216.0" x2="132.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="67.0" y="31.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="132.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">factorial(4)</text><rect x="67.0" y="109.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="132.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">factorial(3)</text><rect x="67.0" y="187.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="132.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">factorial(2)</text><rect x="49.0" y="265.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="132.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">factorial(1) = 1</text></svg><figcaption>Fig 1.1: factorial(4) ka tree. Ye ek chain hai, har node sirf ek child.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>n calls (ek chain)</td><td>O(n)</td></tr>
+<tr><td>Stack space</td><td>n frames</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>n = 0</b> ko base case mein rakho, warna <code>n-1 = -1</code> se infinite recursion.</li><li><b>Overflow:</b> 21! long mein overflow karta hai. Bade n ke liye BigInteger.</li><li>Galti: base case ko <code>n == 1</code> likhna aur n = 0 ko bhool jaana.</li></ul>
+<h3>Problem 2: Power (fast exponentiation)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear, halving</td><td>O(log n)</td><td>O(log n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>x<sup>n</sup> nikalo. Naive n multiplications hain, par halving se log n.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>2, 10</td><td>1024</td><td>2^10</td></tr>
+<tr><td>2, 5</td><td>32</td><td>odd: 2 x (2^2)^2</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>x<sup>n</sup> = (x<sup>n/2</sup>)<sup>2</sup> agar n even hai, aur agar n odd hai to ek extra x. Half ko ek hi baar calculate karo aur square karo. Ye divide and conquer ka hi chhota roop hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>n == 0</code> &rarr; 1</li><li><b>Recursive:</b> <code>half = power(x, n/2)</code>, phir <code>half*half</code> (ya <code>*x</code> agar odd)</li></ul><h4>Java code</h4>
+<pre><code>static long power(long x, int n) {
+    if (n == 0) return 1;
+    long half = power(x, n / 2);                // ek hi baar calculate
+    return n % 2 == 0 ? half * half : half * half * x;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 462" width="100%" style="max-width:420px" role="img"><line x1="123.0" y1="60.0" x2="123.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="123.0" y1="138.0" x2="123.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="123.0" y1="216.0" x2="123.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="123.0" y1="294.0" x2="123.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><rect x="62.5" y="31.0" width="121" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="123.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">power(2,10)</text><rect x="67.0" y="109.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="123.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">power(2,5)</text><rect x="67.0" y="187.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="123.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">power(2,2)</text><rect x="67.0" y="265.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="123.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">power(2,1)</text><rect x="49.0" y="343.0" width="148" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="123.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">power(2,0) = 1</text></svg><figcaption>Fig 2.1: n = 10 mein sirf 4 calls. Naive mein 10 multiplications.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>n ko har baar half: log2 n levels</td><td>O(log n)</td></tr>
+<tr><td>Stack</td><td>log n frames</td><td>O(log n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Half ko do baar calculate mat karo</b> (power(x,n/2)*power(x,n/2)). Ye O(n) ho jata hai.</li><li>Negative n ke liye 1/x<sup>|n|</sup> lagta hai, is code mein sirf n &ge; 0.</li><li>Overflow: long bhi bharta hai, isliye modulo problems mein modular exponentiation.</li></ul>
+<h3>Problem 3: Reverse a String (two-pointer recursion)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear, shrinking window</td><td>O(n)</td><td>O(n) stack</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Char array ko recursion se ulto. Extra array nahi.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"abc"</td><td>"cba"</td><td>swap a,c, phir b (akela)</td></tr>
+<tr><td>"ab"</td><td>"ba"</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Pehla aur aakhri char swap karo. Bache hue beech ke hisse ko usi tarah ulto. Har call ka window ek se chhota hota hai (l se r).</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>l &ge; r</code>: kuch nahi</li><li><b>Recursive:</b> swap <code>a[l]</code> aur <code>a[r]</code>, phir <code>reverse(l+1, r-1)</code></li></ul><h4>Java code</h4>
+<pre><code>static void reverse(char[] a, int l, int r) {
+    if (l &gt;= r) return;                         // do pointers mil gaye
+    char t = a[l]; a[l] = a[r]; a[r] = t;
+    reverse(a, l + 1, r - 1);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="164.0" y1="60.0" x2="164.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="164.0" y1="138.0" x2="164.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="76.5" y="31.0" width="175" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="164.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[a,b,c,d] l=0,r=3</text><rect x="49.5" y="109.0" width="229" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="164.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">swap a,d; [b,c] l=1,r=2</text><rect x="49.0" y="187.0" width="230" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="164.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">swap b,c; l=2,r=1 (base)</text></svg><figcaption>Fig 3.1: Window [0..3] phir [1..2]. Har call ek chhota range leti hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>n/2 levels</td><td>O(n)</td></tr>
+<tr><td>Stack</td><td>n/2 frames</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Base case l &ge; r</b> (l == r odd length mein beech ka char akela hai, use kuch nahi karna).</li><li>Galti: <code>reverse(l+1, r)</code> likhna, infinite loop nahi, par bahut calls aur galat.</li><li>String immutable hai Java mein, isliye char array lo.</li></ul>
+<h3>Problem 4: Palindrome Check (two ends)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear, two pointers</td><td>O(n)</td><td>O(n) stack</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>String palindrome hai? Yani aage se aur peeche se ek jaisi.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"racecar"</td><td>true</td><td></td></tr>
+<tr><td>"abca"</td><td>false</td><td>a == a, phir b != c</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Dono sire check karo: agar match nahi karte to false. Match karte hain to andar wala hissa check karo.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>l &ge; r</code> &rarr; true</li><li><b>Fail:</b> <code>s[l] != s[r]</code> &rarr; false</li><li><b>Recursive:</b> <code>isPalindrome(l+1, r-1)</code></li></ul><h4>Java code</h4>
+<pre><code>static boolean isPalindrome(String s, int l, int r) {
+    if (l &gt;= r) return true;
+    if (s.charAt(l) != s.charAt(r)) return false;
+    return isPalindrome(s, l + 1, r - 1);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 384" width="100%" style="max-width:420px" role="img"><line x1="105.0" y1="60.0" x2="105.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="105.0" y1="138.0" x2="105.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="105.0" y1="216.0" x2="105.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="53.5" y="31.0" width="103" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="105.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;racecar&quot;</text><rect x="31.0" y="109.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="105.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;aceca&quot; (c..c)</text><rect x="71.5" y="187.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="105.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;cec&quot;</text><rect x="49.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="105.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">&quot;e&quot; (base)</text></svg><figcaption>Fig 4.1: Har call ke sire (a, a), (c, c), (e) par check. Akela char base case hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>n/2 levels</td><td>O(n)</td></tr>
+<tr><td>Stack</td><td>n/2</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Base case l &ge; r</b> (empty aur single char dono true).</li><li>Galti: <code>r-1</code> ki jagah <code>r</code> likhna, infinite.</li><li>Case-sensitivity aur spaces ka dhyan: problem ke hisaab se normalize karo.</li></ul>
+<h3>Problem 5: Binary Search (recursive)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Linear, halving</td><td>O(log n)</td><td>O(log n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Sorted array mein target ka index dhundho. Mil jaaye to index, warna -1.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1,3,5,7], 5</td><td>2</td><td>mid = 1 (3) < 5, right half</td></tr>
+<tr><td>[1,3,5,7], 4</td><td>-1</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Mid check karo. Barabar hai to return. Chhota hai to right half, bada hai to left half. Har call half discard karta hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>lo &gt; hi</code> &rarr; -1</li><li><b>Recursive:</b> mid se compare, ek half pe call</li></ul><h4>Java code</h4>
+<pre><code>static int binarySearch(int[] a, int target, int lo, int hi) {
+    if (lo &gt; hi) return -1;
+    int mid = lo + (hi - lo) / 2;
+    if (a[mid] == target) return mid;
+    if (a[mid] &lt; target) return binarySearch(a, target, mid + 1, hi);
+    return binarySearch(a, target, lo, mid - 1);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 228" width="100%" style="max-width:420px" role="img"><line x1="164.0" y1="60.0" x2="164.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="49.0" y="31.0" width="230" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="164.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1,3,5,7] lo0 hi3 mid1=3</text><rect x="49.0" y="109.0" width="230" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="164.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[5,7] lo2 hi3 mid2=5 FOUND</text></svg><figcaption>Fig 5.1: Ek hi branch (linear) chalta hai, dusra call hi nahi hota. Isliye tree ek chain hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>log2 n levels</td><td>O(log n)</td></tr>
+<tr><td>Stack</td><td>log n</td><td>O(log n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>mid = lo + (hi - lo)/2</b> (overflow se bachav).</li><li>Galti: <code>mid+1</code>/<code>mid-1</code> bhool jaana, infinite recursion.</li><li>Empty array: lo = 0, hi = -1, turant -1.</li></ul>
+<h2 id="g2">C2. Divide and conquer (Problems 6-8)</h2>
+<p>Problem ko do ya zyada halves mein todo, har half ko recursively solve karo, phir combine karo. Recursion tree ke har level par total kaam ek jaisa hota hai, isliye time = levels x work per level.</p>
+<h3>Problem 6: Merge Sort</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Divide and conquer</td><td>O(n log n)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Array ko sort karo. O(n log n) guarantee chahiye.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[4,2,7,1]</td><td>[1,2,4,7]</td><td>split [4,2] [7,1], phir merge</td></tr>
+<tr><td>[]</td><td>[]</td><td>base</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Array ko beech se do halves mein todo, dono ko recursively sort karo, phir do sorted arrays ko merge karo (two pointers, O(n)). Split ka kaam O(1), merge ka O(n).</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> length &le; 1, already sorted</li><li><b>Recursive:</b> <code>left = sort(left half)</code>, <code>right = sort(right half)</code>, <code>merge(left, right)</code></li></ul><h4>Java code</h4>
+<pre><code>static int[] mergeSort(int[] a) {
+    if (a.length &lt;= 1) return a;
+    int mid = a.length / 2;
+    int[] left = mergeSort(Arrays.copyOfRange(a, 0, mid));
+    int[] right = mergeSort(Arrays.copyOfRange(a, mid, a.length));
+    return merge(left, right);
+}
+static int[] merge(int[] x, int[] y) {
+    int[] out = new int[x.length + y.length];
+    int i = 0, j = 0, k = 0;
+    while (i &lt; x.length &amp;&amp; j &lt; y.length) out[k++] = x[i] &lt;= y[j] ? x[i++] : y[j++];
+    while (i &lt; x.length) out[k++] = x[i++];
+    while (j &lt; y.length) out[k++] = y[j++];
+    return out;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="208.0" y1="60.0" x2="124.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="82.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="124.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="208.0" y1="60.0" x2="292.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="250.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="138.0" x2="334.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="143.0" y="31.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="208.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[4, 2, 7, 1]</text><rect x="86.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="124.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[4, 2]</text><rect x="54.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[4]</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2]</text><rect x="254.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="292.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[7, 1]</text><rect x="222.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="250.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[7]</text><rect x="306.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="334.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1]</text></svg><figcaption>Fig 6.1: Split tree. Level 0: 1 array (4), level 1: 2 arrays (2+2), level 2: 4 single elements. Har level total n.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Levels</td><td>log2 n splits</td><td>log n</td></tr>
+<tr><td>Work per level</td><td>merge: total n elements</td><td>n</td></tr>
+<tr><td>Total</td><td>levels x work</td><td>O(n log n)</td></tr>
+<tr><td>Space</td><td>ek merge mein O(n) extra, depth log n</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Merge mein <= </b> (stable sort ke liye bhi). Galti: <code>&lt;</code> se stable nahi.</li><li>Galti: merge mein ek side ka bacha hua element copy karna bhool jaana.</li><li>Har call naya array banata hai (copyOfRange), in-place version mein O(1) extra par complex.</li></ul>
+<h3>Problem 7: Quick Sort</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Divide and conquer, partition</td><td>O(n log n) avg, O(n<sup>2</sup>) worst</td><td>O(log n) avg</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Pivot ke baad array ko do halves mein todo: chhote pivot se left, bade right. Phir dono ko sort karo.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[3,1,2]</td><td>[1,2,3]</td><td>pivot 2, phir 1 aur 3 sorted</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Pivot ek element chuno. Partition se pivot apni <b>final position</b> par aa jaata hai (uske left chhote, right bade). Ab pivot ko chhod ke baaki do halves ko recursively sort karo. Pivot ko dobara nahi chhedna, wo already sahi jagah hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> <code>lo &ge; hi</code></li><li><b>Recursive:</b> <code>p = partition()</code>, phir <code>sort(lo, p-1)</code> aur <code>sort(p+1, hi)</code></li></ul><h4>Java code</h4>
+<pre><code>static void quickSort(int[] a, int lo, int hi) {
+    if (lo &gt;= hi) return;
+    int p = partition(a, lo, hi);
+    quickSort(a, lo, p - 1);
+    quickSort(a, p + 1, hi);
+}
+static int partition(int[] a, int lo, int hi) {   // Lomuto: pivot = a[hi]
+    int pivot = a[hi], i = lo;
+    for (int j = lo; j &lt; hi; j++) {
+        if (a[j] &lt; pivot) { int t = a[i]; a[i] = a[j]; a[j] = t; i++; }
+    }
+    int t = a[i]; a[i] = a[hi]; a[hi] = t;
+    return i;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="204.5" y1="60.0" x2="134.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="138.0" x2="87.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="134.0" y1="138.0" x2="181.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="204.5" y1="60.0" x2="275.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="108.0" y="31.0" width="193" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="204.5" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3,1,2,5,4] pivot 4</text><rect x="55.5" y="109.0" width="157" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="134.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3,1,2] pivot 2</text><rect x="49.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="87.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1] ok</text><rect x="143.0" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="181.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3] ok</text><rect x="237.0" y="109.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[5] ok</text></svg><figcaption>Fig 7.1: Achhe pivot par tree balanced. Har level par total n.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Balanced (achha pivot)</td><td>log n levels, n per level</td><td>O(n log n)</td></tr>
+<tr><td>Worst (sorted + last pivot)</td><td>n levels, n per level</td><td>O(n<sup>2</sup>)</td></tr>
+<tr><td>Space</td><td>recursion depth</td><td>O(log n) avg, O(n) worst</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Worst case:</b> sorted array par Lomuto (last pivot) n<sup>2</sup>. Random pivot ya median-of-three use karo.</li><li>Pivot ko partition ke baad recurse mein shamil mat karo (p-1, p+1).</li><li>Merge sort se fark: quick sort in-place, par worst case bura. Stable nahi.</li></ul>
+<h3>Problem 8: Tower of Hanoi</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Divide and conquer, 3 pegs</td><td>O(2<sup>n</sup>)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>3 pegs (A, B, C). n disks, sab A par (chhoti upar). Sab C par le jao, ek baar mein ek disk, aur badi disk ke upar chhoti nahi.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>n=1</td><td>1 move</td><td>A->C</td></tr>
+<tr><td>n=2</td><td>3 moves</td><td>A->B, A->C, B->C</td></tr>
+<tr><td>n=3</td><td>7 moves</td><td>2^3 - 1</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Sabse neeche wali (badi) disk ko C tak le jaana hai. Uske liye upar ki n-1 disks ko B par le jao (C ko use karke), phir badi disk ko C par daalo, phir n-1 ko B se C par le aao. Ye ek chhote problem ka teen baar use hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> n = 0 &rarr; kuch nahi</li><li><b>Recursive:</b> <code>hanoi(n-1, from, via, to)</code>, move disk n, <code>hanoi(n-1, via, to, from)</code></li></ul><h4>Java code</h4>
+<pre><code>static void hanoi(int n, char from, char to, char via, List&lt;String&gt; moves) {
+    if (n == 0) return;
+    hanoi(n - 1, from, via, to, moves);         // n-1 disks ko via par
+    moves.add(&quot;disk&quot; + n + &quot;: &quot; + from + &quot;-&gt;&quot; + to);
+    hanoi(n - 1, via, to, from, moves);         // n-1 disks ko target par
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 1368 384" width="100%" style="max-width:1368px" role="img"><line x1="684.0" y1="60.0" x2="316.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="316.0" y1="138.0" x2="132.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="132.0" y1="216.0" x2="132.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="316.0" y1="138.0" x2="316.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="316.0" y1="138.0" x2="500.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="500.0" y1="216.0" x2="500.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="684.0" y1="60.0" x2="684.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="684.0" y1="60.0" x2="1052.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="1052.0" y1="138.0" x2="868.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="868.0" y1="216.0" x2="868.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="1052.0" y1="138.0" x2="1052.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="1052.0" y1="138.0" x2="1236.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="1236.0" y1="216.0" x2="1236.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="610.0" y="31.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="684.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(3, A-&gt;C)</text><rect x="242.0" y="109.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="316.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(2, A-&gt;B)</text><rect x="58.0" y="187.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="132.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(1, A-&gt;C)</text><rect x="49.0" y="265.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="132.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk1: A-&gt;C</text><rect x="233.0" y="187.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="316.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk2: A-&gt;B</text><rect x="426.0" y="187.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="500.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(1, C-&gt;B)</text><rect x="417.0" y="265.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="500.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk1: C-&gt;B</text><rect x="601.0" y="109.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="684.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk3: A-&gt;C</text><rect x="978.0" y="109.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="1052.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(2, B-&gt;C)</text><rect x="794.0" y="187.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="868.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(1, B-&gt;A)</text><rect x="785.0" y="265.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="868.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk1: B-&gt;A</text><rect x="969.0" y="187.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="1052.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk2: B-&gt;C</text><rect x="1162.0" y="187.0" width="148" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="1236.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">hanoi(1, A-&gt;C)</text><rect x="1153.0" y="265.0" width="166" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="1236.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">move disk1: A-&gt;C</text></svg><figcaption>Fig 8.1: hanoi(3) ka tree. Har leaf ek disk move hai. Total 7 = 2^3 - 1. Left aur right subtrees mein peg badalte hain.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Calls</td><td>tree ke nodes: 2n - 1 + ...</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Moves</td><td>exactly 2<sup>n</sup> - 1 (optimal)</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Space</td><td>depth n</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Moves exponential hain</b>, isliye n &gt; 20 par print nahi, bas count.</li><li>Galti: argument order (from, to, via) ulta dena. Peg ka role har call mein badalta hai.</li><li>Tree ke har node par move nahi, sirf leaves par move hota hai (is diagram mein node bhi move ke roop mein).</li></ul>
+<h2 id="g3">C3. Multi-branch aur overlapping subproblems (Problems 9-13)</h2>
+<p>Yahan ek call kai calls karti hai, aur wahi input baar-baar aata hai. Ye DP ki pehchaan hai. Memo array ya map se har state ek baar solve karo.</p>
+<h3>Problem 9: Fibonacci (naive vs memo)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-branch, overlap</td><td>O(2<sup>n</sup>) naive, O(n) memo</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>F(0)=0, F(1)=1, F(n) = F(n-1) + F(n-2). n-th Fibonacci.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>10</td><td>55</td><td></td></tr>
+<tr><td>4</td><td>3</td><td>0 1 1 2 3</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har F(n) do chhote calls karta hai, aur F(n-2) to F(n-1) ke andar bhi aata hai. Isi overlap ki wajah se naive tree bahut bada hai. Memo se har F(k) ek hi baar nikalta hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> n &le; 1 &rarr; n</li><li><b>Recursive:</b> F(n-1) + F(n-2), memo mein save</li></ul><h4>Java code</h4>
+<pre><code>static long fibNaive(int n) {
+    if (n &lt;= 1) return n;
+    return fibNaive(n - 1) + fibNaive(n - 2);
+}
+static long fibMemo(int n, long[] memo) {
+    if (n &lt;= 1) return n;
+    if (memo[n] != -1) return memo[n];          // pehle nikal chuka hai
+    return memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 730 384" width="100%" style="max-width:730px" role="img"><line x1="413.8" y1="60.0" x2="267.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="138.0" x2="170.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="216.0" x2="105.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="216.0" x2="235.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="138.0" x2="365.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="413.8" y1="60.0" x2="560.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="495.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="625.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="375.8" y="31.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="413.8" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(4)</text><rect x="229.5" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="267.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(3)</text><rect x="132.0" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="170.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="49.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="105.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="179.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="235.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0) = 0</text><rect x="309.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="365.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="522.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="560.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(2)</text><rect x="439.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="495.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(1) = 1</text><rect x="569.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="625.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">fib(0) = 0</text></svg><figcaption>Fig 9.1: Overlap. Hare nodes base cases hain. Ek hi state (fib(2)) kai jagah. Memo se ye sirf ek baar.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Naive calls</td><td>2F(n+1) - 1 approx</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Memo</td><td>distinct states n</td><td>O(n)</td></tr>
+<tr><td>Space memo</td><td>n + stack n</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Memo ka sentinel</b>: -1 ya 0 se "pehle nahi hua" pakdo. F(0)=0 ho to sentinel 0 nahi, -1 lo.</li><li>Naive bade n par (n = 40+) minutes lagte hain.</li><li>Bottom-up loop bhi O(n), aur O(1) space (sirf last 2 values).</li></ul>
+<h3>Problem 10: Climbing Stairs</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-branch + memo</td><td>O(n)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>n steps. Har baar 1 ya 2 step chadh sakte ho. Kitne tarike?</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>2</td><td>2</td><td>1+1, 2</td></tr>
+<tr><td>3</td><td>3</td><td>1+1+1, 1+2, 2+1</td></tr>
+<tr><td>4</td><td>5</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Aakhri step tak pahunchne ke do rasta: ya to n-1 se 1 step, ya n-2 se 2 step. To ways(n) = ways(n-1) + ways(n-2). Ye Fibonacci hi hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> n &le; 1 &rarr; 1</li><li><b>Recursive:</b> f(n-1) + f(n-2)</li></ul><h4>Java code</h4>
+<pre><code>static long climb(int n, long[] memo) {
+    if (n &lt;= 1) return 1;
+    if (memo[n] != 0) return memo[n];
+    return memo[n] = climb(n - 1, memo) + climb(n - 2, memo);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 564 384" width="100%" style="max-width:564px" role="img"><line x1="357.6" y1="60.0" x2="251.8" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="251.8" y1="138.0" x2="161.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="216.0" x2="100.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="216.0" x2="221.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="251.8" y1="138.0" x2="342.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="357.6" y1="60.0" x2="463.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="328.6" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="357.6" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(4)</text><rect x="222.8" y="109.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="251.8" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(3)</text><rect x="132.0" y="187.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="161.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(2)</text><rect x="62.5" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="100.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(1)=1</text><rect x="183.5" y="265.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="221.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(0)=1</text><rect x="304.5" y="187.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="342.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(1)=1</text><rect x="412.0" y="109.0" width="103" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="463.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">f(2) memo</text></svg><figcaption>Fig 10.1: f(2) do jagah aata hai, pehli baar solve, dusri baar memo. Ye dikhata hai ki problem ka asli structure Fibonacci hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Naive</td><td>Fibonacci jaisa exponential</td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Memo</td><td>n states</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>n = 0</b> ka answer 1 (ek hi tarika: khaali), sawal mein n &ge; 1.</li><li>Galti: 1 aur 2 steps ke rules ko mix karna.</li></ul>
+<h3>Problem 11: Unique Paths (grid)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-branch + memo (2D)</td><td>O(m*n)</td><td>O(m*n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>m x n grid. Top-left se bottom-right tak, sirf neeche ya right ja sakte ho. Kitne rasta?</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>3 x 3</td><td>6</td><td>C(4,2)</td></tr>
+<tr><td>2 x 2</td><td>2</td><td>right-down, down-right</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har cell tak ke paths = upar wale cell ke paths + left wale cell ke paths. Ye 2D memo hai, state (r, c).</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> pehli row ya column &rarr; 1</li><li><b>Recursive:</b> paths(r-1, c) + paths(r, c-1)</li></ul><h4>Java code</h4>
+<pre><code>static long uniquePaths(int r, int c, long[][] memo) {
+    if (r == 1 || c == 1) return 1;
+    if (memo[r][c] != 0) return memo[r][c];
+    return memo[r][c] = uniquePaths(r - 1, c, memo) + uniquePaths(r, c - 1, memo);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 730 384" width="100%" style="max-width:730px" role="img"><line x1="381.2" y1="60.0" x2="202.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="202.5" y1="138.0" x2="105.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="202.5" y1="138.0" x2="300.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="300.0" y1="216.0" x2="235.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="300.0" y1="216.0" x2="365.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="381.2" y1="60.0" x2="560.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="495.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="560.0" y1="138.0" x2="625.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="347.8" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="381.2" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(3,3)</text><rect x="169.0" y="109.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="202.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,3)</text><rect x="49.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="105.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(1,3) base</text><rect x="266.5" y="187.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="300.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,2)</text><rect x="179.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="235.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(1,2) base</text><rect x="309.0" y="265.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="365.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,1) base</text><rect x="526.5" y="109.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="560.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(3,2)</text><rect x="439.0" y="187.0" width="112" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="495.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,2) memo</text><rect x="569.0" y="187.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="625.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(3,1) base</text></svg><figcaption>Fig 11.1: (2,2) do baar. Memo se ek baar. Grid state ka tree.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>States</td><td>m x n cells</td><td>O(m n)</td></tr>
+<tr><td>Each state</td><td>O(1) (2 calls)</td><td>O(1)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>memo ka 0</b> sentinel problem: paths 0 nahi hote, par memo check ke liye <code>!= 0</code> theek hai (paths &ge; 1).</li><li>Combinatorics se O(1): C(m+n-2, m-1). Interview mein bolna accha.</li></ul>
+<h3>Problem 12: Coin Change (minimum coins)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-branch + memo</td><td>O(amount x coins)</td><td>O(amount)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Coins ka array aur amount. Minimum coins jo amount banaye. Nahi ban sakta to -1.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1,2,5], 11</td><td>3</td><td>5+5+1</td></tr>
+<tr><td>[2], 3</td><td>-1</td><td>impossible</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Amount ke liye har coin c try karo: <code>1 + change(amount - c)</code>. Sabka minimum lo. Negative amount impossible hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> amount == 0 &rarr; 0; amount &lt; 0 &rarr; impossible</li><li><b>Recursive:</b> min over coins of 1 + change(amount - c)</li></ul><h4>Java code</h4>
+<pre><code>static int coinChange(int[] coins, int amount) {
+    int r = change(coins, amount, new HashMap&lt;&gt;());
+    return r &gt;= Integer.MAX_VALUE / 2 ? -1 : r;
+}
+static int change(int[] coins, int amount, Map&lt;Integer, Integer&gt; memo) {
+    if (amount == 0) return 0;
+    if (amount &lt; 0) return Integer.MAX_VALUE / 2;   // impossible
+    if (memo.containsKey(amount)) return memo.get(amount);
+    int best = Integer.MAX_VALUE / 2;
+    for (int c : coins) best = Math.min(best, 1 + change(coins, amount - c, memo));
+    memo.put(amount, best);
+    return best;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 860 540" width="100%" style="max-width:860px" role="img"><line x1="629.1" y1="60.0" x2="503.1" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="503.1" y1="138.0" x2="381.2" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="381.2" y1="216.0" x2="267.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="294.0" x2="170.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="372.0" x2="105.0" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="170.0" y1="372.0" x2="235.0" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="267.5" y1="294.0" x2="365.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="381.2" y1="216.0" x2="495.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="503.1" y1="138.0" x2="625.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="629.1" y1="60.0" x2="755.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="601.1" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="629.1" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">5</text><rect x="475.1" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="503.1" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">4</text><rect x="353.2" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="381.2" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3</text><rect x="239.5" y="265.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="267.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">2</text><rect x="142.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="170.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1</text><rect x="49.0" y="421.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="105.0" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">0 (0 coin)</text><rect x="197.0" y="421.0" width="76" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="235.0" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">-1 (x)</text><rect x="309.0" y="343.0" width="112" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="365.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">0 (0 coin)</text><rect x="457.0" y="265.0" width="76" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="495.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1 memo</text><rect x="587.0" y="187.0" width="76" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="625.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">2 memo</text><rect x="717.0" y="109.0" width="76" height="30" rx="8" fill="#3d3412" stroke="#ffca28" stroke-width="1.6"/><text x="755.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3 memo</text></svg><figcaption>Fig 12.1: 3 aur 2 jaise states kai jagah. Memo se har amount ek hi baar. Negative (x) impossible.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Naive</td><td>coins^amount</td><td>exponential</td></tr>
+<tr><td>Memo</td><td>amount states x coins work</td><td>O(amount x coins)</td></tr>
+<tr><td>Space</td><td>memo + stack</td><td>O(amount)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Impossible sentinel</b>: MAX_VALUE/2 use karo, MAX_VALUE se 1 + ... overflow.</li><li>Coins ko sort karne se pruning ho sakti hai (optional).</li><li>Galti: answer -1 ko 0 se confuse karna, ya amount &lt; 0 par base case bhool jaana.</li></ul>
+<h3>Problem 13: Longest Common Subsequence</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Multi-branch + memo (2D)</td><td>O(m x n)</td><td>O(m x n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Do strings ki sabse lambi common subsequence (beech ke chars skip kar sakte ho, order same).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>"abcde", "ace"</td><td>3</td><td>"ace"</td></tr>
+<tr><td>"abc", "def"</td><td>0</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Pehle chars match karte hain to 1 + LCS(rest), warna do options: pehle string ka ek char skip, ya doosri ka. Max lo. States (i, j) 2D grid hain.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> koi string khatam &rarr; 0</li><li><b>Match:</b> 1 + LCS(i+1, j+1)</li><li><b>Mismatch:</b> max(LCS(i+1, j), LCS(i, j+1))</li></ul><h4>Java code</h4>
+<pre><code>static int lcs(String a, String b, int i, int j, int[][] memo) {
+    if (i == a.length() || j == b.length()) return 0;
+    if (memo[i][j] != -1) return memo[i][j];
+    if (a.charAt(i) == b.charAt(j)) return memo[i][j] = 1 + lcs(a, b, i + 1, j + 1, memo);
+    return memo[i][j] = Math.max(lcs(a, b, i + 1, j, memo), lcs(a, b, i, j + 1, memo));
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<table style="font-size:.85rem"><tr><th></th><th>""</th><th>a</th><th>c</th><th>e</th></tr><tr><th>""</th><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>a</th><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><th>b</th><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><th>c</th><td>0</td><td>1</td><td>2</td><td>2</td></tr><tr><th>d</th><td>0</td><td>1</td><td>2</td><td>2</td></tr><tr><th>e</th><td>0</td><td>1</td><td>2</td><td>3</td></tr></table><p>Ye grid (bottom-up table) dikhata hai har (i,j) ka answer. Recursion usi grid ko top-down bharti hai. Answer sabse neeche right par: <b>3</b>.</p>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>States</td><td>m x n</td><td>O(m n)</td></tr>
+<tr><td>Each</td><td>O(1)</td><td>O(1)</td></tr>
+<tr><td>Space</td><td>memo grid + stack O(m+n)</td><td>O(m n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>memo init -1</b> (0 bhi valid answer ho sakta hai).</li><li>Galti: match par bhi max lena (match ke baad 1+ hi lena hai).</li><li>Ye sequence (subsequence) hai, substring nahi: chars beech se skip ho sakte hain.</li></ul>
+<h2 id="g4">C4. Backtracking (Problems 14-18)</h2>
+<p>Backtracking ka formula: <b>choose</b> (state mein kuch add karo), <b>explore</b> (recursion), <b>un-choose</b> (undo, wapas pehle jaisa). Recursion tree ka har path ek possible solution (ya dead end) hai. Undo zaroori hai taaki ek path ka state doosre path mein na jaaye.</p>
+<figure><svg viewBox="0 0 420 306" width="100%" style="max-width:420px" role="img"><line x1="197.0" y1="60.0" x2="118.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="138.0" x2="118.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="197.0" y1="60.0" x2="275.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="275.5" y1="138.0" x2="275.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="163.5" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="197.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">start</text><rect x="80.5" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 1</text><rect x="49.0" y="187.0" width="139" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="118.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2 ... ok</text><rect x="237.5" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="275.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 1</text><rect x="206.0" y="187.0" width="139" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="275.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2 ... ok</text></svg><figcaption>Fig C4.1: Har edge ek choice. Har leaf ek solution. Undo se wapas aakar dusri shaakha.</figcaption></figure>
+<h3>Problem 14: Subsets (power set)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking: include / exclude</td><td>O(n 2<sup>n</sup>)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Array ke sab subsets (2<sup>n</sup>).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1,2,3]</td><td>8 subsets</td><td>{}, {3}, {2}, {2,3}, ...</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har element ke liye do choices: include ya exclude. Ye ek binary decision tree hai, aur har leaf ek subset. Tree ka depth n.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> index == n &rarr; ek subset save</li><li><b>Recursive:</b> exclude call, phir add, call, remove (undo)</li></ul><h4>Java code</h4>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; subsets(int[] nums) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    backtrackSubsets(nums, 0, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void backtrackSubsets(int[] nums, int i, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (i == nums.length) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    backtrackSubsets(nums, i + 1, cur, res);    // include nahi karo
+    cur.add(nums[i]);                            // include karo
+    backtrackSubsets(nums, i + 1, cur, res);
+    cur.remove(cur.size() - 1);                  // undo
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 1048 618" width="100%" style="max-width:1048px" role="img"><line x1="524.0" y1="60.0" x2="282.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="282.0" y1="138.0" x2="282.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="282.0" y1="216.0" x2="161.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="294.0" x2="161.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="372.0" x2="100.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="100.5" y1="450.0" x2="100.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="372.0" x2="221.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="221.5" y1="450.0" x2="221.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="282.0" y1="216.0" x2="403.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="294.0" x2="403.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="372.0" x2="342.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="342.5" y1="450.0" x2="342.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="372.0" x2="463.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="463.5" y1="450.0" x2="463.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="524.0" y1="60.0" x2="766.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="766.0" y1="138.0" x2="766.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="766.0" y1="216.0" x2="645.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="645.0" y1="294.0" x2="645.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="645.0" y1="372.0" x2="584.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="584.5" y1="450.0" x2="584.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="645.0" y1="372.0" x2="705.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="705.5" y1="450.0" x2="705.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="766.0" y1="216.0" x2="887.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="887.0" y1="294.0" x2="887.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="887.0" y1="372.0" x2="826.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="826.5" y1="450.0" x2="826.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><line x1="887.0" y1="372.0" x2="947.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="947.5" y1="450.0" x2="947.5" y2="500.0" stroke="#4a5866" stroke-width="1.5"/><rect x="496.0" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="524.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=0</text><rect x="244.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="282.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 1</text><rect x="254.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="282.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=1</text><rect x="123.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="161.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2</text><rect x="133.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="161.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=2</text><rect x="62.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="100.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 3</text><rect x="72.5" y="499.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="100.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{}</text><rect x="183.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="221.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3</text><rect x="193.5" y="499.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="221.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{3}</text><rect x="365.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="403.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2</text><rect x="375.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="403.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=2</text><rect x="304.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="342.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 3</text><rect x="314.5" y="499.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="342.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{2}</text><rect x="425.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="463.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3</text><rect x="425.5" y="499.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="463.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{2, 3}</text><rect x="728.0" y="109.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="766.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 1</text><rect x="738.0" y="187.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="766.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=1</text><rect x="607.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="645.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 2</text><rect x="617.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="645.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=2</text><rect x="546.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="584.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 3</text><rect x="556.5" y="499.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="584.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1}</text><rect x="667.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="705.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3</text><rect x="667.5" y="499.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="705.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1, 3}</text><rect x="849.0" y="265.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="887.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 2</text><rect x="859.0" y="343.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="887.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">i=2</text><rect x="788.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="826.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">skip 3</text><rect x="788.5" y="499.0" width="76" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="826.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1, 2}</text><rect x="909.5" y="421.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="947.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">take 3</text><rect x="896.0" y="499.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="947.5" y="519.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">{1, 2, 3}</text></svg><figcaption>Fig 14.1: Binary tree depth 3. Left = skip, right = take. Leaves sab subsets hain.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>2<sup>n</sup></td><td>O(2<sup>n</sup>)</td></tr>
+<tr><td>Work per leaf</td><td>copy O(n)</td><td>O(n)</td></tr>
+<tr><td>Total</td><td>leaves x copy</td><td>O(n 2<sup>n</sup>)</td></tr>
+<tr><td>Space (stack)</td><td>depth n</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Leaf par copy karo</b> (<code>new ArrayList&lt;&gt;(cur)</code>), warna sab results ek hi list ko point karenge.</li><li>Galti: <code>remove</code> bhool jaana (undo), to state leak.</li><li>Duplicates wale array ke liye sort + skip same element (Subsets II).</li></ul>
+<h3>Problem 15: Permutations</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking: swap</td><td>O(n x n!)</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Array ke sab permutations (n!).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1,2,3]</td><td>6</td><td>123, 132, 213, 231, 312, 321</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har position par ek element chuno (jo abhi use nahi hua). Choose = swap, explore = next position, un-choose = swap wapas. Tree ka har level ek position fill karta hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> start == n &rarr; permutation save</li><li><b>Recursive:</b> har i se start ko swap karke recurse, phir swap back</li></ul><h4>Java code</h4>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; permutations(int[] nums) {
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    permute(nums, 0, res);
+    return res;
+}
+static void permute(int[] a, int start, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (start == a.length) {
+        List&lt;Integer&gt; p = new ArrayList&lt;&gt;();
+        for (int v : a) p.add(v);
+        res.add(p);
+        return;
+    }
+    for (int i = start; i &lt; a.length; i++) {
+        swap(a, start, i);
+        permute(a, start + 1, res);
+        swap(a, start, i);                       // undo
+    }
+}
+static void swap(int[] a, int i, int j) { int t = a[i]; a[i] = a[j]; a[j] = t; }
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 806 384" width="100%" style="max-width:806px" role="img"><line x1="403.0" y1="60.0" x2="161.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="138.0" x2="100.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="100.5" y1="216.0" x2="100.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="161.0" y1="138.0" x2="221.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="221.5" y1="216.0" x2="221.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="60.0" x2="403.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="138.0" x2="342.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="342.5" y1="216.0" x2="342.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="138.0" x2="463.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="463.5" y1="216.0" x2="463.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="403.0" y1="60.0" x2="645.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="645.0" y1="138.0" x2="584.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="584.5" y1="216.0" x2="584.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="645.0" y1="138.0" x2="705.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="705.5" y1="216.0" x2="705.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="375.0" y="31.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="403.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[ ]</text><rect x="133.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="161.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1]</text><rect x="62.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="100.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 2]</text><rect x="49.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="100.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 2, 3]</text><rect x="183.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="221.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 3]</text><rect x="170.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="221.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[1, 3, 2]</text><rect x="375.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="403.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2]</text><rect x="304.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="342.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 1]</text><rect x="291.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="342.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 1, 3]</text><rect x="425.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="463.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 3]</text><rect x="412.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="463.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[2, 3, 1]</text><rect x="617.0" y="109.0" width="56" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="645.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3]</text><rect x="546.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="584.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3, 1]</text><rect x="533.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="584.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3, 1, 2]</text><rect x="667.5" y="187.0" width="76" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="705.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3, 2]</text><rect x="654.0" y="265.0" width="103" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="705.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">[3, 2, 1]</text></svg><figcaption>Fig 15.1: Level 1: 3 choices, level 2: 2, level 3: 1. Leaves = 6 permutations.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Leaves</td><td>n!</td><td>O(n!)</td></tr>
+<tr><td>Work per leaf</td><td>copy n</td><td>O(n)</td></tr>
+<tr><td>Total</td><td>O(n x n!)</td><td>O(n x n!)</td></tr>
+<tr><td>Space</td><td>depth n + swaps in place</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Duplicates</b>: [1,1,2] ke liye same value ko ek hi baar try karo (sort + skip), warna duplicate permutations.</li><li>Galti: swap undo bhool jaana, to baaki permutations galat.</li><li>n! bahut tez badhta hai: n = 10 par 36 lakh.</li></ul>
+<h3>Problem 16: Combination Sum</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking: sorted + pruning, reuse allowed</td><td>O(k x n^(t/m))</td><td>O(t/m)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Candidates (distinct, positive) se target banane ke saare combinations. Ek hi number kai baar use ho sakta hai.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[2,3,6,7], 7</td><td>[2,2,3], [7]</td><td></td></tr>
+<tr><td>[2,3,5], 8</td><td>[2,2,2,2], [2,3,3], [3,5]</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Candidates ko sort karo. Har step par ek candidate chuno, aur remaining target se kam karo. Start index same rakho (reuse allowed). Agar candidate remaining se bada hai, to sort ki wajah se aage ke sab bade hain, loop break.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> remaining == 0 &rarr; combination save</li><li><b>Recursive:</b> har i &gt;= start: choose cand[i], call(i, remaining - cand[i]), undo</li></ul><h4>Java code</h4>
+<pre><code>static List&lt;List&lt;Integer&gt;&gt; combinationSum(int[] cand, int target) {
+    Arrays.sort(cand);
+    List&lt;List&lt;Integer&gt;&gt; res = new ArrayList&lt;&gt;();
+    comb(cand, 0, target, new ArrayList&lt;&gt;(), res);
+    return res;
+}
+static void comb(int[] c, int start, int remain, List&lt;Integer&gt; cur, List&lt;List&lt;Integer&gt;&gt; res) {
+    if (remain == 0) { res.add(new ArrayList&lt;&gt;(cur)); return; }
+    for (int i = start; i &lt; c.length; i++) {
+        if (c[i] &gt; remain) break;                // sorted hai, aage sab bade hain: pruning
+        cur.add(c[i]);
+        comb(c, i, remain - c[i], cur, res);     // same element dobara allowed: start = i
+        cur.remove(cur.size() - 1);
+    }
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 1090 384" width="100%" style="max-width:1090px" role="img"><line x1="671.2" y1="60.0" x2="393.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="393.5" y1="138.0" x2="242.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="242.0" y1="216.0" x2="141.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="242.0" y1="216.0" x2="343.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="393.5" y1="138.0" x2="545.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="671.2" y1="60.0" x2="747.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="747.0" y1="138.0" x2="747.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="671.2" y1="60.0" x2="949.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="624.2" y="31.0" width="94" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="671.2" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">target 7</text><rect x="337.5" y="109.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="393.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+2 (rem 5)</text><rect x="186.0" y="187.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="242.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+2 (rem 3)</text><rect x="76.0" y="265.0" width="130" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="141.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+2 (rem 1) x</text><rect x="251.0" y="265.0" width="184" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="343.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 (rem 0) [2,2,3]</text><rect x="480.0" y="187.0" width="130" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="545.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 (rem 2) x</text><rect x="691.0" y="109.0" width="112" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="747.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 (rem 4)</text><rect x="682.0" y="187.0" width="130" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="747.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+3 (rem 1) x</text><rect x="875.0" y="109.0" width="148" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="949.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">+7 (rem 0) [7]</text></svg><figcaption>Fig 16.1: Hare leaves valid combinations. Lal (x) pruned ya fail. Sorted ki wajah se rem < candidate par loop break.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Tree</td><td>bade ke saath pruning</td><td>depends on target</td></tr>
+<tr><td>Space</td><td>depth (target / min candidate)</td><td>O(t/m)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Reuse ke liye start = i</b> (i+1 nahi). i+1 se distinct use hota.</li><li><b>Sort + break</b>: sort ke baad break se kaafi pruning.</li><li>Galti: combination list ko save karte waqt copy na lena.</li></ul>
+<h3>Problem 17: N-Queens (count)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking: row by row, constraints</td><td>O(n!) roughly, pruned</td><td>O(n)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>n x n board par n queens aise rakho ki koi do ek doosre ko na maarein (row, column, diagonal).</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>n=4</td><td>2</td><td></td></tr>
+<tr><td>n=8</td><td>92</td><td></td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har row mein ek queen. Row ke liye har column try karo. Check: column pehle se use to nahi, diagonal (row+col) aur anti-diagonal (row-col) use to nahi. Har row ek level hai, to tree depth n.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> row == n &rarr; ek solution (count++)</li><li><b>Recursive:</b> valid columns par place, recurse, un-place</li></ul><h4>Java code</h4>
+<pre><code>static int nQueens(int n) {
+    return place(0, n, new boolean[n], new boolean[2 * n], new boolean[2 * n]);
+}
+static int place(int row, int n, boolean[] col, boolean[] d1, boolean[] d2) {
+    if (row == n) return 1;
+    int count = 0;
+    for (int c = 0; c &lt; n; c++) {
+        if (col[c] || d1[row + c] || d2[row - c + n]) continue;
+        col[c] = d1[row + c] = d2[row - c + n] = true;
+        count += place(row + 1, n, col, d1, d2);
+        col[c] = d1[row + c] = d2[row - c + n] = false;
+    }
+    return count;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 228" width="100%" style="max-width:420px" role="img"><line x1="210.0" y1="60.0" x2="82.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="210.0" y1="60.0" x2="167.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="210.0" y1="60.0" x2="252.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="210.0" y1="60.0" x2="337.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><rect x="145.0" y="31.0" width="130" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="210.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">row 0: start</text><rect x="49.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="82.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 0</text><rect x="134.0" y="109.0" width="67" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="167.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 1</text><rect x="219.0" y="109.0" width="67" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="252.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 2</text><rect x="304.0" y="109.0" width="67" height="30" rx="8" fill="#401c1c" stroke="#ef5350" stroke-width="1.6"/><text x="337.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">col 3</text></svg><figcaption>Fig 17.1: Row 0 par col 1 aur col 2 (0-indexed) se 1-1 solution. Col 0 aur 3 se 0 (dead end, pruned). Ye pruning ka faayda hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Full tree</td><td>n^n nodes</td><td>bahut</td></tr>
+<tr><td>Pruned</td><td>constraints se bahut kam</td><td>O(n!) ke andar</td></tr>
+<tr><td>Space</td><td>depth n + boolean arrays</td><td>O(n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Diagonal index</b>: <code>row + col</code> aur <code>row - col + n</code> (negative se bachne ke liye +n).</li><li>Galti: undo (un-place) bhool jaana.</li><li>Solutions chahiye to count ki jagah board copy karo.</li></ul>
+<h3>Problem 18: Word Search (grid backtracking)</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Backtracking on grid</td><td>O(m n 4<sup>L</sup>)</td><td>O(L)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Grid mein word ka path dhundho: adjacent cells (up, down, left, right), ek cell do baar nahi.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>ABCCED (sample grid)</td><td>true</td><td>A B C C E D path</td></tr>
+<tr><td>ABCB</td><td>false</td><td>B ke do cells, dono use nahi ho sakte</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har start cell se DFS. Cell ka char match kare to usko visited mark karo (choose), chaaron neighbour try karo (explore), phir mark hatao (un-choose). Visited mark ke bina ek hi cell do baar use ho jaata.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> poora word match &rarr; true</li><li><b>Fail:</b> bahar, ya char match nahi &rarr; false</li><li><b>Recursive:</b> mark, 4 directions, unmark</li></ul><h4>Java code</h4>
+<pre><code>static boolean exist(char[][] board, String word) {
+    for (int r = 0; r &lt; board.length; r++)
+        for (int c = 0; c &lt; board[0].length; c++)
+            if (dfsWord(board, r, c, word, 0)) return true;
+    return false;
+}
+static boolean dfsWord(char[][] b, int r, int c, String w, int k) {
+    if (k == w.length()) return true;
+    if (r &lt; 0 || c &lt; 0 || r &gt;= b.length || c &gt;= b[0].length || b[r][c] != w.charAt(k)) return false;
+    char saved = b[r][c];
+    b[r][c] = &#x27;#&#x27;;                               // visited mark
+    boolean found = dfsWord(b, r + 1, c, w, k + 1) || dfsWord(b, r - 1, c, w, k + 1)
+                 || dfsWord(b, r, c + 1, w, k + 1) || dfsWord(b, r, c - 1, w, k + 1);
+    b[r][c] = saved;                             // backtrack
+    return found;
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 420 540" width="100%" style="max-width:420px" role="img"><line x1="118.5" y1="60.0" x2="118.5" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="138.0" x2="118.5" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="216.0" x2="118.5" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="294.0" x2="118.5" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="118.5" y1="372.0" x2="118.5" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><rect x="76.0" y="31.0" width="85" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">A (0,0)</text><rect x="76.0" y="109.0" width="85" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">B (0,1)</text><rect x="76.0" y="187.0" width="85" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">C (0,2)</text><rect x="76.0" y="265.0" width="85" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">C (1,2)</text><rect x="76.0" y="343.0" width="85" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="118.5" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">E (2,2)</text><rect x="49.0" y="421.0" width="139" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="118.5" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">D (2,1) found</text></svg><figcaption>Fig 18.1: Ye ek hi branch dikhaya hai. Asli DFS mein har cell par 4 branches, aur fail branch wapas (backtrack).</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Worst</td><td>start cells m n, har path 4^L</td><td>O(m n 4<sup>L</sup>)</td></tr>
+<tr><td>Space</td><td>recursion depth L + board</td><td>O(L)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Undo zaroori hai</b>: visited mark wapas karo, warna doosre path mein cell "used" dikhega.</li><li>Galti: 4 neighbours mein se koi bhool jaana.</li><li>Bounds check pehle, warna board[r][c] par out-of-bounds.</li></ul>
+<h2 id="g5">C5. Grid DFS (Problem 19)</h2>
+<p>Grid ek graph hai: har cell ek node, adjacent cells edges. DFS recursion se har connected cell ko visit karo. Visited mark zaroori hai taaki cycle mein loop na ho.</p>
+<h3>Problem 19: Flood Fill</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Grid DFS</td><td>O(m n)</td><td>O(m n) worst (recursion)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Image grid mein start pixel (sr, sc) ka color oldColor hai. Us se connected sab oldColor pixels ko newColor karo.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>sr=0,sc=0, new=2 (sample)</td><td>pehle: 1 1 0 / 1 0 0 / 1 1 1</td><td>neeche: 2 2 0 / 2 0 0 / 2 2 2 (ek region)</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Start cell ka color badlo, phir chaaron padosi ko recursion se wahi karo, sirf woh jinka color oldColor hai. Jab color newColor ho jaaye ya bahar, ruk jao. Ye ek hi connected region ko ek saath colour karta hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> bahar ya color != oldColor &rarr; return</li><li><b>Recursive:</b> color set karo, chaar direction mein call</li></ul><h4>Java code</h4>
+<pre><code>static void floodFill(int[][] img, int r, int c, int oldColor, int newColor) {
+    if (r &lt; 0 || c &lt; 0 || r &gt;= img.length || c &gt;= img[0].length) return;
+    if (img[r][c] != oldColor || oldColor == newColor) return;
+    img[r][c] = newColor;
+    floodFill(img, r + 1, c, oldColor, newColor);
+    floodFill(img, r - 1, c, oldColor, newColor);
+    floodFill(img, r, c + 1, oldColor, newColor);
+    floodFill(img, r, c - 1, oldColor, newColor);
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 820 540" width="100%" style="max-width:820px" role="img"><line x1="465.5" y1="60.0" x2="299.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="299.0" y1="138.0" x2="188.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="188.0" y1="216.0" x2="188.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="188.0" y1="294.0" x2="114.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="188.0" y1="294.0" x2="262.0" y2="344.0" stroke="#4a5866" stroke-width="1.5"/><line x1="262.0" y1="372.0" x2="262.0" y2="422.0" stroke="#4a5866" stroke-width="1.5"/><line x1="299.0" y1="138.0" x2="410.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="465.5" y1="60.0" x2="632.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="632.0" y1="138.0" x2="558.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="632.0" y1="138.0" x2="706.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><rect x="432.0" y="31.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="465.5" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(0,0)</text><rect x="265.5" y="109.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="299.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(1,0)</text><rect x="154.5" y="187.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="188.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,0)</text><rect x="154.5" y="265.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="188.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,1)</text><rect x="49.0" y="343.0" width="130" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="114.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">(1,1) 0 skip</text><rect x="228.5" y="343.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="262.0" y="363.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(2,2)</text><rect x="197.0" y="421.0" width="130" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="262.0" y="441.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">(1,2) 0 skip</text><rect x="345.0" y="187.0" width="130" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="410.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">(1,1) 0 skip</text><rect x="598.5" y="109.0" width="67" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="632.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">(0,1)</text><rect x="493.0" y="187.0" width="130" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="558.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">(1,1) 0 skip</text><rect x="641.0" y="187.0" width="130" height="30" rx="8" fill="#171d25" stroke="#4a5866" stroke-width="1.6"/><text x="706.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#8896a5">(0,2) 0 skip</text></svg><figcaption>Fig 19.1: Connected region ka DFS tree (neeche, right ke kram mein). Skip hone wale cells (dim) par call ruk jaati hai.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Cells</td><td>har cell ek baar (visited via color)</td><td>O(m n)</td></tr>
+<tr><td>Stack</td><td>worst: sab cells ek chain (snake)</td><td>O(m n)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>oldColor == newColor</b> check zaroori: warna infinite recursion (cells baar-baar "badle" jayenge).</li><li>Gehri grid par stack overflow ho sakta hai: BFS/explicit stack lo.</li><li>4 directions, diagonal nahi (problem ke hisaab se).</li></ul>
+<h2 id="g6">C6. Structure recursion (Problem 20)</h2>
+<p>Jab input khud recursive shape ka ho (nested list, tree, JSON), to recursion us shape ko follow karti hai. Har nested list ke liye ek call.</p>
+<h3>Problem 20: Flatten Nested List</h3>
+<table><tr><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>Structure recursion</td><td>O(total elements + total lists)</td><td>O(depth)</td></tr>
+</table>
+<h4>Sawal (simple words mein)</h4>
+<p>Nested list: integers aur lists (jo phir nested ho sakti hain). Sab integers ek flat list mein, order same.</p>
+<table><tr><th>Input</th><th>Output</th><th>Kyun</th></tr>
+<tr><td>[1, [2, [3, 4]], [], 5, [[6]]]</td><td>[1,2,3,4,5,6]</td><td>empty list skip</td></tr>
+</table>
+<h4>Intuition</h4>
+<p>Har element ke liye: agar integer hai to output mein daalo, agar list hai to uske andar recursion. Recursion tree = nested structure ka tree hi hai.</p>
+<h4>Recursive rule (base case aur recursive case)</h4>
+<ul><li><b>Base:</b> integer &rarr; add</li><li><b>Recursive:</b> list ho to har child par same function</li></ul><h4>Java code</h4>
+<pre><code>static void flatten(List&lt;?&gt; items, List&lt;Integer&gt; out) {
+    for (Object o : items) {
+        if (o instanceof Integer) out.add((Integer) o);
+        else flatten((List&lt;?&gt;) o, out);          // nested list: recursion
+    }
+}
+</code></pre>
+<h4>Diagram / dry run</h4>
+<figure><svg viewBox="0 0 668 384" width="100%" style="max-width:668px" role="img"><line x1="334.0" y1="60.0" x2="82.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="334.0" y1="60.0" x2="229.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="229.0" y1="138.0" x2="166.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="229.0" y1="138.0" x2="292.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="216.0" x2="250.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="292.0" y1="216.0" x2="334.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><line x1="334.0" y1="60.0" x2="418.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="334.0" y1="60.0" x2="502.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="334.0" y1="60.0" x2="586.0" y2="110.0" stroke="#4a5866" stroke-width="1.5"/><line x1="586.0" y1="138.0" x2="586.0" y2="188.0" stroke="#4a5866" stroke-width="1.5"/><line x1="586.0" y1="216.0" x2="586.0" y2="266.0" stroke="#4a5866" stroke-width="1.5"/><rect x="305.0" y="31.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="334.0" y="51.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="54.0" y="109.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="82.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">1</text><rect x="200.0" y="109.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="229.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="138.0" y="187.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="166.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">2</text><rect x="263.0" y="187.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="292.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="222.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="250.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">3</text><rect x="306.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="334.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">4</text><rect x="389.0" y="109.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="418.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="474.0" y="109.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="502.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">5</text><rect x="557.0" y="109.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="586.0" y="129.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="557.0" y="187.0" width="58" height="30" rx="8" fill="#1d2631" stroke="#4fc3f7" stroke-width="1.6"/><text x="586.0" y="207.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">list</text><rect x="558.0" y="265.0" width="56" height="30" rx="8" fill="#1b3a22" stroke="#66bb6a" stroke-width="1.6"/><text x="586.0" y="285.0" text-anchor="middle" font-size="12.5" style="fill:#e6e9ee">6</text></svg><figcaption>Fig 20.1: Input ka shape hi recursion tree hai. Leaves (hare) integers hain, internal nodes lists hain. Khaali list ka koi child nahi.</figcaption></figure>
+<h4>Time aur Space ka hisaab</h4>
+<table><tr><th>Cheez</th><th>Hisaab</th><th>Result</th></tr>
+<tr><td>Work</td><td>har element aur list ek baar</td><td>O(total)</td></tr>
+<tr><td>Stack</td><td>nesting depth</td><td>O(depth)</td></tr>
+</table>
+<h4>Edge cases aur galtiyan</h4>
+<ul><li><b>Empty list</b> ka loop kuch nahi karta, chalta hai, koi special case nahi.</li><li>Deep nesting par stack overflow: iterative stack (Deque) se karo.</li><li>Java mein type cast: <code>(List&lt;?&gt;) o</code>, aur <code>instanceof Integer</code> pehle.</li></ul>
+<h2 id="complex">D. Complexity kaise nikalein (step by step)</h2>
+<p>Complexity ke do sawal hain: (1) kitne calls honge, aur (2) har call kitna kaam karega. <b>Time = total calls x kaam per call</b>. <b>Space = stack ki max depth + extra memory</b>. Ye formula har recursion problem par chalta hai.</p>
+<h3>Step 1: Recursion tree banao</h3>
+<p>Har function call ek node hai. Us call ke andar ke recursive calls uske children hain. Tree ke sab nodes ka kaam jodo, wahi total time hai. Chhota input (n = 3 ya 4) par tree bana kar pattern dekho, phir general formula likho.</p>
+<h3>Step 2: Recurrence likho</h3>
+<p><code>T(n)</code> = (sub-calls ka total time) + (us call ka apna kaam). Kuch common recurrences aur unka answer:</p>
+<table><tr><th>Recurrence</th><th>Example</th><th>Answer</th><th>Kyun</th></tr>
+<tr><td>T(n) = T(n-1) + O(1)</td><td>Factorial, linear recursion</td><td>O(n)</td><td>Ek chain, n levels, har level O(1)</td></tr>
+<tr><td>T(n) = T(n-1) + T(n-2) + O(1)</td><td>Naive Fibonacci</td><td>O(2<sup>n</sup>) (asal mein ~1.618<sup>n</sup>)</td><td>Har call do calls karta hai</td></tr>
+<tr><td>T(n) = 2T(n-1) + O(1)</td><td>Tower of Hanoi</td><td>O(2<sup>n</sup>)</td><td>Moves = 2<sup>n</sup> - 1</td></tr>
+<tr><td>T(n) = T(n/2) + O(1)</td><td>Binary search, power</td><td>O(log n)</td><td>n ko har step aadha, log<sub>2</sub> n levels</td></tr>
+<tr><td>T(n) = 2T(n/2) + O(n)</td><td>Merge sort</td><td>O(n log n)</td><td>log n levels, har level total n kaam</td></tr>
+</table>
+<p>Naive Fibonacci ka count verify karo: <code>fib(4)</code> = 9 calls, <code>fib(5)</code> = 15, <code>fib(6)</code> = 25. Ye <code>2 x F(n+1) - 1</code> ke barabar hai (F = Fibonacci number). Isliye naive recursion ka time exponential hai.</p>
+<h3>Step 3: Level-wise count (recurrence ke bina)</h3>
+<p>Merge sort ke liye: level 0 par 1 call, size n, kaam n. Level 1 par 2 calls, size n/2 each, total kaam n. Level k par 2<sup>k</sup> calls, size n/2<sup>k</sup>, total kaam phir n. Levels = log<sub>2</sub> n. Total = n x log<sub>2</sub> n = <b>O(n log n)</b>. Ye pattern dekh kar har divide-and-conquer ka time nikal jaata hai.</p>
+<h3>Step 4: Master theorem (divide and conquer ke liye)</h3>
+<p>Form <code>T(n) = a T(n/b) + f(n)</code> ho to <code>n<sup>log<sub>b</sub> a</sup></code> ko <code>f(n)</code> se compare karo:</p>
+<ul><li><b>f(n) chhota</b> (polynomially): answer <code>Theta(n<sup>log<sub>b</sub> a</sup>)</code>. Example: <code>a=8, b=2, f=O(1)</code> gives n<sup>3</sup>.</li><li><b>f(n) barabar</b>: answer <code>Theta(n<sup>log<sub>b</sub> a</sup> log n)</code>. Merge sort: a=2, b=2, f=n, n<sup>1</sup> = f, so n log n.</li><li><b>f(n) bada</b>: answer <code>Theta(f(n))</code>. Binary search: a=1, b=2, f=1, n<sup>0</sup> = f, so log n (yahan bhi case 2).</li></ul>
+<p>Master theorem sirf <code>a T(n/b) + f(n)</code> form par lagta hai. Naive Fibonacci (<code>n-1</code> aur <code>n-2</code>) ye form nahi hai, isliye usko recursion tree se count karte hain.</p>
+<h3>Step 5: Space: stack aur extra memory alag karo</h3>
+<p>Stack space = <b>max depth</b> (ek branch ki length), total calls nahi. Naive Fibonacci mein total calls 2<sup>n</sup> hain, lekin depth n hai, to space <b>O(n)</b>. Merge sort mein depth log n hai, lekin har merge ke liye temp array O(n) hai, to space <b>O(n)</b>. Recursion mein naya array banana (<code>copyOfRange</code>) har call ka extra space hai. Ye sab jodna zaroori hai.</p>
+<h3>Memoization ka formula</h3>
+<p>Memo ke baad <b>time = (distinct states) x (kaam per state, recursive calls chhod kar)</b>, aur <b>space = states + stack depth</b>. Fib memo: n states x O(1) = O(n). Coin Change: amount states x coins loop = O(amount x coins). LCS: m x n states x O(1) = O(m n). Yaad rakho: memo ke baad calls count nahi hote, states count hote hain.</p>
+<h3>Worked example: Subsets (include / exclude), n = 3</h3>
+<p>Har element par do choices: include ya exclude. Decision tree ka depth n = 3 hai. Nodes = 2<sup>n+1</sup> - 1 = 15, leaves = 2<sup>n</sup> = 8 (har leaf ek subset). Har leaf par subset copy hota hai, jo O(n) hai. Total time = 8 leaves x O(3) copy = <b>O(n 2<sup>n</sup>)</b>. Stack depth = n, to extra space <b>O(n)</b> (output chhod kar).</p>
+<h3>Common mistakes</h3>
+<ul><li><b>Recursion mein array slice / string concat</b>: har call O(n) extra kaam. Ek index pass karo, copy mat karo.</li><li><b>Memo ke saath calls count karna</b>: sahi count states ka hai, calls ka nahi.</li><li><b>Stack depth ko total calls samajhna</b>: fib naive mein 2<sup>n</sup> calls, lekin stack O(n).</li><li><b>Merge sort mein full copy</b>: har level par naya array banane se time same rahta hai, par space O(n log n) ho jaata hai. Ek temp array reuse karo.</li></ul>
+<p>Problem-wise complexity upar har problem ke section mein aur summary table mein hai. Ye section method ke liye hai, taaki naye problem par bhi nikal sako.</p>
+<h2 id="wrap">E. Summary, decision table aur practice list</h2>
+<h3>Sab 20 problems: pattern aur complexity</h3>
+<table><tr><th>#</th><th>Problem</th><th>Pattern</th><th>Time</th><th>Space</th></tr>
+<tr><td>1</td><td>Factorial</td><td>Linear</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>2</td><td>Power</td><td>Linear, halving</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>3</td><td>Reverse String</td><td>Linear, 2 pointers</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>4</td><td>Palindrome</td><td>Linear, 2 pointers</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>5</td><td>Binary Search</td><td>Linear, halving</td><td>O(log n)</td><td>O(log n)</td></tr>
+<tr><td>6</td><td>Merge Sort</td><td>Divide and conquer</td><td>O(n log n)</td><td>O(n)</td></tr>
+<tr><td>7</td><td>Quick Sort</td><td>Divide, partition</td><td>O(n log n) avg</td><td>O(log n)</td></tr>
+<tr><td>8</td><td>Tower of Hanoi</td><td>Divide, 3 pegs</td><td>O(2<sup>n</sup>)</td><td>O(n)</td></tr>
+<tr><td>9</td><td>Fibonacci</td><td>Multi-branch + memo</td><td>O(n) memo</td><td>O(n)</td></tr>
+<tr><td>10</td><td>Climbing Stairs</td><td>Multi-branch + memo</td><td>O(n)</td><td>O(n)</td></tr>
+<tr><td>11</td><td>Unique Paths</td><td>Grid memo</td><td>O(m n)</td><td>O(m n)</td></tr>
+<tr><td>12</td><td>Coin Change</td><td>Memo over amount</td><td>O(A x C)</td><td>O(A)</td></tr>
+<tr><td>13</td><td>LCS</td><td>Grid memo (2 strings)</td><td>O(m n)</td><td>O(m n)</td></tr>
+<tr><td>14</td><td>Subsets</td><td>Backtracking include/exclude</td><td>O(n 2<sup>n</sup>)</td><td>O(n)</td></tr>
+<tr><td>15</td><td>Permutations</td><td>Backtracking swap</td><td>O(n n!)</td><td>O(n)</td></tr>
+<tr><td>16</td><td>Combination Sum</td><td>Backtracking, sorted prune</td><td>pruned</td><td>O(t/m)</td></tr>
+<tr><td>17</td><td>N-Queens</td><td>Backtracking, constraints</td><td>pruned</td><td>O(n)</td></tr>
+<tr><td>18</td><td>Word Search</td><td>Backtracking on grid</td><td>O(m n 4<sup>L</sup>)</td><td>O(L)</td></tr>
+<tr><td>19</td><td>Flood Fill</td><td>Grid DFS</td><td>O(m n)</td><td>O(m n)</td></tr>
+<tr><td>20</td><td>Flatten Nested List</td><td>Structure recursion</td><td>O(total)</td><td>O(depth)</td></tr>
+</table>
+<h3>Recursion problem ke liye checklist</h3>
+<ul><li>Base case: sabse chhota input kya hai, aur uska answer kya?</li><li>Progress: har call input ko chhota karta hai?</li><li>Kitni recursive calls per call? Ek (linear), do (divide, binary), ya zyada (multi/backtrack)?</li><li>Kya same state dobara aata hai? Haan to memo.</li><li>Backtracking ho to undo: state wapas pehle jaisa?</li><li>Depth kitni? Bahut gehri ho to iterative.</li></ul>
+<h3>Practice list</h3>
+<table><tr><th>Sawal</th><th>Pattern</th><th>Hint</th></tr>
+<tr><td>Generate Parentheses</td><td>Backtracking</td><td>Problem 14 jaisa, open/close count</td></tr>
+<tr><td>Letter Combinations of a Phone Number</td><td>Backtracking, branching</td><td>Har digit ke letters choose</td></tr>
+<tr><td>Subsets II (with duplicates)</td><td>Backtracking + sort</td><td>Same element skip</td></tr>
+<tr><td>Permutations II</td><td>Backtracking + sort</td><td>Duplicate skip</td></tr>
+<tr><td>Partition to K Equal Sum Subsets</td><td>Backtracking</td><td>Bucket fill</td></tr>
+<tr><td>Sudoku Solver</td><td>Backtracking on grid</td><td>Problem 17 + 18 mix</td></tr>
+<tr><td>Count Good Numbers / Pow(x, n)</td><td>Divide</td><td>Problem 2 jaisa</td></tr>
+<tr><td>House Robber</td><td>Multi-branch + memo</td><td>Tree DP ka linear version</td></tr>
+<tr><td>Decode Ways</td><td>Multi-branch + memo</td><td>Climbing stairs jaisa</td></tr>
+<tr><td>Number of Islands</td><td>Grid DFS</td><td>Problem 19 ka count version</td></tr>
+<tr><td>Diameter of Binary Tree</td><td>Structure recursion</td><td>Tree (DFS)</td></tr>
+<tr><td>Edit Distance</td><td>Multi-branch + memo (2D)</td><td>LCS jaisa, 3 options</td></tr>
+</table>
+<div class="box ok"><b class="t">Is tutorial ko kaise padhein</b><ol><li>Concepts (A) aur patterns (B) pehle.</li><li>Har problem: pehle khud base case aur recursive case likho, phir code dekho.</li><li>Recursion tree diagram ko kaagaz par banao, leaves count karo.</li><li>Java code bina dekhe likho, aur base case bhool gaye to wahi galti pakdo.</li></ol></div>
+</div>
+</body>
+</html>
